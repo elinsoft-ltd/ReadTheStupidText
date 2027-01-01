@@ -55,6 +55,12 @@ public class MainActivity : MauiAppCompatActivity
 
 	private static void ReceiveTap(Intent? intent)
 	{
+		if (intent?.GetBooleanExtra(TrialReminderPlatform.TapKey, false) == true)
+		{
+			intent.RemoveExtra(TrialReminderPlatform.TapKey); // Slice 777 part B: the reminder's tap, handled once however the activity comes back (history, re-creation)
+			TrialReminderRouter.Receive();
+		}
+
 		string? since = intent?.GetStringExtra(NewBooksPushRules.SinceKey);
 		if (since is null || since == _lastTapSince)
 		{

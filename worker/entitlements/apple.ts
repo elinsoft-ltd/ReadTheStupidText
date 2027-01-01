@@ -5,6 +5,7 @@
 import { APP_PACKAGE_ID, BOOK_PRODUCT_PREFIX, isSubscriptionProduct } from "../products.ts";
 import { isJws, verifyAppleSignedPayload } from "./apple-jws.ts";
 import { jwtPayload, signJwt } from "./jwt.ts";
+import { isAppleTrial } from "./offers.ts";
 import { CANNOT_VERIFY, CANNOT_VERIFY_SUBSCRIPTION, NO_SUBSCRIPTION, SubscriptionState, Verdict, checked, checkedSubscription } from "./types.ts";
 import type { CheckResult, EntitlementEnv, Fetcher, Proof, StoreChecker, SubscriptionCheck, SubscriptionStatus } from "./types.ts";
 
@@ -121,9 +122,21 @@ function iso(ms: unknown): string | null {
   return typeof ms === "number" ? new Date(ms).toISOString() : null;
 }
 
+const AUTO_RENEW_OFF = 0;
+const AUTO_RENEW_ON = 1;
+
+function renewalOf(last: StatusLast): Record<string, unknown> | null {
+  return typeof last.signedRenewalInfo === "string" ? jwtPayload(last.signedRenewalInfo) : null;
+}
+
+/** Slice 777 part B (context7 /apple/app-store-server-library-node, AutoRenewStatus): 0 is off (the person cancelled), 1 is on; anything else leaves the flag out. */
+function autoRenewOf(last: StatusLast): Pick<SubscriptionStatus, "autoRenew"> {
+  const status = renewalOf(last)?.["autoRenewStatus"];
+  return status === AUTO_RENEW_OFF || status === AUTO_RENEW_ON ? { autoRenew: status === AUTO_RENEW_ON } : {};
+}
+
 function graceEnd(last: StatusLast, now: number): string | null {
-  const renewal = typeof last.signedRenewalInfo === "string" ? jwtPayload(last.signedRenewalInfo) : null;
-  const grace = renewal?.["gracePeriodExpiresDate"];
+  const grace = renewalOf(last)?.["gracePeriodExpiresDate"];
   return iso(typeof grace === "number" && Number.isFinite(grace) ? Math.max(grace, now) : now); // no usable grace date: the transaction's expiresDate is already past, so grace counts from the read time; a grace date already past reads as still in grace now (as google.ts does), since the gate still serves files
 }
 
@@ -138,7 +151,8 @@ function statusOfLast(last: StatusLast, allowSandbox: boolean, now: number): Sub
   if (last.status === STATUS_REVOKED || payload["revocationDate"] !== undefined) return { state: SubscriptionState.Revoked, expiresAt: iso(expires) };
   if (last.status === STATUS_GRACE) return { state: SubscriptionState.Grace, expiresAt: graceEnd(last, now) };
   const running = last.status === STATUS_ACTIVE && typeof expires === "number" && expires > now;
-  return { state: running ? SubscriptionState.Active : SubscriptionState.Expired, expiresAt: iso(expires) };
+  if (!running) return { state: SubscriptionState.Expired, expiresAt: iso(expires) };
+  return { state: SubscriptionState.Active, expiresAt: iso(expires), trial: isAppleTrial(payload["offerType"], payload["offerDiscountType"]), ...autoRenewOf(last) };
 }
 
 function rankOf(status: SubscriptionStatus): number {

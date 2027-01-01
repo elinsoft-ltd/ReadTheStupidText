@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>دورهٔ آزمایشی Dino Plus</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>دورهٔ آزمایشی رایگان شما به‌زودی تمام می‌شود. پرداخت اول {0} است. برای لغو، پیش از آن به حساب فروشگاه خود بروید.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>۵ روز دیگر</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>پیش از پرداخت اول، Dino به شما یادآوری می‌کند.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>نتوانستیم یادآور را تنظیم کنیم. دورهٔ آزمایشی شما همچنان فعال است؛ تاریخ پایان آن در حساب فروشگاه شماست.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>یادآور دورهٔ آزمایشی</value></data>
+</root>

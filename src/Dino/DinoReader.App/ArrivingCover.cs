@@ -73,6 +73,7 @@ internal sealed class ArrivingCover : Grid
 	private readonly ClockDrawable _clock = new();
 	private GraphicsView? _face;
 	private Border? _badge;
+	private Label? _words; // Slice 801: the update words on the cover of a book whose sound only a newer app can take
 	private bool _shaking;
 
 	public ArrivingCover()
@@ -111,21 +112,44 @@ internal sealed class ArrivingCover : Grid
 
 	private void Refresh()
 	{
-		if (BindingContext is not StoryTile { IsArriving: true, Story.SourceId: { } bookId } tile)
+		if (BindingContext is not StoryTile { IsDarkCover: true, Story.SourceId: { } bookId } tile)
 		{
 			Clear();
 			return;
 		}
 
-		ArrivingBook? book = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId);
+		ArrivingBook? queued = IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.ArrivalOf(bookId);
+		var closed = queued is null ? IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>()?.ClosedCoverOf(bookId) : null; // Slice 801: a shelf book the door keeps closed wears the same dark cover
+		ArrivingBook? book = queued ?? closed?.Cover;
+		bool newerApp = closed?.Reason == BookDoorReason.NewerApp;
 		Build();
 		_clock.Percent = book?.Percent ?? CoverProgress.Full; // out of the queue: its own tile takes this place in a moment
 		_face!.Invalidate();
 		bool failed = book?.State == QueuedBookState.Failed;
-		_badge!.IsVisible = failed;
-		string spoken = failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
+		ShowOnly(_words!, newerApp); // Slice 801: the sound exists only for a newer app: the cover says so, in the words of the update page
+		ShowOnly(_badge!, failed);
+		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
+			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
 		SemanticProperties.SetDescription(this, spoken);
-		LogState(bookId, book?.State.ToString() ?? "Landed");
+		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
+	}
+
+	// Slice 801: in the cover only while it shows. On iOS a hidden view stays in the accessibility tree, so VoiceOver (and a simulator flow's tap) found "Try again" on every dark cover.
+	private void ShowOnly(View view, bool shown)
+	{
+		if (shown == Children.Contains(view))
+		{
+			return;
+		}
+
+		if (shown)
+		{
+			Children.Add(view);
+		}
+		else
+		{
+			Children.Remove(view);
+		}
 	}
 
 	private void Clear()
@@ -138,6 +162,7 @@ internal sealed class ArrivingCover : Grid
 		Children.Clear();
 		_face = null;
 		_badge = null;
+		_words = null;
 		SemanticProperties.SetDescription(this, null);
 	}
 
@@ -150,8 +175,19 @@ internal sealed class ArrivingCover : Grid
 
 		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
-		Children.Add(_face);
-		Children.Add(_badge);
+		_words = new Label
+		{
+			Text = AppResources.Update_Title,
+			TextColor = Colors.White,
+			FontSize = 13,
+			HorizontalTextAlignment = TextAlignment.Center,
+			HorizontalOptions = LayoutOptions.Fill,
+			VerticalOptions = LayoutOptions.Center,
+			Margin = new Thickness(10, 0),
+			InputTransparent = true,
+			FlowDirection = UiFlow.ForText(AppResources.Update_Title),
+		};
+		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
 	}
 
 	private Border RetryBadge()
@@ -183,7 +219,13 @@ internal sealed class ArrivingCover : Grid
 		_retriedUntil = Environment.TickCount64 + OneTapMs;
 		if ((BindingContext as StoryTile)?.Story.SourceId is { } bookId)
 		{
+			LogRetry(bookId);
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
+			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
+			{
+				ShowOnly(_badge!, false); // Slice 801: the tap shows at once; taken away before the ask, so an ask that ends at once (no internet) draws the badge back
+				packs.AskForSound(bookId, packs.OpeningLanguage(bookId)); // Slice 801: the retry badge of a closed shelf book asks for its sound again
+			}
 		}
 
 		return Task.CompletedTask;
@@ -217,10 +259,19 @@ internal sealed class ArrivingCover : Grid
 		}
 	}
 
-	private void LogState(string bookId, string state)
+	// Slice 801: tells a tap that never reached the badge from a retry that failed again.
+	private static void LogRetry(string bookId)
 	{
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverRetry] tapped id={bookId}");
+#endif
+	}
+
+	// Slice 801: a cover of a closed shelf book names why it is closed (offline and failed look the same); a queued book's line has no reason.
+	private void LogState(string bookId, string state, BookDoorReason? reason)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}{(reason is { } why ? $" reason={BookDoor.Word(why)}" : string.Empty)}");
 #endif
 	}
 

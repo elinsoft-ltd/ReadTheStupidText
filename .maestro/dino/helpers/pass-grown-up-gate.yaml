@@ -1,5 +1,5 @@
 # Slice 518 item 13: the shared REAL grown-up gate (a helper, run only through `runFlow: file: helpers/pass-grown-up-gate.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
-# Taps the shelf lock, holds the ring 3.6 s, then the Debug hook gate-solve types the answer on the pad and presses OK (Slice 774 part B: the question is in words, so no flow reads it). The caller expects the shelf (GalleryLock) on screen and finds whatever the gate opens next.
+# Taps the shelf lock, holds the ring 3.6 s, then the Debug hook gate-solve types the answer on the pad and presses OK (Slice 774 part B), so no Android flow reads the question. The caller expects the shelf (GalleryLock) on screen and finds whatever the gate opens next.
 appId: uk.sirous.dinoreader.dbg
 name: Pass the grown-up gate (helper)
 ---

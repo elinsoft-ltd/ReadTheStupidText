@@ -38,6 +38,60 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
+- [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.
+- [session] The next `dino-store.yml` run with part B's code (its `--refresh-readers` step).
+
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part C) ([slice](slices/776-dino-store-search-authors-filters.md))
+- [phone] Part C: On offer appears after a late price read without moving the covers in view, and each row keeps its sideways position.
+- [session] Part C, iPhone: On offer fills only from the checked offers.
+- [session] Part C: "Show N books" follows a late offer read while the filter sheet is open.
+- [phone] Part C: the author list finds a writer by a name typed in another story language (the test store's writers have only test names; neither the flow nor the VM check types one).
+- [session] Part C: `store_row_shown`, `store_row_opened`, `author_pick_shown`, `author_pick_left` and the new `filter_applied` values arrive live (the Worker change is live only after a merge without the skip marker starts Workers Builds).
+- [session] Part C, Windows: whether the book page's own crossed-out price shows the same thin line the card price had (not checked).
+
+### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card ([slice](slices/802-dino-ipad-japanese-text-card-cuts-last-line.md))
+- [session] Windows: The Three Little Pigs pages 6 and 16, Japanese, in a wide and a narrow window. Never seen, before or after the fix.
+- [phone] Android tablet emulator, English: not checked for the cut.
+
+### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
+- [phone] The lock on a real Android phone.
+- [phone] What TalkBack says aloud for the sum.
+- [session] What Narrator says for the sum: the spoken text was read from the accessibility tree only.
+- [session] The lock on iOS (simulator).
+- [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 807, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
+
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part B) ([slice](slices/776-dino-store-search-authors-filters.md))
+- [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards.
+- [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
+- [phone] Author page: the open story-language list closes when the page is closed by a tab change or the grown-up lock.
+
+### Slice 803: Dino: the grown-up lock asks an addition written in digits ([slice](slices/803-dino-lock-addition-in-digits.md))
+- [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
+- [phone] What TalkBack actually says aloud for the sum.
+- [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 803, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
+
+### Slice 804: Dino: a free preview never loses its sound when a book gets new sound ([slice](slices/804-dino-preview-keeps-its-sound.md))
+- [session] A3: a real send with `upload-store-story.ps1` was not done; only `-CheckOnly` was run on the PC (2027-01-01).
+- [session] A1/A2: `dino-store.yml` run 53173501977 (holds part A) sent preview files before `meta.json` for the one book sent (fisherman-and-his-wife); the order for an already-live paid book with new sound is still unproven.
+- [session] B1's bucket probe and B2's read-back step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them (`check-hidden-packs.mjs --read-back` run by hand on 2027-01-01 passed).
+- [session] Part C: the two counts appear in `dino_usage` from a production build, in the first Dino release that carries this; until the Worker with the two new reasons is deployed they are not stored.
+- [phone] Part C: a really silent preview sends its row on a device; only unit tests cover that, the emulator run had sound.
+- [session] Part C: the iOS head was not built on this PC.
+
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part B) ([slice](slices/777-dino-plus-growing-library.md))
+- [owner] **You:** the day-5 reminder and the Dino Plus page on a real iPhone. | Once a Dino release holds PR 2940, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build with notifications allowed and say if the "In 5 days" line or the reminder is wrong.
+- [phone] A real Google Play trial on the test track, once the new Worker is live: the reminder is set after buying, and gone after cancelling in Play and opening the app again (needs a signed-in Play test account; the phone check uses the pretend store).
+- [session] A Windows toast due while the PC is off: Microsoft's docs say one more than about 5 minutes late is dropped (not tried); the app then shows it once at its next start while the first payment is ahead.
+- [owner] **You:** the "In 5 days" line for a real Windows Store account (`WindowsPurchases.cs:41` leaves `TrialAvailable` empty until the A1 reading below). | Only answer A1: say whether the Microsoft Store account on your PC ever had the Dino Plus trial in [Dino Reader](https://apps.microsoft.com/detail/9N9VHRLCZXN5). An agent then settles whether Windows can show the trial text, and reads the line once a release holds PR 2940.
+- [phone] S21 `subscription-renew` (stopped twice by its time budget, no step failed).
+- [phone] S21 `dino-plus-languages` (not run on part B's code).
+
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part A) ([slice](slices/776-dino-store-search-authors-filters.md))
+- [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
+- [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).
+- [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
+
 ### Slice 788: Dino on Windows: a book moved in reorder mode never disappears ([slice](slices/788-dino-windows-reorder-books-disappear.md))
 - [session] After the release, `analytics-query`: a Windows send with more than 11 rows.
 - [session] After the release, `analytics-query`: `reorder_*` rows from Windows.
@@ -131,7 +185,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
 - [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
 - [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
-- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify`, `--preview-behind` and `check-schema-packs.mjs` pass live.
+- [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify` and `check-schema-packs.mjs` pass live.
 - [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
 - [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
 - [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.

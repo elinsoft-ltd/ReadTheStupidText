@@ -71,6 +71,8 @@
     <!-- Slice 647: the fake-purchases and fake-subscription hooks' launch-argument names, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\PurchasesHookPlan.cs" Link="Linked\PurchasesHookPlan.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\StoreFakeRequestPlan.cs" Link="Linked\StoreFakeRequestPlan.cs" />
+    <!-- Slice 777 part B: the trial-reminder request file's words and what a refresh does about the hook's made-up reminder, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\TrialReminderRequestPlan.cs" Link="Linked\TrialReminderRequestPlan.cs" />
     <!-- Slice 788: the reorder-lost-end hook (a drag whose end events are ignored) and its words, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ReorderLostEndPlan.cs" Link="Linked\ReorderLostEndPlan.cs" />
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\ReorderLostEndHook.cs" Link="Linked\ReorderLostEndHook.cs" />
@@ -80,6 +82,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\CountdownHidePlan.cs" Link="Linked\CountdownHidePlan.cs" />
     <!-- Slice 444 B2: the open-record hook's book id and log lines, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenRecordPlan.cs" Link="Linked\OpenRecordPlan.cs" />
+    <!-- Slice 801: what the open-book hook does at a closed door, plain .NET. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\OpenBookDoorPlan.cs" Link="Linked\OpenBookDoorPlan.cs" />
     <!-- Slice 498: the dino-wait hook's mode parsing, plain .NET. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Testing\DinoWaitHookPlan.cs" Link="Linked\DinoWaitHookPlan.cs" />
     <EmbeddedResource Include="..\..\..\src\Dino\DinoReader.App\Resources\Strings\AppResources.resx" Link="Linked\AppResources.resx" LogicalName="DinoReader.Resources.Strings.AppResources.resources" />

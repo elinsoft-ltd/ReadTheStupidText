@@ -400,12 +400,13 @@ try {
         if ($Sabotage -eq 'KillApp' -and $check -ne $AppProfile.Checks[0]) {
             Invoke-Command -Session $session -ArgumentList $AppProfile.Exe -ScriptBlock { param($exe) Stop-Process -Name $exe -Force -ErrorAction SilentlyContinue }
         }
+        if (Test-CheckRestart "$PSScriptRoot\checks\$check.ps1") { $session = Restart-Guest -Session $session -Credential $credential }   # Slice 777 part B
         Write-Host "Running check $check..."
         $checkArgs = @($AppProfile.Name)
         if ($check -eq 'dino-record') { $checkArgs += Get-RecordAlertArgument }
         if ($check -eq 'dino-store-shots' -and $CharacterShotsOnly) { $checkArgs += 'character-shots' }
         if ($check -eq 'dino-store-shots' -and $FeatureClips) { $checkArgs += "feature-$FeatureClips" }
-        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs -TimeoutSec $(if ($check -eq 'dino-store-shots' -and $FeatureClips) { 600 } else { 240 })   # the feature parts walk to and write three clips, each up to two takes (Slice 480 D4)
+        $r = Invoke-InteractiveScript -Session $session -GuestScript "$($script:GuestWorkDir)\checks\$check.ps1" -ScriptArgs $checkArgs -TimeoutSec $(if ($check -eq 'dino-store-shots' -and $FeatureClips) { 600 } elseif ($check -eq 'dino-store') { 400 } else { 240 })   # the feature parts walk to and write three clips, each up to two takes (Slice 480 D4); dino-store's ten "Back to my books" rounds alone take 155 to 190 s (Slice 777 part B)
         $message = if ($r.noResult) { "$($r.message); screen: $(Get-ScreenText (Save-VmScreenshot -Reason "check-$check"))" } else { $r.message }
         $results += [pscustomobject]@{ check = $check; pass = [bool]$r.pass; message = $message }
         Write-TmpListing "after check $check"

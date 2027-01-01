@@ -42,8 +42,11 @@ const string Usage = """
                                            so the publish job fetches only those; needs the manifests pulled. Exit 1 names the book, language and position of a failed proof (never text)
       build-preview <stem> --version <story version> [--package] [--packs <lang>:<pack version>,...] [--out <folder>]   (Slice 648 E2) write preview-v<n>.dino (with --package) and preview-audio-<lang>-v<n>.zip into
                                            artifacts/store/<id>/ (or --out); writes no book file and no meta.json, so a failed preview never holds back a book. The pack versions must be the committed audioPacks records
-      check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
-                                           (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled with content.mjs pull)
+      reader-fields [<stem>...]          (Slice 800) after ReaderSchema.Version was raised: write the listed reader fields of every pack record and book.json from the manifests alone (no clip fetched, no zip or track built;
+                                           no version, hash, size, listening length or take changes). A language whose sentences or spoken lines lack a clip, or whose sound no longer matches its record, is refused by name and its fields are not written (exit 1)
+      check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>] [--verdict <file>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
+                                           (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled with content.mjs pull). --verdict (Slice 801) also
+                                           writes which readers of versions.json read the whole story of each pack (only a title or ending line may be missed), for publish-store-books.mjs
     """;
 
 string[] arguments = args;
@@ -95,7 +98,9 @@ try
                 ? Fail("build-preview needs one book and --version <story version>")
                 : await PreviewCommands.BuildAsync(stems[0], storyVersion, packs, arguments.Contains(PackageFlag));
         case "check-schema":
-            return CheckSchema.Run(stems, language, reader);
+            return CheckSchema.Run(stems, language, reader, verdictPath);
+        case "reader-fields":
+            return ReaderFields.Run(stems);
         case "check-audio":
             return AudioAlignment.Run(stems, liveCheck, verdictPath);
         case "build-audio":

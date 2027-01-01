@@ -176,7 +176,7 @@
    "x": 1880,
    "y": 884,
    "w": 390,
-   "text": "Improves: a sum in words is harder for a young child. Works here: try a wrong answer.\nMeasure: new gate_wrong_answer event.",
+   "text": "Improves: one simple sum, the answer 50 or less, quick for any adult. Works here: try a wrong answer.\nMeasure: new gate_wrong_answer event.",
    "size": "s",
    "fill": "purple"
   },

@@ -83,6 +83,44 @@ public class ShelfArrivalsTests
     }
 
     [Fact]
+    public void A_closed_shelf_book_keeps_its_own_place_and_is_never_a_front_cover_Slice801()
+    {
+        HashSet<string> shelf = new(["a", "b", "c"], StringComparer.OrdinalIgnoreCase);
+        HashSet<string> closed = new(["A"], StringComparer.OrdinalIgnoreCase);
+        ArrivingBook[] queued = [Book("a", QueuedBookState.Downloading), Book("b", QueuedBookState.Downloading), Book("c", QueuedBookState.Failed), Book("new")];
+
+        Assert.Equal(["new", "b"], Ids(ShelfArrivals.Dark(queued, shelf, closed))); // "a" is closed and on the shelf: its own tile draws it dark where it is
+        Assert.Equal(["new", "b", "a"], Ids(ShelfArrivals.Dark(queued, shelf)));
+    }
+
+    [Theory]
+    [InlineData(BookDoorReason.Coming, 0, QueuedBookState.Queued, 0)]
+    [InlineData(BookDoorReason.Coming, 35, QueuedBookState.Downloading, 35)]
+    [InlineData(BookDoorReason.Failed, 35, QueuedBookState.Failed, 0)]
+    [InlineData(BookDoorReason.Offline, 0, QueuedBookState.Failed, 0)]
+    [InlineData(BookDoorReason.NewerApp, 35, QueuedBookState.Queued, 0)]
+    [InlineData(BookDoorReason.NotListed, 0, QueuedBookState.Queued, 0)]
+    public void A_closed_cover_stands_as_the_reason_says_Slice801(BookDoorReason reason, int percent, QueuedBookState state, int shownPercent)
+    {
+        ArrivingBook cover = ShelfArrivals.ClosedCover(Book("a").Item, reason, percent);
+
+        Assert.Equal(state, cover.State);
+        Assert.Equal(shownPercent, cover.Percent);
+    }
+
+    [Fact]
+    public void A_closed_book_no_list_names_is_drawn_from_the_book_on_the_phone_and_offers_nothing_to_fetch()
+    {
+        StoreItem item = ShelfArrivals.StandIn(new Story("folder", "Pigs", "en", DateTimeOffset.UnixEpoch, [new StoryPage("One.")], [], CoverStyle.Colour, 0, string.Empty, SourceId: "pigs"));
+        ArrivingBook cover = ShelfArrivals.ClosedCover(item, BookDoorReason.Offline, 40);
+
+        Assert.Equal(("pigs", "Pigs", 1), (item.Id, item.Title, item.PageCount));
+        Assert.Null(item.CoverUrl);
+        Assert.Empty(item.DownloadUrl);
+        Assert.Equal((QueuedBookState.Failed, 0), (cover.State, cover.Percent)); // the drawn state with the retry badge
+    }
+
+    [Fact]
     public void The_shelf_is_built_again_only_when_a_dark_cover_comes_or_goes()
     {
         Assert.False(ShelfArrivals.Differ([Book("b"), Book("a", QueuedBookState.Failed)], ["b", "a"]));

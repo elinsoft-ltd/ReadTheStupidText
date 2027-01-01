@@ -429,6 +429,42 @@
             </ScrollView>
         </Grid>
 
+        <!-- Slice 776 part B (board Author): a writer's page over the search, the home and the book page that opened it; a tapped book opens its page on top of it and Back returns here. -->
+        <Grid x:Name="AuthorPage" AutomationId="StoreAuthorPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,Auto,*" BackgroundColor="#FFF6E6">
+            <!-- Board Author: Back at the left, the story-language button at the right (added in code, as on the search page). -->
+            <Grid x:Name="AuthorHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Padding="8,14,18,10">
+                <Grid HeightRequest="44" WidthRequest="44" VerticalOptions="Center">
+                    <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                    <!-- no-tap-count: leaving the author page is navigation --><Button AutomationId="StoreAuthorBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAuthorBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+                </Grid>
+            </Grid>
+            <VerticalStackLayout Grid.Row="1">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="18,0,18,6">
+                    <Border WidthRequest="64" HeightRequest="64" BackgroundColor="#ECE7FF" StrokeThickness="0" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="32" />
+                        </Border.StrokeShape>
+                        <shapes:Path Data="M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" Stroke="#5B57E8" StrokeThickness="2.9" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="21.3" HeightRequest="22.7" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label x:Name="AuthorName" AutomationId="StoreAuthorName" FontSize="26" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" HorizontalOptions="Start" SemanticProperties.HeadingLevel="Level1" />
+                        <Label x:Name="AuthorOriginal" AutomationId="StoreAuthorOriginal" FontSize="14" TextColor="#5a5470" HorizontalOptions="Start" IsVisible="False" />
+                        <Label x:Name="AuthorCount" AutomationId="StoreAuthorCount" FontSize="14" TextColor="#5a5470" HorizontalOptions="Start" Margin="0,2,0,0" />
+                    </VerticalStackLayout>
+                </Grid>
+                <!-- The chips are drawn 34 high inside a 44 touch area: 3 above and 7 below leave the board's 8 and 12. -->
+                <HorizontalStackLayout x:Name="AuthorSortRow" AutomationId="StoreAuthorSort" Spacing="8" Padding="18,3,18,7" />
+            </VerticalStackLayout>
+            <CollectionView x:Name="AuthorBooks" AutomationId="StoreAuthorBooks" Grid.Row="2" SelectionMode="None" ItemTemplate="{StaticResource StoreGridCardTemplate}" Margin="18,0">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="3" VerticalItemSpacing="16" HorizontalItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="28" Color="Transparent" />
+                </CollectionView.Footer>
+            </CollectionView>
+        </Grid>
+
         <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid x:Name="BookBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
@@ -456,6 +492,7 @@
                             <local:StoreTagRow x:Name="BookBadges" />
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
                             <Label x:Name="BookAuthor" AutomationId="StoreBookAuthor" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" IsVisible="False" />
+                            <FlexLayout x:Name="BookAuthorLinks" AutomationId="StoreBookAuthorLinks" Wrap="Wrap" IsVisible="False" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
                             <HorizontalStackLayout x:Name="BookLanguages" AutomationId="StoreBookLanguages" Spacing="8" />
                         </VerticalStackLayout>
@@ -599,7 +636,10 @@
                         </ScrollView>
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="BookAuthorSection" AutomationId="StoreBookSameAuthor" Spacing="8" Padding="0,18,0,0">
-                        <Label x:Name="BookAuthorTitle" Text="{x:Static res:AppResources.BookPage_SameAuthor}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <!-- Slice 776 part B: "More by <name>" (the text is set when the page fills) with "See all" at its right (AddBookAuthorSeeAll) -->
+                        <Grid x:Name="BookAuthorHeader" ColumnDefinitions="*,Auto" ColumnSpacing="0">
+                            <Label x:Name="BookAuthorTitle" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                        </Grid>
                         <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                             <HorizontalStackLayout x:Name="BookAuthorRow" Spacing="12" Padding="20,0" />
                         </ScrollView>
@@ -729,11 +769,15 @@
                         </Grid>
                     </Grid>
 
-                    <!-- Slice 777 part A: what happens today and at the first payment, following the plan picked. Part B puts the day-5 reminder row between these two; it is not here yet and no text for it exists. -->
+                    <!-- Slice 777 part A: what happens today and at the first payment, following the plan picked. Part B's day-5 reminder row sits between these two; it shows only with a trial, notifications allowed and a platform that can promise (TrialReminder.RowShown). -->
                     <VerticalStackLayout x:Name="PlusTimeline" AutomationId="StorePlusTimeline" Spacing="12">
                         <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                             <Label x:Name="PlusTodayTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />
                             <Label x:Name="PlusTodayText" AutomationId="StorePlusTodayText" Grid.Column="1" FontSize="16" LineHeight="1.35" TextColor="#5a5470" />
+                        </Grid>
+                        <Grid x:Name="PlusReminderRow" IsVisible="False" ColumnDefinitions="84,*" ColumnSpacing="12">
+                            <Label x:Name="PlusReminderTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />
+                            <Label x:Name="PlusReminderText" AutomationId="StorePlusReminderText" Grid.Column="1" FontSize="16" LineHeight="1.35" TextColor="#5a5470" />
                         </Grid>
                         <Grid x:Name="PlusLaterRow" ColumnDefinitions="84,*" ColumnSpacing="12">
                             <Label x:Name="PlusLaterTitle" FontSize="16" LineHeight="1.35" FontAttributes="Bold" TextColor="#2b2540" />

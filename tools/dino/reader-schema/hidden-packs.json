@@ -1,0 +1,69 @@
+{
+  "exceptions": [
+    {
+      "reader": 1,
+      "language": "ar",
+      "reason": "Reader 1 does not find every story sentence of these packs (Slice 801 A4 probe, 2027-01-01), so they are not listed for it.",
+      "books": [
+        "emperors-new-clothes",
+        "fox-and-crow",
+        "freddy-and-the-slipper",
+        "jack-and-the-beanstalk",
+        "magic-porridge-pot",
+        "red-riding-hood"
+      ]
+    },
+    {
+      "reader": 1,
+      "language": "fa",
+      "reason": "Reader 1 does not find every story sentence of these packs (Slice 801 A4 probe, 2027-01-01), so they are not listed for it.",
+      "books": [
+        "emperors-new-clothes",
+        "fox-and-crow",
+        "freddy-and-the-slipper",
+        "jack-and-the-beanstalk",
+        "magic-porridge-pot",
+        "red-riding-hood"
+      ]
+    },
+    {
+      "reader": 1,
+      "language": "hi",
+      "reason": "Reader 1 does not find every story sentence of these packs (Slice 801 A4 probe, 2027-01-01), so they are not listed for it.",
+      "books": [
+        "ali-baba",
+        "ali-cogia",
+        "ant-and-grasshopper",
+        "billy-goats-gruff",
+        "boy-who-cried-wolf",
+        "bremen-town-musicians",
+        "crow-and-pitcher",
+        "destination-seagull-island",
+        "elves-and-shoemaker",
+        "emperors-new-clothes",
+        "fisherman-and-his-wife",
+        "fisherman-and-jinni",
+        "fox-and-crow",
+        "freddy-and-the-slipper",
+        "gingerbread-man",
+        "gol-baghali-cat",
+        "goldilocks",
+        "good-enough",
+        "happy-birthday-seagull",
+        "jack-and-the-beanstalk",
+        "lion-and-mouse",
+        "little-red-hen",
+        "love-from-seagull-island",
+        "magic-porridge-pot",
+        "man-boy-and-donkey",
+        "north-wind-and-sun",
+        "red-riding-hood",
+        "three-little-pigs",
+        "tortoise-and-hare",
+        "town-mouse-country-mouse",
+        "ugly-duckling",
+        "x-marks-the-treasure"
+      ]
+    }
+  ]
+}

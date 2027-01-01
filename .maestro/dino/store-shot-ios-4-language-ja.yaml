@@ -1,4 +1,4 @@
-# Slice 433 (review pass 1, finding 1): App Store shot 4 of 6, "language", Japanese: the seventh file, the twin of the Play phone and tablet `4-language-ja` shot. The note's language shot is English, Spanish and Japanese; the English one is shot 2's page, the Spanish one is store-shot-ios-4-language.yaml, this is the same page 6 of Three Little Pigs in Japanese. store-captions.ps1 gives it the caption of 4-language (Get-CaptionKey drops the -ja).
+# Slice 433 (review pass 1, finding 1): App Store shot 4 of 6, "language", Japanese: the seventh file, the twin of the Play phone and tablet `4-language-ja` shot. The note's language shot is English, Spanish and Japanese; the English one is shot 2's page, the Spanish one is store-shot-ios-4-language.yaml, this is page 2 of Three Little Pigs in Japanese (page 6 is longer in Japanese than the iPad 13 text card shows and was cut mid-line, Slice 732). store-captions.ps1 gives it the caption of 4-language (Get-CaptionKey drops the -ja).
 # A stand-alone flow like the other six (see store-shot-ios-1-picture.yaml for how they are run): it relaunches keeping the app's data (no clearState; it needs shot 1's full shelf, so it runs after shot 1) and sets its own language (Japanese); every other flow sets English itself.
 # Mid-flow hooks go to the running app as openLink on the dino-test:// URL; each openLink is followed by the guarded "Open in" tap ("Open in <app>?" is tapped only while that prompt's own text is on screen).
 appId: uk.sirous.dinoreader.dbg
@@ -64,7 +64,7 @@ name: Store screenshot 4 of 6, language (Japanese), Dino Reader, iOS
     notVisible:
       id: ShelfAudioCancel-ja
     timeout: 60000
-- openLink: "dino-test://open-book?id=three-little-pigs&page=6"
+- openLink: "dino-test://open-book?id=three-little-pigs&page=2"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 30000

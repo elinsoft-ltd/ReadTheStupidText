@@ -125,12 +125,14 @@ public class StoreFilterTests
     }
 
     [Fact]
-    public void TheAgeGroup_OffersTheRangesTheBooksCarry_InOrder()
+    public void TheAgeGroup_OffersOnlyTheTwoBandsABookOverlaps_InOrder()
     {
         StoreOffer offer = StoreFilter.Offered(Items, i => i, _ => false, StoreFilterSelection.None);
-        Assert.Equal([StoreChoice.Age(3, 5), StoreChoice.Age(6, 8)], offer.In(StoreFilterGroup.Age));
-        StoreItem[] mixed = [Item("A", 8, 10), Item("B", 2, 5), Item("C", 3, 5), Item("D", 6, 8)];
-        Assert.Equal([StoreChoice.Age(2, 5), StoreChoice.Age(3, 5), StoreChoice.Age(6, 8), StoreChoice.Age(8, 10)], StoreFilter.Offered(mixed, i => i, _ => false, StoreFilterSelection.None).In(StoreFilterGroup.Age));
+        Assert.Equal([StoreChoice.Age(1, 5), StoreChoice.Age(6, 9)], offer.In(StoreFilterGroup.Age));
+        StoreItem[] young = [Item("A", 2, 5), Item("B", 3, 5)];
+        Assert.Equal([StoreChoice.Age(1, 5)], StoreFilter.Offered(young, i => i, _ => false, StoreFilterSelection.None).In(StoreFilterGroup.Age));
+        StoreItem[] none = [Item("A", null, null), Item("B", 10, 12)];
+        Assert.Empty(StoreFilter.Offered(none, i => i, _ => false, StoreFilterSelection.None).In(StoreFilterGroup.Age));
     }
 
     [Fact]

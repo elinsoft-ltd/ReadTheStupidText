@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>برداشتن فیلتر {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}، روشن</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}، خاموش</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>تخفیف‌دار</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>برای مدتی کوتاه</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>کتاب‌های چاپی</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>چاپ‌شده هم هست، در آمازون</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>کتاب چاپی</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>کتاب چاپی موجود است</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>نویسنده</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>هر نویسنده‌ای</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>یک نویسنده انتخاب کن</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>جستجوی نویسنده‌ها</value></data>
 </root>

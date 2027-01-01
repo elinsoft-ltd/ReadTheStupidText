@@ -41,10 +41,24 @@ public sealed class StoryVoicing
 
 	private volatile SharedPlan? _lastPlan;
 
-	public StoryVoicing(StoryTranslator translator, AudioPackStore audioPacks)
+	private readonly StoreClient? _store; // Slice 801: what the store lists for a book with no pack, only to name the cause in the counts; null for a store preview, which plays its own sound
+
+	public StoryVoicing(StoryTranslator translator, AudioPackStore audioPacks, StoreClient? store = null)
 	{
 		_audioPacks = audioPacks;
 		_translator = translator;
+		_store = store;
+	}
+
+	// Slice 801: a read that goes on without sound names the real cause: the store's sound needs a newer app, or the store no longer lists the book. Runs on the read's worker thread (the saved list may be read from disk).
+	private DeviceVoiceReason WhyNoPack(string bookId, string language)
+	{
+		if (_audioPacks.FailedThisLaunch(bookId, language))
+		{
+			return DeviceVoiceReason.PackFailed;
+		}
+
+		return _store is null ? DeviceVoiceReason.NoPack : AudioPackUsage.WhyNoPack(_store.ListedItem(bookId), _store.HasKnownListing, language);
 	}
 
 	/// <summary>
@@ -60,7 +74,7 @@ public sealed class StoryVoicing
 	/// <summary>Slice 267: why a read found no usable pre-made audio. One per read, filled while that read is voiced and passed to <see cref="ReportVoiceUsed"/>, so overlapping reads never share it.</summary>
 	public sealed class VoiceWhy
 	{
-		public DeviceVoiceReason Reason { get; set; } = DeviceVoiceReason.NoPack;
+		public DeviceVoiceReason Reason { get; set; } = DeviceVoiceReason.NoPack; // a book with no store id keeps it; a store book's cause is worked out when its pack is looked for (Slice 801)
 
 		/// <summary>Slice 273: how this read's pieces found their clips; null while no usable pack was opened for it (no clip was looked for).</summary>
 		public ClipMisses? Misses { get; set; }
@@ -216,7 +230,7 @@ public sealed class StoryVoicing
 		InstalledPack? pack = _audioPacks.Open(bookId, language);
 		if (pack is null)
 		{
-			why.Reason = _audioPacks.FailedThisLaunch(bookId, language) ? DeviceVoiceReason.PackFailed : DeviceVoiceReason.NoPack;
+			why.Reason = WhyNoPack(bookId, language);
 			return null;
 		}
 

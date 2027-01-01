@@ -57,4 +57,12 @@ public sealed class StoreFakeRequestPlanTests
     {
         Assert.Equal(books, StoreFakeRequestPlan.Parse(text).Books);
     }
+
+    [Fact]
+    public void Offer_puts_named_books_on_offer_and_a_word_it_cannot_read_is_not_no_offer()
+    {
+        Assert.Empty(StoreFakeRequestPlan.Parse("paid=all").Offers()!);
+        Assert.Equal([("three-little-pigs", 1m)], StoreFakeRequestPlan.Parse("paid=all offer=three-little-pigs:1").Offers()!);
+        Assert.Null(StoreFakeRequestPlan.Parse("paid=all offer=three-little-pigs").Offers());
+    }
 }

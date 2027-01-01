@@ -1,11 +1,11 @@
 # Slice 383 (replaces Slice 322's rule for a lock): a locked or dark screen does NOT pause the silent beat; a book that is playing keeps reading with the screen off. Locking raises Window.Stopped (Android onStop, iOS
 # DidEnterBackground), not Page.OnDisappearing; ReadingPage logs "window stopped" and the beat's timer is not touched, so the pieces keep being shown while asleep; the session then writes "silent piece shown while the window is stopped" for a piece shown between a stop and the next resume.
 # Only the page itself being covered (the grown-up gate, a sheet) pauses a beat.
-# Same setup as silent-piece-beat (store offline, so no piece has a clip). Needs the emulator's screen lock set to None or Swipe.
+# Same setup as silent-piece-beat (a test store that lists the book with no English sound, so no piece has a clip). Needs the emulator's screen lock set to None or Swipe.
 # `# needs: screen-cycle` makes run-flows.ps1 send KEYCODE_SLEEP for 4 s every 12 s while the flow runs, then KEYCODE_WAKEUP and wm dismiss-keyguard (tools/emulator/dialog-guard.ps1, Get-ScreenCycleCommands).
 # needs: screen-cycle
 # To see it fail against the old behaviour: before Slice 383 a lock stopped the beat's timer, so the next piece could only be shown after the unlock and the line "silent piece shown while the window is stopped" could never be written (on origin/main it does not exist, and its condition cannot happen).
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [AudioPack] silent piece shown (sentence 0)
@@ -19,7 +19,7 @@ name: The silent beat goes on while the screen is locked
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -33,6 +33,12 @@ name: The silent beat goes on while the screen is locked
     visible:
       id: StoryTile
     timeout: 60000
+# The shelf's audio run reads the test store's list: give it a moment, the book opens only once a list is known (Slice 801).
+- extendedWaitUntil:
+    visible:
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
 - launchApp:
     stopApp: false
     arguments:

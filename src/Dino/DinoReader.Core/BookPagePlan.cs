@@ -207,19 +207,25 @@ public static class BookPageRows
     /// <summary>The most books "If you like this one" shows.</summary>
     public const int MostLikeThis = 6;
 
-    /// <summary>"From the same author": the other books that share at least one original writer with this one (case and edge spaces ignored; a book with two authors is found under each), in list order; empty (the row is hidden) when there are none or the book has no known writer. A book marked traditional has no known writer (Decision 179), also when a second name stands beside the marker: that name is a retelling credit, and a retelling credit does not group books.</summary>
+    /// <summary>"More by": the other books of one writer, the one <see cref="MoreByWriter"/> names (case and edge spaces ignored), in list order; empty (the row is hidden) when there is no such writer. A book marked traditional has no known writer (Decision 179), also when a second name stands beside the marker: that name is a retelling credit, and a retelling credit does not group books.</summary>
     public static IReadOnlyList<StoreItem> SameAuthor(StoreItem book, IEnumerable<StoreItem> all)
     {
-        IReadOnlyList<string> authors = Writers(book);
-        if (authors.Count == 0)
-        {
-            return [];
-        }
-
-        return [.. all.Where(other => other.Id != book.Id && Writers(other).Any(name => authors.Contains(name, StringComparer.OrdinalIgnoreCase)))];
+        List<StoreItem> listed = [.. all];
+        return MoreByWriter(book, listed) is { } writer ? OtherBooksBy(writer, book, listed) : [];
     }
 
-    private static IReadOnlyList<string> Writers(StoreItem book)
+    /// <summary>The writer the "More by" row names: the first original writer of this book who has other books in the list; null when none has.</summary>
+    public static string? MoreByWriter(StoreItem book, IEnumerable<StoreItem> all)
+    {
+        List<StoreItem> listed = [.. all];
+        return Writers(book).FirstOrDefault(writer => OtherBooksBy(writer, book, listed).Count > 0);
+    }
+
+    private static List<StoreItem> OtherBooksBy(string writer, StoreItem book, List<StoreItem> all) =>
+        [.. all.Where(other => other.Id != book.Id && Writers(other).Contains(writer, StringComparer.OrdinalIgnoreCase))];
+
+    /// <summary>The original writers of a book (Decision 179): none for a traditional tale, also when a retelling credit stands beside the marker. Each one has an author page.</summary>
+    public static IReadOnlyList<string> Writers(StoreItem book)
     {
         return book.AuthorNames.Any(BackCover.IsTraditional) ? [] : book.AuthorNames;
     }
@@ -236,7 +242,7 @@ public static class BookPageRows
 }
 
 /// <summary>
-/// Slice 775 part D: how a paid book's price is drawn, by the one view the book page and the store's rows share (<c>BookPriceView</c>): the price the buyer pays, and, only for a real offer, the normal price to cross out (in red) with the "Offer" tag.
+/// Slice 775 part D: how a paid book's price is drawn on the book page (<c>BookPriceView</c>) and on the store's cards: the price the buyer pays, and, only for a real offer, the normal price to cross out (in red); the book page adds the "Offer" tag.
 /// An offer shows only when the normal price is higher than the current one and is known in the buyer's currency; if it is not known, only the current price shows.
 /// </summary>
 public sealed record BookPriceLook(string Current, string? CrossedOut)

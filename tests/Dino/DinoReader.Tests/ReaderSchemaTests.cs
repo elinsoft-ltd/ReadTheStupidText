@@ -203,22 +203,146 @@ public sealed class ReaderSchemaTests : IDisposable
     }
 
     [Fact]
-    public void Pack_SaysItsReaders_InTheZipAndTheMeta_AndOtherFieldsMakeANewVersion()
+    public void Pack_SaysItsReaders_InTheZipAndTheMeta_AndOnlyChangedSoundMakesANewVersion()
     {
         (BookFolder book, string clips, string store) = Arrange();
 
         AudioPackRecord first = AudioPacks.Build(book, "fa", clips, store);
-        AudioPackRecord raised = AudioPacks.Build(book, "fa", clips, store, new BookSchema(2, [1]));
-        AudioPackRecord again = AudioPacks.Build(book, "fa", clips, store, new BookSchema(2, [1]));
+        byte[] firstZip = File.ReadAllBytes(Path.Combine(store, Id, "audio-fa-v1.zip"));
+        AudioPackRecord raised = AudioPacks.Build(book, "fa", clips, store, new BookSchema(5, [2, 3, 4]));
 
-        Assert.Equal((1, 2, 2), (first.Version, raised.Version, again.Version));
-        Assert.Equal(raised.Bytes, again.Bytes);
+        Assert.Equal((1, 1), (first.Version, raised.Version));
+        Assert.Equal((first.Bytes, first.Hash), (raised.Bytes, raised.Hash));
+        Assert.Equal(firstZip, File.ReadAllBytes(Path.Combine(store, Id, "audio-fa-v1.zip")));
+        Assert.Equal(new BookSchema(ReaderSchema.Version, []), raised.ZipFields);
+        Assert.Contains("\"Schema-version\":5,\"Compatibility-Schema-Versions\":[2,3,4]", JsonSerializer.Serialize(AudioPacks.MetaOf(book)));
+
+        File.WriteAllText(Path.Combine(clips, "0.m4a"), "clip changed");
+        AudioPackRecord changed = AudioPacks.Build(book, "fa", clips, store, new BookSchema(5, [2, 3, 4]));
+
+        Assert.Equal(2, changed.Version);
         using ZipArchive zip = ZipFile.OpenRead(Path.Combine(store, Id, "audio-fa-v2.zip"));
         using var reader = new StreamReader(zip.GetEntry(AudioPacks.ManifestFile)!.Open(), Encoding.UTF8);
         string manifest = reader.ReadToEnd();
-        Assert.Equal(new BookSchema(2, [1]), Read(manifest));
+        Assert.Equal(new BookSchema(5, [2, 3, 4]), Read(manifest));
         Assert.NotNull(PremadeAudio.Parse(manifest).ClipAt(0, "one"));
-        Assert.Contains("\"Schema-version\":2,\"Compatibility-Schema-Versions\":[1]", JsonSerializer.Serialize(AudioPacks.MetaOf(book)));
+    }
+
+    [Fact]
+    public void Record_WithNoSchema_HasAZipWithNoFields_EvenOnceItIsListed_AndAnOldRecordIsReadTheSame()
+    {
+        (BookFolder book, string clips, string store) = Arrange();
+        AudioPacks.Build(book, "fa", clips, store);
+        string cast = Path.Combine(book.Dir, AudioPacks.CastFile);
+        JsonNode node = JsonNode.Parse(File.ReadAllText(cast))!;
+        node[AudioPacks.RecordsKey]!["fa"]!.AsObject().Remove("schema");
+        node[AudioPacks.RecordsKey]!["fa"]!.AsObject().Remove("zipSchema");
+        File.WriteAllText(cast, node.ToJsonString());
+        AudioPackRecord old = AudioPacks.RecordsIn(book.Dir)["fa"];
+        Assert.Null(old.ZipFields);
+
+        AudioPackRecord listed = old.Listed(new BookSchema(4, [2, 3]));
+
+        Assert.Null(listed.ZipFields);
+        Assert.Equal(AudioPacks.NoFields, listed.ZipSchema);
+        AudioPacks.SaveRecord(book.Dir, "fa", listed);
+        Assert.Null(AudioPacks.RecordsIn(book.Dir)["fa"].ZipFields);
+        Assert.Equal(new BookSchema(1, []), new AudioPackRecord(1, "h", 1, Schema: new BookSchema(1, [])).ZipFields);
+        Assert.Null(new AudioPackRecord(1, "h", 1, Schema: new BookSchema(1, [])).Listed(new BookSchema(1, [])).ZipSchema);
+    }
+
+    [Fact]
+    public void Rebuild_OfAnOldRecordWithNoSchema_KeepsItsHashVersionAndBytes()
+    {
+        (BookFolder book, string clips, string store) = Arrange();
+        IReadOnlyList<string> files = AudioPacks.PackFiles(clips, "fa");
+        string zip = Path.Combine(store, Id, "audio-fa-v1.zip");
+        Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
+        AudioPacks.WriteZip(zip, clips, files); // a pack from before the fields existed: a zip with none, a plain hash, no schema
+        var first = new AudioPackRecord(1, AudioPacks.ContentHash(clips, files), new FileInfo(zip).Length);
+        AudioPacks.SaveRecord(book.Dir, "fa", first);
+
+        AudioPackRecord again = AudioPacks.Build(book, "fa", clips, store);
+
+        Assert.Equal((first.Version, first.Hash, first.Bytes), (again.Version, again.Hash, again.Bytes));
+        Assert.Null(again.ZipFields);
+        Assert.Equal(new BookSchema(ReaderSchema.Version, []), again.Schema);
+    }
+
+    [Fact]
+    public void Previous_ListsEveryVersionFromTwo_NewestTen_AndNeverDropsOneListedBefore()
+    {
+        ReaderBuild[] readers = [.. Enumerable.Range(1, 12).Select(v => new ReaderBuild(v, "c" + v))];
+
+        Assert.Equal([2, 3, 4], ReaderCompatibility.Previous(readers, current: 5).Select(r => r.Version));
+        Assert.Equal(Enumerable.Range(3, 10), ReaderCompatibility.Previous(readers, current: 13).Select(r => r.Version));
+        IEnumerable<int> before = readers.Where(r => r.Version < ReaderSchema.Version && r.Version >= ReaderSchema.Version - 2).Select(r => r.Version);
+        Assert.All(before, v => Assert.Contains(v, ReaderCompatibility.Previous(readers).Select(r => r.Version)));
+        Assert.Equal(new BookSchema(5, [2, 3, 4]), ReaderCompatibility.SchemaFor(ReaderCompatibility.Previous(readers, 5), _ => new ProbeResult(1, []), current: 5));
+    }
+
+    [Fact]
+    public void ReaderFields_ListsTheAcceptedLanguage_RefusesTheOtherByName_AndChangesNoVersionHashSizeOrTake()
+    {
+        (BookFolder book, _, string store) = Arrange();
+        foreach (string language in new[] { "en", "fa" })
+        {
+            string folder = AudioPacks.ClipsFolderOf(book, language);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "0.m4a"), "clip");
+            File.WriteAllText(Path.Combine(folder, AudioPacks.ManifestFile), Manifest(["one"]).Replace("\"fa\"", $"\"{language}\""));
+            AudioPacks.Build(book, language, folder, store, new BookSchema(3, [2]));
+        }
+
+        AudioPackRecord withTake = AudioPacks.RecordsIn(book.Dir)["en"] with { ListenSeconds = 7, ListenTake = 2 };
+        AudioPacks.SaveRecord(book.Dir, "en", withTake);
+        File.WriteAllText(Path.Combine(book.Dir, BookFolder.StoryFile), "one");
+        Dictionary<string, string> credits = UiLanguage.Supported.Where(code => code != UiLanguage.English).ToDictionary(code => code, _ => "Mine");
+        Books.WriteInfo(book.Dir, book.Info with { StoryBy = "traditional", Retold = true, CreditsByLanguage = credits,
+            NamesByLanguage = credits.Keys.ToDictionary(code => code, code => new Dictionary<string, string> { [DinoReader.Core.BackCover.Maker] = code is "ar" or "fa" ? "اشکان" : code is "zh" or "ja" ? "阿什坎" : "Ашкан Сирус" }) });
+        Dictionary<string, AudioPackRecord> before = AudioPacks.RecordsIn(book.Dir).ToDictionary(r => r.Key, r => r.Value);
+        var checks = new ReaderFields.Checks((_, language, _) => language == "fa" ? "1 gap(s)" : null, (_, _, _) => new BookSchema(4, [2, 3]));
+        var error = new StringWriter();
+        TextWriter original = Console.Error;
+        Console.SetError(error);
+        int refused;
+        try
+        {
+            refused = ReaderFields.UpdateBook(book, checks);
+        }
+        finally
+        {
+            Console.SetError(original);
+        }
+
+        IReadOnlyDictionary<string, AudioPackRecord> after = AudioPacks.RecordsIn(book.Dir);
+        Assert.Equal(1, refused);
+        Assert.Contains("tiny fa: refused", error.ToString());
+        Assert.Equal(before["fa"], after["fa"]);
+        Assert.Equal(new BookSchema(4, [2, 3]), after["en"].Schema);
+        Assert.Equal((withTake.Version, withTake.Hash, withTake.Bytes, withTake.ListenSeconds, withTake.ListenTake), (after["en"].Version, after["en"].Hash, after["en"].Bytes, after["en"].ListenSeconds, after["en"].ListenTake));
+        Assert.Equal(new BookSchema(3, [2]), after["en"].ZipFields);
+        BookInfo written = Books.ReadInfo(book.Dir);
+        Assert.Equal(new BookSchema(4, [2, 3]), written.Schema!["en"]);
+        Assert.False(written.Schema.ContainsKey("fa"));
+    }
+
+    [Fact]
+    public void ZipSize_EqualsAReallyWrittenZip_AndSoundProblem_ReadsRealClipsAndPointers()
+    {
+        (BookFolder book, string clips, string store) = Arrange();
+        AudioPackRecord record = AudioPacks.Build(book, "fa", clips, store);
+        string zip = Path.Combine(store, Id, "audio-fa-v1.zip");
+        IReadOnlyList<string> files = AudioPacks.PackFiles(clips, "fa");
+        byte[] manifest = AudioPacks.ManifestInZip(clips, record.ZipFields);
+
+        Assert.Equal(new FileInfo(zip).Length, AudioPacks.ZipSize(files, n => n == AudioPacks.ManifestFile ? manifest.Length : new FileInfo(Path.Combine(clips, n)).Length));
+        Assert.Null(ReaderFields.SoundProblem("fa", record, clips));
+
+        File.WriteAllText(Path.Combine(clips, "0.m4a"), $"version https://git-lfs.github.com/spec/v1\noid sha256:aa\nsize {"clip".Length}\n");
+        Assert.Null(ReaderFields.SoundProblem("fa", record, clips));
+        File.WriteAllText(Path.Combine(clips, "0.m4a"), $"version https://git-lfs.github.com/spec/v1\noid sha256:aa\nsize 99\n");
+        Assert.NotNull(ReaderFields.SoundProblem("fa", record, clips));
     }
 
     [Fact]

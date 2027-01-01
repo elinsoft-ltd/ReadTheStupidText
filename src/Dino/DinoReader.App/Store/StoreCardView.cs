@@ -33,12 +33,15 @@ public sealed class StoreCardView : ContentView
 	private const double PillHeight = 22;
 	private const double PillRadius = 11;
 	private const double PillBorder = 1.5;
+	private const double StrikeBarHeight = 1; // Windows only (WithStrikeBar): one whole pixel; 1.5 made a struck "3" read as "8"
 	private const double ProgressSize = 13;
 	private const double StarSize = 12;
 	private const string StarGlyph = "M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5 6 20.9l1.3-6.7-5-4.7 6.8-.8z"; // the Dino Plus star on its 24-unit grid (StorePage.xaml's StarGlyph)
 	private static readonly Color CoverFill = Color.FromArgb("#efe6d2");
 	private static readonly Color Ink = Color.FromArgb("#2b2540");
 	private static readonly Color ProgressInk = Color.FromArgb("#3f3bc4");
+	private static readonly Color CrossedInk = Color.FromArgb("#C62828");
+	private static readonly Color OfferEdge = Color.FromArgb("#f3c7c7"); // board Main: the offer card's pill has a pink edge
 
 	private readonly Border _coverBox;
 	private readonly Image _cover = new() { Aspect = Aspect.AspectFill };
@@ -260,6 +263,7 @@ public sealed class StoreCardView : ContentView
 			StorePill.Free => (Color.FromArgb("#DFF0DA"), Color.FromArgb("#2E7D32"), (Color?)null),
 			StorePill.Included => (Color.FromArgb("#FFF0C2"), Color.FromArgb("#6b4a00"), null),
 			StorePill.OnYourShelf => (Color.FromArgb("#ECE7FF"), Color.FromArgb("#3f3bc4"), null),
+			StorePill.Price when row.PriceLook is { IsOffer: true } => (Colors.White, Ink, OfferEdge),
 			_ => (Colors.White, Ink, Color.FromArgb("#e6dcc8")),
 		};
 		// Review s648d 5: the pill is 22 high at least and grows with its words: a long translation (uk "Входить у підписку", de, ru, fi, fa) wraps to a second line inside the 118 wide card, never cut and never truncated, a price included.
@@ -267,7 +271,7 @@ public sealed class StoreCardView : ContentView
 		var label = new Label { Text = row.PillText, FontSize = font,FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
 		DinoFonts.ApplyBold(label); // boards: pills are 700; SemiBold is the heaviest Fredoka face the app carries
 		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
-		View content = row.Pill == StorePill.Price && row.PriceLook is { IsOffer: true } look ? new BookPriceView(look, font, ink, "StoreRowPriceCrossed", "StoreRowOfferTag") : label; // Slice 775 part D: the shared view draws an offer (crossed-out price, price, "Offer")
+		View content = row.Pill == StorePill.Price && row.PriceLook is { IsOffer: true } look ? NewOfferPrices(look, font, ink) : label;
 		if (star)
 		{
 			var inside = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 4 }; // a Grid, not a stack: the word gets the width left and wraps
@@ -288,6 +292,43 @@ public sealed class StoreCardView : ContentView
 			Content = content,
 			AutomationId = PillId(row.Pill), // the ids the flows have always looked for on a card's pill
 		};
+	}
+
+	// Board Main, the offer card: the normal price struck through in red, then the price; the "Offer" tag is on the book page only. One label of spans, so the pill measures the whole line (BookPriceView's
+	// wrapping FlexLayout measured too narrow inside this pill and cut "$1.99" to "$1.9"). No price breaks inside itself: only the gap may wrap, so a narrow card or large text puts the price on a second line.
+	private static View NewOfferPrices(BookPriceLook look, double font, Color ink)
+	{
+		// Windows draws a span's strike-through as the font's hairline (about 0.6 px at a pill's size), a pale pink row nobody sees (s776c VM check): a bar of our own is drawn there.
+		bool drawnByBar = OperatingSystem.IsWindows();
+		var text = new FormattedString();
+		text.Spans.Add(NewPriceSpan(Unbroken(look.CrossedOut!), font, CrossedInk, drawnByBar ? TextDecorations.None : TextDecorations.Strikethrough));
+		text.Spans.Add(NewPriceSpan(" ", font, ink, TextDecorations.None));
+		text.Spans.Add(NewPriceSpan(Unbroken(look.Current), font, ink, TextDecorations.None));
+		var label = new Label { FormattedText = text, FontSize = font, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
+		SemanticProperties.SetDescription(label, BookPriceView.SpokenText(look));
+		return drawnByBar ? WithStrikeBar(label, look.CrossedOut!, font) : label;
+	}
+
+	// A layer over the start of the first line, where the crossed price always is (the label only wraps between the prices). An unseen copy of that price gives the layer its width and height.
+	private static Grid WithStrikeBar(Label prices, string crossedOut, double font)
+	{
+		string words = Unbroken(crossedOut);
+		var size = new Label { Text = words, FontFamily = DinoFonts.ForText(words, DinoFonts.Ui), FontSize = font, FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.NoWrap, Opacity = 0 };
+		DinoFonts.ApplyBold(size);
+		var bar = new ContentView { BackgroundColor = CrossedInk, HeightRequest = StrikeBarHeight, VerticalOptions = LayoutOptions.Center };
+		var layer = new Grid { HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, InputTransparent = true, Children = { size, bar } };
+		AutomationProperties.SetIsInAccessibleTree(size, false); // on the label itself: Windows ignores ExcludedWithChildren (CoveredView)
+		return new Grid { VerticalOptions = LayoutOptions.Center, Children = { prices, layer } };
+	}
+
+	private static string Unbroken(string price) => price.Replace(' ', '\u00A0');
+
+	// A span does not take the label's font, so each one names its own.
+	private static Span NewPriceSpan(string words, double font, Color ink, TextDecorations decorations)
+	{
+		var span = new Span { Text = words, FontFamily = DinoFonts.ForText(words, DinoFonts.Ui), FontSize = font, FontAttributes = FontAttributes.Bold, TextColor = ink, TextDecorations = decorations };
+		DinoFonts.ApplyBold(span);
+		return span;
 	}
 
 	private static string PillId(StorePill pill) => pill switch

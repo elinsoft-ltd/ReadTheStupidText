@@ -293,8 +293,19 @@ public class StoreSearchUsageTests
         Assert.Contains("_row.PropertyChanged -= OnRowChanged;", card);
     }
 
+    // Slice 776 part B: a tapped author opens the author page (OpenWriter only counts the tap and hands over); that page puts the keyboard down and closes the language list.
+    [Fact]
+    public void A_tapped_author_opens_the_author_page_with_the_keyboard_down_and_the_language_list_closed()
+    {
+        string search = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+        string author = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "OpenAuthor");
+
+        Assert.Contains("OpenAuthor(writer, StoreUsage.AuthorFromSearch);", SourceText.BodyOf(search, "OpenWriter"));
+        Assert.Contains("HideSearchKeyboard();", author);
+        Assert.Contains("StoryLanguageMenu.DismissOpen(StoreRoot);", author);
+    }
+
     [Theory]
-    [InlineData("OpenWriter")]
     [InlineData("OpenSearchedStory")]
     public void A_tapped_result_puts_the_keyboard_down(string method)
     {
@@ -355,9 +366,24 @@ public class StoreSearchUsageTests
         Assert.Matches(@"if \(!StoryLanguageMenu\.DismissOpen\(StoreRoot\)\)\s*\{\s*LeaveSearch\(\);\s*\}\s*return true;", back);
     }
 
+    [Fact]
+    public void Back_closes_an_open_language_list_and_stays_on_the_author_page()
+    {
+        string back = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "HandleAuthorBack");
+
+        Assert.Matches(@"if \(!StoryLanguageMenu\.DismissOpen\(StoreRoot\)\)\s*\{\s*CloseAuthorTop\(\);\s*\}\s*return true;", back);
+    }
+
+    [Fact]
+    public void Leaving_the_author_page_by_its_header_closes_the_language_list_first()
+    {
+        string header = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "OnAuthorBackClicked");
+
+        Assert.Matches(@"StoryLanguageMenu\.DismissOpen\(StoreRoot\);[\s\S]*CloseAuthorTop\(\);", header);
+    }
+
     [Theory]
     [InlineData("OnSearchBackClicked")]
-    [InlineData("OpenWriter")]
     [InlineData("OpenSearchedStory")]
     [InlineData("CloseSearch")]
     public void Leaving_the_search_another_way_closes_the_language_list(string method)

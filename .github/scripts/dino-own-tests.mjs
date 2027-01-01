@@ -262,12 +262,10 @@ export function parseArgs(argv) {
 
 const CSPROJ = { dino: 'tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj', shared: 'tests/Shared/Shared.Tests/Shared.Tests.csproj', sharedwindows: 'tests/Shared/Shared.Windows.Tests/Shared.Windows.Tests.csproj' };
 
-/** The one `dotnet test` start for these classes; null when there are none (an empty filter would run the whole project). */
-export function testCommand(project, classNames, configuration = '') {
+/** The arguments of the one `dotnet test` start for these classes; null when there are none (an empty filter would run the whole project). */
+export function testArgs(project, classNames, configuration = '') {
     if (!classNames.length) return null;
-    const csproj = CSPROJ[project];
-    const config = configuration ? ` --configuration ${configuration}` : '';
-    return `dotnet test ${csproj} ${classNames.map((n) => `--filter-class "${n}"`).join(' ')}${config}`;
+    return ['test', CSPROJ[project], ...classNames.flatMap((n) => ['--filter-class', n]), ...(configuration ? ['--configuration', configuration] : [])];
 }
 
 export function main(argv, io = { out: (s) => console.log(s), err: (s) => console.error(s) }) {
@@ -287,8 +285,8 @@ export function main(argv, io = { out: (s) => console.log(s), err: (s) => consol
         for (const name of names) io.out(name);
         return 0;
     }
-    const command = testCommand(opts.project, names, opts.configuration);
-    if (!command) {
+    const args = testArgs(opts.project, names, opts.configuration);
+    if (!args) {
         io.out(`dino-own: no test class picked in ${opts.project} for ${changed.filter(isOwnSource).length} changed Dino or shared file(s), nothing run`);
         return 0;
     }
@@ -297,8 +295,11 @@ export function main(argv, io = { out: (s) => console.log(s), err: (s) => consol
         io.err(`windows-only: ${names.join(', ')} run in the Windows job or on the PC, not here`);
         return 1;
     }
-    io.out(`> ${command}`);
-    return spawnSync(command, { cwd: opts.root, shell: true, stdio: 'inherit' }).status ?? 1;
+    io.out(`> dotnet ${args.join(' ')}`);
+    // No shell: cmd.exe takes at most 8191 characters, and a large change picks more classes than that ("The command line is too long", Slice 801).
+    const run = spawnSync('dotnet', args, { cwd: opts.root, stdio: 'inherit' });
+    if (run.error) io.err(`dotnet did not start: ${run.error.message}`);
+    return run.status ?? 1;
 }
 
 if (isEntryPoint(import.meta.url)) process.exitCode = main(process.argv.slice(2));

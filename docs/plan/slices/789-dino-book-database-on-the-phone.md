@@ -12,7 +12,7 @@ The owner, 2026-12-31:
 
 Replaces the saved list file and the shelf index of [Slice 775](775-dino-shelf-preview-book-page.md) part C (C1c to C1e). Reads the tables of [Slice 786](786-dino-books-in-database-tables.md).
 
-**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776. Part C: Slice 776. Part D: Slice 776.
+**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776, Slice 806 part A. Part C: Slice 776. Part D: Slice 776.
 
 The owner put it after Slice 776 ("I dont havae 200 books yet. It can be prioritize after"). Part C also moves the search, author pages and filters that 776 builds onto the database.
 
@@ -67,6 +67,10 @@ Agreed with the owner, from the design they answered:
 9. The phone uses the server's times, never its own clock.
 10. Old apps keep `/api/stories` as it is.
 
+**Changed with the owner, 2027-01-01 ([Slice 806](806-dino-book-copies-per-reader-schema.md)):** "newest" in decision 5 means the newest this app can read. The app sends its reader schema (`schema=4`) with the list and with every file address, and the server picks the copy. The phone still never knows or sends a file's version. When an app update changes the schema, the app reads the whole list once.
+
+**Changed by [Slice 805](805-dino-shelf-only-the-familys-books.md) (Decision 183, owner 2027-01-01; plan check 2027-01-01):** the shelf holds only the family's books, so it shows no "New" badge and no lock mark, and part C builds neither there (they stay in the Store). Slice 805 removes `store-shelf.json` from the phones and deletes `ShelfListIndex`, `ShelfFirstPart` and their tests (read on its branch, draft PR #2977, not merged yet). Where the *Replaces* line, C2, C4 and the part C *Touches* line name those, part C takes only what is still on `main` when it starts.
+
 By the planning session:
 
 11. **No `/api/books/{id}`.** The list already holds the description and file dates in the family's languages, so the book page opens from the database, offline too. The owner was told this before the slice was written.
@@ -94,10 +98,10 @@ By the planning session:
 **Touches, part B:** `worker/books-api.ts` (new) (over 20 lines), `worker/books-api.test.mjs` (new) (over 20 lines), `worker/schema/books.sql` (over 20 lines), `worker/book-tables.ts` (over 20 lines), `worker/book-tables.test.mjs` (over 20 lines), `worker/book-sync.ts` (over 20 lines), `worker/book-sync.test.mjs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/api-timing.ts` (under 20 lines), `worker/api-timing.test.mjs` (under 20 lines), `wrangler*.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **B1.** `GET /api/books` with `language`, `limit` (100 at most), `skip` and `modified-after`. The answer: `asOf`, `total` and the books. A book: id, original language, titles, descriptions and credits in the asked languages, authors and their names, ages, pages, minutes, themes, tags, free or paid, the product fields the app reads today, date added, the languages that have sound, and per file its date, size and reader format. A wrong value is a 400. Read every field of `StoreItem` first: each is in the new answer, or listed here as not needed, with why.
-- [ ] **B2.** The dates. A new table holds one row per file of a book (cover; book file in its three picture sizes; preview; sound and preview sound per language) with the UTC time it last changed, and one row per book with the time anything the list shows last changed. Every writer sets it: the book update, the daily tags, the author names, a removal. One test per writer.
-- [ ] **B3.** `GET /api/books/{id}/cover`, `/file` (with `size`, as today), `/sound?language=`, `/preview`, `/preview-sound?language=` and the pictures from inside the book: always the newest, no version in the address. They use today's code: the proof for a paid book, resuming a download, and the CDN for free files (Slice 570), by sending the phone on to the current file.
-- [ ] **B4.** No old copy on the way: the new file addresses answer so that no cache, ours or the phone's, gives an earlier file after a change. Tested by changing a file and asking again.
+- [ ] **B1.** `GET /api/books` with `schema` (Slice 806), `language`, `limit` (100 at most), `skip` and `modified-after`. The answer: `asOf`, `total` and the books. A book: id, original language, titles, descriptions and credits in the asked languages, authors and their names, ages, pages, minutes, themes, tags, free or paid, the product fields the app reads today, date added, the languages that have sound, and per file its date, size and reader format. A wrong value is a 400. Read every field of `StoreItem` first: each is in the new answer, or listed here as not needed, with why.
+- [ ] **B2.** The dates. A new table holds one row per file of a book (cover; book file in its three picture sizes; preview; sound and preview sound per language) and reader schema still allowed, with the UTC time it last changed for that schema (Slice 806), and one row per book and schema with the time anything the list shows last changed. Every writer sets it: the book update, the daily tags, the author names, a removal. One test per writer.
+- [ ] **B3.** `GET /api/books/{id}/cover`, `/file` (with `size`, as today), `/sound?language=`, `/preview`, `/preview-sound?language=` and the pictures from inside the book, each with `schema`: always the newest that schema can read (Slice 806), no version in the address. A book it cannot read at all is in the list with `needsNewerApp` and no files. They use today's code: the proof for a paid book, resuming a download, and the CDN for free files (Slice 570), by sending the phone on to the current file.
+- [ ] **B4.** No old copy on the way: the new file addresses answer so that no cache, ours or the phone's, gives an earlier file after a change, or another schema's file. Tested by changing a file and asking again, and by asking with two schemas in turn.
 - [ ] **B5.** Tests: pages asked at once give every book exactly once; a removed book is in the changes; a book saved by an update that began before `asOf` is found with the 5 minutes and missed without them; every time ends in `Z`; `/api/stories` gives exactly what it gave before.
 - [ ] **B6.** The routes get their own names in `api_requests`.
 
@@ -108,7 +112,7 @@ By the planning session:
 - [ ] **C1.** The list still comes from `/api/stories` in this part, and is written to the database.
 - [ ] **C2.** The shelf, the shop, search, author pages, filters, the book page and the sound check read from the database, each only the columns it shows. A screen redraws only the books that changed.
 - [ ] **C3.** One transaction per read. An empty, broken or half-received answer leaves the old list.
-- [ ] **C4.** `store-listing.json`, `store-shelf.json` and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
+- [ ] **C4.** `store-listing.json`, whatever Slice 805 left of `store-shelf.json`, and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
 - [ ] **C5.** Measure on the S21 with the script of Slice 775 C1e, 23 and 200 books: the shelf is drawn no later than in that slice's last table (2311 and 2322 ms). (PC lock)
 
 **D. The app uses the books API and file dates**

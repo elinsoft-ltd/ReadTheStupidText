@@ -1,7 +1,7 @@
 # Slice 598 item 14 (item 11, mocks LockScreen and LockScreenHidden): the "Show on the phone's lock screen" switch decides what a playing playlist shows on the lock screen. Off: no media session and a silent, secret, lowest-importance
 # notification (the service writes "hidden card"); on: a media session and the media card (the service writes "media session on" and "media card"). The first half plays with the switch off, the second with it on again.
 # Android's own view of it (adb shell dumpsys media_session and dumpsys notification) is read by the device-test agent after each half: no "uk.sirous.dinoreader" session while off, one with previous/pause/next while on.
-# Offline store, so every piece is a silent beat. The app's own Debug lines are the proof here; Maestro cannot run dumpsys.
+# The test store's list (mode: ok) has no English sound for the books (with mode: offline no list is known and they stay closed, Slice 801), so every piece is a silent beat. The app's own Debug lines are the proof here; Maestro cannot run dumpsys.
 # To see it fail against the old behaviour: before this slice there is no switch (PlaylistsLockScreenSwitch) and no "lock-screen mode" line.
 # expect-log: HOOK skip-first-run ok
 # expect-log: [ReadAloud] lock-screen mode Hidden
@@ -17,7 +17,7 @@ name: The lock-screen switch hides or shows the media card for a playing playlis
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -31,6 +31,12 @@ name: The lock-screen switch hides or shows the media card for a playing playlis
     visible:
       id: StoryTile
     timeout: 60000
+# The shelf's audio run reads the test store's list: give it a moment, a book opens only once a list is known.
+- extendedWaitUntil:
+    visible:
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
 - launchApp:
     stopApp: false
     arguments:
@@ -63,14 +69,24 @@ name: The lock-screen switch hides or shows the media card for a playing playlis
     timeout: 60000
 # Half two: restart (no clearState, the switch keeps its off value and the playlist stays), turn the switch on and play again.
 - launchApp:
-    # launchApp-restart: the reading page is locked in playlist mode, so a restart is the way back to the shelf; the saved playlist and the switch survive it.
+    # launchApp-restart: the reading page is locked in playlist mode, so a restart is the way back to the shelf; the saved playlist and the switch survive it. The test store does not: a new process reads the live store until it is set again.
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
     arguments:
       cmd: skip-first-run
       lang: en
 - extendedWaitUntil:
     visible:
-      id: StoryTile
-    timeout: 60000
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
 - launchApp:
     stopApp: false
     arguments:

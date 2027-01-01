@@ -5,10 +5,10 @@ using DinoReader.Core;
 namespace DinoReader.BookBuilder;
 
 /// <summary>One manifest entry as the check needs it: the piece position, the text hash the app compares, the text, and (Slice 784) the <c>say</c> the voice read instead and the variant (which service made the clip).</summary>
-internal sealed record ManifestEntry(int Index, string Hash, string? Text, string? Clip = null, string? Say = null, string? Variant = null);
+internal sealed record ManifestEntry(int Index, string Hash, string? Text, string? Clip = null, string? Say = null, string? Variant = null, string? Voice = null);
 
 /// <summary>Slice 688: one entry of the manifest's <c>spoken</c> section (title, ending or nowStory): the text hash the app compares, the clip file and the <c>say</c> the generator read instead, when it had one.</summary>
-internal sealed record ManifestSpoken(string Kind, string Hash, string? Clip, string? Say, string? Text = null, string? Variant = null);
+internal sealed record ManifestSpoken(string Kind, string Hash, string? Clip, string? Say, string? Text = null, string? Variant = null, string? Voice = null);
 
 /// <summary>
 /// The verdict on one book (Slice 277): its stem and store id, the gaps found (one line each) and the tool error if the check itself failed. A book is complete only with no gap and no tool error;
@@ -42,6 +42,7 @@ internal static class AudioAlignment
     private const string ClipField = "clip";
     private const string TextField = "text";
     private const string VariantField = "variant";
+    private const string VoiceField = "voice";
 
     /// <summary>
     /// Checks the named books (all with an audio folder when none is named). Prints one line per problem, naming the book and language, and returns 1 when there is any.
@@ -201,7 +202,7 @@ internal static class AudioAlignment
         IReadOnlyList<SpokenBookLine> spokenLines = listing.Spoken ?? [];
         SayWords words = SayWords.For(language); // Slice 784
         IReadOnlyDictionary<string, string> says = words.WithListed(SpokenSaysIn(castPath, language), spoken, spokenLines);
-        return AudioCoverage.Gaps(entries, listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(spoken, spokenLines, says, size)).Concat(SpokenCastProblems(castPath)).Concat(words.Problems(entries, spoken, OwnSaysIn(castPath, language))).ToList();
+        return AudioCoverage.Gaps(entries, listing.Sentences, size).Concat(AudioCoverage.SpokenGaps(spoken, spokenLines, says, size)).Concat(SpokenCastProblems(castPath)).Concat(words.Problems(entries, spoken, OwnSaysIn(castPath, language), SayWords.AcceptedClips(stem, language))).ToList();
     }
 
     /// <summary>Slice 784: every own <c>say</c> the cast has for one language, of <c>lines</c> and <c>spoken</c>, NFC-trimmed as the generator sends and records it.</summary>
@@ -294,7 +295,7 @@ internal static class AudioAlignment
         foreach (JsonProperty entry in section.EnumerateObject().Where(e => e.Value.ValueKind == JsonValueKind.Object))
         {
             spoken[entry.Name] = new ManifestSpoken(entry.Name, StringOf(entry.Value, HashField)?.ToLowerInvariant() ?? "", StringOf(entry.Value, ClipField), StringOf(entry.Value, SayField),
-                StringOf(entry.Value, TextField), StringOf(entry.Value, VariantField));
+                StringOf(entry.Value, TextField), StringOf(entry.Value, VariantField), StringOf(entry.Value, VoiceField));
         }
 
         return spoken;
@@ -328,7 +329,7 @@ internal static class AudioAlignment
                 && entry.TryGetProperty("hash", out JsonElement hash) && hash.ValueKind == JsonValueKind.String && hash.GetString() is { Length: > 0 } text && HasClip(entry))
             {
                 entries.Add(new ManifestEntry(position, text.ToLowerInvariant(), entry.TryGetProperty(TextField, out JsonElement said) ? said.GetString() : null, entry.GetProperty(ClipField).GetString(),
-                    StringOf(entry, SayField), StringOf(entry, VariantField)));
+                    StringOf(entry, SayField), StringOf(entry, VariantField), StringOf(entry, VoiceField)));
             }
         }
 
