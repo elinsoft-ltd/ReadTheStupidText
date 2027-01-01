@@ -106,8 +106,13 @@ function Get-SeenAutomationIds {
     $window = Get-DinoWindow
     return @(Invoke-UiaSearch -What 'the automation ids' {
         $ids = foreach ($e in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            $id = $e.Current.AutomationId
-            if ($id) { if ($e.Current.BoundingRectangle.IsEmpty) { "$id (off screen)" } else { $id } }
+            # An element that vanished mid-read is skipped: PowerShell reads its properties as $null, and a COM error throws.
+            try {
+                $id = $e.Current.AutomationId
+                $bounds = $e.Current.BoundingRectangle
+                if (-not $id -or $null -eq $bounds) { continue }
+                if ($bounds.IsEmpty) { "$id (off screen)" } else { $id }
+            } catch { continue }
         }
         $ids | Select-Object -Unique -First 80
     })

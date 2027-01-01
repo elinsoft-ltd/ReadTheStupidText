@@ -304,6 +304,38 @@ public class StoreSearchUsageTests
         Assert.Contains("SearchEntry.HideSoftInputAsync(", SourceText.BodyOf(page, "HideSearchKeyboard"));
     }
 
+    // Every way out of the search (the header's Back, Android Back, Esc, a tab change, a lock) ends in CloseSearch; Unfocus alone left Android's keyboard up over All books.
+    [Fact]
+    public void Leaving_the_search_puts_the_keyboard_down()
+    {
+        string close = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs"), "CloseSearch");
+
+        Assert.Matches(@"HideSearchKeyboard\(\);[\s\S]*SearchPage\.IsVisible = false;", close);
+        Assert.DoesNotContain("SearchEntry.Unfocus();", close);
+    }
+
+    // Clear empties the field, which hides the pressed button: Windows then left the focus on the results. The field is focused before that and once more after it.
+    [Fact]
+    public void Clear_leaves_the_keyboard_in_the_search_field()
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Matches(@"SearchEntry\.Focus\(\);[\s\S]*SearchEntry\.Text = string\.Empty;\s*Dispatcher\.Dispatch\(RefocusSearchField\);", SourceText.BodyOf(page, "OnSearchClearClicked"));
+        Assert.Matches(@"if \(_searchOpen\)\s*\{\s*SearchEntry\.Focus\(\);", SourceText.BodyOf(page, "RefocusSearchField"));
+    }
+
+    // The field is set in the home field's font (Fredoka), a script Fredoka lacks in its own one: an Entry takes no font from the app's Label style.
+    [Theory]
+    [InlineData("OpenSearch")]
+    [InlineData("OnSearchTextChanged")]
+    public void The_search_field_takes_the_app_s_font(string method)
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Contains("ApplySearchFont();", SourceText.BodyOf(page, method));
+        Assert.Contains("SearchEntry.FontFamily = DinoFonts.ForText(string.IsNullOrEmpty(SearchEntry.Text) ? SearchEntry.Placeholder : SearchEntry.Text, DinoFonts.Ui);", SourceText.BodyOf(page, "ApplySearchFont"));
+    }
+
     // The search pill draws the only frame: the field inside it has no underline (Android) and no border (iOS, Windows).
     [Fact]
     public void The_search_field_has_no_platform_frame()

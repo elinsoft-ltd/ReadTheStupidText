@@ -36,14 +36,31 @@ public partial class StorePage
 
 	private void OnSearchClearClicked(object? sender, EventArgs e)
 	{
+		SearchEntry.Focus(); // before the words go: that hides the pressed button, and Windows then hands its focus to the results
 		SearchEntry.Text = string.Empty;
-		SearchEntry.Focus();
+		Dispatcher.Dispatch(RefocusSearchField);
+	}
+
+	// Once more when the button is gone: Windows may move the focus after the first call.
+	private void RefocusSearchField()
+	{
+		if (_searchOpen)
+		{
+			SearchEntry.Focus();
+		}
+	}
+
+	// The home field's font (an Entry takes none from the app's Label style), or the script's own one for the typed words; the placeholder's while the field is empty.
+	private void ApplySearchFont()
+	{
+		SearchEntry.FontFamily = DinoFonts.ForText(string.IsNullOrEmpty(SearchEntry.Text) ? SearchEntry.Placeholder : SearchEntry.Text, DinoFonts.Ui);
 	}
 
 	private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
 	{
 		_searchWriter = null;
 		SearchClearHost.IsVisible = !string.IsNullOrEmpty(e.NewTextValue);
+		ApplySearchFont();
 		RenderSearch();
 		_searchTimer?.Stop();
 		_searchTimer?.Start();
@@ -63,6 +80,7 @@ public partial class StorePage
 		_searchCounter.Reset();
 		SearchEntry.Text = string.Empty;
 		SearchClearHost.IsVisible = false;
+		ApplySearchFont(); // no TextChanged when the field was empty already
 		ShowPage(SearchPage);
 		SyncCoveredPages();
 		RenderSearch();
@@ -96,7 +114,7 @@ public partial class StorePage
 		_searchOpen = false;
 		_searchWriter = null;
 		StoryLanguageMenu.DismissOpen(StoreRoot);
-		SearchEntry.Unfocus();
+		HideSearchKeyboard();
 		SearchPage.IsVisible = false;
 		SearchResults.Children.Clear();
 		SyncCoveredPages();
@@ -333,7 +351,7 @@ public partial class StorePage
 		OpenBookPage(row);
 	}
 
-	// A tapped result: the keyboard goes down so what was tapped is in full view.
+	// A tapped result, or the search closed: the keyboard goes down so the page is in full view (Unfocus alone leaves it up on Android).
 	private void HideSearchKeyboard()
 	{
 		BackgroundWork.Run(FallbackArea.Store, () => SearchEntry.HideSoftInputAsync(CancellationToken.None), FallbackReason.StoreFailed);
