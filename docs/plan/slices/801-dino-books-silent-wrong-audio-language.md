@@ -5,7 +5,9 @@
 
 **Analytics:** to be decided with the fix (the present events may not show which pack was wanted and why).
 
-**Touches:** `src/Dino/` audio pack language choice (`ShelfAudioPacks`, `StoreClient`, onboarding language steps, Core `AudioPackDue`) and their tests; exact files once the cause is confirmed.
+**Untried:** an app of reader 2 playing a reader 3 pack that the store list names as readable by it (way out 1).
+
+**Touches:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines); the store side depends on the owner's choice among the ways out.
 
 **Owner's words (2027-01-01):** "Bug: Dino, Android. A German user's books open in German but play silently, because the app downloads the English audio pack." ... "State the confirmed cause, with file and line, before changing anything. If you cannot reproduce it, say so and stop. Do not ship a guess." Done when: "The audio pack language always matches the" (the message was cut off here; read as: the language the book opens in).
 
