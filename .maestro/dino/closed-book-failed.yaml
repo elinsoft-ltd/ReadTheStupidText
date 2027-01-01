@@ -11,6 +11,7 @@
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=failed
 # expect-log: HOOK open-book failed closed reason=failed
 # expect-log: HOOK force-pack-failure ok off
+# expect-log: [CoverRetry] tapped id=bee62232085d4c1ab50cdf574530f473
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Ok
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Landed percent=100
 # expect-log: HOOK open-book opened page=1

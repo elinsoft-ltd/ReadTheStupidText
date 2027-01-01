@@ -204,6 +204,7 @@ internal sealed class ArrivingCover : Grid
 		_retriedUntil = Environment.TickCount64 + OneTapMs;
 		if ((BindingContext as StoryTile)?.Story.SourceId is { } bookId)
 		{
+			LogRetry(bookId);
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
 			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
 			{
@@ -241,6 +242,14 @@ internal sealed class ArrivingCover : Grid
 			cover.TranslationX = 0;
 			_shaking = false;
 		}
+	}
+
+	// Slice 801: tells a tap that never reached the badge from a retry that failed again.
+	private static void LogRetry(string bookId)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverRetry] tapped id={bookId}");
+#endif
 	}
 
 	// Slice 801: a cover of a closed shelf book names why it is closed (offline and failed look the same); a queued book's line has no reason.
