@@ -1,7 +1,7 @@
 ### Slice 815 — Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Untried:** none
 
