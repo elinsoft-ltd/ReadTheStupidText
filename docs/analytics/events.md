@@ -92,6 +92,7 @@
 | `reorder_moved` | no detail, no book | a book is moved in reorder mode | do people actually move books | 604 |
 | `reorder_left` | detail (moved or not), no book | reorder mode is left | do people leave having moved something | 604 |
 | `reorder_slow` | no detail, no book | the first 3 seconds of reorder mode dropped more than a quarter of their frames (sent once the 3 seconds passed) | is reorder mode smooth enough | 604 |
+| `reorder_cover_restored` | no detail, no book | a book's cover that a Windows system drag had hidden was shown again because the drag's normal end (drop, drop completed) never came | how often Windows loses a drag's end (the cover would have stayed invisible) | 788 |
 | `preview_started` | detail (`shelf`, `book_page`; empty from apps before Slice 775), book, language (shelf) | a store book's preview starts playing, from the child's shelf or from the book page | how many previews are heard, and where they start | 648, 775 |
 | `preview_finished` | book, language (shelf) | a preview plays to its end | do previews run to the end | 648 |
 | `preview_end_choice` | detail (`back_to_books`, `for_grown_ups`; apps before Slice 775 send `buy`, `dino_plus`, `back`), book | "Back to my books" or "For grown-ups" is pressed at the end of a preview (of a preview from the book page, both return to that page) | do children hand the phone over | 648, 775 |
