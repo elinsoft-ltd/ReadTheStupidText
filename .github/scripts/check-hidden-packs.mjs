@@ -28,6 +28,8 @@ const FIRST_READER = 1;
 const FETCH_TRIES = 3;
 const FETCH_TIMEOUT_MS = 30_000;
 const RETRY_WAIT_MS = 5_000;
+const READ_BACK_TRIES = 6;
+const READ_BACK_WAIT_MS = 60_000;
 const TAIL = 'Rebuild the pack so it is listed for that reader, raise the app minimum in app-config, or add it to tools/dino/reader-schema/hidden-packs.json with a reason, on purpose.';
 
 const partsOf = (text) => {
@@ -211,8 +213,15 @@ export function previewReadBackProblems(live) {
 /** The read-back, runnable by hand (read-only): `node .github/scripts/check-hidden-packs.mjs --read-back [--live-file <api json>]`; the publish job runs it after the publish. Unreadable list: throws. */
 export async function readBack(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
     const liveFile = valueOf(args, '--live-file');
-    const body = liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait);
-    return previewReadBackProblems(liveFromApi(body));
+    if (liveFile) return previewReadBackProblems(liveFromApi(readJsonFile(liveFile)));
+    // The Worker may answer from a list up to 5 minutes old (as `--verify` of publish-store-books.mjs allows for): a list with gaps is read again before it is called red.
+    let found = [];
+    for (let attempt = 1; attempt <= READ_BACK_TRIES; attempt++) {
+        found = previewReadBackProblems(liveFromApi(await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)));
+        if (found.length === 0 || attempt === READ_BACK_TRIES) break;
+        await wait(READ_BACK_WAIT_MS);
+    }
+    return found;
 }
 
 // ---- reading the inputs ----

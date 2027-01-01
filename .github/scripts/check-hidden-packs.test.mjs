@@ -284,6 +284,20 @@ test('B2: the read-back runs by hand against a list file and reports it; an unre
   }
 });
 
+test('B2: a stale list that is whole on a later read passes; one that never is fails after 6 reads', async () => {
+  const bodies = [liveOf2027(), liveOf2027(), { stories: liveOf2027().stories.slice(7) }];
+  let reads = 0;
+  const waits = [];
+  const fetchFn = async () => ({ ok: true, json: async () => bodies[Math.min(reads++, bodies.length - 1)] });
+  assert.deepEqual(await readBack(['--read-back'], { fetchFn, wait: async (ms) => waits.push(ms) }), []);
+  assert.equal(reads, 3);
+  assert.deepEqual(waits, [60_000, 60_000]);
+  reads = 0;
+  const stale = async () => { reads += 1; return { ok: true, json: async () => liveOf2027() }; };
+  assert.equal((await readBack(['--read-back'], { fetchFn: stale, wait: async () => {} })).length, 7);
+  assert.equal(reads, 6);
+});
+
 test('B2: dino-store.yml reads the list back after the publish, with no secret', () => {
   const workflow = readFileSync(new URL('../workflows/dino-store.yml', import.meta.url), 'utf8');
   const step = workflow.slice(workflow.indexOf('- name: Read the live list back for previews'));

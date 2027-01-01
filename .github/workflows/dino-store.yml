@@ -207,7 +207,7 @@ jobs:
       # The builder runs with the Cloudflare keys removed (publish-store-books.mjs), and the tables update above already follows the preview files, since they are uploaded before it.
 
       # Slice 804 B2: the live list is read back after the publish: every paid book must offer a preview and a preview sound for every language it has sound in; anything missing is named and the job ends red.
-      # Read-only (no secret); the Worker's list may lag up to 5 minutes, so it is read fresh by the script's own retries. Runs after the tables update so the list is as new as it gets. By hand: node .github/scripts/check-hidden-packs.mjs --read-back
+      # Read-only (no secret); the Worker's list may lag up to 5 minutes, so the script reads a list with gaps again (6 reads, 60 s apart) before it fails. Runs after the tables update so the list is as new as it gets. By hand: node .github/scripts/check-hidden-packs.mjs --read-back
       - name: Read the live list back for previews
         if: always() && steps.publish.outputs.ran == 'true'
         run: node .github/scripts/check-hidden-packs.mjs --read-back
