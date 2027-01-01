@@ -19,7 +19,10 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | in progress (2027-01-01), claimed by its draft PR; investigation, the fix waits for the owner's answers | | | [801](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md) |
 | 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | planned (2027-01-01), starts on "build it" | #2958 | | [800](docs/plan/slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
+| 799 | The book content cache stays in this repo, whatever folder a pull is started from | planned (2027-01-01) | | | [799](docs/plan/slices/799-dino-content-cache-follows-the-script.md) |
+| 797 | Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting | planned (2027-01-01) | | | [797](docs/plan/slices/797-dino-windows-pack-list-8kb-setting.md) |
 | 795 | Dino: the Russian and Ukrainian "the story of" lines | in progress: items 1-3, 5 merged (#2922); item 4 waits for the batched release | #2922 | | [795](docs/plan/slices/795-dino-ru-uk-story-of-line.md) |
 | 794 | Dino: leftovers of night 2026-12-30-0443 | in progress: both parts merged, not released; left: 8 boxes (iPhone Duo pictures, spoken lines, push service), `resume:` in the slice file | #2919, #2931 | | [794](docs/plan/slices/794-dino-leftovers-of-night-1230.md) |
 | 793 | Dino: new books only via Dino Plus | in progress: parts A, B, C merged (C's elinsoft-site PR 30 live), B's Worker change and C's site pages live; left: A5 live read and the checks in unverified.md | #2916, #2917, #2921 | | [793](docs/plan/slices/793-dino-new-books-are-dino-plus-only.md) |

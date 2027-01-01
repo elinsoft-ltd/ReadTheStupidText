@@ -46,6 +46,10 @@
  *               --stop-after-minutes <n> (no new book starts after that; what is left is named), --build-errors <file>, --bucket-state, --audio-verdict; the content store read key is in the env.
  *               Exits 0 and writes `ran built audio_failed build_status failed left` to GITHUB_OUTPUT; the workflow's last steps fail the job from them.
  *               Refuses --dry-run. BookBuilder's output is shown (and kept in --build-errors) only with the book sentences hidden: the log is public.
+ *   --reader-verdict <file> (Slice 801, REQUIRED by --refresh-readers and by every uploading run) the JSON `BookBuilder check-schema --verdict <file>` wrote: which older readers read the whole story of each pack. Every meta.json
+ *               a run writes lists them in `Compatibility-Schema-Versions` beside the pack's own strict list (the zip and its record keep the strict one); a book with a pack the file does not hold at that version is refused.
+ *   --refresh-readers (Slice 801, BEFORE the book loop) adds those readers to the packs that are live now, by re-sending meta.json alone with only that field changed. A live pack that is not the committed one is listed only when
+ *               the manifest in its zip has the committed story clips. Writes `refreshed` to GITHUB_OUTPUT. With --dry-run it reads the live list and the zips and writes nothing.
  *   --sync-tables (Slice 786 A4) ask the Worker to update its book tables now: POST <STORE_API_URL>/sync with BOOK_SYNC_TOKEN; fails with one clear line otherwise
  *   --dry-run  print the plan, upload nothing, need no token
  *   --verify    fail when any built book is still behind the live list (retried: the Worker may answer from a list up to 5 minutes old and refresh it after)
@@ -60,6 +64,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { isSoldOneByOne } from './books-sold-one-by-one.mjs';
+import { fetchOne, inParallel } from './fetch-live-audio-packs.mjs';
 import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
 import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
 
@@ -1745,6 +1750,7 @@ export async function syncBookTables(env = process.env, fetcher = fetch) {
 async function main() {
     const args = process.argv.slice(2);
     if (args.includes('--sync-tables')) return syncBookTables();
+    if (args.includes('--refresh-readers')) return runReaderRefresh(args);
     if (args.includes('--live-state')) return writeLiveState(args);
     if (args.includes('--audio-behind')) return printAudioBehind(args);
     if (args.includes('--preview-behind')) return printPreviewBehind(args);
@@ -1769,6 +1775,7 @@ async function main() {
         storeSafe: await storeSafeOf(args, process.env), // Slice 346: follows the live switch on every run
         state: !dryRun || args.includes('--bucket-state') ? readBucketState(args) : null, // Slice 470: needs the bucket state, so a dry run without it skips addedAt
         complete: completeIdsOf(args, !dryRun), // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
+        readers: readerVerdictOf(args, !dryRun), // Slice 801
     });
     const deletions = args.includes('--delist') ? plannedDeletions(built, live) : [];
     if (dryRun) {
@@ -1806,10 +1813,11 @@ function bucketIo(root) {
 
 /**
  * Writes access, addedAt and the pruned audio list into the built metas (local folders only, so also on --dry-run) and returns the gated upload plan.
- * `ctx` is `{ live, writerNames (null from an older Worker), contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict) }`.
+ * `ctx` is `{ live, writerNames (null from an older Worker), contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict), readers (the same, Slice 801) }`.
  */
-export function gatePlan(root, built, { live, writerNames, contentById, storeSafe, state, complete }) {
+export function gatePlan(root, built, { live, writerNames, contentById, storeSafe, state, complete, readers = null }) {
     applyAccessToBuiltMetas(root, built, contentById, { storeSafe }); // Slice 346: free or paid and the product id, from book.json
+    if (readers) applyReadersToBuiltMetas(root, built, readers); // Slice 801: the older apps each pack is listed for, the same lists --refresh-readers writes
     if (state) applyAddedAtToBuiltMetas(root, built, state, new Date().toISOString()); // Slice 470: when each book first went live
     pruneBuiltMetas(root, built, live);
     const planned = planStoreUploads(built, live);
@@ -1859,6 +1867,185 @@ function planErrors(plan, args) {
     if (refused.length > 0) errors.push(new Error(refusalMessage(refused, judgedIdsOf(args))));
     plan.filter((item) => item.outcome === Outcome.NoAuthorNames).forEach((item) => errors.push(new Error(unnamedWritersMessage(item.id, item.unnamed)))); // Slice 776 A1
     return errors;
+}
+
+// ---- Slice 801 part A: the store list names every older app that reads the whole story of a pack ----
+
+/** The two fields of a pack in meta.json that the apps read (ReaderSchema.cs): the reader it was built by, and the older readers it may be offered to. */
+const READER_FIELD = 'Schema-version';
+const OLDER_READERS_FIELD = 'Compatibility-Schema-Versions';
+const PACK_MANIFEST = 'manifest.json';
+const ZIP_ENTRY_SIGNATURE = 0x04034b50;
+const ZIP_ENTRY_HEADER = 30;
+const ZIPS_AT_ONCE = 6;
+
+const packKey = (id, language) => `${String(id).toLowerCase()}/${language}`;
+const ownReaderOf = (info) => (Number.isInteger(info?.[READER_FIELD]) ? info[READER_FIELD] : 1);
+const olderReadersOf = (info) => (Array.isArray(info?.[OLDER_READERS_FIELD]) ? info[OLDER_READERS_FIELD] : []);
+
+/** Pure: the `check-schema --verdict` file as `Map<"<id>/<language>", { stem, version, bytes, readers }>`. Throws on a file that is broken or names no pack (a crashed check leaves an empty one). */
+export function readerVerdictFrom(text) {
+    const { packs } = JSON.parse(text);
+    if (!Array.isArray(packs) || packs.length === 0) throw new Error('The reader verdict names no pack, so nothing is published from it.');
+    const whole = (pack) => STORY_ID_PATTERN.test(String(pack?.id).toLowerCase()) && typeof pack.stem === 'string' && typeof pack.language === 'string' && Number.isInteger(pack.version)
+        && Array.isArray(pack.readers) && pack.readers.every((reader) => Number.isInteger(reader) && reader > 0);
+    if (!packs.every(whole)) throw new Error('The reader verdict has a pack that cannot be read, so nothing is published from it.');
+    return new Map(packs.map((pack) => [packKey(pack.id, pack.language), pack]));
+}
+
+/** The verdict of the `--reader-verdict <file>` argument; null only when it is not `required` and absent (a dry run). Without it an uploading run would take the older apps out of the list again. */
+export function readerVerdictOf(args, required, read = (path) => readFileSync(path, 'utf8')) {
+    const flag = args.indexOf('--reader-verdict');
+    if (flag !== -1 && args[flag + 1]) return readerVerdictFrom(read(args[flag + 1]));
+    if (required) throw new Error('--reader-verdict <file> is required: BookBuilder check-schema --verdict says which older apps each sound pack is listed for.');
+    return null;
+}
+
+/** Pure: one listed pack with `readers` added to its older readers, never one newer than the pack's own; `info` itself when that adds nothing. */
+export function withReaders(info, readers) {
+    const listed = olderReadersOf(info);
+    const added = readers.filter((reader) => reader < ownReaderOf(info) && !listed.includes(reader));
+    return added.length === 0 ? info : { ...info, [OLDER_READERS_FIELD]: [...listed, ...added].sort((a, b) => a - b) };
+}
+
+/** Pure: a built meta.json text with the readers of the verdict. Throws when the verdict does not hold a listed pack at its version: publishing it would hide that language from the older apps again. */
+export function withVerdictReaders(metaText, id, verdict) {
+    const meta = JSON.parse(metaText);
+    if (!meta.audio || typeof meta.audio !== 'object') return metaText;
+    const audio = Object.fromEntries(Object.entries(meta.audio).map(([language, info]) => {
+        const judged = verdict.get(packKey(id, language));
+        if (judged?.version !== info?.version) throw new Error(`${id}: the reader verdict does not hold sound pack ${language} v${info?.version}, so nothing of the book was published.`);
+        return [language, withReaders(info, judged.readers)];
+    }));
+    return `${JSON.stringify({ ...meta, audio }, null, 2)}\n`;
+}
+
+function applyReadersToBuiltMetas(root, built, verdict) {
+    for (const { id } of built) {
+        const path = join(root, id, META_FILE);
+        if (existsSync(path)) writeFileSync(path, withVerdictReaders(readFileSync(path, 'utf8'), id, verdict));
+    }
+}
+
+/** Pure: the manifest inside a sound pack zip. BookBuilder (AudioPacks.WriteZip) puts it first, stored, with its size in its own header; a zip that is anything else throws. */
+export function manifestOfPack(zip) {
+    const nameEnd = ZIP_ENTRY_HEADER + (zip.length > ZIP_ENTRY_HEADER ? zip.readUInt16LE(26) : 0);
+    const first = nameEnd > ZIP_ENTRY_HEADER && zip.readUInt32LE(0) === ZIP_ENTRY_SIGNATURE && zip.toString('utf8', ZIP_ENTRY_HEADER, nameEnd) === PACK_MANIFEST;
+    const size = first ? zip.readUInt32LE(18) : 0;
+    const stored = first && zip.readUInt16LE(8) === 0 && size > 0;
+    if (!stored) throw new Error(`the zip does not start with a stored ${PACK_MANIFEST}`);
+    const start = nameEnd + zip.readUInt16LE(28);
+    return JSON.parse(zip.toString('utf8', start, start + size));
+}
+
+/** Pure: whether two manifests have the same story clips: the same language and, at every position, the same text and the same clip. The spoken title and ending lines are not compared: an older app may miss those. */
+export function sameStoryClips(live, committed) {
+    const clipsOf = (manifest) => (manifest?.entries ?? []).map(({ index, hash, clip }) => JSON.stringify([index, hash, clip])).sort();
+    const clips = clipsOf(committed);
+    return clips.length > 0 && live?.language === committed.language && JSON.stringify(clipsOf(live)) === JSON.stringify(clips);
+}
+
+/** The manifest of a live pack, from its zip in the bucket (read only; the zip is removed again). */
+async function liveManifest(id, language, info, folder) {
+    const name = `audio-${language}-v${info.version}.zip`;
+    const item = { key: `${KEY_PREFIX}/${id}/${name}`, bytes: info.bytes, file: `${id}-${name}` };
+    const result = await fetchOne(item, folder);
+    if (result.state === 'failed') throw new Error(`${name} could not be read: ${result.why}`);
+    try {
+        return manifestOfPack(readFileSync(join(folder, item.file)));
+    } finally {
+        rmSync(join(folder, item.file), { force: true });
+    }
+}
+
+function committedManifest(stem, language) {
+    return JSON.parse(readFileSync(join(CONTENT_ROOT, stem, 'audio', language, PACK_MANIFEST), 'utf8'));
+}
+
+/** One live pack: `{ language, info }` with the readers it may have, plus `why` when it stays as it is although it lacks some, and `error` when that could not be told. */
+async function judgeLivePack(id, language, info, verdict, sameClips) {
+    const judged = verdict.get(packKey(id, language));
+    if (!judged) return { language, info, why: 'not in the reader verdict' };
+    const listed = withReaders(info, judged.readers);
+    if (listed === info) return { language, info };
+    try {
+        const committed = info.version === judged.version && info.bytes === judged.bytes;
+        if (!committed && !(await sameClips(id, language, info, judged.stem))) return { language, info, why: 'its story clips are not the committed ones' };
+        return { language, info: listed };
+    } catch (error) {
+        return { language, info, why: 'its zip could not be read', error: `${id} ${language}: ${error instanceof Error ? error.message : String(error)}` };
+    }
+}
+
+/**
+ * Adds the readers of the verdict to the packs that are live now, book by book. `io`: `liveMeta(story)` (the live meta.json text), `sameClips(id, language, info, stem)` (is a live pack that is not the committed one
+ * made of the committed story clips?), `putMeta(id, text)`. Only the older-readers field changes. One book or pack that fails is named and the others go on. Returns `{ books, packs, errors }`: the ids written,
+ * and every live pack as `{ id, language, before, after, why }`.
+ */
+export async function refreshReaders(live, verdict, { liveMeta, sameClips, putMeta }) {
+    const result = { books: [], packs: [], errors: [] };
+    for (const { id, ...story } of live) {
+        try {
+            const meta = JSON.parse(liveMeta({ id, ...story }) ?? 'null');
+            if (meta === null) throw new Error('its meta.json is not in the bucket');
+            const before = meta.audio ?? {};
+            const judged = await inParallel(Object.entries(before), ZIPS_AT_ONCE, ([language, info]) => judgeLivePack(id, language, info, verdict, sameClips));
+            result.errors.push(...judged.filter((pack) => pack.error).map((pack) => pack.error));
+            if (judged.some(({ language, info }) => info !== before[language])) {
+                putMeta(id, `${JSON.stringify({ ...meta, audio: Object.fromEntries(judged.map(({ language, info }) => [language, info])) }, null, 2)}\n`);
+                result.books.push(id);
+            }
+            result.packs.push(...judged.map(({ language, info, why }) => ({ id, language, before: before[language], after: info, why })));
+        } catch (error) {
+            result.errors.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+    return result;
+}
+
+/** Pure: what a refresh did, one line per reader: how many packs now name it, and how many still do not and why. */
+export function readersSummary({ books, packs }, readers) {
+    const offered = (info, reader) => ownReaderOf(info) === reader || olderReadersOf(info).includes(reader);
+    const lines = readers.map((reader) => {
+        const added = packs.filter((pack) => !offered(pack.before, reader) && offered(pack.after, reader)).length;
+        const hidden = packs.filter((pack) => !offered(pack.after, reader));
+        const whyOf = (pack) => (ownReaderOf(pack.after) < reader ? 'made for an older reader' : pack.why ?? 'the reader misses a story sentence or has not the language');
+        const reasons = [...Map.groupBy(hidden, whyOf)].map(([why, group]) => `${group.length} ${why} (${[...new Set(group.map((pack) => pack.language))].sort().join(' ')})`);
+        return `- reader ${reader}: ${added} pack(s) added, ${hidden.length} of ${packs.length} still not listed${reasons.length > 0 ? `: ${reasons.join('; ')}` : ''}`;
+    });
+    return [`Sound packs listed for older apps: the meta.json of ${books.length} book(s).`, ...lines].join('\n');
+}
+
+function putMetaText(id, text) {
+    const folder = mkdtempSync(join(tmpdir(), 'store-readers-'));
+    try {
+        const upload = metaUpload({ id }, folder);
+        writeFileSync(upload.path, text);
+        putToBucket(upload);
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+}
+
+/** `--refresh-readers` (see the usage above): the live list says which books there are, each book's meta.json in the bucket is what is changed. */
+async function runReaderRefresh(args) {
+    const dryRun = args.includes('--dry-run');
+    if (!dryRun && (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID)) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required, so no pack was listed for an older app.');
+    const verdict = readerVerdictOf(args, true);
+    const zips = mkdtempSync(join(tmpdir(), 'store-packs-'));
+    try {
+        const result = await refreshReaders(await fetchLive(args, process.env), verdict, {
+            liveMeta: dryRun ? (story) => JSON.stringify({ audio: story.audio }) : ({ id }) => metaInBucket(metaUpload({ id }, '')),
+            sameClips: async (id, language, info, stem) => sameStoryClips(await liveManifest(id, language, info, zips), committedManifest(stem, language)),
+            putMeta: dryRun ? (id) => console.log(`would re-send meta.json of ${id}`) : putMetaText,
+        });
+        const readers = [...new Set([...verdict.values()].flatMap((pack) => pack.readers))].sort((a, b) => a - b);
+        writeSummary(`${dryRun ? 'Dry run, nothing written. ' : ''}${readersSummary(result, readers)}`);
+        if (!dryRun && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `refreshed=${result.books.length}\n`);
+        if (result.errors.length > 0) throw new Error(`${result.errors.length} book(s) or pack(s) keep the reader list they had: ${result.errors.join('; ')}`);
+    } finally {
+        rmSync(zips, { recursive: true, force: true });
+    }
 }
 
 // ---- Slice 711 part B: book by book, so what is finished is live and stays ----
@@ -2196,7 +2383,7 @@ async function publishByBook(args, root) {
     const live = withBucketListen(liveFromApi(body), books.map((book) => book.id), bucketAudio);
     const contentById = readContentById();
     const storeSafe = await storeSafeOf(args, process.env);
-    const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true) };
+    const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true), readers: readerVerdictOf(args, true) };
     const io = bucketIo(root);
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);

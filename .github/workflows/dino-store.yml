@@ -136,7 +136,24 @@ jobs:
           CLOUDFLARE_API_TOKEN: ''
           CLOUDFLARE_ACCOUNT_ID: ''
           CLOUDFLARE_PURGE_TOKEN: ''
-        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
+        # Slice 801: --verdict also says which older readers read the whole story of each pack (only a title or ending line may be missed); the two steps below and the book loop list them.
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # Slice 801: an app with no pack yet gets only a pack that is listed for its reader, so the packs that are live now are listed first, before the hours the book loop can take: meta.json alone, no zip.
+      # A failure here must not hold back the books (the loop writes the same lists), so the job goes on and "Fail when the older apps' lists ..." ends it red.
+      - name: List the live sound packs for the older apps that read them
+        id: readers
+        continue-on-error: true
+        run: node .github/scripts/publish-store-books.mjs --refresh-readers --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # The store list comes from the Worker's tables, so they follow at once. always(): what was written before a failure above is told too.
+      - name: Tell the Worker about the lists for the older apps
+        id: readertables
+        if: always() && steps.readers.outputs.refreshed != '' && steps.readers.outputs.refreshed != '0'
+        continue-on-error: true
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+        run: node .github/scripts/publish-store-books.mjs --sync-tables
 
       # Built once, in a step with no secrets (the job's own are blanked); the book loop below runs it with --no-build.
       - name: Build the book builder
@@ -157,7 +174,7 @@ jobs:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-        run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
+        run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --reader-verdict "$RUNNER_TEMP/reader-verdict.json" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
       # Slice 786 A4: the Worker's book tables follow the uploads and the delisting at once (the hourly update is the safety net). Its own step, not the verify step below:
       # a run that only delists builds no book and skips verify. BOOK_SYNC_TOKEN is on this step only, never job-wide. A failed call fails the job with one clear line.
@@ -277,6 +294,12 @@ jobs:
           BUILD: ${{ steps.previewbuild.outputs.failed }}
         run: |
           echo "::error::These free previews could not be prepared or built (the books themselves were uploaded; the daily run tries again): ${PREPARE} ${BUILD}"
+          exit 1
+
+      - name: Fail when the older apps' lists could not all be written
+        if: always() && (steps.readers.outcome == 'failure' || steps.readertables.outcome == 'failure')
+        run: |
+          echo "::error::Some live sound packs could not be listed for the older apps that read them, or the Worker was not told (the ::error:: lines of those two steps say which). The next run tries again."
           exit 1
 
       - name: Fail when a book's audio is incomplete
