@@ -53,7 +53,7 @@ public partial class ReadingPage
 		if (_preview is not null)
 		{
 			ShowPreviewNoSound(book); // Slice 648 E3: a preview has no shelf pack to repair or wait for; a language with no listed sound says "no sound" as a shelf book without any does
-			ReportPreviewNoSound(book, _preview.Item); // Slice 804 C: and the silence is counted, once per open and language
+			ReportPreviewNoSound(book, _preview); // Slice 804 C: and the silence is counted, once per open and language
 			return;
 		}
 
@@ -91,11 +91,11 @@ public partial class ReadingPage
 		StatusPill.IsVisible = true;
 	}
 
-	// Slice 804 C: a silent preview is counted with its reason. Not while a language switch is still fetching its sound (that is not a failure yet); the rules are PreviewSilenceLog (Core).
-	private void ReportPreviewNoSound(Story book, StoreItem item)
+	// Slice 804 C: a silent preview is counted with its reason. Not while a language switch is still fetching its sound (that is not a failure yet), nor when the sound is on the phone (one silent piece of it); the rules are PreviewSilenceLog (Core).
+	private void ReportPreviewNoSound(Story book, PreviewReading preview)
 	{
 		string language = ReadIn(book);
-		if (_previewSilence.Take(item, language, fetching: _previewSwitch.Downloading) is not { } silence)
+		if (_previewSilence.Take(preview.Item, language, fetching: _previewSwitch.Downloading, hasSound: preview.HasSound) is not { } silence)
 		{
 			return;
 		}

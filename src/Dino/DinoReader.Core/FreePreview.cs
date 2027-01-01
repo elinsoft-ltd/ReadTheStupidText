@@ -182,11 +182,12 @@ public sealed class PreviewSilenceLog
         item.PreviewAudioIn(language) is null ? PreviewSilence.Unlisted : PreviewSilence.Failed;
 
     /// <summary>
-    /// The reason to count now, or null when nothing is counted: while the sound is still being fetched (<paramref name="fetching"/>, not a failure yet), or when this language was already counted in this open.
+    /// The reason to count now, or null when nothing is counted: while the sound is still being fetched (<paramref name="fetching"/>, not a failure yet), when the language's sound is on the phone
+    /// (<paramref name="hasSound"/>: a piece that stays silent then is not a silent preview), or when this language was already counted in this open.
     /// </summary>
-    public PreviewSilence? Take(StoreItem item, string language, bool fetching)
+    public PreviewSilence? Take(StoreItem item, string language, bool fetching, bool hasSound)
     {
-        if (fetching || !_reported.Add($"{item.Id}/{BundledTranslations.Key(language)}"))
+        if (fetching || hasSound || !_reported.Add($"{item.Id}/{BundledTranslations.Key(language)}"))
         {
             return null;
         }

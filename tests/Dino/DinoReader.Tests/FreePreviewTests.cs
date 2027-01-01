@@ -604,7 +604,7 @@ public class FreePreviewTests
     {
         StoreItem item = Book(previewPacks: ("fa", 2));
 
-        Assert.Equal(PreviewSilence.Unlisted, new PreviewSilenceLog().Take(item, "en", fetching: false));
+        Assert.Equal(PreviewSilence.Unlisted, new PreviewSilenceLog().Take(item, "en", fetching: false, hasSound: false));
         Assert.Equal(PreviewSilence.Unlisted, PreviewSilenceLog.ReasonOf(Book(), "en"));
     }
 
@@ -613,7 +613,17 @@ public class FreePreviewTests
     {
         StoreItem item = Book(previewPacks: ("en", 4));
 
-        Assert.Equal(PreviewSilence.Failed, new PreviewSilenceLog().Take(item, "en", fetching: false));
+        Assert.Equal(PreviewSilence.Failed, new PreviewSilenceLog().Take(item, "en", fetching: false, hasSound: false));
+    }
+
+    [Fact]
+    public void Silence_a_preview_whose_sound_is_on_the_phone_counts_nothing_and_keeps_the_languages_one_count()
+    {
+        StoreItem item = Book(previewPacks: ("en", 4));
+        var open = new PreviewSilenceLog();
+
+        Assert.Null(open.Take(item, "en", fetching: false, hasSound: true)); // one piece that does not play is no silent preview
+        Assert.Equal(PreviewSilence.Failed, open.Take(item, "en", fetching: false, hasSound: false)); // and the language's one count was not used up
     }
 
     [Fact]
@@ -622,11 +632,11 @@ public class FreePreviewTests
         StoreItem item = Book();
         var open = new PreviewSilenceLog();
 
-        Assert.NotNull(open.Take(item, "en", fetching: false));
-        Assert.Null(open.Take(item, "en", fetching: false)); // switched away and back in the same open
-        Assert.NotNull(open.Take(item, "fa", fetching: false)); // another language counts once too
-        Assert.Null(open.Take(item, "fa", fetching: false));
-        Assert.NotNull(new PreviewSilenceLog().Take(item, "en", fetching: false)); // closing and opening again counts again
+        Assert.NotNull(open.Take(item, "en", fetching: false, hasSound: false));
+        Assert.Null(open.Take(item, "en", fetching: false, hasSound: false)); // switched away and back in the same open
+        Assert.NotNull(open.Take(item, "fa", fetching: false, hasSound: false)); // another language counts once too
+        Assert.Null(open.Take(item, "fa", fetching: false, hasSound: false));
+        Assert.NotNull(new PreviewSilenceLog().Take(item, "en", fetching: false, hasSound: false)); // closing and opening again counts again
     }
 
     [Fact]
@@ -635,8 +645,8 @@ public class FreePreviewTests
         StoreItem item = Book(previewPacks: ("en", 4));
         var open = new PreviewSilenceLog();
 
-        Assert.Null(open.Take(item, "en", fetching: true));
-        Assert.Equal(PreviewSilence.Failed, open.Take(item, "en", fetching: false)); // the fetch was not held against the language
+        Assert.Null(open.Take(item, "en", fetching: true, hasSound: false));
+        Assert.Equal(PreviewSilence.Failed, open.Take(item, "en", fetching: false, hasSound: false)); // the fetch was not held against the language
     }
 
     [Fact]
@@ -645,10 +655,26 @@ public class FreePreviewTests
         string source = SourceText.Read("src/Dino/DinoReader.App/Reading/SoundPackStatus.cs");
         string branch = SourceText.BodyOf(source, "ReportPreviewNoSound");
 
-        Assert.Contains("ReportPreviewNoSound(book, _preview.Item)", SourceText.BodyOf(source, "ShowAudioStatus"));
+        Assert.Contains("ReportPreviewNoSound(book, _preview)", SourceText.BodyOf(source, "ShowAudioStatus"));
         Assert.Contains("fetching: _previewSwitch.Downloading", branch);
+        Assert.Contains("hasSound: preview.HasSound", branch);
         Assert.Contains("FallbackReason.PreviewNoSoundUnlisted", branch);
         Assert.Contains("FallbackReason.PreviewNoSoundFailed", branch);
         Assert.Contains("FallbackArea.PremadeAudio", branch);
+    }
+
+    [Theory]
+    [InlineData("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs")]
+    [InlineData("src/Dino/DinoReader.App/Store/StorePage.Preview.cs")]
+    public void Silence_both_openers_tell_the_page_whether_the_sound_is_on_the_phone(string opener) =>
+        Assert.Matches(@"new PreviewReading\([^;]*opened\.PageCount, opened\.HasSound, ", SourceText.Read(opener));
+
+    [Fact]
+    public void Silence_a_successful_language_switch_records_that_the_new_language_has_its_sound()
+    {
+        string apply = SourceText.BodyOf(PreviewPage(), "ApplyPreviewSwitchAsync");
+
+        Assert.Contains("_preview = preview with { ReadingLanguage = language, HasSound = true };", apply);
+        Assert.Single(PreviewPage().Split("ReadingLanguage = language").Skip(1)); // the one place the preview's language changes
     }
 }
