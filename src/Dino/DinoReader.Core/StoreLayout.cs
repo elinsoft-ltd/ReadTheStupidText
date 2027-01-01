@@ -213,6 +213,21 @@ public static class StoreLayout
         _ => Phone(shape),
     };
 
+    // Board Author (Slice 776 part B), a phone: covers 106 wide, 18 at the sides, 12 apart and 16 down, never fewer than three across.
+    private const double AuthorCover = 106;
+    private const double AuthorSide = 18;
+    private const double AuthorGapX = 12;
+    private const double AuthorGapY = 16;
+    private const int AuthorPhoneColumns = 3;
+
+    /// <summary>A writer's books in a content column <paramref name="width"/> wide (the window less a rail): three across on a phone, more as it gets wider, never past All books' widest list. A tablet, two panes and Windows keep All books' grid (Windows without its filter panel).</summary>
+    public static (int Columns, double Side, double GapX, double GapY) AuthorGrid(StoreSizes sizes, double width) => sizes.Shape switch
+    {
+        StoreShape.Phone => (Math.Max(AuthorPhoneColumns, (int)Math.Floor((Math.Min(width - (2 * AuthorSide), sizes.AllBooksMaxWidth) + AuthorGapX) / (AuthorCover + AuthorGapX))), AuthorSide, AuthorGapX, AuthorGapY),
+        StoreShape.Windows => (WindowsColumns(width, panel: false), sizes.AllBooksSide, sizes.AllBooksGapX, sizes.AllBooksGapY),
+        _ => (sizes.AllBooksColumns, sizes.AllBooksSide, sizes.AllBooksGapX, sizes.AllBooksGapY),
+    };
+
     // The Duo boards (Slice 698 C, duo_* boards D1 to D8; 867 x 613, two panes of 433 and a 1 px line, side padding 16 in both): the home spreads its rows over both panes (left: Free books and Just arrived, covers 92 x 123, three across; right: Kids'
     // favourites and Popular, covers 88 x 117, four across; row headings 18, cards 12 apart), All books has the chips, the count and the first row of three at the left and a 4-across grid at the right (gaps 16 down, 12 across; no filter panel), the book
     // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: headline, covers

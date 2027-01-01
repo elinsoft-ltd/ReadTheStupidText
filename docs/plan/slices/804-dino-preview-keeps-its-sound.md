@@ -1,7 +1,7 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
-*Planned (2027-01-01). Starts only on the owner's "build it".*
+*Planned (2027-01-01). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 

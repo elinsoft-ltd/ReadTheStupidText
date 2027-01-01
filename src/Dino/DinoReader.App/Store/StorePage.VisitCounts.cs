@@ -22,6 +22,7 @@ public partial class StorePage
 	{
 		_visitCounts.End();
 		WatchWindow(null);
+		CloseAuthors(); // Slice 776 B: so does an author page
 		CloseSearch(); // Slice 776 A3: a search belongs to the visit
 	}
 

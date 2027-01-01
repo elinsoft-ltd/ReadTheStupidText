@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Wliczone w Dino Plus</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>od {0}/mies.</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>W środku książki</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Tego samego autora</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>Więcej autora {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>Książki autora {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Popularne</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>Najnowsze</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Sortuj: {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Jeśli podoba Ci się ta</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} stron</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Na Twojej półce</value></data>

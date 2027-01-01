@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>مشمول مع Dino Plus</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>ابتداءً من {0} شهريًا</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>داخل الكتاب</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>من المؤلف نفسه</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>المزيد من {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>كتب {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>المؤلف</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>الأكثر شعبية</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>الأحدث</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>أ–ي</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>ترتيب حسب {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>إذا أعجبك هذا الكتاب</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} صفحة</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>على رفّك</value></data>

@@ -263,6 +263,26 @@ public static class StoreUsage
 
     public static IReadOnlyList<string> SearchTaps { get; } = [SearchTapAuthor, SearchTapStory];
 
+    // Slice 776 part B: the closed words of the author page counts (never the author's name).
+    public const string AuthorFromSearch = "search";
+    public const string AuthorFromBookPage = "book_page";
+    public const string AuthorFromMoreBy = "more_by";
+    public const string AuthorSortPopular = "popular";
+    public const string AuthorSortNewest = "newest";
+    public const string AuthorSortAToZ = "a_z";
+
+    public static IReadOnlyList<string> AuthorOpenedFrom { get; } = [AuthorFromSearch, AuthorFromBookPage, AuthorFromMoreBy];
+
+    public static IReadOnlyList<string> AuthorSorts { get; } = [AuthorSortPopular, AuthorSortNewest, AuthorSortAToZ];
+
+    /// <summary>The detail of <c>author_sorted</c> for a sort.</summary>
+    public static string AuthorSortDetail(AuthorSort sort) => sort switch
+    {
+        AuthorSort.Popular => AuthorSortPopular,
+        AuthorSort.Newest => AuthorSortNewest,
+        _ => AuthorSortAToZ,
+    };
+
     public const string PlanYearly = "yearly";
     public const string PlanMonthly = "monthly";
 

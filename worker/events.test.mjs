@@ -1742,3 +1742,23 @@ test("Slice 776 A4: store_search_opened takes the field that was tapped, about n
   assert.equal(parseEvent({ ...shelfEvent, name: "store_search_opened", detail: "home" }), null, "opening the search names no book");
   assert.notEqual(parseEvent({ ...noBook, name: "shop_language_pick", detail: "search:saved" }), null, "the search page's language button");
 });
+
+// ---- Slice 776 part B: the author page counts carry a place or a sort, never a name ----
+test("Slice 776 B3: author_opened takes search, book_page or more_by and author_sorted popular, newest or a_z, about no book", async () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none" };
+  const good = [
+    ...["search", "book_page", "more_by"].map((detail) => ({ ...noBook, name: "author_opened", detail })),
+    ...["popular", "newest", "a_z"].map((detail) => ({ ...noBook, name: "author_sorted", detail })),
+  ];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: good }), env, on)).status, 204);
+  assert.equal(env.points.length, good.length);
+  for (const typed of ["", "Aesop", "a-z", "A_Z", "home", "oldest"]) {
+    assert.equal(parseEvent({ ...noBook, name: "author_opened", detail: typed }), null, `author_opened ${typed}`);
+    assert.equal(parseEvent({ ...noBook, name: "author_sorted", detail: typed }), null, `author_sorted ${typed}`);
+  }
+  assert.equal(parseEvent({ ...noBook, name: "author_opened", detail: "a_z" }), null, "a sort is not a place");
+  assert.equal(parseEvent({ ...noBook, name: "author_sorted", detail: "search" }), null, "a place is not a sort");
+  assert.equal(parseEvent({ ...shelfEvent, name: "author_opened", detail: "search" }), null, "an author page names no book");
+  assert.equal(parseEvent({ ...shelfEvent, name: "author_sorted", detail: "newest" }), null, "a sort names no book");
+});

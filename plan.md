@@ -19,11 +19,12 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 806 | Dino: every app version you still allow keeps the newest books, sounds and previews it can read | planned (2027-01-01, 4 parts); each part's wait is on the `Starts after` line of the slice file | | | [806](docs/plan/slices/806-dino-book-copies-per-reader-schema.md) |
 | 805 | Dino: the shelf holds only the books the family got, every other book lives in the Store | planned (2027-01-01), priority 9 (owner) | | | [805](docs/plan/slices/805-dino-shelf-only-the-familys-books.md) |
-| 804 | Dino: a free preview never loses its sound when a book gets new sound | planned (2027-01-01), starts on "build it" | | | [804](docs/plan/slices/804-dino-preview-keeps-its-sound.md) |
+| 804 | Dino: a free preview never loses its sound when a book gets new sound | planned (2027-01-01) | | | [804](docs/plan/slices/804-dino-preview-keeps-its-sound.md) |
 | 802 | Dino: on an iPad the Japanese text card cuts its last line, with room left in the card | in progress (2027-01-01), claimed by its draft PR | #2967 | | [802](docs/plan/slices/802-dino-ipad-japanese-text-card-cuts-last-line.md) |
 | 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | in progress (2027-01-01): owner answered; part A merged (#2959, record #2965) and its store list is live (run 53120397061: readers 2 and 3 hide no pack, reader 1 hides 39); part C merged (#2966, #2969); part B (a book stays closed until its sound is on the phone) being built (draft #2962) | #2959, #2962, #2965, #2966, #2969 | | [801](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md) |
-| 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | planned (2027-01-01), starts on "build it" | #2958 | | [800](docs/plan/slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
+| 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | planned (2027-01-01) | #2958 | | [800](docs/plan/slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
 | 799 | The book content cache stays in this repo, whatever folder a pull is started from | planned (2027-01-01) | | | [799](docs/plan/slices/799-dino-content-cache-follows-the-script.md) |
 | 797 | Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting | planned (2027-01-01) | | | [797](docs/plan/slices/797-dino-windows-pack-list-8kb-setting.md) |
 | 795 | Dino: the Russian and Ukrainian "the story of" lines | in progress: items 1-3, 5 merged (#2922); item 4 waits for the batched release | #2922 | | [795](docs/plan/slices/795-dino-ru-uk-story-of-line.md) |
