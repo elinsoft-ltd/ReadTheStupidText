@@ -3,6 +3,8 @@ using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Sirous.Reading.Application;
 using Sirous.Reading.Application.Usage;
+using UsageEvent = DinoReader.Core.UsageEvent;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
@@ -21,7 +23,7 @@ internal static partial class TrialReminderPlatform
 	/// <summary>The key of the tap's payload (Android extra, iOS user info); on Windows it is the toast's launch text.</summary>
 	internal const string TapKey = "dino_trial_reminder";
 
-	/// <summary>True when this platform really keeps a scheduled notice (Android, iOS: yes; Windows: false until probe B1 has proven it, Slice 777).</summary>
+	/// <summary>True when this platform really keeps a scheduled notice (Android, iOS and, proven by probe B1, Windows: all yes, Slice 777).</summary>
 	public static partial bool CanPromise();
 
 	/// <summary>True when the store's own end date is exact on this platform (Windows reads it locally); elsewhere the end counts after the Worker confirmed it.</summary>
@@ -118,6 +120,12 @@ internal static class TrialReminderHost
 		bool pending = await TrialReminderPlatform.IsPendingAsync();
 		ScheduledReminder? scheduled = pending && held is { } h ? new ScheduledReminder(h.At, h.End) : null;
 		bool delivered = await TrialReminderPlatform.IsDeliveredAsync();
+#if DEBUG
+		if (await HoldSetAheadAsync(record, pending, delivered))
+		{
+			return null;
+		}
+#endif
 		ReminderFacts facts = new(record, allowed, TrialReminderPlatform.EndIsExact(), AutoRenewOff: false, Now(), TimeZoneInfo.Local, scheduled, delivered, mark);
 		ReminderPlan plan = TrialReminder.Decide(facts);
 		TrialReminderLog.Write($"plan {plan.Action} why={plan.Why} at={plan.At:O}");
@@ -180,7 +188,7 @@ internal static class TrialReminderHost
 			return mark;
 		}
 
-		Preferences.Default.Set(SetKey, string.Join(Sep, plan.At.Value.UtcTicks.ToString(CultureInfo.InvariantCulture), end.UtcTicks.ToString(CultureInfo.InvariantCulture)));
+		Preferences.Default.Set(SetKey, TimesText(plan.At.Value, end));
 		return Count(mark.Arm(end), TrialReminderDetail.Set, end);
 	}
 
@@ -203,9 +211,14 @@ internal static class TrialReminderHost
 	/// <summary>The first payment's moment the reminder was set for, for a platform that shows the notice itself (Android's alarm).</summary>
 	internal static DateTimeOffset? SavedFirstPayment() => ReadSet()?.End;
 
-	private static (DateTimeOffset At, DateTimeOffset End)? ReadSet()
+	private static (DateTimeOffset At, DateTimeOffset End)? ReadSet() => ReadTimes(SetKey);
+
+	private static string TimesText(DateTimeOffset at, DateTimeOffset end) =>
+		string.Join(Sep, at.UtcTicks.ToString(CultureInfo.InvariantCulture), end.UtcTicks.ToString(CultureInfo.InvariantCulture));
+
+	private static (DateTimeOffset At, DateTimeOffset End)? ReadTimes(string key)
 	{
-		string[] parts = Preferences.Default.Get(SetKey, string.Empty).Split(Sep);
+		string[] parts = Preferences.Default.Get(key, string.Empty).Split(Sep);
 		return parts.Length == 2 && long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out long at) && long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out long end)
 			? (new DateTimeOffset(at, TimeSpan.Zero), new DateTimeOffset(end, TimeSpan.Zero))
 			: null;
@@ -251,10 +264,55 @@ internal static class TrialReminderHost
 	internal static async Task SetAheadAsync(int minutes)
 	{
 		DateTimeOffset at = Now().AddMinutes(minutes);
-		DateTimeOffset end = at.AddDays(2);
-		await TrialReminderPlatform.ScheduleAsync(at, TextOf(end));
-		Preferences.Default.Set(SetKey, string.Join(Sep, at.UtcTicks.ToString(CultureInfo.InvariantCulture), end.UtcTicks.ToString(CultureInfo.InvariantCulture)));
+		await PutSetAheadAsync(at, at.AddDays(2));
 	}
+
+	private static async Task PutSetAheadAsync(DateTimeOffset at, DateTimeOffset end)
+	{
+		await TrialReminderPlatform.ScheduleAsync(at, TextOf(end));
+		Preferences.Default.Set(SetKey, TimesText(at, end));
+#if DEBUG
+		Preferences.Default.Set(SetAheadKey, TimesText(at, end));
+#endif
+	}
+
+	/// <summary>The hook's <c>cancel</c>: takes the reminder away and forgets the made-up one, so no later start or boot puts it back.</summary>
+	internal static async Task CancelForTestAsync()
+	{
+		await TrialReminderPlatform.CancelAsync();
+		Preferences.Default.Remove(SetKey);
+#if DEBUG
+		Preferences.Default.Remove(SetAheadKey);
+#endif
+	}
+
+#if DEBUG
+	private const string SetAheadKey = "dino.trialreminder.setahead"; // "<at ticks>|<end ticks>" of the hook's made-up reminder; no such key, no change to a refresh
+
+	// True when this refresh was about the hook's made-up reminder and is over: a boot (or the alarm's own wake) starts the app without a trial record, and the real decision would take the reminder away. Put back through the same ScheduleAsync as the real one.
+	private static async Task<bool> HoldSetAheadAsync(SubscriptionRecord? record, bool pending, bool delivered)
+	{
+		if (ReadTimes(SetAheadKey) is not { } ahead)
+		{
+			return false;
+		}
+
+		Testing.TrialReminderSetAheadStep step = Testing.TrialReminderSetAhead.Decide(ahead.At, Now(), record is { State: SubscriptionState.Trial }, pending, delivered);
+		TrialReminderLog.Write($"set-ahead {step} at={ahead.At:O}");
+		if (step == Testing.TrialReminderSetAheadStep.Drop)
+		{
+			Preferences.Default.Remove(SetAheadKey);
+			return false;
+		}
+
+		if (step == Testing.TrialReminderSetAheadStep.PutBack)
+		{
+			await PutSetAheadAsync(ahead.At, ahead.End);
+		}
+
+		return true;
+	}
+#endif
 
 	/// <summary>What the app believes is scheduled, for the Debug hook's report.</summary>
 	internal static async Task<string> StateAsync()

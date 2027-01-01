@@ -400,6 +400,7 @@ try {
         if ($Sabotage -eq 'KillApp' -and $check -ne $AppProfile.Checks[0]) {
             Invoke-Command -Session $session -ArgumentList $AppProfile.Exe -ScriptBlock { param($exe) Stop-Process -Name $exe -Force -ErrorAction SilentlyContinue }
         }
+        if (Test-CheckRestart "$PSScriptRoot\checks\$check.ps1") { $session = Restart-Guest -Session $session -Credential $credential }   # Slice 777 part B
         Write-Host "Running check $check..."
         $checkArgs = @($AppProfile.Name)
         if ($check -eq 'dino-record') { $checkArgs += Get-RecordAlertArgument }

@@ -207,8 +207,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 				if (await _services.GetRequiredService<GrownUpGate>().RequestAsync(_navigation!.Navigation, GateOrigin.Other)) // OnShelf has just checked it is not null
 				{
+					GrownUpMode mode = _services.GetRequiredService<GrownUpMode>();
+					mode.Enter(); // the gate only answers yes; a shelf that is still locked shows no Store tab
 					StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
-					_services.GetRequiredService<GrownUpMode>().SelectTab(CornerTab.Store);
+					mode.SelectTab(CornerTab.Store);
 				}
 
 				return true; // a wrong answer or a closed gate ends the tap: nothing opens

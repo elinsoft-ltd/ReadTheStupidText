@@ -704,6 +704,45 @@ Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $
     Assert-Equal 'themed: a wait prints its progress line' $true (@($out | Where-Object { $_ -like '*themed-icon: a node that never comes*' }).Count -ge 1)
 }
 
+# Slice 777 part B: the wait for the app's line after a phone restart. The first read right after the restart can hang, and that must not fail the check. Its own scope, so no fake leaks.
+& {
+    . (Join-Path $PSScriptRoot 'checks\_trial-reminder.ps1')
+    $Phone = 'fake'
+    $bootLine = '1.0 1 1 I RTST-TEST: [TrialReminder] plan Set why=New'
+    $script:Boot = @{}
+    function Start-Sleep { }
+    function Assert-WithinBudget([string]$What) { if (Test-PastDeadline (Get-ActiveDeadline) (Get-Date)) { throw (New-BudgetExceededMessage $What) } }
+    # Plays $script:Boot.Answers one by one, then repeats the last: hang, offline, nothing, or a log line.
+    function Invoke-Adb([string]$Serial, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+        $answer = $script:Boot.Answers[[math]::Min($script:Boot.Reads, $script:Boot.Answers.Count - 1)]
+        $script:Boot.Reads++; $script:Boot.Timeouts += $TimeoutSeconds
+        $global:LASTEXITCODE = 0
+        if ($answer -eq 'hang') { throw "Phone not responding over adb: 'adb logcat' did not finish in $TimeoutSeconds s." }
+        if ($answer -eq 'offline') { $global:LASTEXITCODE = 1; return @('adb: device offline') }
+        if ($answer -eq 'other') { throw 'another fault' }
+        if ($answer -eq 'nothing') { return @() }
+        return @($answer)
+    }
+    function Invoke-BootWait([string[]]$Answers, [int]$Seconds = 1) {
+        $script:Boot = @{ Answers = $Answers; Reads = 0; Timeouts = @() }
+        try { return (Wait-BootReminderLine '\[TrialReminder\] plan ' $Seconds 6>$null) } catch { return "threw: $($_.Exception.Message)" }
+    }
+    Assert-Equal 'boot line: a first read that hangs is tried again' $bootLine (Invoke-BootWait @('hang', $bootLine) 60)
+    Assert-Equal 'boot line: one read gets a short time, not the whole wait' '10,10' ($script:Boot.Timeouts -join ',')
+    Assert-Equal 'boot line: a phone that is still offline is tried again' $bootLine (Invoke-BootWait @('offline', $bootLine) 60)
+    Assert-Equal 'boot line: a log that never answers is said to be unreadable' $true ((Invoke-BootWait @('hang')) -like "threw: The phone's log could not be read at all in 1 s*")
+    Assert-Equal 'boot line: a read never asks for more time than the wait has left' 1 ($script:Boot.Timeouts | Measure-Object -Maximum).Maximum
+    Assert-Equal 'boot line: a log that was read and holds no line gives nothing' $null (Invoke-BootWait @('hang', 'nothing'))
+    Assert-Equal 'boot line: any other fault is not swallowed' 'threw: another fault' (Invoke-BootWait @('other'))
+    $script:Boot = @{ Answers = @('hang'); Reads = 0; Timeouts = @() }
+    Assert-Equal 'boot line: the text of a failure says the log could not be read' $true ((Format-ReminderLog) -like "the phone's log could not be read (*")
+    $before = Get-ActiveDeadline
+    try {
+        Set-CheckDeadline (Get-Date).AddSeconds(-1)
+        Assert-Equal 'boot line: the end of the budget is still a timeout' $true ((Invoke-BootWait @('hang') 60) -like 'threw: BUDGET: *')
+    } finally { Set-CheckDeadline $before }
+}
+
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }
 Write-Host "All phone-lib checks pass (PowerShell $($PSVersionTable.PSVersion))."
 exit 0

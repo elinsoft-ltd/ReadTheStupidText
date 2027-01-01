@@ -268,10 +268,10 @@ public class TrialReminderTests
     }
 
     [Fact]
-    public void Windows_does_not_promise_until_probe_B1_and_its_tap_goes_through_the_router()
+    public void Windows_promises_since_probe_B1_and_its_tap_goes_through_the_router()
     {
         string windows = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Windows", "TrialReminder.windows.cs"));
-        Assert.Contains("public static partial bool CanPromise() => false;", windows);
+        Assert.Contains("public static partial bool CanPromise() => true;", windows);
         Assert.Contains("AddToSchedule", windows);
         Assert.Contains("RemoveFromSchedule", windows);
         string host = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Windows", "SingleInstanceHost.cs"));
@@ -279,15 +279,18 @@ public class TrialReminderTests
     }
 
     [Fact]
-    public void A_tap_goes_through_the_grown_up_gate_before_the_plus_page()
+    public void A_tap_goes_through_the_grown_up_gate_then_unlocks_the_shelf_before_the_plus_page()
     {
         string app = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "App.xaml.cs"));
         int method = app.IndexOf("private async Task OpenTrialReminderAsync()", StringComparison.Ordinal);
         Assert.True(method > 0);
         string body = app[method..];
         int gate = body.IndexOf("GrownUpGate>().RequestAsync", StringComparison.Ordinal);
+        int enter = body.IndexOf("mode.Enter()", StringComparison.Ordinal);
         int plans = body.IndexOf("StorePage.RequestPlans()", StringComparison.Ordinal);
-        Assert.True(gate > 0 && plans > gate, "the lock comes first, then the page");
+        int store = body.IndexOf("mode.SelectTab(CornerTab.Store)", StringComparison.Ordinal);
+        Assert.True(gate > 0 && enter > gate, "the lock comes first, then the shelf is unlocked (a locked shelf shows no Store tab)");
+        Assert.True(plans > enter && store > plans, "the page is asked for before the Store tab opens, and after Enter, which puts the tab back on Books");
     }
 
     private static (ReminderAction, ReminderWhy) Pair(ReminderPlan plan) => (plan.Action, plan.Why);

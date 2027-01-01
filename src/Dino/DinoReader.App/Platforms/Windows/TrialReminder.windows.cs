@@ -5,14 +5,15 @@ using Windows.UI.Notifications;
 namespace DinoReader;
 
 // Slice 777 part B, Windows: a ScheduledToastNotification through ToastNotificationManager.CreateToastNotifier().AddToSchedule, with a Tag and a Group (both the one identifier), found again with GetScheduledToastNotifications and removed with
-// RemoveFromSchedule. AppNotificationManager cannot schedule. A toast due while the PC is off is believed to be dropped, and nothing here has proven scheduling on Windows yet (probe B1 is the PC's), so CanPromise is false: the page's
-// "In 5 days" row stays hidden, the reminder is still scheduled as best effort when a trial is confirmed, and a reminder whose time passed with the app closed is shown late once at the next start if the first payment is still ahead.
+// RemoveFromSchedule. AppNotificationManager cannot schedule. Probe B1 proved it on the test VM on 2027-01-01: the toast came with the app closed and after a restart with the app never opened, and the press worked with the app closed and
+// running. So CanPromise is true; the page's "In 5 days" row also needs the store to offer the trial, which WindowsPurchases does not say yet (its TrialAvailable stays null). Windows drops a toast that came due while the PC was off for more than about 5 minutes (Microsoft's docs, not tried here); the app then shows the reminder late, once,
+// at its next start while the first payment is still ahead.
 // The tap: a packaged app's toast starts (or reaches) the app through AppInstance activation (ExtendedActivationKind.ToastNotification, the toast's launch text as the argument); SingleInstanceHost reads it. No manifest entry is needed for that.
 internal static partial class TrialReminderPlatform
 {
 	private static ToastNotifier Notifier => ToastNotificationManager.CreateToastNotifier();
 
-	public static partial bool CanPromise() => false; // until probe B1 has proven scheduling on Windows (Slice 777 part B)
+	public static partial bool CanPromise() => true; // proven by probe B1 (Slice 777 part B)
 
 	public static partial bool EndIsExact() => true; // Windows reads the store's own end date locally (Slice 384)
 

@@ -7,7 +7,7 @@ namespace DinoReader.Testing;
 /// <summary>
 /// Slice 777 part B (Debug builds only): the hook <c>trial-reminder mode=set-ahead minutes=&lt;n&gt;|state|cancel|tap|refresh</c>, so the PC can set the reminder a few minutes ahead through the same platform call as the real one, close the app, restart the device
 /// and see whether it still comes. <c>set-ahead</c> schedules it <c>minutes</c> from now (default 2; the first payment in its text is two days after that). <c>state</c> logs <c>pending</c>, <c>delivered</c>, the time saved and whether this platform can promise.
-/// <c>cancel</c> removes it. <c>tap</c> hands the app the reminder's tap exactly as the notification does (the lock, then the Dino Plus page). <c>refresh</c> works the reminder out again from the held record (as a start or a boot does).
+/// Until <c>cancel</c> (or half an hour after its time) a start or a boot leaves it in place, and puts it back when a reboot lost it, unless a real trial record took over (<see cref="TrialReminderSetAhead"/>). <c>cancel</c> removes it. <c>tap</c> hands the app the reminder's tap exactly as the notification does (the lock, then the Dino Plus page). <c>refresh</c> works the reminder out again from the held record (as a start or a boot does).
 /// Every outcome is <c>HOOK trial-reminder ok ...</c> or <c>failed ...</c>, and the host writes <c>[TrialReminder] ...</c> lines to the hook log for a flow to expect.
 /// </summary>
 internal static partial class DinoTestCommands
@@ -60,7 +60,7 @@ internal static partial class DinoTestCommands
 
 	private static string TrialReminderCancel()
 	{
-		Task.Run(TrialReminderPlatform.CancelAsync).GetAwaiter().GetResult();
+		Task.Run(TrialReminderHost.CancelForTestAsync).GetAwaiter().GetResult();
 		return $"{TestHookDispatcher.Ok} cancelled";
 	}
 
