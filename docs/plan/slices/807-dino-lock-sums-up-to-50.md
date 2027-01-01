@@ -1,7 +1,7 @@
 ### Slice 807 — Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most
 **Product:** Dino
 
-*Built 2027-01-01, urgent (owner); checked on an Android emulator and the Windows test VM, not on a real phone or iOS.*
+*Built 2027-01-01, urgent (owner), merged as PR #2987 (998f17019), not released yet; checked on an Android emulator and the Windows test VM, not on a real phone or iOS.*
 
 **Placement:** local
 
@@ -89,7 +89,7 @@ review read: reviews/s807-medium.md findings 1/1 "a reader could think answers a
 
 #### Small review findings (not fixed)
 
-- `tools/desktop-vm/checks/_lib.ps1:458` comments still use "27 + 48" as the gate's example, a sum the lock can no longer ask; also `tools/desktop-vm/checks/dino-gate.ps1:3`, both `hold-grown-up-gate` helpers (line 2), `AppResources.Gate.cs:16` and `:19`, `src/Dino/DinoReader.App/Testing/CLAUDE.md:28` (reviews/s807-medium.md #1)
+- 1 line, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 

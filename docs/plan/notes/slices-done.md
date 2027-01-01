@@ -572,6 +572,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 799 | The book content cache stays in this repo, whatever folder a pull is started from | built, merged #2953 (0f7490ff6, 2027-01-01); a developer tool only; small review findings in small-findings.md | #2953 | | [799](../slices/799-dino-content-cache-follows-the-script.md) |
 | 777 | Dino Plus: "The growing library" page, real savings, day-5 reminder | built, merged #2935 (45c8ae98e, 2026-12-31) and #2940 (fc5d0d7cd, 2027-01-01), not released; elinsoft-site PR 33 merged; Workers Builds was skipped on fc5d0d7cd (read 2027-01-01), so part B's Worker change was not seen deployed; checks in unverified.md, small review findings in small-findings.md | #2935, #2940 | | [777](../slices/777-dino-plus-growing-library.md) |
 | 803 | Dino: the grown-up lock asks an addition written in digits | built, merged #2970 (db60f4141, 2027-01-01), not yet in a release; checks in unverified.md, one small review finding in the slice file | #2970 | | [803](../slices/803-dino-lock-addition-in-digits.md) |
+| 807 | Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most | built, merged #2987 (998f17019, 2027-01-01), not released yet (a later release than dino-v1.152.7, which holds 803); checks in unverified.md, small review findings in small-findings.md | #2987 | | [807](../slices/807-dino-lock-sums-up-to-50.md) |
 
 ## Shared
 
