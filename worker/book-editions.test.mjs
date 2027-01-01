@@ -122,6 +122,27 @@ test("state 4: an edition file that is broken, or names a file the folder does n
   assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM books WHERE is_listed = 1").get().n, 2);
 });
 
+test("merged before the fill: a language schema 1 cannot read is listed to every old group exactly as today, with no edition and with one of today's state", async () => {
+  // The live shape of 2027-01-01: a schema-4 pack that only schemas 2 and 3 also read (Hindi, some Arabic and Farsi).
+  const audio = { en: pack(3, 4, [1, 2, 3]), hi: pack(3, 4, [2, 3]) };
+  const books = { [B]: meta("Sun Hare", { audio }) };
+  const files = ["audio-en-v3.zip", "audio-hi-v3.zip"];
+  FILES[B] = files;
+  try {
+    const todays = await list({ DOWNLOADS: bucketWith(books) }, "/api/stories");
+    for (const editions of [{}, { [B]: { [E1]: editionJson(1, audio) } }]) {
+      const bucket = bucketWith(books, editions);
+      const db = await filledTables(bucket, sqliteD1(), T1);
+      for (const [path, headers] of [["/api/stories"], ["/api/stories", { [CLIENT]: "android/1.150.18/release" }], ["/api/stories?schema=1"], ["/api/stories?schema=2"]]) {
+        const now = await silent(() => list({ DOWNLOADS: bucket, STATS: db }, path, headers));
+        assert.deepEqual(now.body, todays.body, `${path} ${JSON.stringify(headers)} editions=${Object.keys(editions).length}`);
+      }
+    }
+  } finally {
+    FILES[B] = [];
+  }
+});
+
 test("a database that cannot be read for editions lists the books as meta.json says, and a failing bucket read of an edition does not fail the update", async () => {
   const books = { [A]: NEW_A };
   const bucket = bucketWith(books, { [A]: { [E1]: OLD_EDITION_A } });

@@ -15,6 +15,8 @@ import type { AudioPackInfo, StoreTheme, StoryEntry, StoryMeta } from "./stories
 
 /** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A); 9: adds `editions` (Slice 806 A). */
 export const SHARED_SCHEMA_VERSION = 9;
+/** Slice 806 A: the kept file the Worker before editions writes. Its entries lack only the optional `editions`, so it still answers when the tables can't be read, until the first book update rewrites it. */
+const KEPT_BEFORE_EDITIONS_VERSION = 8;
 
 // The names of the writers with no listed book belong to the list they were read with, and every cache hands that list's array on, so they travel with it.
 const otherWriters = new WeakMap<readonly StoryEntry[], AuthorNames>();
@@ -229,12 +231,12 @@ export interface ListFile {
   readonly entries: readonly StoryEntry[];
 }
 
-/** The file's list, or null when it is missing, of another schema version, empty or broken. Never throws. Any age is fine. */
-export async function readListFile(bucket: R2Bucket): Promise<ListFile | null> {
+/** The file's list, or null when it is missing, of an unreadable schema version, empty or broken. `currentOnly` also refuses the older readable one. Never throws. Any age is fine. */
+export async function readListFile(bucket: R2Bucket, currentOnly = false): Promise<ListFile | null> {
   try {
     const object = await bucket.get(LIST_FILE_KEY);
     const body = object === null ? null : ((await object.json()) as { v?: unknown; at?: unknown; entries?: unknown; writers?: AuthorNames } | null);
-    if (body === null || typeof body !== "object" || body.v !== SHARED_SCHEMA_VERSION || typeof body.at !== "number" || !Array.isArray(body.entries)) return null;
+    if (body === null || typeof body !== "object" || !(body.v === SHARED_SCHEMA_VERSION || (!currentOnly && body.v === KEPT_BEFORE_EDITIONS_VERSION)) || typeof body.at !== "number" || !Array.isArray(body.entries)) return null;
     return body.entries.length > 0 && body.entries.every(isEntryShape) ? { at: body.at, entries: carryWriterNames(body.entries, body.writers) } : null;
   } catch {
     return null; // no-fallback: an unreadable kept file is the same as none; the caller says so in its own line

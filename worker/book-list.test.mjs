@@ -144,12 +144,27 @@ test("a kept file of another schema version, or an empty or broken one, is no fi
   const bucket = bucketOf();
   await filledTables(bucket);
   const file = JSON.parse(bucket.objects.get(LIST_FILE_KEY));
-  for (const body of [{ ...file, v: SHARED_SCHEMA_VERSION - 1 }, { ...file, entries: [] }, { ...file, entries: [{}] }, "not json"]) {
+  for (const body of [{ ...file, v: SHARED_SCHEMA_VERSION - 2 }, { ...file, entries: [] }, { ...file, entries: [{}] }, "not json"]) {
     bucket.objects.set(LIST_FILE_KEY, typeof body === "string" ? body : JSON.stringify(body));
     assert.equal(await readListFile(bucket), null);
   }
   bucket.failGet = true;
   assert.equal(await readListFile(bucket), null, "a throwing bucket is no file either");
+});
+
+test("after the deploy, before the first book update, the kept file written before editions (version 8) answers an outage; the next update rewrites it", async () => {
+  const bucket = bucketOf();
+  const db = await filledTables(bucket);
+  const before = await list({ DOWNLOADS: bucket, STATS: db });
+  bucket.objects.set(LIST_FILE_KEY, JSON.stringify({ ...JSON.parse(bucket.objects.get(LIST_FILE_KEY)), v: 8 }));
+  db.state.failRead = true;
+  const cold = Object.assign(bucketOf(), { objects: bucket.objects });
+  const { value } = await quietly(() => list({ DOWNLOADS: cold, STATS: db }));
+  assert.equal(value.status, 200);
+  assert.deepEqual(value.stories, before.stories);
+  db.state.failRead = false;
+  await quietly(() => runBookSync({ DOWNLOADS: bucket, STATS: db }, () => T2));
+  assert.equal(JSON.parse(bucket.objects.get(LIST_FILE_KEY)).v, SHARED_SCHEMA_VERSION);
 });
 
 test("the kept file is written after a change, when it is missing, and after the daily tags; never from an empty list", async () => {

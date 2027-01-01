@@ -900,8 +900,8 @@ export async function writeKeptList(bucket: R2Bucket, db: D1Database): Promise<b
 
 /** Slice 786 B3: writes the kept file when it does not exist yet (the first hourly run after the deploy changes nothing and would never write it). */
 export async function writeKeptListIfMissing(bucket: R2Bucket, db: D1Database): Promise<boolean> {
-  // Slice 806 A: also when the file is of an older shape (a deploy that raised SHARED_SCHEMA_VERSION made it unreadable, and it is the answer when the tables cannot be read)
-  return (await listFileExists(bucket)) && (await readListFile(bucket)) !== null ? false : writeKeptList(bucket, db);
+  // Slice 806 A: also when the file is of an older shape: the older one still answers an outage, and is replaced here by the current one
+  return (await listFileExists(bucket)) && (await readListFile(bucket, true)) !== null ? false : writeKeptList(bucket, db);
 }
 
 /** Slice 643 (786 B): the daily cron's work (worker/index.ts): ranks the listed books (from the tables) by their play counts, saves the day's tags in `book_tags`, then writes the kept list. */
