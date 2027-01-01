@@ -52,7 +52,7 @@ The live store list (ways out below) is a separate decision, still with the owne
 
 A guard that fails a publish which would hide a language from a reader version `app-config` still allows. Without it, the next reader raise can repeat this bug for reader 1.
 
-**Touches, part C:** `.github/scripts/check-hidden-packs.mjs` and its test (new), `tools/dino/reader-schema/hidden-packs.json` (new), `.github/scripts/check-hidden-packs.live.json` (new, test data), `.github/scripts/publish-store-books.mjs` (under 20 lines, exports only), `.github/workflows/dino-store.yml` (under 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.claude/test-map.json` (under 5 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 10 lines)
+**Touches, part C:** `.github/scripts/check-hidden-packs.mjs` and its test (new), `tools/dino/reader-schema/hidden-packs.json` (new), `.github/scripts/check-hidden-packs.live.json` (new, test data), `.github/scripts/publish-store-books.mjs` (under 20 lines, exports only), `.github/workflows/dino-store.yml` (under 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.claude/test-map.json` (under 5 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 10 lines), `.github/scripts/test-map-selftests.test.mjs` (1 line: a cited line number in `tools-selftests.yml` moved)
 
 **Analytics:** none: a publish and pull request check, nothing a user sees changes.
 

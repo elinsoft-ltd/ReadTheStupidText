@@ -389,10 +389,53 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
+      # 3 short checkout tries, like the `scope` job (setup-retry.test.mjs keeps it).
       - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
         uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the tags, and check-schema builds the older readers from their commits
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::error::checkout failed after 3 tries"
+          exit 1
 
       - name: Set up Node
         uses: actions/setup-node@v7
