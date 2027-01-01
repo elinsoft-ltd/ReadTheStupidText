@@ -27,6 +27,8 @@ import {
   SESSION_PATTERN,
 } from "./events.ts";
 import type { DeviceContext } from "./events.ts";
+import { ninjalogToken, postDocumentToIndex } from "./ninjalog.ts";
+import type { NinjalogEnv } from "./ninjalog.ts";
 
 export const CRASH_PATH = "/api/crash";
 
@@ -55,6 +57,10 @@ const USER_REPORT_MESSAGE = /^user report ([A-HJ-KM-NP-Z2-9]{8})$/;
 const USER_REPORT_PREFIX = "report-";
 const CHANNELS = ["store", "testflight"] as const;
 const TESTFLIGHT = "testflight";
+const STORE = "store";
+const DINO = "dino";
+/** Slice 813: the Ninjalog index that holds one row per kept production crash, so an alert can count them. */
+export const NINJALOG_CRASH_INDEX = "app_crashes";
 const IOS = "ios";
 const OTHER_TYPE = "other";
 const UNKNOWN_CLIENT = "unknown";
@@ -82,7 +88,7 @@ const ErrorCode = {
 } as const;
 
 /** What this module needs from the Worker's bindings (declared in both wrangler configs). */
-export interface CrashesEnv {
+export interface CrashesEnv extends NinjalogEnv {
   readonly DOWNLOADS?: R2Bucket;
   /** The Analytics Engine dataset `app_crashes`. */
   readonly APP_CRASHES?: AnalyticsEngineDataset;
@@ -246,6 +252,31 @@ export function toCrashDataPoint(report: CrashReport, country: string): Analytic
   };
 }
 
+/** What handleCrash needs of the Worker's execution context: `waitUntil` keeps the Ninjalog post alive after the answer. */
+export interface CrashContext {
+  waitUntil(work: Promise<unknown>): void;
+}
+
+/** True for a kept crash of a production Dino store build (not a user report, not TestFlight, not Read The Stupid Text): the only kind that gets a Ninjalog row. */
+export function isCountedCrash(report: CrashReport): boolean {
+  return report.app === DINO && report.channel === STORE && report.kind !== USER_REPORT_KIND;
+}
+
+/**
+ * Slice 813: after a report was kept, posts one row to the `app_crashes` Ninjalog index with app, platform, version, kind and the receive time, nothing else.
+ * Goes through `ctx.waitUntil`; never throws and never changes the answer.
+ */
+export function sendCrashRow(env: NinjalogEnv, ctx: CrashContext | undefined, report: CrashReport, receivedAt: Date): void {
+  try {
+    const token = ninjalogToken(env);
+    if (ctx === undefined || token === null || !isCountedCrash(report)) return;
+    const { app, platform, version, kind } = report;
+    ctx.waitUntil(postDocumentToIndex(token, NINJALOG_CRASH_INDEX, { app, platform, version, kind }, undefined, receivedAt));
+  } catch {
+    // no-fallback: a Ninjalog row must never change the answer to the app
+  }
+}
+
 /** True for the one path this module answers (after the `/dino` prefix is stripped). */
 export function isCrashPath(pathname: string): boolean {
   return pathname === CRASH_PATH;
@@ -311,7 +342,7 @@ async function keepReport(env: CrashesEnv & { readonly DOWNLOADS: R2Bucket }, re
  * gets 204 only from the line after its R2 put succeeded; every other path for it is non-2xx (422 dropped, 503 off or put error, 429 limited, 400 unreadable). 400 for a body that
  * is not a report, 413 for one over 64 KB, 429 over the rate limit, 503 when the config or the bucket cannot be reached (the app keeps the report and retries).
  */
-export async function handleCrash(request: Request, env: CrashesEnv, crashReportsEnabled: CrashFlagCheck, app: string): Promise<Response> {
+export async function handleCrash(request: Request, env: CrashesEnv, crashReportsEnabled: CrashFlagCheck, app: string, ctx?: CrashContext): Promise<Response> {
   if (request.method !== "POST") {
     return new Response(null, { status: 405, headers: { Allow: ALLOWED_METHODS, "Cache-Control": NO_CACHE } });
   }
@@ -336,5 +367,6 @@ export async function handleCrash(request: Request, env: CrashesEnv, crashReport
   } catch {
     return reply(503, ErrorCode.Unavailable);
   }
+  sendCrashRow(env, ctx, report, now);
   return reply(204);
 }

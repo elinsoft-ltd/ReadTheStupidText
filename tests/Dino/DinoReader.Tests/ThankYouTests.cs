@@ -77,7 +77,8 @@ public class ThankYouTests
         string shelf = File.ReadAllText(Path.Combine(app, "GalleryPage.ShelfPreview.cs"));
         string gallery = File.ReadAllText(Path.Combine(app, "GalleryPage.xaml.cs"));
 
-        Assert.Contains("ShelfEver.Parse(stored), JustBoughtBooks.Snapshot())", shelf);
+        Assert.Contains("ShelfBooks.Own(", shelf);
+        Assert.Contains("JustBoughtBooks.Snapshot())", shelf);
         Assert.Contains("RequestShelfRefresh(true)", gallery[gallery.IndexOf("void OnModeChanged", StringComparison.Ordinal)..]);
     }
 

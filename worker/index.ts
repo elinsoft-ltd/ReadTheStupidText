@@ -39,6 +39,7 @@ import type { TestSource } from "./entitlements/purchase-test";
 import type { EntitlementEnv } from "./entitlements/types";
 import { handleBookLink, isBookLinkPath } from "./book-links";
 import { CAMPAIGN_HOST, handleCampaignLink } from "./campaign-links";
+import { FILES_HOST, handleFilesProbe } from "./files-probe";
 import { LEGACY_REDIRECT_STATUS, legacyHostRedirect } from "./legacy-host-redirect.mjs";
 import { handleSonos, isSonosPath } from "./sonos";
 import { handleSonosReporting, isSonosReportingPath } from "./sonos-reporting";
@@ -211,9 +212,9 @@ function telemetryCheck(env: Env, key: string): () => Promise<boolean> {
 
 // Slice 227: crash and error reports from the phone apps, their own switch (`crashReports.enabled`, default off), bucket folder and dataset (APP_CRASHES, dataset
 // app_crashes). The app is the product whose host the report arrived on.
-function serveCrash(request: Request, env: Env & CrashesEnv, site: ResolvedSite): Promise<Response> {
+function serveCrash(request: Request, env: Env & CrashesEnv, site: ResolvedSite, ctx: ExecutionContext): Promise<Response> {
   const check = configCheck(env, configKeyFor(site), "crashReports", (config) => config.crashReports.enabled);
-  return handleCrash(request, env, check, site.product === Product.DinoReader ? "dino" : "rtst");
+  return handleCrash(request, env, check, site.product === Product.DinoReader ? "dino" : "rtst", { waitUntil: (work) => ctx.waitUntil(work) });
 }
 
 // Slice 137: Read The Stupid Text's phone counts take the same road with their own config object and dataset (RTST_USAGE, dataset
@@ -256,7 +257,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   if (isStorePath(site.path)) return site.product === Product.DinoReader ? handleStoreNotification(withPath(request, url, site.path), env as Env & StoreNotificationsEnv) : new Response("Not found", { status: 404 });
   if (isAppConfigPath(site.path)) return serveAppConfig(request, env, site);
   if (isEventsPath(site.path)) return serveEvents(request, env, site, ctx);
-  if (isCrashPath(site.path)) return serveCrash(request, env, site);
+  if (isCrashPath(site.path)) return serveCrash(request, env, site, ctx);
   if (isDownloadPath(site.path)) {
     return handleDownload(withPath(request, url, site.path), site.home);
   }
@@ -274,6 +275,8 @@ function timingPlanFor(request: Request): RowPlan | null {
 
 export default {
   async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
+    // Slice 806a: the files.elinsoft.co.uk route probe, answered by host before every other rule (no security headers, no timing, never counted).
+    if (new URL(request.url).hostname === FILES_HOST) return handleFilesProbe(request);
     const timing: RequestTiming = {};
     const serve = async (): Promise<Response> => withSecurityHeaders(await serveAsset(request, env, ctx, timing));
     const options = timerFor(env);

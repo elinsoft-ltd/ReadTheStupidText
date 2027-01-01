@@ -1,0 +1,105 @@
+# run-alone: one store flow per iOS run (Debug test store, rich list, and the pretend store)
+# Slice 805 (Decision 183), the iPhone twin of shelf-new-books.yaml: the shelf holds only the books the family got or bought; every other book of the store lives in the Store.
+# The store lists books the family does not own; the locked shelf shows none of them (no "New" badge, no lock mark, no price), also after the Store was read; the Store shows the book and its free preview opens from the book page.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). LIMIT (Slice 805): on the simulator the family's test books sometimes show only on the parents' shelf, as "Locked", so the child's shelf is empty and the first wait fails; main's app did the same in a probe run, cause not known. No restart step here for the same reason (the Android twin has it).
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+appId: uk.sirous.dinoreader.dbg
+name: iOS the shelf shows only the family's books; the store's other books are in the Store, and their preview opens from the book page
+onFlowComplete:
+  - openLink: "dino-test://fake-purchases?mode=off"
+  - tapOn:
+      text: Open
+      optional: true
+---
+- launchApp:
+    # clearState: a fresh install, so the sold books are not on the shelf.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+- openLink: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=0.99&buy=ok"
+- tapOn:
+    text: Open
+    optional: true
+- openLink: "dino-test://skip-first-run?lang=en"
+- tapOn:
+    text: Open
+    optional: true
+- repeat:
+    while:
+      notVisible: "My stories"
+    times: 8
+    commands:
+      - tapOn:
+          text: Open
+          optional: true
+# The family's own book: skip-first-run starts the test books' import, and this hook asks for one by name and logs whether it landed (HOOK import-test-book ok or failed).
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://import-test-book?id=good-enough"
+- extendedWaitUntil:
+    visible: ".*(Good Enough|The Gingerbread Man).*"
+    timeout: 120000
+# The Store is read once, so the phone keeps the store's list: that list must still not reach the shelf.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=books"
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
+# The locked shelf: the family's book is there; the store's other book is not, and nothing on the shelf is a "New" badge, a lock mark, a price or a Buy button.
+- assertVisible: ".*(Good Enough|The Gingerbread Man).*"
+- assertNotVisible:
+    text: ".*Three Little Pigs.*"
+- assertNotVisible:
+    id: ShelfNewBadge
+- assertNotVisible:
+    id: ShelfLockMark
+- assertNotVisible:
+    text: ".*[$£€]\\s?[0-9].*"
+- assertNotVisible:
+    id: LapsedBuy
+- assertNotVisible:
+    id: LapsedSubscribe
+# The Store has the book, and its free preview opens from the book page.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://enter-grown-up?tab=store"
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- assertVisible:
+    id: StoreBookPreview
+    childOf:
+      id: StoreBookPage
+- tapOn:
+    id: StoreBookPreview
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: ReadingPreviewChip
+    timeout: 60000

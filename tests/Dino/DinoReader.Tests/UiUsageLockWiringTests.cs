@@ -118,7 +118,6 @@ public sealed class UiUsageLockWiringTests
     [Theory]
     [InlineData("GalleryPage.xaml.cs", "GateOrigin.Lock")]
     [InlineData("Reading/PlaylistScreen.cs", "GateOrigin.Lock")]
-    [InlineData("GalleryPage.ShelfPreview.cs", "GateOrigin.PreviewEnd")]
     [InlineData("UpdatePage.cs", "GateOrigin.Other")]
     [InlineData("SonosLinkPage.xaml.cs", "GateOrigin.Other")]
     [InlineData("NewBooks/NewBooksFlow.cs", "GateOrigin.Other")]
@@ -138,7 +137,7 @@ public sealed class UiUsageLockWiringTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Regex.IsMatch(File.ReadAllText(f), @"\b_?gate\.RequestAsync\("))
             .Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()!;
 
-        Assert.Equal(["GalleryPage.ShelfPreview.cs", "GalleryPage.xaml.cs", "NewBooksFlow.cs", "PlaylistScreen.cs", "SonosLinkPage.xaml.cs", "UpdatePage.cs"], callers);
+        Assert.Equal(["GalleryPage.xaml.cs", "NewBooksFlow.cs", "PlaylistScreen.cs", "SonosLinkPage.xaml.cs", "UpdatePage.cs"], callers);
     }
 
     [Fact]
