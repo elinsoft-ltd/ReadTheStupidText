@@ -381,7 +381,7 @@ internal static class PreviewCommands
         }
 
         string zip = Path.Combine(folder, PreviewPack.AudioFileName(language, packVersion));
-        PreviewPack.WriteAudioZip(zip, clipsFolder, manifest, clips, record.Schema);
+        PreviewPack.WriteAudioZip(zip, clipsFolder, manifest, clips, record.ZipFields); // Slice 800: the fields the published zip carries, not the listed ones
         Console.WriteLine($"built {stem} preview audio {language} v{packVersion} ({new FileInfo(zip).Length} bytes)");
     }
 }
