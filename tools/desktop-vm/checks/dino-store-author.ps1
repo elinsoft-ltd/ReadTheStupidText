@@ -308,12 +308,10 @@ function Select-Sort {
 }
 
 function Open-AuthorLanguageList {
-    # The button is a MAUI Border with no id, and the search page under this one has the same button at the same place: it is pressed by its place, the header's right end, level with this page's Back.
-    $entry = Find-UiaById (Get-DinoWindow) 'StoreSearchEntry'
-    $back = (Wait-VisibleId 'StoreAuthorBack' 5 'FAIL no back button on the page of the writer').Current.BoundingRectangle
-    $right = if ($entry -and -not $entry.Current.BoundingRectangle.IsEmpty) { $entry.Current.BoundingRectangle.Right - 27 } else { $WindowWidth - 40 }
-    $x = [int]$right
-    $y = [int]($back.Y + $back.Height / 2)
+    # The button is a MAUI Border, which UI Automation lists on Windows (a pane with its id). It is found by this page's own id: the search page under this one has a button with the same name at the same place.
+    $rect = (Wait-VisibleId 'StoreLanguageAuthor' 5 'FAIL no language button on the page of the writer').Current.BoundingRectangle
+    $x = [int]($rect.X + $rect.Width / 2)
+    $y = [int]($rect.Y + $rect.Height / 2)
     Set-Foreground
     Click-Screen $x $y
     Wait-Until { Find-UiaExact (Get-DinoWindow) $OtherLanguageName } 10 "FAIL the language button of the writer's page (pressed at $x,$y) opened no list" | Out-Null
