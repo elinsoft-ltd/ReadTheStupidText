@@ -14,7 +14,8 @@
 
 **Analytics:** none: the same pages play other sound files, nothing new to see or tap.
 
-- [ ] 1. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
+- [ ] 1. Probe: the Farsi and English songs are made first; a refusal stops the run and names how many songs are left.
+- [ ] 1b. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
 - [ ] 2. X Marks the Treasure!, pages 5, 12 and 16: the three short lines of Izzy, Billy and Pancake Polly are one verse, "everybody sang" (the wording Happy Birthday Seagull already has in every language), because three separate clips would be three unrelated tunes.
 - [ ] 3. `songs.py list` prints the lyrics one row per line of the verse under `[Verse]` and ends the prompt with "Sings the lines once each ...". Clip names do not change, so the songs of the newer books stay. (A verse sent as one row had its first line sung three times and the second left out: Hans in Luck.)
 - [ ] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
