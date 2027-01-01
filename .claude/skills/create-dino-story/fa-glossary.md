@@ -95,6 +95,13 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| the Boy (who looks after the sheep) | چوپان کوچولو | Chupān kuchulu | boy-who-cried-wolf (no short vowel to mark; the title is «چوپانِ دروغگو», the tale's name in Iran, with the kasra) |
+| the Wolf | گُرگ | Gorg | boy-who-cried-wolf (marked from this book on; three-little-pigs and red-riding-hood write it unmarked) |
+| the Farmer | کِشاورز | Keshāvarz | boy-who-cried-wolf |
+| the Baker | خانوم نونوا | Khānum Nunvā | boy-who-cried-wolf |
+| the Old Man (of the village) | پیرمرد | Pir-mard | boy-who-cried-wolf |
+| the villagers | مَردُمِ روستا | Mardom-e rustā | boy-who-cried-wolf |
+| the little lamb | بَرّه کوچولو | Barre kuchulu | boy-who-cried-wolf |
 ## Words
 
 | English | Use | Never | Why |
@@ -191,3 +198,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| "Wolf! Wolf!" (the boy's cry) | «آی گُرگ! آی گُرگ!» | a bare «گرگ! گرگ!» | how people in Iran tell this tale (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| "There is no wolf!" (what wolf?) | «گُرگ کجا بود!» | «گرگی وجود نداره!» | what people say for "what wolf?"; it is a laugh, not a question (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| puff, puff, puff (running uphill) | هِن‌هِن‌کُنون | an unmarked «هن‌هن‌کنان» | the spoken word, marked so the voice says hen-hen-konun (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| (so that they) hear | بِشنَوَن («صداشو بِشنَوَن») | «بشنون» | marked so the voice says beshnavan (review, boy-who-cried-wolf page 3, 2026-12-31; not yet heard) |
+| Aoooo! (a wolf's howl) | «عووووو!» | «زوزه!» | the sound itself; the tag is «زوزه کشید» (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| lonely, "I was lonely", "I'm lonely!" (the feeling) | «احساسِ تنهایی کردن»: «احساسِ تنهایی می‌کردم»، «من احساسِ تنهایی می‌کنم!» | «تنها بودم»، «من این‌جا تنهام!» | owner, boy-who-cried-wolf pages 15 and 18, 2026-12-31: "wrong translation"; «تنها» only says nobody is there |
+| "Who wants to come and sit with me?" | «کی میاد پیشِ من؟» | «کی میاد پیشِ من بشینه؟» | owner, boy-who-cried-wolf page 18, 2026-12-31 |
