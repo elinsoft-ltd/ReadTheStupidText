@@ -7,6 +7,7 @@
 // What the guard calls "the new listing" is what the publisher writes: `withReaders({ 'Schema-version': current }, judged.readers)`.
 //
 // Usage: node .github/scripts/check-hidden-packs.mjs --reader-verdict <file> [--live-file <file>] [--config-file <file>] [--exceptions <file>] [--source <ReaderSchema.cs>]
+//        --read-back [--live-file <api json>]   Slice 804 B2, read-only: every paid book of the live list has a preview and a preview sound for each language it has sound in; exit 1 names the rest.
 //        ... --meta <built meta.json> --id <story id>   one book (the hand upload, Slice 801 C7): writes the verdict's older readers into that file, then checks the file that will be sent.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -192,6 +193,28 @@ function checkMetaFile({ metaPath, id, verdict, live, books, minimums, table, ex
   return metaProblems({ meta: { ...JSON.parse(text), id }, stem: book.stem, live, allowed: allowedReaders(table, minimums, current), excepted: exceptions });
 }
 
+// ---- Slice 804 B2: the read-back of the live list after a publish ----
+
+/**
+ * Pure: every paid book of the live list that offers no preview, or no preview sound for a language it has sound in. One line per book, naming what is missing; an empty array means the list is whole.
+ * A book counts as paid when its list entry says `access: "paid"` (the Worker's list always carries it).
+ */
+export function previewReadBackProblems(live) {
+    return live.filter((story) => story.access === 'paid').flatMap((story) => {
+        const name = `${story.title ?? story.id} (${story.id})`;
+        if (!story.previewUrl) return [`${name}: the live list offers no preview at all (no previewUrl).`];
+        const missing = Object.keys(story.audio ?? {}).filter((language) => !story.previewAudio?.[language]);
+        return missing.length === 0 ? [] : [`${name}: the live list offers a preview with no preview sound for ${missing.join(', ')}.`];
+    });
+}
+
+/** The read-back, runnable by hand (read-only): `node .github/scripts/check-hidden-packs.mjs --read-back [--live-file <api json>]`; the publish job runs it after the publish. Unreadable list: throws. */
+export async function readBack(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+    const liveFile = valueOf(args, '--live-file');
+    const body = liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait);
+    return previewReadBackProblems(liveFromApi(body));
+}
+
 // ---- reading the inputs ----
 
 async function fetchJson(url, fetchFn, wait) {
@@ -239,9 +262,11 @@ export async function check(args, { env = process.env, fetchFn = fetch, wait = (
 
 if (isEntryPoint(import.meta.url)) {
   try {
-    const found = await check(process.argv.slice(2));
+    const args = process.argv.slice(2);
+    const readingBack = args.includes('--read-back');
+    const found = readingBack ? await readBack(args) : await check(args);
     for (const text of found) console.error(`::error::${text}`);
-    if (found.length === 0) console.log('check-hidden-packs passed: no sound language is hidden from a reader the app minimum still allows, except the tracked exceptions.');
+    if (found.length === 0) console.log(readingBack ? 'read-back passed: every paid book offers a preview and a preview sound for every language it has sound in.' : 'check-hidden-packs passed: no sound language is hidden from a reader the app minimum still allows, except the tracked exceptions.');
     process.exitCode = found.length === 0 ? 0 : 1;
   } catch (error) {
     console.error(`::error::${error instanceof Error ? error.message : String(error)}`);

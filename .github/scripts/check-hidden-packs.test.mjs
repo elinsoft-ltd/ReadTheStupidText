@@ -4,7 +4,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
+import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, previewReadBackProblems, readBack, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
+import { assertPreviewInBucket, liveFromApi, previewGaps } from './publish-store-books.mjs';
 import { fileURLToPath } from 'node:url';
 
 const live = JSON.parse(readFileSync(new URL('./check-hidden-packs.live.json', import.meta.url), 'utf8'));
@@ -217,4 +218,82 @@ test('upload-store-story.ps1 runs the guard before its first send or delete, -Ch
   assert.match(script, /check-schema \$stem --verdict \$verdict/);
   assert.match(script, /check-hidden-packs\.mjs --reader-verdict \$verdict --meta \$MetaPath --id \$Id/);
   assert.match(script, /the hidden-language guard did not run/);
+});
+
+// ---- Slice 804 part B: the guard checks previews ----
+
+const BOOK_ID = 'a'.repeat(32);
+const paidMeta = { access: 'paid', audio: { en: { version: 3 }, de: { version: 2 } } };
+const bucketWith = (...names) => ({ key }) => names.some((name) => key === `${'store'}/${BOOK_ID}/${name}` || key.endsWith(`/${BOOK_ID}/${name}`));
+
+test('B1: all preview files present passes, including the ones the live list already names', () => {
+  const exists = bucketWith('preview-v5.dino', 'preview-audio-en-v3.zip', 'preview-audio-de-v2.zip');
+  assert.deepEqual(previewGaps({ id: BOOK_ID, version: 5, meta: paidMeta }, exists), []);
+  assert.doesNotThrow(() => assertPreviewInBucket({ id: BOOK_ID, version: 5, meta: paidMeta }, exists));
+});
+
+test('B1: one language missing fails, naming the book and the language; the package is named when it is missing', () => {
+  const noGerman = bucketWith('preview-v5.dino', 'preview-audio-en-v3.zip');
+  assert.deepEqual(previewGaps({ id: BOOK_ID, version: 5, meta: paidMeta }, noGerman), [{ name: 'preview-audio-de-v2.zip', language: 'de' }]);
+  assert.throws(() => assertPreviewInBucket({ id: BOOK_ID, version: 5, meta: paidMeta }, noGerman), new RegExp(`${BOOK_ID}: the preview sound of de not in the bucket`));
+  assert.throws(() => assertPreviewInBucket({ id: BOOK_ID, version: 5, meta: paidMeta }, bucketWith()), /the preview package and the preview sound of de, en not in the bucket/);
+});
+
+test('B1: a free book needs no preview', () => {
+  assert.deepEqual(previewGaps({ id: BOOK_ID, version: 5, meta: { access: 'free', audio: { en: { version: 3 } } } }, bucketWith()), []);
+});
+
+const TITLES = ['The Fox and the Crow', 'The Ant and the Grasshopper', 'Freddy and the Slipper', 'The Three Billy Goats Gruff', 'The Town Mouse and the Country Mouse', 'The Ugly Duckling'];
+const audioOf = () => ({ en: { version: 3 }, de: { version: 2 } });
+const liveOf2027 = () => ({
+  stories: [
+    ...TITLES.map((title, index) => ({ id: `id${index}`, title, version: 2, access: 'paid', audio: audioOf(), previewUrl: `/api/stories/id${index}/preview?v=2` })),
+    { id: 'tortoise', title: 'The Tortoise and the Hare', version: 2, access: 'paid', audio: audioOf() },
+    { id: 'whole', title: 'A Whole Book', version: 2, access: 'paid', audio: audioOf(), previewUrl: '/api/stories/whole/preview?v=2', previewAudio: { en: { version: 3 }, de: { version: 2 } } },
+    { id: 'open', title: 'A Free Book', version: 2, access: 'free', audio: audioOf() },
+  ],
+});
+
+test('B2: a replay of the live list of 2027-01-01 names all seven paid books, and only them', () => {
+  const found = previewReadBackProblems(liveFromApi(liveOf2027()));
+  assert.equal(found.length, 7);
+  for (const title of [...TITLES, 'The Tortoise and the Hare']) assert.ok(found.some((text) => text.startsWith(title)), title);
+  assert.ok(found.find((text) => text.startsWith('The Tortoise')).includes('no preview at all'));
+  assert.ok(found.find((text) => text.startsWith('The Fox and the Crow')).includes('no preview sound for en, de'));
+  assert.ok(!found.some((text) => /Whole Book|Free Book/.test(text)));
+});
+
+test('B2: a paid book missing the sound of one language only names that language', () => {
+  const list = liveOf2027();
+  list.stories = [{ ...list.stories[7], previewAudio: { en: { version: 3 } } }];
+  assert.deepEqual(previewReadBackProblems(liveFromApi(list)), ['A Whole Book (whole): the live list offers a preview with no preview sound for de.']);
+});
+
+test('B2: the read-back runs by hand against a list file and reports it; an unreadable list throws', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'read-back-'));
+  try {
+    const path = join(dir, 'list.json');
+    writeFileSync(path, JSON.stringify(liveOf2027()));
+    assert.equal((await readBack(['--read-back', '--live-file', path])).length, 7);
+    writeFileSync(path, JSON.stringify({ stories: liveOf2027().stories.slice(7) }));
+    assert.deepEqual(await readBack(['--read-back', '--live-file', path]), []);
+    const down = async () => ({ ok: false, status: 503 });
+    await assert.rejects(readBack(['--read-back'], { fetchFn: down, wait: async () => {} }), /could not be read/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('B2: dino-store.yml reads the list back after the publish, with no secret', () => {
+  const workflow = readFileSync(new URL('../workflows/dino-store.yml', import.meta.url), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: Read the live list back for previews'));
+  assert.match(step.split('\n\n')[0], /check-hidden-packs\.mjs --read-back/);
+  assert.ok(workflow.indexOf('Read the live list back for previews') > workflow.indexOf('Check that no built book is still behind'));
+  assert.doesNotMatch(step.split('\n\n')[0], /secrets\./);
+});
+
+test('B1: the publisher asks the bucket for every preview file after ensurePreview and before meta.json', () => {
+  const source = readFileSync(new URL('./publish-store-books.mjs', import.meta.url), 'utf8');
+  assert.match(source, /assertPreviewInBucket\(\{ id, version, meta \}, \(upload\) => io\.packageExists\(upload\)\)/);
+  assert.doesNotMatch(source, /listed\.has\(upload\.key\) \|\| io\.packageExists/);
 });

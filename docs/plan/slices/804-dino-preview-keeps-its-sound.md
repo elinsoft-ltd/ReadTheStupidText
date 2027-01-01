@@ -54,8 +54,10 @@
 **Touches, part B:** `.github/scripts/check-hidden-packs.mjs` (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines)
 **Waits for:** A (checks the files its per-book step sends)
 
-- [ ] **B1.** The Slice 801 part C guard also holds the preview rule: before a paid book's `meta.json` goes up, the preview package and a preview sound for every language it lists are in the bucket; otherwise it names the book and languages and that book is not sent. Test: one language missing fails; all present passes.
-- [ ] **B2.** After the run, the live list is read back: every paid book has `previewUrl`, and `previewAudio` for every app language it has in `audio`; anything missing is named and the job ends red. Test: a replay of the list of 2027-01-01 (six books without sound, Tortoise without a preview) names all seven. The reader rule is inherited: a preview sound carries its full pack's reader fields, which the guard already checks.
+- [x] **B1.** The Slice 801 part C guard also holds the preview rule: before a paid book's `meta.json` goes up, the preview package and a preview sound for every language it lists are in the bucket; otherwise it names the book and languages and that book is not sent. Test: one language missing fails; all present passes.
+- [x] **B2.** After the run, the live list is read back: every paid book has `previewUrl`, and `previewAudio` for every app language it has in `audio`; anything missing is named and the job ends red. Test: a replay of the list of 2027-01-01 (six books without sound, Tortoise without a preview) names all seven. The reader rule is inherited: a preview sound carries its full pack's reader fields, which the guard already checks.
+
+*Built, part B (cloud batch 1):* `previewGaps` / `assertPreviewInBucket` (`publish-store-books.mjs`) ask the bucket for every preview file (also those the live list names) right after `ensurePreview` and before `meta.json`; a gap names the book and languages and leaves the book unpublished. `check-hidden-packs.mjs --read-back [--live-file <json>]` (read-only, runnable by hand) reads the live list and names every paid book without `previewUrl` or without `previewAudio` for a language in `audio`; `dino-store.yml` runs it after the publish. Tests replay the 2027-01-01 list (seven books named). This also clears two part A small notes (listed files not probed; no test).
 
 **C. A silent preview is counted**
 
