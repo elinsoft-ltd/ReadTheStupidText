@@ -124,8 +124,11 @@ public sealed class BookDoorWiringTests
     public void A_retry_of_a_closed_cover_shows_at_once_and_a_landed_sound_never_goes_dark_again()
     {
         string cover = App("ArrivingCover.cs");
-        int hidden = cover.IndexOf("_badge!.IsVisible = false;", StringComparison.Ordinal);
+        int hidden = cover.IndexOf("ShowOnly(_badge!, false);", StringComparison.Ordinal);
         Assert.True(hidden >= 0 && hidden < cover.IndexOf("packs.AskForSound(", StringComparison.Ordinal), "the tap hides the badge before it asks");
+        Assert.Contains("ShowOnly(_badge!, failed);", cover); // on iOS a hidden badge stays in the accessibility tree, so a cover that did not fail must not hold one
+        Assert.DoesNotContain("_badge!.IsVisible", cover);
+        Assert.DoesNotContain("Children.Add(_badge", cover);
 
         string packs = App("ShelfAudioPacks.cs");
         Assert.Contains("reason == BookDoorReason.Failed && Repair.IsTrying(id, language) ? BookDoorReason.Coming : reason", packs);

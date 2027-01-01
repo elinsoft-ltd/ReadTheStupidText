@@ -126,12 +126,30 @@ internal sealed class ArrivingCover : Grid
 		_clock.Percent = book?.Percent ?? CoverProgress.Full; // out of the queue: its own tile takes this place in a moment
 		_face!.Invalidate();
 		bool failed = book?.State == QueuedBookState.Failed;
-		_badge!.IsVisible = failed;
-		_words!.IsVisible = newerApp; // Slice 801: the sound exists only for a newer app: the cover says so, in the words of the update page
+		ShowOnly(_words!, newerApp); // Slice 801: the sound exists only for a newer app: the cover says so, in the words of the update page
+		ShowOnly(_badge!, failed);
 		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
 			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
 		SemanticProperties.SetDescription(this, spoken);
 		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
+	}
+
+	// Slice 801: in the cover only while it shows. On iOS a hidden view stays in the accessibility tree, so VoiceOver (and a simulator flow's tap) found "Try again" on every dark cover.
+	private void ShowOnly(View view, bool shown)
+	{
+		if (shown == Children.Contains(view))
+		{
+			return;
+		}
+
+		if (shown)
+		{
+			Children.Add(view);
+		}
+		else
+		{
+			Children.Remove(view);
+		}
 	}
 
 	private void Clear()
@@ -167,12 +185,9 @@ internal sealed class ArrivingCover : Grid
 			VerticalOptions = LayoutOptions.Center,
 			Margin = new Thickness(10, 0),
 			InputTransparent = true,
-			IsVisible = false,
 			FlowDirection = UiFlow.ForText(AppResources.Update_Title),
 		};
-		Children.Add(_face);
-		Children.Add(_words);
-		Children.Add(_badge);
+		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
 	}
 
 	private Border RetryBadge()
@@ -208,7 +223,7 @@ internal sealed class ArrivingCover : Grid
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
 			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
 			{
-				_badge!.IsVisible = false; // Slice 801: the tap shows at once; hidden before the ask, so an ask that ends at once (no internet) draws the badge back
+				ShowOnly(_badge!, false); // Slice 801: the tap shows at once; taken away before the ask, so an ask that ends at once (no internet) draws the badge back
 				packs.AskForSound(bookId, packs.OpeningLanguage(bookId)); // Slice 801: the retry badge of a closed shelf book asks for its sound again
 			}
 		}
