@@ -55,9 +55,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] What TalkBack actually says aloud for the sum.
 - [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 803, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
 
-### Slice 804: Dino: a free preview never loses its sound when a book gets new sound (part A) ([slice](slices/804-dino-preview-keeps-its-sound.md))
+### Slice 804: Dino: a free preview never loses its sound when a book gets new sound ([slice](slices/804-dino-preview-keeps-its-sound.md))
 - [session] A3: a real send with `upload-store-story.ps1` was not done; only `-CheckOnly` was run on the PC (2027-01-01).
-- [session] A1/A2: the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) has run only against fakes; first proof is the first `dino-store.yml` run after the merge, each preview uploaded before its book's `meta.json`.
+- [session] A1/A2: `dino-store.yml` run 53173501977 (holds part A) sent preview files before `meta.json` for the one book sent (fisherman-and-his-wife); the order for an already-live paid book with new sound is still unproven.
+- [session] B1's bucket probe and B2's read-back step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them (`check-hidden-packs.mjs --read-back` run by hand on 2027-01-01 passed).
+- [session] Part C: the two counts appear in `dino_usage` from a production build, in the first Dino release that carries this; until the Worker with the two new reasons is deployed they are not stored.
+- [phone] Part C: a really silent preview sends its row on a device; only unit tests cover that, the emulator run had sound.
+- [session] Part C: the iOS head was not built on this PC.
 
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part B) ([slice](slices/777-dino-plus-growing-library.md))
 - [owner] **You:** the day-5 reminder and the Dino Plus page on a real iPhone. | Once a Dino release holds PR 2940, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build with notifications allowed and say if the "In 5 days" line or the reminder is wrong.
