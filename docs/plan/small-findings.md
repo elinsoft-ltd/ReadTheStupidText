@@ -6,6 +6,21 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice
+
+- tools/dino/premade-audio/kept_words.py:224 the loudness reference for a line that is only the word depends on what the folder holds at build time, and the plan tag does not include it, so a later render never rebuilds the clip (reviews/s809-high.md #2)
+- tools/dino/premade-audio/kept_words.py:121 a one-letter piece (a lone «و») is sent to Gemini as its own clip; if it comes back silent the line cannot be built (reviews/s809-high.md #3)
+- tools/dino/premade-audio/kept_words.py:106 a ZWNJ suffix on a recorded word is cut off and voiced as a separate clip, with a hard seam (reviews/s809-high.md #4)
+- tools/dino/premade-audio/batch.py:420 piece clips in no manifest are counted in `summary.rendered` and `summary.cached`, so `unit.changed` can read true when nothing was recorded (reviews/s809-high.md #5)
+- tools/dino/premade-audio/kept_words.py:250 `report` names the wrong sound source for a sung line whose song clip is present (reviews/s809-high.md #6)
+- tools/dino/premade-audio/kept_words.py:184 a cast `say` that keeps one recorded word and hides a second in a third spelling does not stop the run (reviews/s809-high.md #7)
+- tools/dino/premade-audio/README.md:74 the list entry is still described without `recordings`; the Touches line undercounts `kept_words.py` and lists the unchanged `run_common.py` (reviews/s809-high.md #8)
+- tools/dino/premade-audio/kept_words.py:193 under `--format wav` an accepted clip never matches, so the line is rendered again and its old clip dropped (reviews/s809-high.md #9)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 a kept clip skips the say check also for listed words with no kept recording in its voice (reviews/s809-medium.md #1)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:137 both checks trust the `-kept-` mark of the variant alone, so a wrongly labelled voice take would pass (reviews/s809-medium.md #2)
+- tests/Dino/DinoReader.Tests/SayWordsTests.cs:123 the new theory covers only the allow path (reviews/s809-medium.md #3)
+- tools/dino/DinoReader.BookBuilder/SayWords.cs:77 the `Problems` summary does not say that kept clips are not judged (reviews/s809-medium.md #4)
+
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 
 - `.github/scripts/check-schema-packs.mjs:74` the retry also repeats failures that cannot heal (reviews/s800b-high.md #1)
