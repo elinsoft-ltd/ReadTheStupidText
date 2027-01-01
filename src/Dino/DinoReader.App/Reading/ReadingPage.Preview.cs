@@ -12,11 +12,12 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 
 namespace DinoReader;
 
-/// <summary>What the reading screen needs to be a free preview (Slice 648 E3, E4): the store book, the language and page count of the opened file, the end sheet's words and what to do after the page closed on a choice.</summary>
+/// <summary>What the reading screen needs to be a free preview (Slice 648 E3, E4): the store book, the language and page count of the opened file, whether that language's sound is on the phone (Slice 804 C), the end sheet's words and what to do after the page closed on a choice.</summary>
 public sealed record PreviewReading(
 	StoreItem Item,
 	string ReadingLanguage,
 	int PageCount,
+	bool HasSound,
 	PreviewEndInfo End,
 	Func<PreviewEndChoice, Task> Chosen,
 	string StartedFrom, // Slice 775 C4: one of UsageDetail.PreviewStartedFrom, the detail of preview_started
@@ -306,7 +307,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		}
 
 		PreviewStore.Mark($"language switch {before} -> {language}");
-		_preview = preview with { ReadingLanguage = language };
+		_preview = preview with { ReadingLanguage = language, HasSound = true }; // a switch is saved only with the new language's sound on the phone (PreviewSwitchRule.Of)
 		await SwitchLanguageAsync(_story!, language, restart, remember: PreviewSwitchRule.SavesPick(result), mayStart: MayStartPreviewRead); // Slice 698 B4: the sound is on the phone, so the pick is kept (the shelf and the shop follow); dropped after the language changed: page, button and sound all show the new language, only the read is not started
 	}
 
