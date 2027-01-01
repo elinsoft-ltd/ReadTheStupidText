@@ -21,6 +21,8 @@ on:
       - 'tools/dino/upload-store-story.ps1'
       - '.github/scripts/publish-store-books.mjs'
       - '.github/scripts/books-sold-one-by-one.mjs'
+      - '.github/scripts/check-hidden-packs.mjs'
+      - 'tools/dino/reader-schema/**'
       - '.github/scripts/r2-wrangler.mjs'
       - '.github/workflows/dino-store.yml'
   # A daily retry: the publish compares content hashes with the live store, so a run with nothing behind uploads nothing, and a failed or cancelled upload is caught here.
@@ -136,7 +138,33 @@ jobs:
           CLOUDFLARE_API_TOKEN: ''
           CLOUDFLARE_ACCOUNT_ID: ''
           CLOUDFLARE_PURGE_TOKEN: ''
-        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema
+        # Slice 801: --verdict also says which older readers read the whole story of each pack (only a title or ending line may be missed); the two steps below and the book loop list them.
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # Slice 801 part C: a publish must never hide a sound language from a reader the live app-config still allows (2026-12-31: de, fr, it, pl, pt). It fails here, before anything is uploaded
+      # (not continue-on-error), unless the language is in tools/dino/reader-schema/hidden-packs.json with a reason. Reads the live store list and app-config fresh; an unreadable input fails it.
+      - name: Check that no sound language is hidden from an allowed reader
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
+        run: node .github/scripts/check-hidden-packs.mjs --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # Slice 801: an app with no pack yet gets only a pack that is listed for its reader, so the packs that are live now are listed first, before the hours the book loop can take: meta.json alone, no zip.
+      # A failure here must not hold back the books (the loop writes the same lists), so the job goes on and "Fail when the older apps' lists ..." ends it red.
+      - name: List the live sound packs for the older apps that read them
+        id: readers
+        continue-on-error: true
+        run: node .github/scripts/publish-store-books.mjs --refresh-readers --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # The store list comes from the Worker's tables, so they follow at once. always(): what was written before a failure above is told too.
+      - name: Tell the Worker about the lists for the older apps
+        id: readertables
+        if: always() && steps.readers.outputs.refreshed != '' && steps.readers.outputs.refreshed != '0'
+        continue-on-error: true
+        env:
+          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
+        run: node .github/scripts/publish-store-books.mjs --sync-tables
 
       # Built once, in a step with no secrets (the job's own are blanked); the book loop below runs it with --no-build.
       - name: Build the book builder
@@ -157,7 +185,7 @@ jobs:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-        run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
+        run: node .github/scripts/publish-store-books.mjs --by-book --delist --behind "$RUNNER_TEMP/audio-behind.txt" --started "$JOB_STARTED" --stop-after-minutes 180 --build-errors "$RUNNER_TEMP/build-errors.txt" --reader-verdict "$RUNNER_TEMP/reader-verdict.json" --bucket-state "$RUNNER_TEMP/live-store.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
       # Slice 786 A4: the Worker's book tables follow the uploads and the delisting at once (the hourly update is the safety net). Its own step, not the verify step below:
       # a run that only delists builds no book and skips verify. BOOK_SYNC_TOKEN is on this step only, never job-wide. A failed call fails the job with one clear line.
@@ -173,110 +201,21 @@ jobs:
         run: |
           node .github/scripts/publish-store-books.mjs --verify
 
-      # Slice 648 E2: the free 2-page preview of each paid book (preview-v<n>.dino and preview-audio-<lang>-v<n>.zip). It runs AFTER every book, its meta.json and the verify step above, so a failure here never holds back a book:
-      # the job only fails at the end, naming the preview. `--preview-behind` lists the paid live books whose preview the live list lacks (no previewUrl, or a language whose listed pack version has no preview sound, so a
-      # pack that rose is rebuilt), at most 6 books a run; the daily run or a hand start does the rest. A run whose previews are all live has an empty plan: every step below is skipped, nothing is built or fetched.
-      - name: List the previews the live store lacks
-        id: previews
+      # Slice 804 A: the free 2-page preview of each paid book (preview-v<n>.dino and preview-audio-<lang>-v<n>.zip) is built and uploaded inside the book loop above, in the book's own step and BEFORE its meta.json
+      # (files named by version, so a phone sees nothing until meta.json is listed), where the private bucket lacks them; a live paid book whose preview is missing gets it in the same step. A preview that cannot be built
+      # leaves that book unpublished and named in the `failed` output, which the last step below turns into a red job; the next book still goes. There are no separate preview steps and no limit of books per run.
+      # The builder runs with the Cloudflare keys removed (publish-store-books.mjs), and the tables update above already follows the preview files, since they are uploaded before it.
+
+      # Slice 804 B2: the live list is read back after the publish: every paid book must offer a preview and a preview sound for every language it has sound in; anything missing is named and the job ends red.
+      # Read-only (no secret); the Worker's list may lag up to 5 minutes, so the script reads a list with gaps again (6 reads, 60 s apart) before it fails. Runs after the tables update so the list is as new as it gets. By hand: node .github/scripts/check-hidden-packs.mjs --read-back
+      - name: Read the live list back for previews
         if: always() && steps.publish.outputs.ran == 'true'
+        run: node .github/scripts/check-hidden-packs.mjs --read-back
+
+      - name: Fail when the older apps' lists could not all be written
+        if: always() && (steps.readers.outcome == 'failure' || steps.readertables.outcome == 'failure')
         run: |
-          node .github/scripts/publish-store-books.mjs --preview-behind > "$RUNNER_TEMP/preview-plan.txt"
-          cat "$RUNNER_TEMP/preview-plan.txt"
-          echo "count=$(grep -c . "$RUNNER_TEMP/preview-plan.txt" || true)" >> "$GITHUB_OUTPUT"
-
-      # The proof of each cut (rule 2) runs here, before anything is fetched: a book whose cut fails is left out of the plan and named at the end. The clips each preview sound needs are listed, and only those are fetched next.
-      - name: Prove the cuts and list the clips the previews need
-        id: needs
-        if: always() && steps.previews.outputs.count != '' && steps.previews.outputs.count != '0'
-        env:
-          CLOUDFLARE_API_TOKEN: ''
-          CLOUDFLARE_ACCOUNT_ID: ''
-          CLOUDFLARE_PURGE_TOKEN: ''
-        run: |
-          dotnet build tools/dino/DinoReader.BookBuilder --configuration Release
-          : > "$RUNNER_TEMP/preview-plan-ok.txt"
-          : > "$RUNNER_TEMP/preview-clips.txt"
-          failed=""
-          while read -r stem version package packs; do
-            [ -n "$stem" ] || continue
-            # Slice 648 E: the clip list goes to a file unfiltered (the next step fetches those files); the messages go to this public log through hide-book-text.mjs, and the command's own exit code is kept.
-            # Exit 0 = proved and every language ready; 3 = proved, but a language's manifest is missing or its sound cut failed (the book's package and its other languages are still built, and the job ends red naming it);
-            # anything else (1 = the cut failed its proof) = no preview for the book.
-            rc=0
-            dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- preview-needs "$stem" --packs "$packs" </dev/null > "$RUNNER_TEMP/one-clips.txt" 2> "$RUNNER_TEMP/one-needs.err" || rc=$?
-            node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/one-needs.err" >&2
-            if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
-              cat "$RUNNER_TEMP/one-clips.txt" >> "$RUNNER_TEMP/preview-clips.txt"
-              echo "$stem $version $package $packs" >> "$RUNNER_TEMP/preview-plan-ok.txt"
-            fi
-            if [ "$rc" = 3 ]; then
-              echo "::error::A language of the preview of $stem was skipped (its manifest is missing or its sound cut failed); its package and its other languages are still built. The lines above name the language."
-              failed="$failed $stem"
-            elif [ "$rc" != 0 ]; then
-              echo "::error::The preview of $stem could not be prepared (its cut failed the proof, or the tool failed); the lines above name the language and position."
-              failed="$failed $stem"
-            fi
-          done < "$RUNNER_TEMP/preview-plan.txt"
-          {
-            echo "failed=${failed# }"
-            echo "clips=$(grep -c . "$RUNNER_TEMP/preview-clips.txt" || true)"
-            echo "ok=$(grep -c . "$RUNNER_TEMP/preview-plan-ok.txt" || true)"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Fetch the clips the previews need from the content store
-        if: always() && steps.needs.outputs.clips != '' && steps.needs.outputs.clips != '0'
-        uses: ./.github/actions/dino-content
-        with:
-          # A file, not a value: six books' clips are over the 128 KB Linux allows in one value (run 50586006446).
-          include-file: ${{ runner.temp }}/preview-clips.txt
-          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
-          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
-          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-
-      - name: Build the previews
-        id: previewbuild
-        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
-        env:
-          CLOUDFLARE_API_TOKEN: ''
-          CLOUDFLARE_ACCOUNT_ID: ''
-          CLOUDFLARE_PURGE_TOKEN: ''
-        run: |
-          failed=""
-          while read -r stem version package packs; do
-            [ -n "$stem" ] || continue
-            flag=""
-            [ "$package" = 1 ] && flag="--package"
-            # Slice 648 E: stdout and stderr both pass through hide-book-text.mjs (this log is public); the build's own exit code is kept. A language that fails is skipped with its named message, the package and the other languages are still written.
-            rc=0
-            dotnet run --no-build --project tools/dino/DinoReader.BookBuilder --configuration Release -- build-preview "$stem" --version "$version" $flag --packs "$packs" --out "$RUNNER_TEMP/previews" </dev/null > "$RUNNER_TEMP/one-build.log" 2>&1 || rc=$?
-            node .github/scripts/hide-book-text.mjs < "$RUNNER_TEMP/one-build.log"
-            if [ "$rc" != 0 ]; then
-              echo "::error::The preview of $stem could not be built completely (a skipped language or a failed cut; what was built is uploaded and the rest is named by the upload step)."
-              failed="$failed $stem"
-            fi
-          done < "$RUNNER_TEMP/preview-plan-ok.txt"
-          echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
-
-      # Uploaded last of everything, to the private bucket only. A file that was not built is named by the script, and the job fails at the end.
-      - name: Upload the previews
-        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
-        run: node .github/scripts/publish-store-books.mjs --previews "$RUNNER_TEMP/preview-plan-ok.txt" --root "$RUNNER_TEMP/previews"
-
-      # Slice 786 B (review): the list now comes from the tables, and a preview changes a book's `has_preview` flags, so the tables follow the preview upload too
-      # (the first update is before it). Same key, on this step only; a failed call fails the job with one clear line.
-      - name: Tell the Worker to update its book tables again after the previews
-        if: always() && steps.needs.outputs.ok != '' && steps.needs.outputs.ok != '0'
-        env:
-          BOOK_SYNC_TOKEN: ${{ secrets.BOOK_SYNC_TOKEN }}
-        run: node .github/scripts/publish-store-books.mjs --sync-tables
-
-      - name: Fail when a preview could not be built
-        if: always() && (steps.needs.outputs.failed != '' || steps.previewbuild.outputs.failed != '')
-        env:
-          PREPARE: ${{ steps.needs.outputs.failed }}
-          BUILD: ${{ steps.previewbuild.outputs.failed }}
-        run: |
-          echo "::error::These free previews could not be prepared or built (the books themselves were uploaded; the daily run tries again): ${PREPARE} ${BUILD}"
+          echo "::error::Some live sound packs could not be listed for the older apps that read them, or the Worker was not told (the ::error:: lines of those two steps say which). The next run tries again."
           exit 1
 
       - name: Fail when a book's audio is incomplete

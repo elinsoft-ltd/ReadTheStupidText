@@ -4,22 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Gate_Question" xml:space="preserve"><value>Hvad er {0} gange {1}?</value></data>
+  <data name="Gate_Question" xml:space="preserve"><value>Hvad er {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Ikke helt. Prøv denne.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Tilbage til mine bøger</value></data>
-  <data name="Gate_Number3" xml:space="preserve"><value>tre</value></data>
-  <data name="Gate_Number4" xml:space="preserve"><value>fire</value></data>
-  <data name="Gate_Number5" xml:space="preserve"><value>fem</value></data>
-  <data name="Gate_Number6" xml:space="preserve"><value>seks</value></data>
-  <data name="Gate_Number7" xml:space="preserve"><value>syv</value></data>
-  <data name="Gate_Number8" xml:space="preserve"><value>otte</value></data>
-  <data name="Gate_Number9" xml:space="preserve"><value>ni</value></data>
-  <data name="Gate_Number12" xml:space="preserve"><value>tolv</value></data>
-  <data name="Gate_Number13" xml:space="preserve"><value>tretten</value></data>
-  <data name="Gate_Number14" xml:space="preserve"><value>fjorten</value></data>
-  <data name="Gate_Number15" xml:space="preserve"><value>femten</value></data>
-  <data name="Gate_Number16" xml:space="preserve"><value>seksten</value></data>
-  <data name="Gate_Number17" xml:space="preserve"><value>sytten</value></data>
-  <data name="Gate_Number18" xml:space="preserve"><value>atten</value></data>
-  <data name="Gate_Number19" xml:space="preserve"><value>nitten</value></data>
 </root>

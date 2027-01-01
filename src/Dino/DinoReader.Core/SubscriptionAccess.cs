@@ -30,7 +30,8 @@ public sealed record SubscriptionStatus(SubscriptionState State, DateTimeOffset?
 /// end date) answered; until then the end date is the device's own estimate (iOS: the StoreKit 1 transaction date plus its period; Android: none, so the record counts from <paramref name="CheckedAt"/>).
 /// </summary>
 /// <param name="ReadNumber">The number of the device read that wrote this record (every device read that reached the store adds one); a Worker answer counts only while it carries this number.</param>
-public sealed record SubscriptionRecord(SubscriptionState State, DateTimeOffset? EndsAt, DateTimeOffset CheckedAt, string? ProductId, bool Confirmed = false, long ReadNumber = 0);
+/// <param name="AutoRenewOff">Slice 777 part B: the Worker said the person cancelled and the plan only runs out (iOS and Android; no device read tells it). False when nobody said so.</param>
+public sealed record SubscriptionRecord(SubscriptionState State, DateTimeOffset? EndsAt, DateTimeOffset CheckedAt, string? ProductId, bool Confirmed = false, long ReadNumber = 0, bool AutoRenewOff = false);
 
 /// <summary>An answer that can change the subscription record (Slice 384); <see cref="SubscriptionAccess.Merge"/> is the only way the record changes.</summary>
 public abstract record SubscriptionAnswer
@@ -38,8 +39,8 @@ public abstract record SubscriptionAnswer
     /// <summary>A read of the device's own store. <paramref name="Reached"/> false: the read failed or the device is offline. A reached read with a null <paramref name="Status"/> means the store knows no subscription.</summary>
     public sealed record DeviceRead(SubscriptionStatus? Status, bool Reached = true) : SubscriptionAnswer;
 
-    /// <summary>The Worker's answer to the check that started after device read number <paramref name="ReadNumber"/>. A null or unknown <paramref name="State"/> (unknown, error, 429, offline) is no answer.</summary>
-    public sealed record Worker(long ReadNumber, string? State, DateTimeOffset? ExpiresAt) : SubscriptionAnswer;
+    /// <summary>The Worker's answer to the check that started after device read number <paramref name="ReadNumber"/>. A null or unknown <paramref name="State"/> (unknown, error, 429, offline) is no answer. <paramref name="Trial"/> and <paramref name="AutoRenew"/> (Slice 777 part B) are null when the store did not say, or the Worker is an older one.</summary>
+    public sealed record Worker(long ReadNumber, string? State, DateTimeOffset? ExpiresAt, bool? Trial = null, bool? AutoRenew = null) : SubscriptionAnswer;
 }
 
 /// <summary>
@@ -95,6 +96,7 @@ public static class SubscriptionAccess
     /// The only way the record changes (Slice 384). A device read that reached the store gets the next read number and replaces the record: entitled gives Active or Trial, unconfirmed, ending at the latest of now, the held end of an Active, Trial or InGrace record (an Expired record's end is not carried) and the device's own end estimate; an Estimated read (iOS) leaves a Worker-confirmed Expired
     /// record alone unless its newest transaction is after the record's CheckedAt, a Store read replaces it; not entitled (or no subscription listed) gives Expired. A failed or offline device read changes nothing. A Worker answer counts only when it carries the record's current read number
     /// (an older one is late and ignored): active, grace, expired and revoked give that state and end date, confirmed; an unknown state, an error, 429 or offline (state null) changes nothing.
+    /// Slice 777 part B: a device read that cannot tell the kind (Android) keeps a held trial of the same plan a trial until that trial's end, and every entitled read of the same running plan keeps <see cref="SubscriptionRecord.AutoRenewOff"/>.
     /// </summary>
     public static SubscriptionRecord? Merge(SubscriptionRecord? record, SubscriptionAnswer answer, DateTimeOffset now) => answer switch
     {
@@ -117,10 +119,19 @@ public static class SubscriptionAccess
             return record;
         }
 
-        SubscriptionState state = entitled ? status.State : SubscriptionState.Expired;
+        SubscriptionState state = entitled ? KindOf(status, record, now) : SubscriptionState.Expired;
         DateTimeOffset? ends = entitled ? LatestEnd(status.EndsAt, record, now) : status.EndsAt;
-        return new SubscriptionRecord(state, ends, now, status.ProductId, Confirmed: false, (record?.ReadNumber ?? 0) + 1);
+        bool autoRenewOff = entitled && record is { AutoRenewOff: true } && SamePlanRuns(record, status, now);
+        return new SubscriptionRecord(state, ends, now, status.ProductId, Confirmed: false, (record?.ReadNumber ?? 0) + 1, autoRenewOff);
     }
+
+    // Google Play's own read says "active" with no end for a free trial too, so it cannot end a trial the Worker told us of while that trial runs. A read with its own end (iOS, Windows) knows the kind and decides by itself.
+    private static SubscriptionState KindOf(SubscriptionStatus status, SubscriptionRecord? record, DateTimeOffset now) =>
+        status is { State: SubscriptionState.Active, EndsAt: null } && record is { State: SubscriptionState.Trial } && SamePlanRuns(record, status, now) ? SubscriptionState.Trial : status.State;
+
+    // Whether the read is about the plan the record holds, and the end the record knows is still ahead.
+    private static bool SamePlanRuns(SubscriptionRecord record, SubscriptionStatus status, DateTimeOffset now) =>
+        IsEntitled(record.State) && record.EndsAt > now && record.ProductId == status.ProductId;
 
     // An estimated entitled read (iOS: a kept transaction) does not undo a Worker-confirmed Expired or Revoked record unless its newest transaction is after that record's CheckedAt (a renewal or a new purchase). A Store read always does.
     private static bool StaysExpired(SubscriptionRecord? record, SubscriptionStatus status) =>
@@ -152,20 +163,23 @@ public static class SubscriptionAccess
     }
 
     /// <summary>
-    /// The subscription status a Worker answer means, or null for a state this app does not know (no answer, never expired). Active while the held record is a free trial that ends at the same moment stays a trial;
-    /// expired and revoked are both <see cref="SubscriptionState.Expired"/>.
+    /// The subscription status a Worker answer means, or null for a state this app does not know (no answer, never expired). Active is a trial or not as <paramref name="trial"/> says; when it says nothing (null), active while the held record
+    /// is a free trial that ends at the same moment stays a trial. Expired and revoked are both <see cref="SubscriptionState.Expired"/>.
     /// </summary>
-    public static SubscriptionStatus? StatusFromWorker(string? state, DateTimeOffset? expiresAt, SubscriptionRecord? held) => state switch
+    public static SubscriptionStatus? StatusFromWorker(string? state, DateTimeOffset? expiresAt, SubscriptionRecord? held, bool? trial = null) => state switch
     {
-        WorkerStates.Active => new SubscriptionStatus(held is { State: SubscriptionState.Trial, EndsAt: { } trialEnd } && expiresAt is { } end && Math.Abs((trialEnd - end).TotalSeconds) < 1 ? SubscriptionState.Trial : SubscriptionState.Active, expiresAt, held?.ProductId),
+        WorkerStates.Active => new SubscriptionStatus(trial ?? IsHeldTrial(held, expiresAt) ? SubscriptionState.Trial : SubscriptionState.Active, expiresAt, held?.ProductId),
         WorkerStates.Grace => new SubscriptionStatus(SubscriptionState.InGrace, expiresAt, held?.ProductId),
         WorkerStates.Expired or WorkerStates.Revoked => new SubscriptionStatus(SubscriptionState.Expired, expiresAt, held?.ProductId),
         _ => null,
     };
 
+    private static bool IsHeldTrial(SubscriptionRecord? held, DateTimeOffset? expiresAt) =>
+        held is { State: SubscriptionState.Trial, EndsAt: { } trialEnd } && expiresAt is { } end && Math.Abs((trialEnd - end).TotalSeconds) < 1;
+
     private static SubscriptionRecord? FromWorker(SubscriptionRecord? record, SubscriptionAnswer.Worker worker, DateTimeOffset now)
     {
-        SubscriptionStatus? status = StatusFromWorker(worker.State, worker.ExpiresAt, record);
+        SubscriptionStatus? status = StatusFromWorker(worker.State, worker.ExpiresAt, record, worker.Trial);
         if (record is null || status is null || worker.ReadNumber != record.ReadNumber)
         {
             return record; // no record, no usable answer, or a late answer to an older device read
@@ -173,8 +187,12 @@ public static class SubscriptionAccess
 
         // A Worker end date, earlier or later, is the truth and replaces the held one; an answer with no end date keeps the known end only while the held record is Active, Trial or InGrace (the LatestEnd rule), never an Expired record's stale end.
         DateTimeOffset? held = IsEntitled(record.State) ? record.EndsAt : null;
-        return record with { State = status.State, EndsAt = status.EndsAt ?? held, CheckedAt = now, Confirmed = true };
+        return record with { State = status.State, EndsAt = status.EndsAt ?? held, CheckedAt = now, Confirmed = true, AutoRenewOff = AutoRenewOffAfter(record, worker) };
     }
+
+    // Slice 777 part B: only an active plan can be "cancelled but still running"; an active answer that does not say keeps what was known.
+    private static bool AutoRenewOffAfter(SubscriptionRecord record, SubscriptionAnswer.Worker worker) =>
+        worker.State == WorkerStates.Active && (worker.AutoRenew is { } renews ? !renews : record.AutoRenewOff);
 
     /// <summary>
     /// The subscription product whose purchase proof the Worker is asked about (Slice 384): the one with the newest purchase or transaction time. A product with no known time ranks last; with no times at all the first listed wins. Null when none is a subscription product.
@@ -198,7 +216,7 @@ public static class SubscriptionAccess
 
     /// <summary>The persisted form of a record: one JSON object.</summary>
     public static string ToJson(SubscriptionRecord record) =>
-        JsonSerializer.Serialize(new Dto(record.State.ToString(), record.EndsAt?.ToUnixTimeSeconds(), record.CheckedAt.ToUnixTimeSeconds(), record.ProductId, record.Confirmed, record.ReadNumber));
+        JsonSerializer.Serialize(new Dto(record.State.ToString(), record.EndsAt?.ToUnixTimeSeconds(), record.CheckedAt.ToUnixTimeSeconds(), record.ProductId, record.Confirmed, record.ReadNumber, record.AutoRenewOff));
 
     /// <summary>Reads a persisted record; anything unreadable is no record (never a guess that would lock or open books).</summary>
     public static SubscriptionRecord? FromJson(string? json)
@@ -217,7 +235,7 @@ public static class SubscriptionAccess
             }
 
             DateTimeOffset? ends = dto.EndsAt is { } e ? DateTimeOffset.FromUnixTimeSeconds(e) : null;
-            return new SubscriptionRecord(state, ends, DateTimeOffset.FromUnixTimeSeconds(dto.CheckedAt), dto.ProductId, dto.Confirmed, dto.ReadNumber);
+            return new SubscriptionRecord(state, ends, DateTimeOffset.FromUnixTimeSeconds(dto.CheckedAt), dto.ProductId, dto.Confirmed, dto.ReadNumber, dto.AutoRenewOff);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentOutOfRangeException)
         {
@@ -226,7 +244,7 @@ public static class SubscriptionAccess
         }
     }
 
-    private sealed record Dto(string State, long? EndsAt, long CheckedAt, string? ProductId, bool Confirmed = false, long ReadNumber = 0);
+    private sealed record Dto(string State, long? EndsAt, long CheckedAt, string? ProductId, bool Confirmed = false, long ReadNumber = 0, bool AutoRenewOff = false);
 }
 
 /// <summary>The links the subscription card shows beside its terms (Slice 384): Apple and Google require the terms of use and the privacy policy next to an auto-renewing subscription's price.</summary>

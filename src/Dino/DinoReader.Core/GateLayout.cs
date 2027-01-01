@@ -4,7 +4,7 @@ namespace DinoReader.Core;
 
 /// <summary>
 /// The sizes of the grown-ups' question and its number pad (Slice 774 part B, mock 2026-12-30-store-plus-lock Question 4b), as pure rules. The page's arrangement (sheet, card, short card) stays <see cref="OnboardingLayout.Gate"/>.
-/// Heights are smallest heights: a large text setting makes a key or the field taller, and the question step then scrolls. A single word never breaks in two: <see cref="WordSize"/> makes the text smaller instead.
+/// Heights are smallest heights: a large text setting makes a key or the field taller, and the question step then scrolls. The sum and a key's word never break over two lines: <see cref="LineSize"/> makes the text smaller instead.
 /// </summary>
 public static class GateLayout
 {
@@ -36,14 +36,13 @@ public static class GateLayout
 
     /// <summary>One letter's width as a share of the font size: more than the average of every word the gate shows, in every language (checked against the app's fonts in GateLayoutTests).</summary>
     private const double LetterWidth = 0.73;
+    private const double SpaceWidth = 0.35;
 
     private const double ArabicLetterWidth = 0.86;
     private const char FirstArabic = '\u0600'; // Arabic and Farsi
     private const char LastArabic = '\u06FF';
 
     private const char FirstWide = '\u2E80'; // from here on Chinese, Japanese and Korean: a character is as wide as the font size
-    private const char FirstHangul = '\uAC00'; // Korean words are kept whole; Chinese and Japanese break between any two characters
-    private const char LastHangul = '\uD7A3';
 
     /// <summary>The width the question has in this arrangement.</summary>
     public static double QuestionRoom(GateShape shape, double windowWidth) => shape.Mode switch
@@ -61,41 +60,20 @@ public static class GateLayout
     }
 
     /// <summary>
-    /// The font size at which the longest word of <paramref name="text"/> fits <paramref name="room"/> when the system draws text <paramref name="scale"/> times as large: <paramref name="full"/> when it fits as drawn, else smaller.
+    /// The font size at which <paramref name="text"/> fits <paramref name="room"/> on one line when the system draws text <paramref name="scale"/> times as large: <paramref name="full"/> when it fits as drawn, else smaller.
     /// </summary>
-    public static double WordSize(string text, double full, double room, double scale) =>
-        SizeFor(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(WidestPart).DefaultIfEmpty(0).Max(), full, room, scale);
-
-    /// <summary>As <see cref="WordSize"/> for a key's text, which stays on one line.</summary>
-    public static double KeyTextSize(string text, double full, double room, double scale) => SizeFor(text.Sum(WidthOf), full, room, scale);
-
-    private static double SizeFor(double widthAtSizeOne, double full, double room, double scale)
+    public static double LineSize(string text, double full, double room, double scale)
     {
-        double width = widthAtSizeOne * scale;
+        double width = text.Sum(WidthOf) * scale;
         return width > 0 && room > 0 && full * width > room ? Math.Floor(room / width * 10) / 10 : full;
     }
 
-    // The widest part of a word that no line break can cut: the whole word, or one character where the script breaks anywhere.
-    private static double WidestPart(string word)
+    private static double WidthOf(char c) => CharUnicodeInfo.GetUnicodeCategory(c) switch
     {
-        double widest = 0;
-        double run = 0;
-        foreach (char c in word)
-        {
-            run = BreaksAnywhere(c) ? WidthOf(c) : run + WidthOf(c);
-            widest = Math.Max(widest, run);
-        }
-
-        return widest;
-    }
-
-    private static double WidthOf(char c) => c switch
-    {
-        _ when CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark => 0, // it sits on its letter
-        >= FirstWide => 1,
-        >= FirstArabic and <= LastArabic => ArabicLetterWidth,
+        UnicodeCategory.NonSpacingMark or UnicodeCategory.Format => 0, // it sits on its letter, or only sets the direction
+        UnicodeCategory.SpaceSeparator => SpaceWidth,
+        _ when c >= FirstWide => 1,
+        _ when c is >= FirstArabic and <= LastArabic => ArabicLetterWidth,
         _ => LetterWidth,
     };
-
-    private static bool BreaksAnywhere(char c) => c >= FirstWide && c is < FirstHangul or > LastHangul;
 }

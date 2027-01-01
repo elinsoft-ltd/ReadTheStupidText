@@ -43,13 +43,15 @@ public sealed class UiUsageGatePageTests
     }
 
     [Fact]
-    public void The_question_in_words_is_what_is_shown_and_what_is_read_out()
+    public void The_sum_is_shown_and_the_sentence_is_read_out()
     {
         Assert.Contains("QuestionText() => AppResources.GateQuestion(_challenge.Left, _challenge.Right)", Page);
         string show = SourceText.BodyOf(Page, "ShowQuestion");
-        Assert.Contains("string question = QuestionText();", show);
-        Assert.Contains("SheetQuestion.Text = question;", show);
-        Assert.Contains("CardQuestion.Text = question;", show);
+        Assert.Contains("string sum = AppResources.GateSum(_challenge.Left, _challenge.Right);", show);
+        Assert.Contains("string spoken = QuestionText();", show);
+        Assert.Contains("foreach (Label question in new[] { SheetQuestion, CardQuestion })", show);
+        Assert.Contains("question.Text = sum;", show);
+        Assert.Contains("SemanticProperties.SetDescription(question, spoken);", show);
         Assert.Contains("ReadOut(QuestionText());", SourceText.BodyOf(Page, "ShowQuestionStep"));
         Assert.Contains("ReadOut($\"{AppResources.Gate_NotQuite} {QuestionText()}\");", SourceText.BodyOf(Page, "Submit"));
         Assert.Equal(2, Regex.Matches(Xaml, "AutomationId=\"GateQuestion\"").Count);
@@ -135,9 +137,10 @@ public sealed class UiUsageGatePageTests
     }
 
     [Fact]
-    public void The_question_and_the_message_take_their_direction_from_their_own_text()
+    public void The_sum_is_left_to_right_in_every_language_and_the_message_takes_its_direction_from_its_text()
     {
-        Assert.Matches(@"SheetQuestion\.FlowDirection = CardQuestion\.FlowDirection = UiFlow\.ForText\(question\)", SourceText.BodyOf(Page, "ShowQuestion"));
+        Assert.Equal(2, Regex.Matches(Xaml, @"AutomationId=""GateQuestion"" FlowDirection=""LeftToRight""").Count);
+        Assert.DoesNotMatch(@"(Sheet|Card)Question\.FlowDirection", Page);
         Assert.Matches(@"SheetMessage\.FlowDirection = CardMessage\.FlowDirection = UiFlow\.ForText\(message\)", SourceText.BodyOf(Page, "ShowMessage"));
     }
 
@@ -146,7 +149,7 @@ public sealed class UiUsageGatePageTests
     {
         string fit = SourceText.BodyOf(Page, "FitWords");
         Assert.Contains("double scale = TextScale();", fit);
-        Assert.Contains("GateLayout.WordSize(", fit);
+        Assert.Contains("GateLayout.LineSize(CardQuestion.Text", fit);
         Assert.Contains("FitWords();", SourceText.BodyOf(Page, "ShowQuestion"));
         Assert.Contains("FitWords();", SourceText.BodyOf(Page, "ApplyCrease")); // run on every size
     }

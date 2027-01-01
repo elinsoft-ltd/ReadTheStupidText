@@ -24,7 +24,7 @@ public partial class StorePage
 	public bool TwoPanes => _sizes.IsTwoPane;
 
 	/// <summary>Slice 648 F3 (D4): the bar's header row steps aside while a sub page is open and, in two panes, always (the home draws its own "Store" title in the left pane and the right pane starts at the top).</summary>
-	public bool HeaderStepsAside => SubPageOpen || _sizes.IsTwoPane;
+	public bool HeaderStepsAside => SubPageOpen || _authorOpen || _sizes.IsTwoPane; // Slice 776 B: the author page is a sub page too (opened from a book page it closes that page)
 
 	/// <summary>Slice 648 F3 (D4): the bottom bar is drawn on the home only (the boards draw none on All books, the preview or Dino Plus); everywhere else it is always drawn.</summary>
 	public bool BarShown => StorePaneRules.Resolve(OpenState(), _sizes.IsTwoPane, _firstHomeBook?.Item.Id).BarShown;
@@ -32,7 +32,8 @@ public partial class StorePage
 	// The 1 px line on the fold, drawn only between two panes that have content (the home, All books or Dino Plus), never across the loading, offline or empty state.
 	private void SyncPaneLine()
 	{
-		PaneLine.IsVisible = _sizes.IsTwoPane && !_searchOpen && (ListPanel.IsVisible || AllBooksPage.IsVisible || PlusPage.IsVisible); // Slice 776: no line over the search page
+		PaneLine.IsVisible = _sizes.IsTwoPane && !_searchOpen && !_authorOpen && (ListPanel.IsVisible || AllBooksPage.IsVisible || PlusPage.IsVisible); // Slice 776: no line over the search page or the author page
+		ApplyAuthorCover(); // every SyncCoveredPages ends here: the author page's own cover state (Slice 776 B; StorePage.Author.cs)
 	}
 
 	// A book action (Free preview, Get, Buy) started on the right pane's first book: the grown-up now works with it, so it is an opened book (D9: a fold keeps it, and its preview and end choice find it) with a back button. Not an opening: nothing is counted.
@@ -124,6 +125,7 @@ public partial class StorePage
 		PlaceNotices(two, panes);
 		PlaceAllBooksPanes(two, panes);
 		PlaceSearchPanes(two, panes);
+		PlaceAuthorPanes(two, panes);
 		ApplyFilterPanelLook();
 		ApplyShopLanguageButtons(); // Slice 750 R2: a fold or unfold with a book page open draws or hides the two-pane home's own button at once, not only when the page is backed out
 		if (MemberSheetView.IsVisible)

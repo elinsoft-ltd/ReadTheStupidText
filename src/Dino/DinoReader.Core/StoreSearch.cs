@@ -86,11 +86,11 @@ public static class StoreSearch
 
     /// <summary>Every writer once (first spelling, letter case ignored), in the list's order; the traditional marker is nobody.</summary>
     public static IReadOnlyList<string> WritersOf(IEnumerable<StoreItem> items) =>
-        [.. items.SelectMany(item => item.AuthorNames).Where(name => !string.Equals(name, Traditional, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        [.. items.SelectMany(BookPageRows.Writers).Where(name => !string.Equals(name, Traditional, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static AuthorHit? AuthorHitOf(string writer, IReadOnlyList<StoreItem> items, string query, IReadOnlyList<string> languages)
     {
-        StoreItem[] theirs = [.. items.Where(item => item.AuthorNames.Contains(writer, StringComparer.OrdinalIgnoreCase))];
+        StoreItem[] theirs = [.. items.Where(item => BookPageRows.Writers(item).Contains(writer, StringComparer.OrdinalIgnoreCase))];
         string shown = NameIn(theirs, writer, languages[0]);
         bool same = string.Equals(shown, writer, StringComparison.Ordinal);
         SearchText.Mark? inShown = FindName(theirs, writer, query, languages[0]);

@@ -1,8 +1,8 @@
 # Dino store, Plus and lock (C1) (claude.ai canvas)
 
-**Source:** https://claude.ai/artifact/P2PcvS5ustq9XEBXCEcHPe (uuid `b25abbe4-09a2-45ba-b5ec-1ce58d64d009`, version `1798593614-931e`), copied on 2026-12-30, byte for byte, with the artifact tools.
+**Source:** https://claude.ai/artifact/P2PcvS5ustq9XEBXCEcHPe (uuid `b25abbe4-09a2-45ba-b5ec-1ce58d64d009`, version `1798593614-931e`), copied on 2026-12-30, byte for byte, with the artifact tools. `Question.dc.html`, `Lock.dc.html` and `canvas.json` (these three boards only) were copied again on 2027-01-01 at version `1798820917-0020` for Slice 807.
 
-**Covers:** Slices 774, 775, 777 and 778.
+**Covers:** Slices 774, 775, 777, 778 and 807.
 
 **How to read it:** open the files in a text editor; each board is one phone screen. Refresh: read each `project/` file again with the artifact file tool, copy it over this folder, then update the slices' Design sections.
 

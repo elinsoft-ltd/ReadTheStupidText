@@ -24,7 +24,7 @@ class Component extends DCLogic {
 constructor(p) { super(p); this.state = { step: "hold", pct: 0, typed: "", q: 0, msg: "" }; }
 componentWillUnmount() { cancelAnimationFrame(this.raf); }
 renderVals() {
-const Q = [["fourteen times six", "84"], ["thirteen times seven", "91"], ["sixteen times four", "64"], ["twelve times eight", "96"]];
+const Q = [["17 + 26", "43"], ["29 + 18", "47"], ["36 + 9", "45"], ["15 + 27", "42"]];
 const s = this.state, q = Q[s.q % Q.length];
 const type = (d) => this.setState((x) => ({ typed: x.typed.length < 3 ? x.typed + d : x.typed, msg: "" }));
 const down = (e) => { if (this.held || (e && e.type === "keydown" && e.key !== " " && e.key !== "Enter")) return; this.held = true; const t0 = performance.now(); const tick = () => { if (!this.held) return; const p = Math.min(1, (performance.now() - t0) / 1000); if (p >= 1) { this.held = false; this.setState({ step: "q", pct: 0 }); return; } this.setState({ pct: p }); this.raf = requestAnimationFrame(tick); }; tick(); };

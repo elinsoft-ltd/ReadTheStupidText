@@ -62,7 +62,9 @@ public sealed class IosTextLineSource : ITextLineSource
 		manager.AddTextContainer(container);
 		storage.AddLayoutManager(manager);
 		manager.EnsureLayoutForTextContainer(container);
-		return Collect(manager, container, insets.Top);
+		// Slice 802: the TextKit copy can be shorter and uneven for Japanese and Chinese (it takes a fallback font's line height); the label itself draws every line equally tall. Its own height at its own width, asked now (never label.Height, which can be from an older layout), corrects the copy.
+		double drawn = view.SizeThatFits(new CGSize(label.Width, nfloat.MaxValue)).Height - insets.Top - insets.Bottom;
+		return Collect(manager, container, insets.Top)?.WithDrawnHeight(drawn);
 	}
 
 	// The label's paragraph style (line spacing) kept, with its alignment, line-break mode and writing direction as the label has them.

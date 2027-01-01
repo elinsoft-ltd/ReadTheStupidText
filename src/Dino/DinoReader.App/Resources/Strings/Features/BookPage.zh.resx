@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>已包含在你的 Dino Plus 中</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>每月 {0} 起</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>书里面</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>同一作者的书</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>{0} 的更多书籍</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>{0} 的书</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>作者</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>热门</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>最新</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>按{0}排序</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>如果你喜欢这本</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} 页</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>在你的书架上</value></data>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>Votre essai Dino Plus</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>Votre essai gratuit se termine bientôt. Le premier paiement a lieu le {0}. Pour annuler, ouvrez votre compte de la boutique avant cette date.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>Dans 5 jours</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>Dino vous le rappelle avant le premier paiement.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>Nous n’avons pas pu programmer votre rappel. Votre essai fonctionne toujours ; sa date de fin est dans votre compte de la boutique.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>Rappel de l’essai</value></data>
+</root>

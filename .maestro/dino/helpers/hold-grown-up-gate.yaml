@@ -1,5 +1,5 @@
 # Slice 775 part C: the second half of pass-grown-up-gate.yaml, from the wait for the hold line on: the gate sheet is ALREADY OPEN (a caller whose own tap opened it, like the preview's "For grown-ups", runs this file alone; pass-grown-up-gate.yaml taps the shelf lock and then runs this one). A helper, run only through `runFlow: file: helpers/hold-grown-up-gate.yaml` (a nested runFlow path is relative to the file that names it); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
-# Slice 774 part B: the question is in words of the app's language ("What is fourteen times six?"), so this flow never reads it. The Debug hook gate-solve is armed first; after the real hold it types the answer on the pad's own path and presses OK (HOOK gate-solve passed). Android and a Debug build only; the caller finds whatever the gate opens next.
+# Slices 774 part B and 803: the question is a sum in the digits of the app's language ("27 + 48 = ?"), and this flow never reads it. The Debug hook gate-solve is armed first; after the real hold it types the answer on the pad's own path and presses OK (HOOK gate-solve passed). Android and a Debug build only; the caller finds whatever the gate opens next.
 appId: uk.sirous.dinoreader.dbg
 name: Pass the grown-up gate from the open sheet (helper)
 ---

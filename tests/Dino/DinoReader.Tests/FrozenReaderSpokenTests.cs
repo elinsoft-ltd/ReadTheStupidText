@@ -46,6 +46,36 @@ public sealed class FrozenReaderSpokenTests : IDisposable
         Assert.Null(FrozenReader.SpokenLookup(typeof(object), new object()));
     }
 
+    [Fact]
+    public void AReaderThatMissesOnlyASpokenLine_ReadsTheStory_AndOneThatMissesASentenceDoesNot()
+    {
+        // Slice 801 A1: an old app passes over a spoken line without a clip, so the store lists the pack for it; the pack's own list stays strict.
+        ProbeResult endingOnly = Probe(Listing(OldEnding), recordedEnding: NewEnding);
+        var sentence = new ProbeResult(5, [2, -1]);
+        ReaderBuild[] readers = [new(4, "d"), new(3, "c"), new(1, "a"), new(2, "b")];
+
+        Assert.Equal([1, 3], ReaderCompatibility.ReadersOfTheStory(readers, r => r.Version == 2 ? sentence : endingOnly, current: 4));
+        Assert.Equal(new BookSchema(4, []), ReaderCompatibility.SchemaFor(ReaderCompatibility.Previous(readers, current: 4), _ => endingOnly, current: 4));
+        Assert.False(new ProbeResult(0, []).ReadsTheStory); // a reader that found nothing at all proves nothing
+    }
+
+    [Fact]
+    public void TheVerdictFile_NamesEachPackByItsVersionAndSize_WithItsReaders()
+    {
+        string json = CheckSchema.VerdictJson([new PackReaders("tiny", "abc", "de", 5, 1234, [1, 2, 3])]);
+
+        Assert.Equal("""{"packs":[{"stem":"tiny","id":"abc","language":"de","version":5,"bytes":1234,"readers":[1,2,3]}]}""", json);
+    }
+
+    [Fact]
+    public void EveryReleasedReaderTheStoreStillServes_HasItsFrozenCommit()
+    {
+        // Slice 801: the apps before the current reader are only listed for a pack when they are probed, so a row that is dropped hides the packs from them.
+        IEnumerable<int> versions = ReaderCompatibility.ReadersIn(ReaderCompatibility.VersionsFile).Select(r => r.Version);
+
+        Assert.Equal(Enumerable.Range(1, ReaderSchema.Version - 1), versions.Order());
+    }
+
     private ProbeResult Probe(string listing, string? recordedEnding) =>
         FrozenReader.Match(AppContext.BaseDirectory, listing, Manifest(recordedEnding), _clips, [new SpokenBookLine("ending", NewEnding)]);
 

@@ -153,6 +153,9 @@ public static class UsageEventName
     public const string DinoPlusLeft = "dino_plus_left";
     public const string FilterApplied = "filter_applied";
 
+    // Slice 777 part B: the day-5 reminder of the free trial. One event about no book; detail TrialReminderDetail (set, not_allowed, shown, opened, cancelled), each once per trial.
+    public const string TrialReminder = "trial_reminder";
+
     // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).
     // store_list and store_offer: once per visit (ShopVisitCounts); payments_blocked: once per run, detail the platform (PaymentsBlockedOnce); purchase_finishing: once when shown and once at its end (FinishingCounts).
     public const string StoreList = "store_list";
@@ -172,6 +175,10 @@ public static class UsageEventName
     public const string StoreSearchOpened = "store_search_opened";
     public const string StoreSearch = "store_search";
     public const string StoreSearchTapped = "store_search_tapped";
+
+    // Slice 776 part B: the author page. author_opened (detail StoreUsage.AuthorFromSearch, AuthorFromBookPage or AuthorFromMoreBy) when it opens; author_sorted (detail StoreUsage.AuthorSortDetail) when another sort is tapped. About no book, never the author's name.
+    public const string AuthorOpened = "author_opened";
+    public const string AuthorSorted = "author_sorted";
 
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
@@ -376,6 +383,7 @@ public static class UsageDetail
     public const string ShopWhereBookPage = "book_page";
     public const string ShopWherePreview = "preview";
     public const string ShopWhereSearch = "search";
+    public const string ShopWhereAuthor = "author";
     public const string ShopSaved = "saved";
     public const string ShopCancelled = "cancelled";
     public const string ShopFailed = "failed";

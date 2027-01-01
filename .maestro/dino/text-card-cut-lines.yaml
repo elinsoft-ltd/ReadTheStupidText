@@ -29,6 +29,8 @@
 # expect-log: [Reading] text-card moved by a drag page=3
 # expect-log: [Reading] text-card moved by a fling page=3
 # expect-log: [Reading] text-card lines read
+# Slice 802: Android moved each line boundary 2 dp up into the spacing under the line before (a shift that does nothing writes no line).
+# expect-log: [Reading] text-card room above lines moved=2
 # expect-log: [Reading] surface page turned from=6 to=5
 # expect-log: [Reading] surface page turned from=8 to=9
 # expect-log: [Reading] surface page turned from=9 to=8

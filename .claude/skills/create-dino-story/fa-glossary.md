@@ -95,6 +95,16 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Iris | ایریس | Iris | north-wind-and-sun (the rainbow in Greek myth) |
 | the Sun (the character) | خورشید | Khorshid | north-wind-and-sun (no short vowel to mark; the «و» is silent) |
 | the Traveller | مُسافِر | Mosāfer | north-wind-and-sun |
+| the Fisherman (another one) | ماهیگیر | Māhigir | fisherman-and-his-wife (the same word as in fisherman-and-jinni, another man; title «ماهیگیر و زَنِش») |
+| Ilsabil (the Fisherman's wife) | ایلْزابیل | Ilzābil | fisherman-and-his-wife (sukun on the «ل»; German says the s as z; "good Ilsabil" in the verse is «ایلْزابیلِ نازنین») |
+| the Flounder | ماهی | Māhi | fisherman-and-his-wife («یه ماهیِ پَهنِ گُنده» when he is caught; children don't know «کَفشَک‌ماهی»; never «سفره‌ماهی», a ray) |
+| the Boy (who looks after the sheep) | چوپان کوچولو | Chupān kuchulu | boy-who-cried-wolf (no short vowel to mark; the title is «چوپانِ دروغگو», the tale's name in Iran, with the kasra) |
+| the Wolf | گُرگ | Gorg | boy-who-cried-wolf (marked from this book on; three-little-pigs and red-riding-hood write it unmarked) |
+| the Farmer | کِشاورز | Keshāvarz | boy-who-cried-wolf |
+| the Baker | خانوم نونوا | Khānum Nunvā | boy-who-cried-wolf |
+| the Old Man (of the village) | پیرمرد | Pir-mard | boy-who-cried-wolf |
+| the villagers | مَردُمِ روستا | Mardom-e rustā | boy-who-cried-wolf |
+| the little lamb | بَرّه کوچولو | Barre kuchulu | boy-who-cried-wolf |
 | the Girl (with the magic pot) | دُختَر کوچولو | Dokhtar kuchulu | magic-porridge-pot (no ezafe between the two words; "a little girl" is «یه دُختَر کوچولوی مهربون») |
 | Mother (the Girl's mum) | مامان | Māmān | magic-porridge-pot («مامانِش» "her mother"; no short vowel to mark in «مامان») |
 | the Old Woman (in the forest) | پیرزَن | Pir-zan | magic-porridge-pot (first «یه پیرزَن») |
@@ -195,6 +205,26 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
+| hut | کُلبه («کُلبه‌ی دَرب‌وداغون», "tumbledown") | an unmarked «کلبه» | marked so the voice says kolbe, darb-o-dāghun (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| cottage (small and pretty) | «خونه‌ی نُقلی» | کلبه | «کُلبه» is the poor hut; a sweet little house is «نُقلی», marked so the voice says noghli (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| castle, then a bigger palace | قصر, then کاخ | the same word for both | the castle grows into a palace (writer, fisherman-and-his-wife, 2026-12-30) |
+| Emperor (above a King) | اِمپِراتور | an unmarked «امپراتور» | needed where the book also has a King («پادشاه»); marked so the voice says emperātor (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| Husband! (a wife calling him) | «شوهر جون» | «ای شوهر» | playful, the way people tease (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "She wants her way, and always will" | «می‌گه حرف، حرفِ منه، همین!» | a word-for-word copy | what a Farsi speaker says of someone who always gets her way; rhymes with «نازنین» (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "We'll be content" | «همین برامون بَسّه» | «راضی خواهیم بود» | what people say; marked so the voice says bas-se (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "We'll think about that" (and meaning no) | «حالا بذار فکرامو بکنم» | a word-for-word copy | what people say (writer, fisherman-and-his-wife, 2026-12-30) |
+| his/her owner, "she has it" (saahebesh) | text «صاحبِش», with the spoken spelling «صاحبش» (no vowel mark) in the book's `audio-cast.json` (`say`) | the marked word sent to the voice: «صاحبِش», «صاحِبِش» | the voice misread the marked word; "It should read \"saahebesh\"", and "take 3 is right" for the unmarked one (owner, fisherman-and-his-wife pages 7 and 11, 2027-01-01) |
+| "This won't end well!" | «این کار آخر و عاقبت نداره!» | a word-for-word copy | the Farsi idiom (writer, fisherman-and-his-wife, 2026-12-30) |
+| go, give in the "that he go / give" form (spoken "bere, beri, bedam, bede") | بِره، بِری، بِدَم، بِده | unmarked «بره»، «بری»، «بدم»، «بده» | unmarked they can read as «بَرّه» (lamb) and «بَده» (is bad) (review, fisherman-and-his-wife pages 3, 5, 21, 24, 2026-12-31; not yet heard) |
+| parlour, sitting room | «اتاقِ پذیرایی» | «مهمون‌خونه» | «مهمون‌خونه» is also an inn (review, fisherman-and-his-wife page 9, 2026-12-31) |
+| ran off as fast as he could | «دِ برو که رفتی!» | «با عجله دوید» | the Farsi idiom; marked so the voice says de boro (writer, fisherman-and-his-wife, 2026-12-30; not yet heard) |
+| "Wolf! Wolf!" (the boy's cry) | «آی گُرگ! آی گُرگ!» | a bare «گرگ! گرگ!» | how people in Iran tell this tale (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| "There is no wolf!" (what wolf?) | «گُرگ کجا بود!» | «گرگی وجود نداره!» | what people say for "what wolf?"; it is a laugh, not a question (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| puff, puff, puff (running uphill) | هِن‌هِن‌کُنون | an unmarked «هن‌هن‌کنان» | the spoken word, marked so the voice says hen-hen-konun (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| (so that they) hear | بِشنَوَن («صداشو بِشنَوَن») | «بشنون» | marked so the voice says beshnavan (review, boy-who-cried-wolf page 3, 2026-12-31; not yet heard) |
+| Aoooo! (a wolf's howl) | «عووووو!» | «زوزه!» | the sound itself; the tag is «زوزه کشید» (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
+| lonely, "I was lonely", "I'm lonely!" (the feeling) | «احساسِ تنهایی کردن»: «احساسِ تنهایی می‌کردم»، «من احساسِ تنهایی می‌کنم!» | «تنها بودم»، «من این‌جا تنهام!» | owner, boy-who-cried-wolf pages 15 and 18, 2026-12-31: "wrong translation"; «تنها» only says nobody is there |
+| "Who wants to come and sit with me?" | «کی میاد پیشِ من؟» | «کی میاد پیشِ من بشینه؟» | owner, boy-who-cried-wolf page 18, 2026-12-31 |
 | "Cook, little pot, cook!" / "Stop, little pot!" (the magic words) | «بِپَز، دیگ کوچولو، بِپَز!» / «بَسّه، دیگ کوچولو، بَسّه!», the same on every page | an unmarked «بپز» or «بسه»; «بَسّه» anywhere else in that book | "enough" is what people say to make something stop, and the two lines sound like a pair; marked so the voice says bepaz, bas-se (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
 | porridge (sweet) | فرنی | شوربا، حلیم | the word of goldilocks, spelled the same way (writer, magic-porridge-pot, 2026-12-31) |
 | bubble, bubble, plop! (something cooking in a pot) | «قُل، قُل، تالاپ!» | an unmarked «قل» | marked so the voice says ghol, not ghel (writer, magic-porridge-pot, 2026-12-31; not yet heard) |

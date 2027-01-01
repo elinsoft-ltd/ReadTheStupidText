@@ -47,7 +47,12 @@
   { "shot": "ios740-4-sideways-later", "flow": "ios-text-card-sideways", "label": "iOS sideways caption card a few seconds later (Slice 740)", "mock": "none (Slice 740 evidence)", "frame": "none" },
   { "shot": "ios740-5-sideways-drag", "flow": "ios-text-card-sideways", "label": "iOS sideways caption card after a slow drag (Slice 740)", "mock": "none (Slice 740 evidence)", "frame": "none" },
   { "shot": "ios740-6-sideways-fling", "flow": "ios-text-card-sideways", "label": "iOS sideways caption card after a fling (Slice 740)", "mock": "none (Slice 740 evidence)", "frame": "none" },
-  { "shot": "ios-back-cover-en", "flow": "ios-back-cover", "label": "iOS back cover, English (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
+  { "shot": "ios802-ja-6-sideways-judged", "flow": "ios-text-card-sideways", "label": "iOS sideways caption card, Japanese page 6, judged on the drawn label (Slice 802)", "mock": "none (Slice 802 evidence)", "frame": "none" },
+  { "shot": "ios802-${LANG_CODE}-p6-upright", "flow": "helpers/ios-text-card-language", "label": "iOS caption card upright, page 6, one shot per language (Slice 802)", "mock": "none (Slice 802 evidence)", "frame": "none" },
+  { "shot": "ios802-${LANG_CODE}-p6-sideways", "flow": "helpers/ios-text-card-language", "label": "iOS caption card sideways, page 6, one shot per language (Slice 802)", "mock": "none (Slice 802 evidence)", "frame": "none" },
+  { "shot": "ios802-${LANG_CODE}-p16-sideways", "flow": "helpers/ios-text-card-language", "label": "iOS caption card sideways, longest page, one shot per language (Slice 802)", "mock": "none (Slice 802 evidence)", "frame": "none" },
+  { "shot": "ios802-${LANG_CODE}-p16-upright", "flow": "helpers/ios-text-card-language", "label": "iOS caption card upright, longest page, one shot per language (Slice 802)", "mock": "none (Slice 802 evidence)", "frame": "none" },
+  { "shot": "ios-back-cover-en","flow": "ios-back-cover", "label": "iOS back cover, English (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-fa", "flow": "ios-back-cover", "label": "iOS back cover, Farsi (right to left; no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-ja", "flow": "ios-back-cover", "label": "iOS back cover, Japanese (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-reorder-big-shelf-bottom", "flow": "ios-reorder-big-shelf", "label": "iOS reorder mode at the bottom of the big shelf after a drag (Slice 625)", "mock": "none (drag evidence, no design frame)", "frame": "none" },
@@ -217,5 +222,8 @@
   { "shot": "shot-plus-hi-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in Hindi, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "shot-plus-de-top", "flow": "dino-plus-languages", "label": "Dino Plus page in German, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "shot-plus-de-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in German, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
-  { "shot": "store-search-results", "flow": "store-search", "label": "Store search with a story result (Slice 776 part A)", "mock": "Search.dc.html (2026-12-30 shop search authors)", "frame": "Search" }
+  { "shot": "store-search-results", "flow": "store-search", "label": "Store search with a story result (Slice 776 part A)", "mock": "Search.dc.html (2026-12-30 shop search authors)", "frame": "Search" },
+  { "shot": "store-author-page", "flow": "store-search", "label": "Author page with the writer's books (Slice 776 part B)", "mock": "Author.dc.html (2026-12-30 shop search authors)", "frame": "Author" },
+  { "shot": "shot-plus-reminder-en", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, English (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]

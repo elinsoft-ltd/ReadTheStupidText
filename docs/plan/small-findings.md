@@ -6,6 +6,106 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 808: Dino: a free preview always has its pictures
+
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:348` no test runs `PictureNeeds`, the builder's list the publish pull rests on (reviews/s808-high.md #2)
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:350` for Good Enough the list is worked out differently from the build; harmless for the shipped book (reviews/s808-high.md #3)
+- `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:270` two comments still say only clips are printed and pulled, also at `publish-store-books.mjs:2324-2325` (reviews/s808-high.md #4)
+
+### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card
+
+- `src/Dino/DinoReader.App/ReadingSurface.cs:909` the Android boundary shift makes the measured line pitch of the Duo preview short by 2/(n-1) dp (reviews/802-high.md #2)
+- `src/Dino/DinoReader.Core/TextLines.cs:55` equal spreading assumes the copy has the label's line count and all lines are equally tall (reviews/802-high.md #3)
+- `src/Dino/DinoReader.Core/TextLines.cs:83` no test takes the Hindi fix through the card height or scroll rules or the Android reader (reviews/802-high.md #4)
+- `.maestro/dino/ios-text-card-sideways.yaml:110` the app language is reset to English as a last step, not in `onFlowComplete` (reviews/802-high.md #6)
+- `src/Dino/DinoReader.App/AndroidTextLineSource.cs:62` the `moved=2` proof is read from line 0 only (reviews/802-check-2.md #1)
+- `src/Dino/DinoReader.Core/TextLines.cs:91` line 0's top font padding counts as line-spacing blank (reviews/802-check-2.md #2)
+- `src/Dino/DinoReader.Core/TextLines.cs:86` every blank is measured against the last line (reviews/802-check-2.md #3)
+- `.github/scripts/test-map-selftests.test.mjs:245` the cited reader line `test-contact-sheet.ps1:50` is wrong (line 45 reads `helpers/`), also in `.claude/test-map.json:284` (reviews/802-check-3.md #1)
+- `tools/emulator/screenshot-frames.json:51` the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet (reviews/802-check-3.md #2)
+- `tools/emulator/screenshot-frames.json:55` the `ios-back-cover-en` row lost the space after its first comma (reviews/802-check-3.md #3)
+
+### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most
+
+- `tools/desktop-vm/checks/_lib.ps1:458` comments still use "27 + 48" as the gate's example, a sum the lock can no longer ask; also `tools/desktop-vm/checks/dino-gate.ps1:3`, both `hold-grown-up-gate` helpers (line 2), `AppResources.Gate.cs:16` and `:19`, `src/Dino/DinoReader.App/Testing/CLAUDE.md:28` (reviews/s807-medium.md #1)
+
+### Slice 804: Dino: a free preview never loses its sound when a book gets new sound
+
+- tools/dino/upload-store-story.ps1:142 the "nothing was sent" message is wrong once preview files went up (reviews/s804a-medium.md #1)
+- .github/scripts/check-hidden-packs.mjs:204 the read-back passes when the list holds no paid book or its entries carry no `access` field; no shipped input does this (reviews/s804b-high.md #2)
+- .github/scripts/publish-store-books.mjs:2355 every preview file is asked of the bucket twice per paid book per run (`ensurePreview`, then `assertPreviewInBucket`); costs run time, not correctness (reviews/s804b-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:309 the B1 wiring test and the B2 workflow test match source text, so neither runs the order of steps (reviews/s804b-high.md #4)
+- src/Dino/DinoReader.App/Reading/SoundPackStatus.cs: if a book had no complete text table for the app language, a silent preview would be counted as `failed` under the book's own language, whose sound was never asked for; no shipped case is known (reviews/804c-high.md #2)
+- src/Dino/DinoReader.App/Store/PreviewStore.cs: an installed preview sound that is damaged on the phone reads as having sound, so its silence is not counted; no shipped path to it is known (reviews/804c-check.md #1)
+
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder
+
+- `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:219` Windows plan prices carry no amount, so the badge, the per-month line and the comparison never show there (reviews/s777a-high.md #5)
+- `.maestro/dino/dino-plus-page.yaml:122` the total check accepts either platform's total on both, and the book count check accepts any count (reviews/s777a-high.md #6)
+- `.maestro/dino/subscription-renew.yaml:265` the check that no trial words show sees only what is on screen (reviews/s777a-high.md #8)
+- `src/Dino/DinoReader.Core/PlusOffer.cs:170` a price with no decimals gets "." as the decimal mark unless it groups with "." (reviews/s777a-medium.md #1)
+- `src/Dino/DinoReader.Core/SubscriptionCard.cs:218` an Ended card with a trial-eligible answer says "You pay today", and iOS would start the trial (reviews/s777a-medium.md #2)
+- `src/Dino/DinoReader.Core/PlusOffer.cs:184` with more than 8 books the tiles can show other books than the first 8 in shop order (reviews/s777a-medium-3.md #1)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:246` a tap during a refresh can lose the `opened` mark, so a later tap counts again (reviews/s777b-high.md #6)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:209` the Android alarm's notice takes the phone's language, not the app language the person chose (reviews/s777b-high.md #7)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:131` the exported boot receiver lets another app force a refresh, which only works the reminder out again (reviews/s777b-high.md #8)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:113` a reschedule that lands while the alarm's receiver starts is cancelled by `ClearFired`; the next app start sets it again (reviews/s777b-medium.md #1)
+- `src/Dino/DinoReader.App/App.xaml.cs:213` a tap on the reminder while a grown-up already has the Store tab open does not open the Dino Plus page (reviews/s777b-full-high.md #2)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:242` the calm "could not be set" line is marked as told before it shows, so it can be lost when the Store page is not there yet (reviews/s777b-full-high.md #3)
+- `src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.it.resx:8` the Italian notice does not say by when to cancel (reviews/s777b-full-high.md #4)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:498` the test for the order of the pretend Worker answer cannot fail (reviews/s777b-full-high.md #5)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:96` the clock-change test never has the change between the trial's start and day 5 (reviews/s777b-full-high.md #6)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:291` the tests cover the once-per-trial rule of each `trial_reminder` detail, not the sending itself (reviews/s777b-full-high.md #7)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:107` the "due time not before the first payment" test never reaches that branch (reviews/s777b-full-high.md #8)
+- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:359` the "no English left" check looks only at the body's opening words (reviews/s777b-full-high.md #9)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:148` with only the reminder's own channel switched off, the post is saved and later counted as `shown` though no notice appeared (reviews/s777b-full-fix-medium.md #2)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:219` on iOS, if the phone moved west and iOS refuses the moved reminder, the old saved one stays and a start between the old time and 10:00 in the new zone takes it as shown, so no reminder comes; possible fix: remove `SetKey` in that catch (reviews/s777b-zone-fix-medium.md #1)
+- `tools/phone/checks/trial-reminder-tap-closed.ps1:73` the "another start" step passes on an empty log; possible fix: wait for that start's plan line first (reviews/s777b-zone-fix-medium.md #2)
+- `tools/phone/checks/_trial-reminder.ps1:186` a phone check out of its time budget cannot run its clean-up (reviews/s777b-device-high.md #1)
+- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:123` the set-ahead hold is DEBUG only, so a VM check on the Release test package can fail falsely (reviews/s777b-device-high.md #2)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:137` the VM checks pass when the reminder shows before its time (reviews/s777b-device-high.md #3)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:32` trace lines are compared by time of day, so a run across midnight fails (reviews/s777b-device-high.md #4)
+- `tools/desktop-vm/checks/_trial-reminder.ps1:216` the Plus page check may pass with a line out of view (reviews/s777b-device-fix-medium.md #1)
+- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:40` with only the reminder's own notification channel switched off on Android, the alarm is still set and no notice appears (reviews/s777b-privacy-medium.md #2)
+- `PRIVACY.md:255` (and `site/dino/privacy.html:223`) while a reminder waits, a clock or time-zone change also starts the app in the background; the texts name only the phone restart (reviews/s777b-boot-medium.md #1)
+- `tools/phone/checks/trial-reminder-reboot-trial.ps1:42` the check passes on the plan's log line, before the alarm is set or removed; the alarm itself was read by hand in the last run and was right (reviews/s777b-trial-fix-medium.md #2)
+- `tools/phone/test-phone-lib.ps1:787` a fixed 4 s wait in the set-phase log test can fail on a busy PC (reviews/s777b-trial-fix-medium.md #3)
+- The member sheet and the iOS trial line still read as renewing after a cancel, as before this part: they do not use `AutoRenewOff` (named in reviews/s777b-trial-fix-medium.md, outside its diff)
+
+### Slice 801: Dino: the audio pack language always matches the language the book opens in (part C)
+
+- .github/scripts/check-hidden-packs.mjs:23 only three-part `minVersion` values are read; the Worker accepts 2 to 4, so such a value stops the run (reviews/s801c-high.md #2)
+- .github/scripts/check-hidden-packs.mjs:184 an empty book list or empty live list is not refused, so the check can pass with nothing checked (reviews/s801c-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:120 the "cannot be read" test stops at the verdict and never reaches the fetch (reviews/s801c-high.md #4)
+- .github/scripts/check-hidden-packs.mjs:140 in `dino-store.yml` the new listing is worked out from the verdict, not read from the built `meta.json` (unconfirmed) (reviews/s801c-high.md #5)
+- .github/scripts/check-hidden-packs.mjs:109 stale exceptions are not reported and `books` entries are not validated (reviews/s801c-high.md #6)
+- .github/scripts/check-hidden-packs.mjs:94 the error's app version range can be wider than Windows's own minimum (reviews/s801c-high.md #7)
+- .github/workflows/tools-selftests.yml:39 `check-schema-packs.mjs` is in no workflow `paths` for this guard (reviews/s801c-high.md #8)
+- .github/scripts/ship-targets.test.mjs:1410 the `hidden-packs` job is in none of the job-name tests' lists (reviews/s801c-high.md #9)
+- tools/dino/upload-store-story.ps1:52 `-CheckOnly` exits 0 when there is no built folder and the guard did not run (reviews/s801g-high.md #2)
+- .github/scripts/check-hidden-packs.mjs:191 `--meta` rewrites `meta.json` before judging it, so a failed check leaves the file changed (reviews/s801g-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:209 the ordering test reads the script as text and runs no PowerShell (reviews/s801g-high.md #4)
+
+### Slice 799: The book content cache stays in this repo, whatever folder a pull is started from
+
+- tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)
+
+### Slice 797: Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting
+
+- src/Dino/DinoReader.Core/InstalledShelfAudioFile.cs:136 The list file is written, moved and retried inside `_gate`, which the UI thread also takes (`ShelfLanguages`, `HasPack`, `OffersBook`, `StateOf`), on every scan. A file held by another program makes the scan thread sleep (2 x 10 ms) and retry while holding the lock, so a shelf rebuild can wait for it. The wait is tens of milliseconds, not a user-visible stall. Possible fix: set `_current` under the lock and save outside it (the scan is single-flight). The copied comment at line 18 ("A save may run on the UI thread") does not describe this caller. (reviews/797-high.md #1)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:231 A failed save now reaches a catch whose log says "installed audio scan failed" and whose comment says "the last good snapshot stays". On the save path both are wrong: the new snapshot was taken and the pages were told. `throw saveFailure;` (InstalledShelfAudioFile.cs:151) also resets the stack trace; `ExceptionDispatchInfo.Capture(saveFailure).Throw()` keeps it. Only the log text and debugging are affected; the fallback is still reported once. (reviews/797-high.md #2)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:219 Stage 3 cannot tell whether the app read the list file; say so. (reviews/797-check.md #1)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:254 A clean-up that failed still ends in PASS. (reviews/797-check.md #2)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:237 The app can be left stopped, against the function's own comment. (reviews/797-check.md #3)
+- tools/desktop-vm/checks/dino-installed-audio.ps1:9 "Left behind" omits that the reading pick stays Spanish. (reviews/797-check.md #4)
+
+### Slice 776: Dino store: search in every story language (part A)
+
+- src/Dino/DinoReader.Core/StoreSearchCounter.cs:12 `store_search` is counted once per typing pause, not once per search, and an author tapped within 500 ms of the last letter leaves that search uncounted (reviews/776a-high.md #9)
+- src/Dino/DinoReader.Core/SearchText.cs:65 folding drops marks that change the letter in Hindi, Japanese and Russian; only extra results (reviews/776a-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.Search.cs:56 Windows keyboard users cannot Tab to Clear; as with WinUI's own text box, select all and Delete empties the field (reviews/776a-device-check-3.md #1)
+- tools/desktop-vm/checks/dino-store-search.ps1:311 the VM check presses Clear only through UI Automation, never by mouse (also line 322) (reviews/776a-device-check-3.md #2)
+
 ### Slice 798: Test runs leave no folders in the temp folder
 
 - .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)

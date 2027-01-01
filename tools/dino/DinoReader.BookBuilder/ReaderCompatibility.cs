@@ -12,6 +12,12 @@ internal sealed record ReaderList(ReaderBuild[] Readers);
 internal sealed record ProbeResult(int Total, IReadOnlyList<int> Missing)
 {
     public int Found => Total - Missing.Count;
+
+    /// <summary>Slice 801: how many story sentences have no clip. A piece has its position (0 and up) as its number, a title, ending or now-story line a negative one (<see cref="FrozenReader.CountSpoken"/>).</summary>
+    public int MissedSentences => Missing.Count(number => number >= 0);
+
+    /// <summary>Slice 801: true when the whole story is heard; only a title, ending or now-story line may be missing, which the released apps pass over in silence.</summary>
+    public bool ReadsTheStory => Found > 0 && MissedSentences == 0;
 }
 
 /// <summary>
@@ -20,19 +26,28 @@ internal sealed record ProbeResult(int Total, IReadOnlyList<int> Missing)
 /// </summary>
 internal static class ReaderCompatibility
 {
-    private const int VersionsBack = 2;
+    /// <summary>Slice 800 A3: reader 1 is never in a pack's strict list; every frozen reader from 2 is, newest 10 (what <see cref="BookSchema"/> reads back).</summary>
+    private const int FirstListed = 2;
+    private const int MaxListed = 10;
 
     public static string VersionsFile => Path.Combine(Books.RepoRoot(), "tools", "dino", "reader-schema", "versions.json");
 
     public static IReadOnlyList<ReaderBuild> ReadersIn(string path) =>
         JsonSerializer.Deserialize<ReaderList>(File.ReadAllText(path), Books.JsonOptions)?.Readers ?? [];
 
-    /// <summary>The rows of the two versions before <paramref name="current"/>, oldest first.</summary>
+    /// <summary>The rows of every version from 2 before <paramref name="current"/> (the newest 10), oldest first.</summary>
     public static IReadOnlyList<ReaderBuild> Previous(IReadOnlyList<ReaderBuild> readers, int current = ReaderSchema.Version) =>
-        [.. readers.Where(r => r.Version < current && r.Version >= current - VersionsBack).OrderBy(r => r.Version)];
+        [.. readers.Where(r => r.Version < current && r.Version >= FirstListed).OrderByDescending(r => r.Version).Take(MaxListed).OrderBy(r => r.Version)];
 
     public static BookSchema SchemaFor(IReadOnlyList<ReaderBuild> previous, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         new(current, [.. previous.Where(reader => probe(reader).Missing.Count == 0).Select(reader => reader.Version)]);
+
+    /// <summary>
+    /// Slice 801: every older reader of <c>versions.json</c> (not only the two versions back) that reads the whole story of a pack, oldest first. The store listing names them beside the pack's own strict list,
+    /// so an app that has no pack yet still gets sound; the pack, its record and its version keep the strict list.
+    /// </summary>
+    public static IReadOnlyList<int> ReadersOfTheStory(IReadOnlyList<ReaderBuild> readers, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
+        [.. readers.Where(r => r.Version < current).OrderBy(r => r.Version).Where(r => probe(r).ReadsTheStory).Select(r => r.Version)];
 
     /// <summary>The fields of one language of a book, from the frozen readers of the two previous versions; at version 1 there are none, so nothing is built or read.</summary>
     public static BookSchema SchemaOf(BookFolder book, string language, string clipsFolder) =>

@@ -1,0 +1,68 @@
+# Slice 802: one language's caption card, The Three Little Pigs, for ios-text-card-languages.yaml and ios-text-card-languages-2.yaml: page 6 upright and sideways, then the longest page (16) sideways and upright.
+# A helper, run only through `runFlow: file:` with env LANG_CODE (the app language, which is also the book's). Hooks go as launch arguments, one per launch, so each launch restarts the app; the language is stored.
+# Nothing here judges the card: the pictures ios802-<language>-... are the proof, with the "[Reading] text-card" log line of each still card.
+appId: uk.sirous.dinoreader.dbg
+name: iOS caption card in one language (helper)
+---
+- setOrientation: PORTRAIT
+# launchApp-restart: iOS reads launch arguments once per launch, so each hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: set-language
+      lang: ${LANG_CODE}
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+# The hook rebuilds the shelf a moment after the start: give it time before the next launch. HoldForShot never shows.
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 6000
+    optional: true
+# launchApp-restart: iOS reads launch arguments once per launch, so each hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "6"
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- takeScreenshot: "ios802-${LANG_CODE}-p6-upright"
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 4000
+    optional: true
+- takeScreenshot: "ios802-${LANG_CODE}-p6-sideways"
+# launchApp-restart: iOS reads launch arguments once per launch, so each hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "16"
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 3000
+    optional: true
+- takeScreenshot: "ios802-${LANG_CODE}-p16-sideways"
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 4000
+    optional: true
+- takeScreenshot: "ios802-${LANG_CODE}-p16-upright"

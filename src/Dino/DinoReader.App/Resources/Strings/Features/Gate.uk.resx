@@ -4,22 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Gate_Question" xml:space="preserve"><value>Скільки буде {0} помножити на {1}?</value></data>
+  <data name="Gate_Question" xml:space="preserve"><value>Скільки буде {0} плюс {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Не зовсім. Спробуй цей приклад.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Назад до моїх книжок</value></data>
-  <data name="Gate_Number3" xml:space="preserve"><value>три</value></data>
-  <data name="Gate_Number4" xml:space="preserve"><value>чотири</value></data>
-  <data name="Gate_Number5" xml:space="preserve"><value>пʼять</value></data>
-  <data name="Gate_Number6" xml:space="preserve"><value>шість</value></data>
-  <data name="Gate_Number7" xml:space="preserve"><value>сім</value></data>
-  <data name="Gate_Number8" xml:space="preserve"><value>вісім</value></data>
-  <data name="Gate_Number9" xml:space="preserve"><value>девʼять</value></data>
-  <data name="Gate_Number12" xml:space="preserve"><value>дванадцять</value></data>
-  <data name="Gate_Number13" xml:space="preserve"><value>тринадцять</value></data>
-  <data name="Gate_Number14" xml:space="preserve"><value>чотирнадцять</value></data>
-  <data name="Gate_Number15" xml:space="preserve"><value>пʼятнадцять</value></data>
-  <data name="Gate_Number16" xml:space="preserve"><value>шістнадцять</value></data>
-  <data name="Gate_Number17" xml:space="preserve"><value>сімнадцять</value></data>
-  <data name="Gate_Number18" xml:space="preserve"><value>вісімнадцять</value></data>
-  <data name="Gate_Number19" xml:space="preserve"><value>девʼятнадцять</value></data>
 </root>

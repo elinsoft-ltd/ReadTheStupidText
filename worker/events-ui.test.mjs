@@ -185,6 +185,14 @@ test("dino_plus_plan and dino_plus_left take the plan as a closed detail and nam
   }
 });
 
+test("trial_reminder takes its five details, names no book and is never written by a test build (Slice 777 part B)", () => {
+  for (const detail of ["set", "not_allowed", "shown", "opened", "cancelled"]) assert.equal(parseEvent(ui("trial_reminder", detail))?.detail, detail, detail);
+  for (const bad of ["", "Set", "sent", "set:1", "not-allowed", "a book title"]) assert.equal(parseEvent(ui("trial_reminder", bad)), null, bad);
+  assert.equal(parseEvent({ ...shelf, name: "trial_reminder", detail: "set" }), null, "trial_reminder names no book");
+  assert.equal(parseEvent({ ...ui("trial_reminder", "set"), version: "99.0.0" }), null, "from a test build");
+  assert.equal(parseEvent({ ...ui("trial_reminder", "set"), version: "1.0.0" }), null, "from an unstamped build");
+});
+
 test("the store redesign's counts are never written by a test or dev build (Slice 648 E5)", () => {
   for (const [name, detail, extra] of [["book_page_opened", "", shelf], ["dino_plus_opened", "book_page", {}], ["filter_applied", "free", {}]]) {
     assert.equal(parseEvent({ ...ui(name, detail), ...extra, version: "99.0.0" }), null, `${name} from a test build`);

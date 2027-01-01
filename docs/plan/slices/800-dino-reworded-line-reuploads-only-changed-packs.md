@@ -1,7 +1,7 @@
 ### Slice 800 — Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 **Product:** Dino
 
-*Planned (2027-01-01). Starts only on the owner's "build it".*
+*In progress (2027-01-01): part A merged as PR #2982 (ed3cd9bb5), part B to build. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -39,12 +39,12 @@ Rejected:
 **Unchanged from today:** for a language whose clips did change, older apps are not offered the new pack and keep the one they have.
 
 **A. The pack keeps its version when only the reader numbers change**
-**Touches, part A:** `tools/dino/DinoReader.BookBuilder/AudioPacks.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderCompatibility.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Program.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines)
+**Touches, part A:** `tools/dino/DinoReader.BookBuilder/AudioPacks.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderCompatibility.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/BookCommands.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Program.cs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderFields.cs` (new, over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** The pack record holds two things: the listed reader fields (`schema`) and the fields written into its zip (a new one, absent on old records and then equal to `schema`). `Matches` and `Decide` compare the sound only (the part of the stored hash before `+`; no stored hash is rewritten). A rebuild of the same version writes the zip with the zip fields, so the bytes equal the published ones; the preview zip does the same. Tests: a raised number keeps version, bytes, zip bytes and listening track; one changed clip gives the next version with the new fields in the zip; a record from before this change is read the same.
-- [ ] **A2.** A command `reader-fields [<stem>...]` updates the listed fields of every pack record and `book.json` from the manifests alone: no clip is fetched and no zip or track is built. It refuses a language whose manifest lacks a clip for a sentence or spoken line of today's code, or whose sound no longer matches its record, and names it. Tests for each.
-- [ ] **A3.** The listed older numbers are every one from 2 that its frozen reader passes, at most 10. Test: at number 5 an unchanged pack lists 4, 3 and 2.
+- [x] **A1.** The pack record holds two things: the listed reader fields (`schema`) and the fields written into its zip (a new one, absent on old records and then equal to `schema`). `Matches` and `Decide` compare the sound only (the part of the stored hash before `+`; no stored hash is rewritten). A rebuild of the same version writes the zip with the zip fields, so the bytes equal the published ones; the preview zip does the same. Tests: a raised number keeps version, bytes, zip bytes and listening track; one changed clip gives the next version with the new fields in the zip; a record from before this change is read the same.
+- [x] **A2.** A command `reader-fields [<stem>...]` updates the listed fields of every pack record and `book.json` from the manifests alone: no clip is fetched and no zip or track is built. It refuses a language whose manifest lacks a clip for a sentence or spoken line of today's code, or whose sound no longer matches its record, and names it. Tests for each.
+- [x] **A3.** The listed older numbers are every one from 2 that its frozen reader passes, at most 10. Test: at number 5 an unchanged pack lists 4, 3 and 2.
 
 **B. The release waits only for what really changed**
 **Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/check-schema-packs.mjs` (over 20 lines), `.github/scripts/check-schema-packs.test.mjs` (over 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (over 20 lines), `tests/CLAUDE.md` (under 5 lines)
@@ -55,6 +55,13 @@ Rejected:
 - [ ] **B3.** Rewrite `reader-schema-bump/SKILL.md`: steps 3 and 4 (keep every row); steps 5 and 6 (re-record, `build-audio --lang` and `build-listen` only for languages whose clips changed, `reader-fields` for all the others, no `--force` over the whole library, no new pack version expected for them); the paragraph "every store book must be rebuilt and published" and the gate paragraph. One line in `tests/CLAUDE.md` if what the release gate does changes there.
 
 **The 240 minute limit.** Unchanged packs no longer use the book loop's upload time. The loop already stops starting books at 180 minutes and the next run goes on, so a change to every language's clips still needs more than one run, as today.
+
+**Part A built (PR #2982, 2027-01-01).** `ReaderFields.cs` and the `reader-fields` command are new; the pack record gained `zipSchema`; the listed older numbers are every proven one from 2, newest 10.
+
+- Reviews: one high (cloud), 0 important, 6 small (5 fixed, 1 skipped); one medium over the fixes, 0 important, 2 small.
+- Small, left open: several `reader-fields` refusal paths have no test (real coverage problems, a same-size changed clip, a refused language's old `book.json` entry, the widened catch); a failure inside a frozen reader shows only `TargetInvocationException` (`ReaderFields.cs`).
+- Proof on the real books with the number raised to 5 locally (not committed): `reader-fields` changed 0 of 660 packs' version, hash, size, listening length or track, only `schema` and `zipSchema`; 390 packs list 4, 3, 2, 150 list 4, 3 and 120 list 4; `check-schema`, `check-hidden-packs`, `check-audio` passed; `publish-store-books.mjs --audio-behind` against the live bucket printed nothing.
+- Not verified: where a checkout holds only the LFS pointer of a zip, "the sound is unchanged" is proven by the stored zip size alone, so a same-size regeneration would pass. The real raise against the live `/api/stories` is still open (Verification, last line); the `--refresh-readers` dry run belongs to part B.
 
 **Not in this slice:** the Slice 795 upload now running. A pack it has already published stays as it is.
 
