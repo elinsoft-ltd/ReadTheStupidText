@@ -3,14 +3,14 @@
 
 import { STORY_ID_PATTERN } from "../download-keys.mjs";
 import {
-  AUDIO_PACK_OUTCOMES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
+  AUDIO_PACK_OUTCOMES, BOOK_CLOSED_REASONS, BOOK_CLOSED_STAGES, BOOK_SOURCES, BOOK_UPDATE_RESULTS, BOOK_UPDATE_VERSION, CONTROLS, FALLBACK_AREAS, FALLBACK_BOOK_AREA, FALLBACK_BOOK_REASONS, FALLBACK_GROUPS_REASON, FALLBACK_GROUP_PATTERN, FALLBACK_REASONS, FALLBACK_STORE_AREA, FALLBACK_STORE_BOOK_REASON, FALLBACK_STORE_CODE_DETAILS,
   PRICES_MAX_CODE, PRICES_MAX_TRY, PRICES_SHOWN_SOURCES,
   INSTALL_AGES, INTRO_ACTIONS, INTRO_ENDS, INTRO_STARTS, INTRO_STEPS, LAUNCH_NUMBERS, LISTEN_NUMBERS, MAX_COUNT, MAX_SECONDS, MAX_SEQ, MAX_SINCE_LAUNCH, MIN_SAMPLE_RATE,
   NEW_BOOKS_SOURCES, NOTIFY_ASK_ANSWERS, NOTIFY_ASK_WHERE, NO_BOOK, NO_CONTEXT_FIELD, NO_COUNT, NO_DETAIL, NO_LANGUAGE, NO_SCREEN, NO_SEQ, NO_SESSION, OLD_INSTALL_AGES, OLD_LAUNCH_NUMBERS, OWN_BOOK, OWN_BOOK_KINDS, PACK_WAIT_ENDS, PAGE_BUCKETS, TOUR_STEPS,
   PLAN_STATES, PLATFORMS, PURCHASE_BOOK, PURCHASE_OFFERS, PURCHASE_OUTCOMES, PURCHASE_SEPARATOR, PURCHASE_SUBSCRIPTIONS, PURCHASE_WHATS, READING_LANGUAGES, READ_ORIGINS,
   READ_STOP_REASONS, READ_VOICES, RTST_DURATION_BUCKETS, SCREENS, SCREEN_ACTIONS, SESSION_PATTERN, SETTING_VALUES, SHELF_SOURCE, STORE_BOOK_KINDS, STORE_BOOK_OFFER, STORE_FILTERS,
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, KEPT_FREE_DETAILS, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
-  AFTER_PURCHASE_CHOICES, BOOK_OFFER_STATES, BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PLUS_PLANS, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM, STORE_SEARCH_FROM, STORE_SEARCH_RESULTS, STORE_SEARCH_TAPS, AUTHOR_OPENED_FROM, AUTHOR_SORTS, TRIAL_REMINDER_DETAILS,
+  AFTER_PURCHASE_CHOICES, BOOK_OFFER_STATES, BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PLUS_PLANS, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM, STORE_ROW_OPENED, STORE_SEARCH_FROM, STORE_SEARCH_RESULTS, STORE_SEARCH_TAPS, AUTHOR_OPENED_FROM, AUTHOR_SORTS, AUTHOR_PICK_FROM, AUTHOR_PICK_LEFT, TRIAL_REMINDER_DETAILS,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
   INSTALL_CAMPAIGN_WORDS,
   BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
@@ -120,6 +120,12 @@ const storyLanguagesDetail = (value: unknown): boolean => {
 const bookUpdateDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
   return parts.length === 3 && oneOf(BOOK_UPDATE_RESULTS, parts[0]) && matches(BOOK_UPDATE_VERSION, parts[1]) && matches(BOOK_UPDATE_VERSION, parts[2]);
+};
+
+// Slice 801: a closed store book's detail is "<reason>.<stage>", like "newer_app.shown"; both halves come from closed lists.
+const bookClosedDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(".") : [];
+  return parts.length === 2 && oneOf(BOOK_CLOSED_REASONS, parts[0]) && oneOf(BOOK_CLOSED_STAGES, parts[1]);
 };
 
 const PREMADE_AUDIO_DETAIL_PREFIX = "premade_audio:";
@@ -270,6 +276,8 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   audio_pack_download: { sources: [SHELF_SOURCE], detail: detailIn(AUDIO_PACK_OUTCOMES), counts: true, deviceCount: false },
   // Slice 720: a read stopped waiting for its sound pack; `count` is the whole seconds it waited (double3); no `deviceCount`.
   pack_wait: { sources: [SHELF_SOURCE], detail: detailIn(PACK_WAIT_ENDS), counts: true, deviceCount: false },
+  // Slice 801: a store book kept closed (reason.stage); `count` is how many sound languages the phone holds for it (double3); no `deviceCount`.
+  book_closed: { sources: [SHELF_SOURCE], detail: bookClosedDetail, counts: true, deviceCount: false },
   // Slice 313: a shelf book was behind the store; one count per book and outcome (result:from:to).
   book_update: { sources: [SHELF_SOURCE], detail: bookUpdateDetail },
   // Slice 273: a feature fell back (area:reason); about a book or about no book. Its `count` is how many times in that session.
@@ -328,6 +336,12 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 776 part B: the author page; where it was opened from and which sort was picked. No author name, no book.
   author_opened: { sources: [NO_BOOK], detail: detailIn(AUTHOR_OPENED_FROM) },
   author_sorted: { sources: [NO_BOOK], detail: detailIn(AUTHOR_SORTS) },
+  // Slice 776 part C: "See all" on the Free books, On offer or Paperbacks row of the store home. No book, no title.
+  store_row_opened: { sources: [NO_BOOK], detail: detailIn(STORE_ROW_OPENED) },
+  store_row_shown: { sources: [NO_BOOK], detail: detailIn(STORE_ROW_OPENED) }, // one of those rows on screen, once per shop visit: the base of the See all count
+  // Slice 776 part C: the Author filter's list of writers was opened, or left without a pick (a pick is filter_applied "author"). No book, no name, no typed text.
+  author_pick_shown: { sources: [NO_BOOK], detail: detailIn(AUTHOR_PICK_FROM) },
+  author_pick_left: { sources: [NO_BOOK], detail: detailIn(AUTHOR_PICK_LEFT) },
   trial_reminder: { sources: [NO_BOOK], detail: detailIn(TRIAL_REMINDER_DETAILS) }, // Slice 777 part B
   filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };

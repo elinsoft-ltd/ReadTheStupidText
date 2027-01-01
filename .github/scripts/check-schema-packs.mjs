@@ -64,10 +64,26 @@ export async function check({ source, url = LIST_URL, read = readList }) {
   }
 }
 
+/** The wait between two asks of the live list, and how many asks in all (the first plus one a minute for 30 minutes): the few minutes of `publish-store-books.mjs --refresh-readers` must never fail a release (Slice 800 B2). */
+export const RETRY_WAIT_MS = 60_000;
+export const RETRY_TRIES = 31;
+
+/** `check`, asked again after a wait while it finds a problem (a pack not yet listed, or a list that could not be read); the last answer stands, so the failure names the packs still missing. `progress(attempt, found)` is told each failed ask. */
+export async function checkWithRetry({ tries = RETRY_TRIES, waitMs = RETRY_WAIT_MS, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), progress = () => {}, ...options }) {
+  let found = await check(options);
+  for (let attempt = 1; found.length > 0 && attempt < tries; attempt += 1) {
+    progress(attempt, found);
+    await sleep(waitMs);
+    found = await check(options);
+  }
+  return found;
+}
+
 if (isEntryPoint(import.meta.url)) {
   const args = process.argv.slice(2);
   const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-  const found = await check({ source: readFileSync(option('--source', SCHEMA_FILE), 'utf8'), url: option('--list-url', LIST_URL) });
+  const progress = (attempt, found) => console.log(`::notice::Ask ${attempt} of ${RETRY_TRIES}: not ready yet, asking again in ${RETRY_WAIT_MS / 1000} s. ${found[0]}`);
+  const found = await checkWithRetry({ source: readFileSync(option('--source', SCHEMA_FILE), 'utf8'), url: option('--list-url', LIST_URL), progress });
   for (const line of found) console.error(`::error::${line}`);
   if (found.length === 0) console.log('check-schema-packs passed: every live sound pack is published for this reader.');
   // Not process.exit(): right after a fetch it crashes node on Windows (libuv assertion in async.c), so node ends by itself.

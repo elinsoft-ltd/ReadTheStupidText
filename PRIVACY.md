@@ -171,7 +171,7 @@ A count is a name plus a few values from fixed lists:
   page, closed at its time limit, or did not appear). About no book.
 
 - `shelf_arrived`, `download_plan`, `first_download` and `quality_upgrade` (Dino): how books come while the app is
-  used: whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the
+  used: that a book was kept closed because its sound in the language it opens in was not on the phone yet (why: still coming, failed, no internet, only for a newer app, or not offered in that language; where it was met: shown on the shelf, tapped, the update tapped, or how a wait inside the book ended; how many of the family's languages have that book's sound on the phone; about the store book and the reading language, from fixed lists); whether none, some or all of the added books could be opened shortly after the shelf first showed them (and the picture quality of the first of them), whether the
   internet was judged normal or slow on a phone or a tablet, or that a grown-up had chosen to download only high
   quality, whether a book download worked, failed or worked on a later try (and in which picture quality), and whether
   a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no

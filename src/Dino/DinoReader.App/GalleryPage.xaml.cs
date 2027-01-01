@@ -450,6 +450,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private void OnShelfAudioChanged(object? sender, EventArgs e)
 	{
 		ApplyLanguageButton();
+		RefreshClosedCovers(); // Slice 801: a sound that landed or failed opens or re-draws a closed book's cover
 		BackgroundWork.Run(FallbackArea.Library, RequestShelfCheckAsync, FallbackReason.ShelfRebuildOther);
 	}
 
@@ -493,6 +494,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ShelfAudioPacks shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
 		shelfAudio.Changed -= OnShelfAudioChanged;
 		shelfAudio.Changed += OnShelfAudioChanged;
+		shelfAudio.Repair.Changed -= OnShelfSoundProgress; // Slice 801: a closed book's cover brightens with its sound's download
+		shelfAudio.Repair.Changed += OnShelfSoundProgress;
 		_ = BackgroundWork.Run(FallbackArea.Pack, () => shelfAudio.RescanAsync(), FallbackReason.PackSyncFailed); // the gallery is shown: a pack that changed meanwhile shows in the child's list
 		ApplyMode();
 		SyncTabViews();
@@ -570,6 +573,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		NetworkProbe.OverrideChanged -= OnNetworkOverrideChanged;
 #endif
 		_services.GetRequiredService<ShelfAudioPacks>().Changed -= OnShelfAudioChanged;
+		_services.GetRequiredService<ShelfAudioPacks>().Repair.Changed -= OnShelfSoundProgress;
 	}
 
 	// Slice 384: the store said something new (raised on any thread); the shelf is built again so a lapsed subscription's books grey out or leave, and a renewed one's come back.
@@ -953,10 +957,10 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		List<StoryTile> built;
 		using (MainThreadSpans.Measure("GalleryItems.Build"))
 		{
-			IReadOnlyList<ArrivingBook> dark = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
+			(IReadOnlyList<ArrivingBook> dark, _shelfClosed) = DarkCovers(stories); // Slice 596: the books on their way come first, locked or unlocked, where their own tiles will stand
 			IReadOnlyList<Story> onShelf = _mode.IsGrownUp ? shown : ChildShelfBooks(stories, sales); // Slice 805: the child's shelf is the family's own books (Core's ShelfBooks.Own), a book just bought first; never a store book
 			List<StoryTile> books = GalleryItems.Build(WithoutArriving(onShelf, dark), _library, _mode, story => _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage), story => sales.IsLocked(story), story => LockedBookPrice(sales, story), story => sales.IsUnbought(story), story => IsLockedFinishing(sales, story), story => IsLockedOnlyInPlus(sales, story));
-			built = [.. ArrivingTiles(dark, titleLanguage), .. books];
+			built = [.. ArrivingTiles(dark, titleLanguage), .. books.Select(MarkClosed)];
 		}
 
 		ApplyShelfEdit(built, stamps);
@@ -1921,9 +1925,9 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// A tap on a cover: it reads the book, locked or unlocked (Slice 418 decision 6). The Windows keyboard (Enter or Space on a focused book) takes the same path.
 	private Task OpenTileAsync(StoryTile tile)
 	{
-		if (!tile.IsReady)
+		if (!tile.IsReady || tile.IsClosed)
 		{
-			return NotReadyAsync(tile); // Slice 596: still on its way, it opens nothing
+			return NotReadyAsync(tile); // Slice 596: still on its way, it opens nothing; Slice 801: nor does a closed book
 		}
 
 		UiUsage.Tap(UiControls.Book); // Slice 352: it starts the read; the screen in the count says whether the shelf was locked
@@ -2112,6 +2116,12 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		if (await SettledSheetStoryAsync() is { } story)
 		{
+			if (_services.GetRequiredService<ShelfAudioPacks>().IsClosed(story))
+			{
+				await AnswerDarkCoverAsync(story.SourceId ?? string.Empty); // Slice 801: Read now follows the door: a closed book is not read and grown-up mode stays
+				return;
+			}
+
 			await RunGrownUpAsync(() => LeaveAndReadAsync(story));
 		}
 	}, hideSheet: true);
@@ -2623,7 +2633,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		await SwapsEndedAsync();
 		IReadOnlyList<Story> stories = await _library.ListAsync();
 		BookSales sales = _services.GetRequiredService<BookSales>();
-		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story)))];
+		ShelfAudioPacks packs = _services.GetRequiredService<ShelfAudioPacks>();
+		List<ShelfEntry> shelf = [.. stories.Select(story => new ShelfEntry(story.Id, sales.IsLocked(story), packs.IsClosed(story)))]; // Slice 801: a closed book is passed over; asking fetches nothing and lifts no Cancel
 		PlaylistState state = await _services.GetRequiredService<PlaylistStore>().LoadAsync();
 		Playlist playlist = state.WithBuiltIn(AppResources.Playlists_AllBooksName, shelf).FirstOrDefault(now => now.Id == tapped.Id) ?? tapped;
 		var reading = new PlaylistReading(playlist, PlaylistRules.PlayableIds(playlist, shelf));
@@ -2632,7 +2643,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		PlaylistLog.Write($"play '{playlist.Id}' playable={reading.Count} first={first ?? "none"}");
 		if (story is null)
 		{
-			return; // nothing playable: the card line already says so
+			_playlists?.Refresh(); // nothing playable: the card is drawn again, with its skipped count and its Play button off (Slice 801: a tap never ends with nothing)
+			return;
 		}
 
 		await _actions.ReadAsync(Navigation, story, ReadOrigins.Corner, page => page.PlaylistMode = reading);

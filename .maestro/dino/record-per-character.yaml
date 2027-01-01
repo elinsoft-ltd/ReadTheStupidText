@@ -1,10 +1,10 @@
 # Slice 279: Record opens the intro page, a book is recorded a line at a time for the ticked characters, and the recorded lines play back in the reader.
 # Tap Record on Three Little Pigs, untick the Storyteller on the intro, start, record two lines (each: Record, a second and a half of microphone, Stop, Next), skip the third line and press Done.
 # The record-state hook then reads the library (two clips, each with a non-empty file), and open-book play=1 reads the book from the start: the Storyteller's sentences have no recording and no pre-made
-# audio (the test store is offline, so no audio pack is installed and each is shown for a short beat), then the first recorded line plays its own file.
+# audio (the test store's list, mode: ok, has no English sound for the book; with mode: offline it would stay closed, Slice 801; so no audio pack is installed and each is shown for a short beat), then the first recorded line plays its own file.
 # The microphone permission is granted at launch. The emulator's microphone gives silence or noise, which is enough for a file with a length.
 # To see it fail against the old behaviour: before this slice Record opened one page at a time with no intro, so "RecordIntroStart" never shows and no "[Record]" line is written.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK enter-grown-up ok
 # expect-log: [Record] open mode=PerCharacter
@@ -22,7 +22,7 @@ name: Record a book a line at a time and read it back
       all: allow
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

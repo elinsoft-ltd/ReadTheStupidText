@@ -90,6 +90,29 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return KnownListing.Pick(_liveListingRead, live, saved);
 	}
 
+	/// <summary>Slice 801: asking for a book's entry does not wait for the saved list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
+	public bool ListReadyNow => _liveListingRead || _savedList.IsSettled;
+
+	/// <summary>Slice 801: no list is in memory yet (still loading, or its load failed), so a background look is worth taking.</summary>
+	public bool ListStillToRead => !_liveListingRead && !_savedList.IsLoaded;
+
+	/// <summary>Slice 801: done once the saved list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
+	public async Task SavedListReadAsync()
+	{
+		await WaitForListMomentAsync();
+		await FullListAsync();
+	}
+
+	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
+	public bool HasKnownListing => LiveListingRead || (!HideListingNow && SavedNow().Count > 0);
+
+	private static bool HideListingNow =>
+#if DEBUG
+		HideListing;
+#else
+		false;
+#endif
+
 	/// <summary>Slice 360: this launch read a live listing (the store's list, or the Debug test store's); a book it leaves out is then not in the store, so no pack is expected for it.</summary>
 	public bool LiveListingRead
 	{

@@ -451,7 +451,7 @@ internal static class TestStore
 		// Slice 641: the pack the store-pack-schema hook lists, with its reader fields.
 		if (_packSchema is { } set && set.Stem == stem)
 		{
-			packs[set.Language] = FixtureListing(stem) with { Schema = set.Schema };
+			packs[set.Language] = FixtureListing(stem, set.Language) with { Schema = set.Schema }; // Slice 801: the zip is that language's own, so the pack can also land
 		}
 
 		// Slice 720 D1: the pack with the book's real texts that the list-audio-pack hook lists.

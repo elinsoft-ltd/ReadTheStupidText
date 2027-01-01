@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>إزالة عامل التصفية {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}، مفعّل</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}، غير مفعّل</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>عرض خاص</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>لفترة قصيرة</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>كتب ورقية</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>مطبوعة أيضًا على أمازون</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>كتاب ورقي</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>الكتاب الورقي متوفر</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>المؤلف</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>أي مؤلف</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>اختر مؤلفًا</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>ابحث عن المؤلفين</value></data>
 </root>

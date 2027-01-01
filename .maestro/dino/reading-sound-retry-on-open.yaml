@@ -1,96 +1,207 @@
 # Slice 360 (Decision 2): opening a book whose sound is missing tries its pack at once, ignoring the hour. The first open fails (force-pack-failure mode=network: the connection drops); the failed try is
-# recorded, so the launch and the app return would leave it for an hour. The flow switches the failure off, leaves the book and opens it again WITHOUT moving the clock: the open asks for the pack
-# "now" and it installs. The Debug markers: "opened, missing packs are tried now" (the open trigger) and the pack's own "Ok".
+# recorded, so the launch and the app return would leave it for an hour. The flow switches the failure off and opens the book again WITHOUT moving the clock: the open asks for the pack
+# "now" and it installs. Since Slice 801 the book stays closed (a dark cover with the retry badge) until then, so a third open is the one that shows the reading page. The Debug markers: "opened, missing packs are tried now" (the open trigger) and the pack's own "Ok".
 # The flow fails against the old behaviour: opening the book started nothing, so after the failure the pack stayed missing until the next weekly check and "pack repair ...: Ok" is never written.
+# Android and iOS alike (iOS gets the hooks as openLink through helpers/ios-hook.yaml). iOS keeps its data between flows (no clearState), so there the flow sets Swedish and removes an earlier flow's Swedish sound of the book itself.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK remove-audio-pack ok
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK force-pack-failure ok network
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Failed
+# expect-log: HOOK open-book failed closed reason=
 # expect-log: HOOK force-pack-failure ok off
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok
+# expect-log: HOOK open-book opened page=1
 appId: uk.sirous.dinoreader.dbg
 name: Opening the book again retries its failed pack at once
+# Runs after the flow pass or fail. iOS only (Android starts the next flow from clearState): downloads work again, the live store, English screens.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://force-pack-failure?mode=off"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://test-store?mode=off"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
 ---
-- launchApp:
-    # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the run needs no pack installed.
-    clearState: true
-    arguments:
-      cmd: skip-first-run
-      lang: sv
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the run needs no pack installed.
+          clearState: true
+          arguments:
+            cmd: skip-first-run
+            lang: sv
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # launchApp-restart: iOS reads launch arguments only at a start, and this is the flow's first launch on iOS (the launch above is Android only).
+      - launchApp:
+          arguments:
+            cmd: test-store
+            mode: ok
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=sv"
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: test-store
-      mode: ok
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: force-pack-failure
-      mode: network
-# The shelf audio run installs the main language's pack at launch, before any step here: delete it so the book opens with its sound missing (the hook runs in the background: give it a moment).
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: remove-audio-pack
-      id: gingerbread-man
-      lang: sv
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: test-store
+            mode: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: force-pack-failure
+            mode: network
+      # The shelf audio run installs the main language's pack at launch, before any step here: delete it so the book opens with its sound missing (the hook runs in the background: give it a moment).
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: remove-audio-pack
+            id: gingerbread-man
+            lang: sv
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://set-language?lang=sv&voice=0" # skip-first-run keeps the language an earlier flow left
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://force-pack-failure?mode=network"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://remove-audio-pack?id=gingerbread-man&lang=sv" # also an earlier flow's Swedish sound: iOS keeps its data between flows
 - extendedWaitUntil:
     visible:
       id: PackRemoveNeverShown
     timeout: 3000
     optional: true
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: open-book
-      id: gingerbread-man
-      play: "1"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: gingerbread-man
+            play: "1"
+            door: check # closed on purpose: ask for the sound, answer at once
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=gingerbread-man&play=1&door=check" # closed on purpose: ask for the sound, answer at once
 - extendedWaitUntil:
     visible:
-      id: ReadingSoundNote
+      id: CoverRetry
     timeout: 60000
-- tapOn:
-    id: ReadingBack
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoryTile
-    timeout: 20000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: force-pack-failure
-      mode: "off"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: force-pack-failure
+            mode: "off"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://force-pack-failure?mode=off"
 # The open-book trigger is throttled for 30 s per book (the page re-appears after every sheet): wait it out, then open again inside the hour.
 - extendedWaitUntil:
     visible:
       id: ReopenThrottleNeverShown
     timeout: 32000
     optional: true
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: open-book
-      id: gingerbread-man
-      play: "1"
-- extendedWaitUntil:
-    visible:
-      id: ReadingSurface
-    timeout: 30000
-# The pack installs quietly; the log line above is the proof (run-flows.ps1 reads it). This wait only gives it time.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: gingerbread-man
+            play: "1"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=gingerbread-man&play=1"
+# The pack installs quietly; the log line above is the proof (run-flows.ps1 reads it). This wait only gives it time (the hook itself waits for the sound and may open the book meanwhile).
 - extendedWaitUntil:
     visible:
       id: PackRepairNeverShown
     timeout: 15000
     optional: true
-# Put the test store back to the live store for later flows.
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: test-store
-      mode: "off"
+# The sound is there: the book opens.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: gingerbread-man
+            play: "1"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=gingerbread-man&play=1"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 30000
+# Put the test store back to the live store for later flows (iOS: onFlowComplete).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: test-store
+            mode: "off"

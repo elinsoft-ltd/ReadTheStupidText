@@ -50,6 +50,20 @@ public partial class StorePage
 		CountOffer();
 	}
 
+	// Slice 776 part C: the top rows drawn on the home, while nothing covers it: once per row per visit (the base of store_row_opened). Called after the home is drawn and when what covered it closes.
+	private void CountTopRowsShown()
+	{
+		if (!_onScreen || SubPageOpen || _authorOpen)
+		{
+			return;
+		}
+
+		foreach (StoreTopRow row in _topRows.Keys)
+		{
+			_visitCounts.RowShown(StoreHome.RowOpenedDetail(row));
+		}
+	}
+
 	// After every redraw of the cards; only the best state of the visit is sent.
 	private void CountOffer() =>
 		_visitCounts.Offer(ShopUsage.OfferOf([.. _allRows.Select(r => PlanHere(r.Item, r.State == StoreRowState.Downloaded).Action)], _client.Sales.Purchases.Answer));

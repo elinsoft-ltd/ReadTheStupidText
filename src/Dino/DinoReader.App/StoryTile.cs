@@ -30,6 +30,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// <summary>Slice 596: the book is still on its way: a dark cover that brightens (<see cref="ArrivingCover"/>), no menu, and a tap only shakes it.</summary>
 	public bool IsArriving { get; init; }
 
+	/// <summary>Slice 801: the book is on the shelf but its sound in the reading language is not on the phone: its own tile, in its own place, with the dark cover. It keeps its "⋯" menu, its sheet and its
+	/// place in Reorder; a tap or a read follows the door.</summary>
+	public bool IsClosed { get; init; }
+
+	/// <summary>Whether the tile draws the dark cover that brightens (<see cref="ArrivingCover"/>) in place of the plain one.</summary>
+	public bool IsDarkCover => IsArriving || IsClosed;
+
 	/// <summary>Slice 596: the book is on the shelf with its pictures and its sound.</summary>
 	public bool IsReady => !IsArriving;
 
@@ -118,7 +125,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, IsOnlyInPlus, ShowBuy, FinishingLabel, IsArriving, IsReady, OpensSheet);
+		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, IsOnlyInPlus, ShowBuy, FinishingLabel, IsArriving, IsReady, OpensSheet, IsClosed, IsDarkCover);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
@@ -131,9 +138,9 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
 		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice && IsFinishing == other.IsFinishing
-		&& IsOnlyInPlus == other.IsOnlyInPlus && IsArriving == other.IsArriving;
+		&& IsOnlyInPlus == other.IsOnlyInPlus && IsArriving == other.IsArriving && IsClosed == other.IsClosed;
 
-	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsFinishing, IsArriving, IsOnlyInPlus));
+	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsFinishing, IsArriving, IsClosed, IsOnlyInPlus));
 
 	/// <summary>Slice 606: tells the bound tile that the corner changed (the "..." dot shows or hides) without replacing it.</summary>
 	public void NotifyCornerChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowMore)));

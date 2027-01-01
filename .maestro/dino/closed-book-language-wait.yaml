@@ -1,0 +1,275 @@
+# Slice 801 B5, way in "A language change inside an open book": the Gingerbread Man is open in Swedish, whose sound is on the phone, and German's sound is still on its way. Picking German waits with the reading page's own wait line and its
+# Cancel; Cancel leaves the book in Swedish; picked again, the book switches to German by itself when the sound lands.
+# Setup: the book's Swedish sound (the test store's own fixture pack) is downloaded first, since a book opens in the child's pick only when that sound is on the phone. Then German becomes the family's first language and Swedish the one the child picked last (story-sides), so the language button offers both. The Debug test store lists one German pack for the book (list-audio-pack) and holds
+# its chunks (test-store mode=stall: 30 s a chunk); mode=slow then lets the rest through. story-sides starts no download, so shelf-audio lang=de after it starts the shelf's German sound, as leaving the Language page does.
+# To see it fail against the old behaviour: the book switched to German at once with no sound, so WaitLine never shows and the "pack-wait language=de" lines are never written.
+# Android and iOS alike (the hooks go through the shared dispatcher; iOS gets them as openLink through helpers/ios-hook.yaml). On iOS a row of the language menu is read as "<story language>: Deutsch", hence the open pattern.
+# expect-log: HOOK shelf-audio started sv
+# expect-log: HOOK installed-packs ok bee62232085d4c1ab50cdf574530f473 sv
+# expect-log: HOOK list-audio-pack ok bee62232085d4c1ab50cdf574530f473 de
+# expect-log: HOOK test-store ok stall
+# expect-log: HOOK shelf-audio started de
+# expect-log: HOOK open-book opened page=1
+# expect-log: [Reading] pack-wait language=de ended=Cancelled closed=Coming
+# expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Ok
+# expect-log: [Reading] pack-wait language=de ended=Installed closed=none
+appId: uk.sirous.dinoreader.dbg
+name: A language change in an open book waits for the sound, and Cancel keeps the old language
+# Runs after the flow pass or fail: the live store, no extra pack, one language, English screens for the next flow.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: list-audio-pack
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: test-store
+              mode: "off"
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: story-sides
+              lang: none
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://list-audio-pack"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://test-store?mode=off"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://story-sides?lang=none"
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow downloads the one pack it needs.
+          clearState: true
+          arguments:
+            cmd: test-store
+            mode: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: sv
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # launchApp-restart: iOS reads launch arguments only at a start, and this is the flow's first launch on iOS (the launch above is Android only).
+      - launchApp:
+          arguments:
+            cmd: test-store
+            mode: ok
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=sv"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# The Swedish sound, before German is listed: the test store serves it at once (mode=ok), and installed-packs writes into the log that it is on the phone.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: sv
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://remove-audio-pack?id=gingerbread-man&lang=de" # iOS keeps its data between flows (no clearState): an earlier flow's German sound would open the book
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=sv"
+- extendedWaitUntil:
+    visible:
+      id: SwedishSoundNeverShown
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: installed-packs
+            id: gingerbread-man
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://installed-packs?id=gingerbread-man"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: list-audio-pack
+            id: gingerbread-man
+            lang: de
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: test-store
+            mode: stall
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: set-language
+            lang: de
+            voice: "0"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: story-sides
+            lang: sv
+            pick: sv
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: shelf-audio
+            lang: de
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://list-audio-pack?id=gingerbread-man&lang=de"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://test-store?mode=stall"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://set-language?lang=de&voice=0"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://story-sides?lang=sv&pick=sv"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://shelf-audio?lang=de"
+# The run reads the store's list and starts the German download: a few seconds (nothing with this id ever shows; optional lets the flow go on).
+- extendedWaitUntil:
+    visible:
+      id: LanguageWaitNeverShown
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: gingerbread-man
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=gingerbread-man"
+- extendedWaitUntil:
+    visible:
+      id: ReadingLanguage
+    timeout: 60000
+# German: its sound is on its way, so the page waits and says so; Cancel leaves the book as it was.
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    text: ".*Deutsch.*"
+- extendedWaitUntil:
+    visible:
+      id: WaitLine
+    timeout: 15000
+- tapOn:
+    id: WaitCancel
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: WaitLine
+    timeout: 15000
+- assertVisible:
+    id: ReadingSurface
+# Again, and this time the sound comes through: the chunk in flight ends within 30 s, the rest in about 3 s, and the wait ends by itself.
+- tapOn:
+    id: ReadingLanguage
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    text: ".*Deutsch.*"
+- extendedWaitUntil:
+    visible:
+      id: WaitLine
+    timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: test-store
+            mode: slow
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://test-store?mode=slow"
+- extendedWaitUntil:
+    notVisible:
+      id: WaitLine
+    timeout: 90000
+- assertVisible:
+    id: ReadingSurface

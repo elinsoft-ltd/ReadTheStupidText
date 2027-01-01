@@ -153,6 +153,11 @@ public partial class StorePage
 	/// <summary>Back and Esc: the author page first (it lies over the search and over a book page it was opened from), then an open story-language list, else out of the search, before anything under it; false while a book page or the Plus page is over it, so those close first.</summary>
 	public bool HandleSearchBack()
 	{
+		if (HandleAuthorPickBack())
+		{
+			return true; // Slice 776 part C: the writers' list of the filter sheet closes alone, the sheet stays
+		}
+
 		if (HandleAuthorBack())
 		{
 			return true;

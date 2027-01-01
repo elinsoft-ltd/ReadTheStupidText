@@ -140,17 +140,21 @@ public sealed class SavedListMemoryTests
     }
 
     [Fact]
-    public void A_load_that_throws_is_told_to_the_caller_and_never_kept()
+    public async Task A_load_that_throws_is_told_once_and_never_read_again_by_a_synchronous_ask_Slice801()
     {
         int calls = 0;
         var failures = new List<Exception>();
         var memory = new SavedListMemory(() => ++calls == 1 ? throw new IOException("locked") : Listed("a"), failures.Add);
 
         Assert.Empty(memory.Current);
+        Assert.Empty(memory.Current);
+        Assert.Equal(1, calls);
         Assert.Single(failures);
+        Assert.True(memory.IsSettled); // the shelf draws its closed covers, as a tap answers
+        Assert.False(memory.IsLoaded);
+
+        Assert.Equal(["a"], (await memory.GetAsync()).Keys); // a background ask reads again
         Assert.Equal(["a"], memory.Current.Keys);
-        Assert.Equal(2, calls);
-        Assert.Single(failures);
     }
 
     [Fact]

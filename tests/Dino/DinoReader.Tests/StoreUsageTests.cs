@@ -17,7 +17,9 @@ public class StoreUsageTests
     private static IEnumerable<StoreChoice> EveryChoice() =>
         Enum.GetValues<StoreTag>().Select(StoreChoice.Highlight)
             .Concat(Enum.GetValues<StoreThemeChoice>().Select(StoreChoice.Theme))
-            .Concat(Enum.GetValues<StorePriceChoice>().Select(StoreChoice.Price));
+            .Concat(Enum.GetValues<StorePriceChoice>().Select(StoreChoice.Price))
+            .Append(StoreChoice.Paperback)
+            .Append(StoreChoice.Author("Ashkan Sirous")); // Slice 776 part C
 
     [Fact]
     public void The_Worker_lists_exactly_the_end_choices_and_places_the_app_can_send()
@@ -48,13 +50,23 @@ public class StoreUsageTests
 
         foreach (StoreChoice choice in EveryChoice())
         {
-            Assert.Contains(StoreUsage.FilterIdOf(choice), accepted);
+            Assert.Contains(StoreFilter.UsageIdOf(choice), accepted);
         }
 
-        Assert.Equal(accepted.Order(), EveryChoice().Select(StoreUsage.FilterIdOf).Order()); // and the Worker lists nothing the app never sends
+        Assert.Equal(accepted.Order(), EveryChoice().Select(StoreFilter.UsageIdOf).Order()); // and the Worker lists nothing the app never sends
+    }
+
+    [Fact]
+    public void The_Worker_accepts_store_row_opened_with_exactly_the_rows_the_app_sends_and_the_author_filter_sends_no_name()
+    {
+        Assert.Equal(StoreHome.RowOpenedDetails.Order(), WorkerList("STORE_ROW_OPENED").Order()); // Slice 776 part C
+        Assert.Matches($@"\n  {UsageEventName.StoreRowOpened}: \{{ sources: \[NO_BOOK\], detail: detailIn\(STORE_ROW_OPENED\) \}}", WorkerEventsSource.Read(RepoRoot()));
+        Assert.DoesNotContain("Ashkan", StoreFilter.UsageIdOf(StoreChoice.Author("Ashkan Sirous")));
     }
 
     [Theory]
+    [InlineData(1, 5, "age_1_5")]
+    [InlineData(6, 9, "age_6_9")]
     [InlineData(3, 5, "age_3_5")]
     [InlineData(0, 18, "age_0_18")]
     [InlineData(8, 10, "age_8_10")]

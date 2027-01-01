@@ -52,7 +52,7 @@ public partial class StorePage
 	private void OpenAllBooks(StoreChoice? filter)
 	{
 		CloseFilterSheet();
-		_selection = filter is { } choice ? StoreFilterSelection.None.With(choice) : StoreFilterSelection.None;
+		_selection = filter is { } choice ? StoreFilterSelection.Restore([choice]) : StoreFilterSelection.None; // Slice 776 part C: a linked or restored choice goes through Restore, so an old age key means the new filter
 		RecordFiltersApplied(_selection.Choices); // Slice 648 E5b: "See all" and a theme tile open All books with a filter on
 		_allBooksOpen = true;
 		if (_bookOpen && StorePaneRules.OpenAllBooks(OpenState()).Books.Count == 0)
@@ -107,7 +107,7 @@ public partial class StorePage
 	// Draws the grid, the chips and the count line from the selection. The grid's source changes only when the books shown (or the app language) changed, so a price read or a ring never reloads it or moves its scroll.
 	private void RenderAllBooks()
 	{
-		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, r => r.IsOnShelf, _selection);
+		IReadOnlyList<StoreRow> shown = StoreFilter.Apply(_allRows, r => r.Item, r => r.IsOnShelf, _selection, FilterContext());
 		string language = ShopStoryLanguage.AppTextLanguage(StoryLanguages.Pick(), LanguageChoice.Current()); // app text (the chips) stays in the app language
 		string titleLanguage = ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), language); // a row's Title reads the language without a change notice, so a new story language needs new item views (Slice 698 A1)
 		bool duo = _sizes.IsTwoPane;
@@ -120,7 +120,7 @@ public partial class StorePage
 		}
 
 		AllBooksTitle.Text = AppResources.Store_AllBooks;
-		AllBooksCountLabel.Text = _selection.CountLine(shown.Count, StoreHomeText.Books, StoreHomeText.Name);
+		AllBooksCountLabel.Text = _selection.CountLine(shown.Count, StoreHomeText.Books, choice => StoreHomeText.Name(choice, ShownWriter));
 		DinoFonts.ApplyBold(AllBooksTitle);
 		AllBooksNoMatch.Text = AppResources.StoreHome_NoMatch;
 		AllBooksNoMatch.IsVisible = shown.Count == 0 && _allRows.Count > 0; // a filter that matches nothing says so in one line; the chips stay so it can be removed
@@ -154,7 +154,7 @@ public partial class StorePage
 	private void FillAppliedChips(string language)
 	{
 		bool addFilter = !PanelDocked; // the Windows panel is always open: no "Add filter" (boards WinAllBooks, WinAllBooksNone)
-		string key = language + "|" + addFilter + "|" + string.Join(',', _selection.Choices.Select(c => c.Group + ":" + c.Key));
+		string key = language + "|" + StoryLanguages.ShopContentLanguage() + "|" + addFilter + "|" + string.Join(',', _selection.Choices.Select(c => c.Group + ":" + c.Key));
 		if (key == _chipsKey)
 		{
 			return;
@@ -177,7 +177,7 @@ public partial class StorePage
 	// An applied chip: dark, 36 high, the name and a ×; the whole chip removes the filter. It sits in a 44 high row so the touch target is 44.
 	private View NewAppliedChip(StoreChoice choice)
 	{
-		string name = StoreHomeText.Name(choice);
+		string name = StoreHomeText.Name(choice, ShownWriter);
 		var inside = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
 		inside.Children.Add(new Label { Text = name, FontSize = ChipFontSize, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center });
 		inside.Children.Add(NewChipIcon(CrossGlyph, Colors.White, 10, 2.4));

@@ -1,12 +1,12 @@
 # Slice 395 + 443: recording a character shows and replaces only that character's words, not the narration around them, and the book reads the parent's take in place of only those words.
-# Three Little Pigs is one of the four Debug test books the offline test store puts on the shelf (the import-test-book hook has no Freddy book): tick Pip only (untick the Storyteller, Pop, Pim and Wolf), record the three lines (line 1 is on page 2, line 2 on page 5, line 3 on page 16), press Done, then check the clips the library holds.
+# Three Little Pigs is one of the four Debug test books skip-first-run puts on the shelf; the test store's list (mode: ok) has no English sound for it, and with mode: offline the book would stay closed (Slice 801) (the import-test-book hook has no Freddy book): tick Pip only (untick the Storyteller, Pop, Pim and Wolf), record the three lines (line 1 is on page 2, line 2 on page 5, line 3 on page 16), press Done, then check the clips the library holds.
 # Line 1 is Pip's "Yay! Now I can play all day!" with no narration on the card; line 2 is "No, no, no! Not by the hair of my chinny chin chin!" and "said Pip." is not on any card.
 # The record-state hook lists the clips: the first is a part clip of page 2 (file rec-en-2-p1-1-*.m4a, part 0 of the page, the narration "said Pip. ..." is part 1).
 # Then the book is read back from page 2 (open-book page=2 play=1): the narration has no pre-made audio here (no audio pack is installed) so it is shown for a beat, and the take of page 2 plays its own file:
 # the log has a "[RecordedClip] playing part take" line for it, counted from 0 on the page: parts=0-0 (page 2).
 # The microphone permission is granted at launch. The emulator's microphone gives silence or noise, which is enough for a file with a length.
 # To see it fail against the old behaviour: before this slice the card held the whole sentence, so the assertNotVisible below fails, and no clip file name carries "-p".
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: [Record] saved
 # expect-log: HOOK record-state ok clips=3 files=3
 # expect-log: [RecordedClip] playing part take
@@ -21,7 +21,7 @@ name: Record only the character's words and read the book back
       all: allow
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

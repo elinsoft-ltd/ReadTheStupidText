@@ -61,7 +61,7 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
 // Slice 698: `shop_language_pick`, "<where>:<outcome>": where a shop language choice was made and how it ended (the app's UsageDetail Shop* constants; a test keeps the lists the same).
-export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search", "author"] as const;
+export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search", "author", "author_pick"] as const;
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;
 // Slice 701 part D: `tour_step`, the detail names the tour step reached (T1 to T5) or "done" for the tour ending (the app's TourUsage names; a test keeps the list the same).
 export const TOUR_STEPS = ["free_book", "book_menu", "playlists", "settings", "lock", "done"] as const;
@@ -88,7 +88,7 @@ export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
-export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"] as const;
+export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing", "device:newer_app", "device:delisted"] as const; // Slice 801: the last two
 // Slice 273: the `fallback` count, one per (area, reason) a feature fell back for. Both apps send the same two closed lists (the app's FallbackArea and FallbackReason; a test keeps them the same). Later parts append inside their own block.
 export const FALLBACK_AREAS = [
   "premade_audio",
@@ -151,6 +151,8 @@ export const FALLBACK_REASONS = [
   "buy_ask_failed",
   // Slice 721: Google Play refused to acknowledge a paid purchase (its code is the row's `deviceCount`); the app tries again at the next store read
   "acknowledge_failed",
+  // Slice 801: why a store book was read with no sound: the store's sound needs a newer app, or the store no longer lists the book (no_pack stays accepted: older builds, and every other case)
+  "newer_app", "delisted",
 ] as const;
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
@@ -178,6 +180,9 @@ export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
 export const AUDIO_PACK_OUTCOMES = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
 // Slice 720: how a read's wait for its sound pack ended (the app's AudioPackUsage.WaitEnd; a test keeps the two lists the same).
 export const PACK_WAIT_ENDS = ["installed", "cancelled", "left", "gave_up"] as const;
+// Slice 801: a store book kept closed, `book_closed` detail "<reason>.<stage>" (the app's BookDoorReason words and BookDoorUsage.Stages; a test keeps the lists the same).
+export const BOOK_CLOSED_REASONS = ["coming", "failed", "offline", "newer_app", "not_listed"] as const;
+export const BOOK_CLOSED_STAGES = ["shown", "tap", "update", "arrived", "failed", "left"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
@@ -311,7 +316,12 @@ export const STORE_SEARCH_TAPS = ["author", "story"] as const;
 export const AUTHOR_OPENED_FROM = ["search", "book_page", "more_by"] as const;
 export const AUTHOR_SORTS = ["popular", "newest", "a_z"] as const;
 export const TRIAL_REMINDER_DETAILS = ["set", "not_allowed", "shown", "opened", "cancelled"] as const; // Slice 777 part B: what happened to the free trial's day-5 reminder (trial_reminder's detail)
-export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
+export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "on_offer", "not_on_shelf", "paperback", "author"] as const; // Slice 776 part C added on_offer, paperback and author (never a writer's name); the ages age_1_5 and age_6_9 (and the old ranges older apps send) match FILTER_AGE_PATTERN
+// Slice 776 part C: "See all" on one of the three top rows of the store home.
+export const STORE_ROW_OPENED = ["free", "on_offer", "paperbacks"] as const;
+// Slice 776 part C: the writers' list of the Author filter (the app's UsageDetail.AuthorPick* constants; a test keeps the lists the same). author_pick_shown says what opened it, author_pick_left how it was left without a pick. Never a name or typed text. `store_row_shown` uses STORE_ROW_OPENED.
+export const AUTHOR_PICK_FROM = ["sheet", "panel"] as const;
+export const AUTHOR_PICK_LEFT = ["button", "back", "closed"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;
 
 // ---- Whose fault a store failure was, and what the shop showed (Slice 754 part E) -------------------------------------------
