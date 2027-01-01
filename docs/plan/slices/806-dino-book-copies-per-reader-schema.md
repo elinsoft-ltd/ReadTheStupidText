@@ -11,7 +11,7 @@
 
 **Starts after:** part B: none. Part A: Slice 800 part B, Slice 804 part A. Part D: Slice 801.
 
-**Once part A's server (#3009) is merged:** part D may start (Slice 801 is merged too) and Slice 789 part B may start (Slice 776 is merged too). Neither waits for the probe's live read or the unbuilt half of A6; `needsNewerApp` only appears once books have editions.
+**Part A's server merged on 2027-01-01 (#3009):** part D may start (Slice 801 is merged too) and Slice 789 part B may start (Slice 776 is merged too). Neither waits for the probe's live read or the unbuilt half of A6; `needsNewerApp` only appears once books have editions.
 
 What each wait is for: 800 part B changes the reader fields of the live `meta.json`, which A1 copies; 804 part A puts previews up before `meta.json` and serves older previews, which A1 and A3 rely on; 801 brings the "needs a newer app" cover and its tap to update, which part D reuses.
 
@@ -84,7 +84,7 @@ Decided by the planning session:
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
-**Waits for:** A (its list understands `schema` and sends `needsNewerApp`)
+**Waits for:** none
 
 - [ ] **D1.** Every request to our store carries `schema=<ReaderSchema.Version>`, from one place in the code. A list saved by an older app is read again after an update before anything is downloaded from it. Tests: each request kind; no request goes without it.
 - [ ] **D2.** **The book page:** when the book's sound in the language it would open in needs a newer app, Get is disabled, with the text beside it: "Get the new version of the app to listen to this book", in all 22 languages. The same for Buy, so nobody pays for a book the app cannot read, and for the preview. Tapping the text opens the app's store page, through the grown-ups' gate as Slice 801's update tap does.
