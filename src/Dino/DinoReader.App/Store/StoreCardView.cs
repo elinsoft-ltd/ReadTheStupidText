@@ -317,7 +317,7 @@ public sealed class StoreCardView : ContentView
 		DinoFonts.ApplyBold(size);
 		var bar = new ContentView { BackgroundColor = CrossedInk, HeightRequest = StrikeBarHeight, VerticalOptions = LayoutOptions.Center };
 		var layer = new Grid { HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, InputTransparent = true, Children = { size, bar } };
-		AutomationProperties.SetExcludedWithChildren(layer, true);
+		AutomationProperties.SetIsInAccessibleTree(size, false); // on the label itself: Windows ignores ExcludedWithChildren (CoveredView)
 		return new Grid { VerticalOptions = LayoutOptions.Center, Children = { prices, layer } };
 	}
 

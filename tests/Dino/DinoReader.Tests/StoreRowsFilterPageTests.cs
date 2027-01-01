@@ -97,7 +97,7 @@ public class StoreRowsFilterPageTests
         Assert.Contains("string words = Unbroken(crossedOut);", bar);
         Assert.Contains("Opacity = 0", bar);
         Assert.Contains("new ContentView { BackgroundColor = CrossedInk, HeightRequest = StrikeBarHeight", bar);
-        Assert.Contains("AutomationProperties.SetExcludedWithChildren(layer, true);", bar);
+        Assert.Contains("AutomationProperties.SetIsInAccessibleTree(size, false);", bar);
         Assert.Contains("Children = { prices, layer }", bar);
     }
 
