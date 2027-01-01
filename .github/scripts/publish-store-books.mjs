@@ -49,7 +49,9 @@
  *   --reader-verdict <file> (Slice 801, REQUIRED by --refresh-readers and by every uploading run) the JSON `BookBuilder check-schema --verdict <file>` wrote: which older readers read the whole story of each pack. Every meta.json
  *               a run writes lists them in `Compatibility-Schema-Versions` beside the pack's own strict list (the zip and its record keep the strict one); a book with a pack the file does not hold at that version is refused.
  *   --refresh-readers (Slice 801, BEFORE the book loop) adds those readers to the packs that are live now, by re-sending meta.json alone with only that field changed. A live pack that is not the committed one is listed only when
- *               the manifest in its zip has the committed story clips. Writes `refreshed` to GITHUB_OUTPUT. With --dry-run it reads the live list and the zips and writes nothing.
+ *               the manifest in its zip has the committed story clips. Slice 800 B1: with --audio-verdict, a pack that IS the committed one (live version and size equal its audio-cast.json record's) in a complete book also gets the record's
+ *               two reader fields (never lowered or removed; no zip, track, package or preview is sent); no or unreadable verdict raises nothing. Writes `refreshed` to GITHUB_OUTPUT. With --dry-run it reads the live list and the zips,
+ *               names each meta.json it would re-send and writes nothing.
  *   --sync-tables (Slice 786 A4) ask the Worker to update its book tables now: POST <STORE_API_URL>/sync with BOOK_SYNC_TOKEN; fails with one clear line otherwise
  *   --dry-run  print the plan, upload nothing, need no token
  *   --verify    fail when any built book is still behind the live list (retried: the Worker may answer from a list up to 5 minutes old and refresh it after)
@@ -1915,11 +1917,41 @@ function committedManifest(stem, language) {
     return JSON.parse(readFileSync(join(CONTENT_ROOT, stem, 'audio', language, PACK_MANIFEST), 'utf8'));
 }
 
+const sameJson = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+
+/**
+ * Pure (Slice 800 B1): the listing of a live pack that IS the committed one (its live version and size equal the record's) with the two reader fields a full run would write: the record's `schema` fields, beside which
+ * `withReaders` then adds the verdict's older readers. Nothing is lowered or removed: a live own number above the record's, or a record with no `schema`, leaves `info` as it is, and an older reader the live list has and the record
+ * lacks stays. Returns `info` itself when nothing changes. Only these two fields change; version, size and listening track stay.
+ */
+export function raisedInfo(info, record) {
+    const schema = record?.schema;
+    const committed = record && record.version === info?.version && record.bytes === info?.bytes;
+    const own = schema?.[READER_FIELD];
+    const older = schema?.[OLDER_READERS_FIELD];
+    if (!committed || !Number.isInteger(own) || own < ownReaderOf(info) || !Array.isArray(older) || !older.every(Number.isInteger)) return info;
+    const kept = olderReadersOf(info).filter((reader) => reader < own && !older.includes(reader));
+    const listed = kept.length === 0 ? older : [...older, ...kept].sort((a, b) => a - b);
+    const raised = { ...info, [READER_FIELD]: own, [OLDER_READERS_FIELD]: listed };
+    return sameJson(raised, info) ? info : raised;
+}
+
+/** `raisedInfo` for a pack whose verdict line is the live one; a record that cannot be read raises nothing (and never stops the older readers being listed). */
+function raisedOf(info, judged, committedRecord) {
+    if (judged.version !== info.version || judged.bytes !== info.bytes) return info;
+    try {
+        return raisedInfo(info, committedRecord(judged.stem, judged.language));
+    } catch {
+        return info; // no-fallback: an unreadable record raises nothing; the older readers are listed all the same
+    }
+}
+
 /** One live pack: `{ language, info }` with the readers it may have, plus `why` when it stays as it is although it lacks some, and `error` when that could not be told. */
-async function judgeLivePack(id, language, info, verdict, sameClips) {
+async function judgeLivePack(id, language, info, verdict, { sameClips, committedRecord = () => null, complete = null }) {
     const judged = verdict.get(packKey(id, language));
     if (!judged) return { language, info, why: 'not in the reader verdict' };
-    const listed = withReaders(info, judged.readers);
+    const raised = complete?.has(String(id).toLowerCase()) ? raisedOf(info, judged, committedRecord) : info;
+    const listed = withReaders(raised, judged.readers);
     if (listed === info) return { language, info };
     try {
         const committed = info.version === judged.version && info.bytes === judged.bytes;
@@ -1931,18 +1963,20 @@ async function judgeLivePack(id, language, info, verdict, sameClips) {
 }
 
 /**
+ * Slice 800 B1: `complete` (the ids of the audio verdict that are complete, or null) and `committedRecord(stem, language)` (the committed `audioPacks` record) also let a live pack that IS the committed one get the record's
+ * reader fields, so a raised app number is listed for an unchanged pack with no zip sent. A book not in `complete`, a record that cannot be read or one that is not the live pack's raises nothing, and the older readers below still go in.
  * Adds the readers of the verdict to the packs that are live now, book by book. `io`: `liveMeta(story)` (the live meta.json text), `sameClips(id, language, info, stem)` (is a live pack that is not the committed one
  * made of the committed story clips?), `putMeta(id, text)`. Only the older-readers field changes. One book or pack that fails is named and the others go on. Returns `{ books, packs, errors }`: the ids written,
  * and every live pack as `{ id, language, before, after, why }`.
  */
-export async function refreshReaders(live, verdict, { liveMeta, sameClips, putMeta }) {
+export async function refreshReaders(live, verdict, { liveMeta, sameClips, putMeta, committedRecord, complete }) {
     const result = { books: [], packs: [], errors: [] };
     for (const { id, ...story } of live) {
         try {
             const meta = JSON.parse(liveMeta({ id, ...story }) ?? 'null');
             if (meta === null) throw new Error('its meta.json is not in the bucket');
             const before = meta.audio ?? {};
-            const judged = await inParallel(Object.entries(before), ZIPS_AT_ONCE, ([language, info]) => judgeLivePack(id, language, info, verdict, sameClips));
+            const judged = await inParallel(Object.entries(before), ZIPS_AT_ONCE, ([language, info]) => judgeLivePack(id, language, info, verdict, { sameClips, committedRecord, complete }));
             result.errors.push(...judged.filter((pack) => pack.error).map((pack) => pack.error));
             if (judged.some(({ language, info }) => info !== before[language])) {
                 putMeta(id, `${JSON.stringify({ ...meta, audio: Object.fromEntries(judged.map(({ language, info }) => [language, info])) }, null, 2)}\n`);
@@ -1991,6 +2025,8 @@ async function runReaderRefresh(args) {
             liveMeta: dryRun ? (story) => JSON.stringify({ audio: story.audio }) : ({ id }) => metaInBucket(metaUpload({ id }, '')),
             sameClips: async (id, language, info, stem) => sameStoryClips(await liveManifest(id, language, info, zips), committedManifest(stem, language)),
             putMeta: dryRun ? (id) => console.log(`would re-send meta.json of ${id}`) : putMetaText,
+            committedRecord: (stem, language) => recordsOf(join(CONTENT_ROOT, stem, AUDIO_CAST_FILE), stem)[language] ?? null,
+            complete: completeIdsOf(args, false), // Slice 800 B1: no audio verdict (or an unreadable one) raises no number; the older readers are listed all the same
         });
         const readers = [...new Set([...verdict.values()].flatMap((pack) => pack.readers))].sort((a, b) => a - b);
         writeSummary(`${dryRun ? 'Dry run, nothing written. ' : ''}${readersSummary(result, readers)}`);

@@ -72,7 +72,7 @@ internal static partial class DinoTestCommands
 	{
 		TestHookDispatcher.AppCommands = Run;
 		TestHookDispatcher.PastFirstRunSkip = () => (Microsoft.Maui.Controls.Application.Current as DinoApp)?.ClearPendingOnboarding() ?? true; // Slice 376 item 2
-		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SchemaKey, CompatibleKey, PickKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
+		TestHookDispatcher.AppLaunchKeys = [IdKey, PageKey, PlayKey, ForceKey, ModeKey, ReorderFromKey, ReorderToKey, ClipsKey, DirKey, ByKey, DurationKey, PaidKey, OwnedKey, KeptKey, PriceKey, BuyKey, OfflineKey, TabKey, SchemaKey, CompatibleKey, PickKey, OpenBookDoorPlan.DoorKey, .. SoundPillHookPlan.LaunchKeys, .. PurchasesHookPlan.LaunchKeys];
 	}
 
 	private static string? Run(TestHookCommand command)
@@ -679,7 +679,7 @@ internal static partial class DinoTestCommands
 			int page = int.TryParse(command.Get(PageKey, "1"), out int parsed) && parsed >= 1 ? parsed : 1;
 			string play = command.Get(PlayKey, string.Empty);
 			ApplySpeed(command.Get(TestHookDispatcher.SpeedKey, string.Empty));
-			await OpenBookAsync(id, page, play);
+			await OpenBookAsync(id, page, play, command.Get(OpenBookDoorPlan.DoorKey, string.Empty) == OpenBookDoorPlan.DoorCheck);
 		}
 		catch (Exception ex)
 		{
@@ -712,7 +712,7 @@ internal static partial class DinoTestCommands
 		}
 	}
 
-	private static async Task OpenBookAsync(string id, int page, string play)
+	private static async Task OpenBookAsync(string id, int page, string play, bool checkOnly)
 	{
 		if (id.Trim().Length == 0)
 		{
@@ -737,6 +737,12 @@ internal static partial class DinoTestCommands
 			return;
 		}
 
+		if (await MainThread.InvokeOnMainThreadAsync(() => DoorAsync(services, root, story, checkOnly)) is { } closed)
+		{
+			Log($"{Name} {closed}");
+			return;
+		}
+
 		// Slice 482: a hook open stays idle (flows tap Play themselves) unless play=auto asks for the real open path's own auto-start.
 		ReadingPage? reading = await MainThread.InvokeOnMainThreadAsync(() => ReadingForAsync(services, root, story, play)); // Slice 593 (item 9): the flag goes to the one page this open makes, through ReadingForAsync
 
@@ -748,6 +754,12 @@ internal static partial class DinoTestCommands
 
 		await MainThread.InvokeOnMainThreadAsync(() => GoToPageAsync(reading, story, page, play));
 	}
+
+	// Slice 801: a closed book is waited for (or answered at once with door=check); a book already open on the reading page needs no door, its page is reused.
+	private static Task<string?> DoorAsync(IServiceProvider services, NavigationPage root, Story story, bool checkOnly) =>
+		root.Navigation.NavigationStack.LastOrDefault() is ReadingPage top && top.LoadedStoryId == story.Id
+			? Task.FromResult<string?>(null)
+			: OpenBookRequestHook.WaitForDoorAsync(services, story, checkOnly, TestHookLog.Write);
 
 	// The starter books are imported one after another on a cold start, so "no book" only counts once the import had its time (bounded).
 	private static Task<Story?> FindWhenImportedAsync(IStoryLibrary library, string id)

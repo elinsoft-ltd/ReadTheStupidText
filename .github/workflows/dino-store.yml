@@ -15,6 +15,7 @@ on:
       - 'content.lock'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'tools/dino/premade-audio/say-words.json'
+      - 'tools/dino/premade-audio/accepted-clips.json'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/ShippedTitles.cs'
@@ -155,7 +156,8 @@ jobs:
       - name: List the live sound packs for the older apps that read them
         id: readers
         continue-on-error: true
-        run: node .github/scripts/publish-store-books.mjs --refresh-readers --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
+        # Slice 800 B1: also raises the reader numbers of unchanged packs (the committed records are in audio-cast.json, which the first content fetch above places with the other plain files) in books whose audio verdict is complete.
+        run: node .github/scripts/publish-store-books.mjs --refresh-readers --reader-verdict "$RUNNER_TEMP/reader-verdict.json" --audio-verdict "$RUNNER_TEMP/audio-verdict.json"
 
       # The store list comes from the Worker's tables, so they follow at once. always(): what was written before a failure above is told too.
       - name: Tell the Worker about the lists for the older apps

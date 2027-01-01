@@ -88,7 +88,7 @@ export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;
-export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"] as const;
+export const READ_VOICES = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing", "device:newer_app", "device:delisted"] as const; // Slice 801: the last two
 // Slice 273: the `fallback` count, one per (area, reason) a feature fell back for. Both apps send the same two closed lists (the app's FallbackArea and FallbackReason; a test keeps them the same). Later parts append inside their own block.
 export const FALLBACK_AREAS = [
   "premade_audio",
@@ -151,6 +151,8 @@ export const FALLBACK_REASONS = [
   "buy_ask_failed",
   // Slice 721: Google Play refused to acknowledge a paid purchase (its code is the row's `deviceCount`); the app tries again at the next store read
   "acknowledge_failed",
+  // Slice 801: why a store book was read with no sound: the store's sound needs a newer app, or the store no longer lists the book (no_pack stays accepted: older builds, and every other case)
+  "newer_app", "delisted",
 ] as const;
 // Slice 425: the reasons whose detail may carry a third part, the store book's catalogue id ("library:story_empty:<id>"); every other reason takes exactly two parts.
 export const FALLBACK_BOOK_AREA = "library";
@@ -178,6 +180,9 @@ export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
 export const AUDIO_PACK_OUTCOMES = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
 // Slice 720: how a read's wait for its sound pack ended (the app's AudioPackUsage.WaitEnd; a test keeps the two lists the same).
 export const PACK_WAIT_ENDS = ["installed", "cancelled", "left", "gave_up"] as const;
+// Slice 801: a store book kept closed, `book_closed` detail "<reason>.<stage>" (the app's BookDoorReason words and BookDoorUsage.Stages; a test keeps the lists the same).
+export const BOOK_CLOSED_REASONS = ["coming", "failed", "offline", "newer_app", "not_listed"] as const;
+export const BOOK_CLOSED_STAGES = ["shown", "tap", "update", "arrived", "failed", "left"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 

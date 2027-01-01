@@ -6,6 +6,13 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
+
+- `.github/scripts/check-schema-packs.mjs:74` the retry also repeats failures that cannot heal (reviews/s800b-high.md #1)
+- `.github/workflows/release-dino.yml:363` worst case 61 minutes against a 40 minute job limit when the list endpoint hangs (reviews/s800b-high.md #2)
+- `.github/scripts/publish-store-books.mjs:1934` the merged older-reader list is not capped at 10 and its order can flip (reviews/s800b-high.md #3)
+- `.github/scripts/publish-store-books.mjs:2028` `audio-cast.json` is parsed once per pack (reviews/s800b-high.md #4)
+
 ### Slice 808: Dino: a free preview always has its pictures
 
 - `tools/dino/DinoReader.BookBuilder/PreviewPack.cs:348` no test runs `PictureNeeds`, the builder's list the publish pull rests on (reviews/s808-high.md #2)

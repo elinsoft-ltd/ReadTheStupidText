@@ -1,11 +1,11 @@
-# Slice 383: a book that is playing reads to its end while the screen is locked or off (a parent reads with the screen dark). Offline store, so every piece is a silent beat (no pack): the beats must keep running while
+# Slice 383: a book that is playing reads to its end while the screen is locked or off (a parent reads with the screen dark). The test store's list (mode: ok) has no English sound for the book (with mode: offline no list is known and the book stays closed, Slice 801), so every piece is a silent beat (no pack): the beats must keep running while
 # the harness sleeps the screen. The flow waits for the control to go back from Pause to Play (the read finished) and expects the end-of-book line, which is only written when the last page was read; the window-stopped
 # line proves the screen really slept meanwhile. No "silent piece paused, the page is not shown" may come from the lock (the lock never touches the page).
 # `# needs: screen-cycle`: run-flows.ps1 sends KEYCODE_SLEEP for 4 s every 12 s while the flow runs, then KEYCODE_WAKEUP and wm dismiss-keyguard. Needs the emulator's screen lock set to None or Swipe.
 # To see it fail against the old behaviour: before Slice 383 a sleep stopped the beat's timer, so no piece could be shown while the window was stopped: the line "silent piece shown while the window is stopped" never exists on origin/main.
 # The finish line names the pages read and the pages with text ("read N of N pages"), starting "read all" only when the two are equal; the flow expects that, so a read that ended early fails.
 # needs: screen-cycle
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [AudioPack] silent piece shown (sentence 0)
@@ -20,7 +20,7 @@ name: A book reads to its end while the screen is locked
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

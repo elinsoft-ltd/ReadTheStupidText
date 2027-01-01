@@ -32,6 +32,7 @@ import audio_cast  # noqa: E402
 import batch  # noqa: E402
 import encode  # noqa: E402
 import generate  # noqa: E402
+import kept_words  # noqa: E402
 import run_lock  # noqa: E402
 from adapter_base import HttpError  # noqa: E402
 from adapter_gemini import Gemini  # noqa: E402
@@ -652,8 +653,15 @@ def main(argv=None, dump=dump_with_builder, client_factory=Client, command_runne
         return early
     if dump is dump_with_builder and not (args.test_sentence and (args.dry_run or args.no_book_steps)):  # a test run dumps nothing; only its book steps need the builder
         build_builder()
-    units = build_units(books, (lambda book: choose(args.langs, lambda: all_languages(book))), args.out, dump, ffmpeg, Gemini, print, fmt=args.format, chunk=args.batch_chunk,
-                        poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes, readonly=args.dry_run, test_sentence=args.test_sentence)
+    try:
+        units = build_units(books, (lambda book: choose(args.langs, lambda: all_languages(book))), args.out, dump, ffmpeg, Gemini, print, fmt=args.format, chunk=args.batch_chunk,
+                            poll_seconds=args.poll_seconds, wait_minutes=args.wait_minutes, readonly=args.dry_run, test_sentence=args.test_sentence)
+        report = [line for unit in units for line in unit.generator.kept.report(unit.sentences)]  # Slice 809: where the sound of each listed word comes from
+    except kept_words.KeptWordError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return EXIT_ERRORS
+    for line in report:
+        print(line)
     if not units:
         print("nothing to render: no book-language matches --books/--langs")
         return EXIT_OK

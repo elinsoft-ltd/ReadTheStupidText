@@ -121,13 +121,13 @@ internal sealed class PlaylistEditor : ContentView
 
 	private View BookRow(PlaylistRow row, int number)
 	{
-		bool skipped = row.State == BookPlayState.Skipped;
+		bool skipped = row.State != BookPlayState.Plays;
 		Story? story = _stories.FirstOrDefault(s => s.Id == row.BookId);
 		string title = story?.Title ?? row.BookId;
 		var grid = new Grid { ColumnDefinitions = [new ColumnDefinition(24), new ColumnDefinition(CoverWidth), new ColumnDefinition(GridLength.Star), new ColumnDefinition(HandleSize), new ColumnDefinition(HandleSize)], ColumnSpacing = 8, Padding = new Thickness(10, 8), AutomationId = "PlaylistEditRow" + number };
 		grid.Add(new Label { Text = number.ToString(System.Globalization.CultureInfo.CurrentCulture), FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Muted), VerticalOptions = LayoutOptions.Center }, 0);
 		grid.Add(CoverTile(story), 1);
-		grid.Add(TitleAndSub(title, skipped ? AppResources.Playlists_NotOnShelf : null), 2);
+		grid.Add(TitleAndSub(title, row.State == BookPlayState.Skipped ? AppResources.Playlists_NotOnShelf : null), 2); // Slice 801: a closed book is on the shelf; its row is only greyed
 		grid.Add(RemoveButton(row.BookId, title, number), 3);
 		grid.Add(Handle(row.BookId, title), 4);
 		return RowFrame(grid, skipped);

@@ -16,10 +16,11 @@ public sealed class SavedListMemory
     private readonly TimeSpan _wait;
     private readonly object _gate = new();
     private volatile IReadOnlyDictionary<string, StoreItem>? _current;
+    private volatile bool _loadFailed;
     private Task<IReadOnlyDictionary<string, StoreItem>>? _loading;
 
     /// <param name="load">Reads the saved list (an empty one for a missing file); it runs on the thread pool, never on the caller's thread, so it must not need it. A throw is not kept.</param>
-    /// <param name="onLoadFailed">Told of a load that threw (the caller reports it); the next ask loads again.</param>
+    /// <param name="onLoadFailed">Told of a load that threw (the caller reports it); the next <see cref="Start"/> or <see cref="GetAsync"/> loads again.</param>
     /// <param name="wait">The longest a synchronous <see cref="Current"/> waits; <see cref="DefaultWait"/> when null.</param>
     public SavedListMemory(Func<IReadOnlyDictionary<string, StoreItem>> load, Action<Exception>? onLoadFailed = null, TimeSpan? wait = null)
     {
@@ -40,13 +41,19 @@ public sealed class SavedListMemory
         return index;
     }
 
-    /// <summary>The list is in memory, so <see cref="Current"/> would not wait.</summary>
+    /// <summary>The list is in memory.</summary>
     public bool IsLoaded => _current is not null;
+
+    /// <summary>A load has ended, well or by a throw, so <see cref="Current"/> would not wait.</summary>
+    public bool IsSettled => _current is not null || _loadFailed;
 
     /// <summary>Starts the load in the background when nothing is loaded or loading yet; never waits.</summary>
     public void Start() => Begin();
 
-    /// <summary>The saved list, waiting (at most the wait given) only for the rest of the load. Never needs the caller's thread, so it cannot deadlock it; after the wait gave up the answer is empty and not kept.</summary>
+    /// <summary>
+    /// The saved list, waiting (at most the wait given) only for the rest of the first load. Never needs the caller's thread, so it cannot deadlock it; after the wait gave up the answer is empty and not kept.
+    /// After a load that threw it answers empty at once and reads nothing: only <see cref="Start"/> and <see cref="GetAsync"/> try again.
+    /// </summary>
     public IReadOnlyDictionary<string, StoreItem> Current
     {
         get
@@ -54,6 +61,11 @@ public sealed class SavedListMemory
             if (_current is { } known)
             {
                 return known;
+            }
+
+            if (_loadFailed)
+            {
+                return NoItems;
             }
 
             Task<IReadOnlyDictionary<string, StoreItem>> loading = Begin();
@@ -118,9 +130,10 @@ public sealed class SavedListMemory
         }
         catch (Exception ex)
         {
-            // no-fallback: the caller's onLoadFailed reports it; nothing is kept, so the next ask loads again
+            // no-fallback: the caller's onLoadFailed reports it; nothing is kept, so the next Start or GetAsync loads again
             lock (_gate)
             {
+                _loadFailed = true;
                 _loading = null;
             }
 

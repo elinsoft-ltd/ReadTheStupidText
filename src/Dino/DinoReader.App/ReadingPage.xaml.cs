@@ -746,6 +746,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		SetEndPageEdges(edgeToEdge: false); // Slice 794: a page that leaves with its end page open keeps nothing of it
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
+		DropLanguageWait(); // Slice 801: a language change that still waits for its sound is dropped
 		_packWaiter.Leave(); // Slice 720 C1: a read that still waits for its pack is dropped
 		EndOwnedWait();
 		ApplyScreenAwake();

@@ -117,7 +117,7 @@ public sealed class ClipMisses
 
     /// <summary>
     /// The fallback reason a piece shown for a beat reports (Slice 313, split by cause in Slice 351). With no pack opened (<paramref name="misses"/> null) the read's own reason decides: <c>no_pack</c>,
-    /// <c>pack_failed</c> or <c>text_mismatch</c>. With a pack opened: <c>text_mismatch</c> when a hash missed, <c>no_clip</c> when every miss was a position the pack has no entry for,
+    /// <c>newer_app</c> or <c>delisted</c> (Slice 801), <c>pack_failed</c> or <c>text_mismatch</c>. With a pack opened: <c>text_mismatch</c> when a hash missed, <c>no_clip</c> when every miss was a position the pack has no entry for,
     /// <c>file_missing</c> when an entry's file is not on disk, else <c>clip_missing</c> (nothing was looked up).
     /// </summary>
     public static string SilentPieceReason(DeviceVoiceReason readReason, ClipMisses? misses)
@@ -149,6 +149,8 @@ public sealed class ClipMisses
                 DeviceVoiceReason.NoPack => FallbackReason.NoPack,
                 DeviceVoiceReason.PackFailed => FallbackReason.PackFailed,
                 DeviceVoiceReason.TextMismatch => FallbackReason.TextMismatch,
+                DeviceVoiceReason.NewerApp => FallbackReason.NewerApp,
+                DeviceVoiceReason.Delisted => FallbackReason.Delisted,
                 _ => FallbackReason.ClipMissing,
             };
         }

@@ -1,12 +1,12 @@
 # Slice 477: a book that is playing keeps reading through a LONG lock (10 minutes), on battery. Slice 383 removed the pause on lock, but the process was still not kept alive: on a phone off USB power Doze and
 # the app standby freeze a background app after a few minutes, so a read stopped mid-book. Android now runs the read inside a mediaPlayback foreground service with a MediaSession (Platforms/Android/ReadAloudService.cs);
 # iOS shows the Now Playing card and keeps the audio session active.
-# Offline store, so every piece is a silent beat (no pack): the beats are exactly what Doze froze. The flow presses the power key once (screen off, asserted), waits 10 minutes, wakes the phone and expects the book to have been read to its end
+# The test store's list (mode: ok) has no English sound for the book (with mode: offline no list is known and the book stays closed, Slice 801), so every piece is a silent beat (no pack): the beats are exactly what Doze froze. The flow presses the power key once (screen off, asserted), waits 10 minutes, wakes the phone and expects the book to have been read to its end
 # (the end-of-book line is only written when the last page was read), the service to have gone foreground, and the page's own "window stopped" line.
 # Run it (a) on the S21 over wireless adb with USB unplugged (on battery, so Doze can happen), (b) again after `adb shell dumpsys deviceidle force-idle` (second run), (c) on the emulator. No `# needs: screen-cycle`: that cycles the
 # screen every 12 s, this flow is ONE long lock. Needs the screen lock set to None or Swipe. Written for the device stage; not run when it was written (Slice 477 item 5).
 # To see it fail against the old behaviour: on origin/main nothing writes "[ReadAloud] service foreground" and a phone on battery freezes the read, so neither that line nor the finish line comes.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [ReadAloud] card Playing
@@ -21,7 +21,7 @@ name: A book reads to its end through a 10 minute lock
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage

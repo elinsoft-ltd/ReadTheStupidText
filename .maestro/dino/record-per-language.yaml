@@ -1,10 +1,10 @@
 # Slice 286: a book is recorded in each story language separately, the Record intro lists the languages with how much is recorded in each, and the reader plays the take of the language it is read in.
-# Story languages English (the app language) and Farsi (the shelf-audio hook adds Farsi as a side language; the store is offline, so no pack arrives and the pieces without a take show for a beat).
+# Story languages English (the app language) and Farsi (the shelf-audio hook adds Farsi as a side language; the test store's list, mode: ok, has no English or Farsi sound for the book, and with mode: offline it would stay closed, Slice 801; so no pack arrives and the pieces without a take show for a beat).
 # On the intro: untick the Storyteller, Start, record one line in English, Done. Pick Farsi on the intro (its row says "Nothing yet"), Start: the card shows Farsi words; record one line, Done.
 # record-state then lists one clip in each language. open-book play=1 reads in English and plays the English take; the language button is there for the recorded book, and picking Farsi plays the Farsi take.
 # To see it fail against the old behaviour: before this slice the intro had no language rows ("RecordLanguage-fa" never shows), every take was filed under the story's language (no "languages=en:1,fa:1" in
 # the record-state line) and the reading screen hid the language button on a recorded book.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK shelf-audio started fa
 # expect-log: HOOK install-audio-pack ok
@@ -23,7 +23,7 @@ name: Record a book in each story language and read it back in each
       all: allow
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -42,7 +42,7 @@ name: Record a book in each story language and read it back in each
     arguments:
       cmd: shelf-audio
       lang: fa
-# The store is offline, so no Farsi pack arrives: install the small fixture pack (the real pack store, Debug only) so the book is readable in Farsi (ShelfAudioPacks.OffersBook needs its audio on the phone).
+# The test store lists no Farsi sound, so no Farsi pack arrives: install the small fixture pack (the real pack store, Debug only) so the book is readable in Farsi (ShelfAudioPacks.OffersBook needs its audio on the phone).
 - launchApp:
     stopApp: false
     arguments:

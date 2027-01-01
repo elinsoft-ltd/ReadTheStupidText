@@ -1016,7 +1016,7 @@ test("a session in order: the Slice 248 sequence reads read_started, book_left, 
 
 // ---- Which voice a read used and how a pack download went (Slice 267) -------------------------------------------------------
 
-const VOICE_DETAILS = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing"];
+const VOICE_DETAILS = ["premade", "partial", "device:no_pack", "device:pack_failed", "device:text_mismatch", "device:clip_missing", "device:newer_app", "device:delisted"]; // Slice 801: the last two
 const PACK_DETAILS = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"];
 
 test("read_voice takes exactly the closed voice details for a shelf or an own book and drops any other", () => {
@@ -1048,6 +1048,19 @@ test("Slice 720: pack_wait takes exactly how a wait can end, for a shelf book, a
   const env = recorder();
   await handleEvents(post({ events: [{ ...shelfEvent, name: "pack_wait", detail: "installed", count: 42, deviceCount: 7 }] }), env, on);
   assert.deepEqual(env.points.map((p) => p.doubles.slice(2, 4)), [[42, -1]]);
+});
+
+test("Slice 801: book_closed takes reason.stage for a shelf book and drops any other detail", () => {
+  for (const reason of ["coming", "failed", "offline", "newer_app", "not_listed"]) {
+    for (const stage of ["shown", "tap", "update", "arrived", "failed", "left"]) {
+      const detail = `${reason}.${stage}`;
+      assert.equal(parseEvent({ ...shelfEvent, name: "book_closed", detail })?.detail, detail, detail);
+    }
+  }
+  for (const bad of ["", "coming", "coming.", ".shown", "delisted.shown", "coming.done", "coming.shown.tap", "coming:shown", "Coming.shown", "no_pack"]) {
+    assert.equal(parseEvent({ ...shelfEvent, name: "book_closed", detail: bad }), null, bad);
+  }
+  assert.equal(parseEvent({ ...ownEvent, name: "book_closed", detail: "coming.shown" }), null);
 });
 
 test("book_update takes result:from:to for a shelf book and drops any other detail", () => {

@@ -16,8 +16,8 @@ internal static class OpenBookRequestHook
 	private const int WaitMilliseconds = 20000;
 	private const int RetryMilliseconds = 250;
 
-	/// <summary>Opens the book whose package id, story id or title slug matches <paramref name="id"/>; returns the outcome text that follows <c>HOOK open-book</c>.</summary>
-	internal static async Task<string> OpenAsync(string id)
+	/// <summary>Opens the book whose package id, story id or title slug matches <paramref name="id"/>, once its door is open (Slice 801, <see cref="OpenBookDoorPlan"/>); returns the outcome text that follows <c>HOOK open-book</c>.</summary>
+	internal static async Task<string> OpenAsync(string id, Action<string> log)
 	{
 		IServiceProvider services = IPlatformApplication.Current!.Services;
 		NavigationPage? root = await WaitForAsync(GalleryRoot);
@@ -32,6 +32,11 @@ internal static class OpenBookRequestHook
 			return $"failed no book {id}";
 		}
 
+		if (await WaitForDoorAsync(services, story, checkOnly: false, log) is { } closed)
+		{
+			return closed;
+		}
+
 		if (root.Navigation.NavigationStack.Any(p => p is ReadingPage))
 		{
 			await root.Navigation.PopToRootAsync(); // a second reading page is never pushed on top of another
@@ -39,6 +44,22 @@ internal static class OpenBookRequestHook
 
 		await services.GetRequiredService<StoryActions>().ReadAsync(root.Navigation, story);
 		return root.Navigation.NavigationStack.LastOrDefault() is ReadingPage ? $"ok {story.Id}" : "failed no reading screen";
+	}
+
+	/// <summary>
+	/// Slice 801: waits for the book's door, for both <c>open-book</c> hooks (the Debug one too); null when the book may be opened, else the failure text. On the UI thread.
+	/// A book an ended subscription locked is not waited for: no sound opens it, and <c>StoryActions.ReadAsync</c> refuses it as before.
+	/// </summary>
+	internal static Task<string?> WaitForDoorAsync(IServiceProvider services, Story story, bool checkOnly, Action<string> log)
+	{
+		if (services.GetRequiredService<BookSales>().IsLocked(story))
+		{
+			return Task.FromResult<string?>(null);
+		}
+
+		var actions = services.GetRequiredService<StoryActions>();
+		var packs = services.GetRequiredService<ShelfAudioPacks>();
+		return OpenBookDoorPlan.WaitAsync(() => packs.DoorOf(story, packs.OpeningLanguage(story)), () => actions.ClosedDoorOf(story), checkOnly, Task.Delay, log);
 	}
 
 	private static NavigationPage? GalleryRoot() =>
