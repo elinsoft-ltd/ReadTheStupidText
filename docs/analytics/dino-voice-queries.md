@@ -81,11 +81,14 @@ A `started` without a later `done` or `failed` in the same session is a download
 
 With paid books listed, the app sends `store:billing_error` and `store:prices_missing` when the retry schedule ends (2, 5 and 15 s; at once for a failure not worth asking again, such as BILLING_UNAVAILABLE) with a paid book still unpriced and the device online; it does not wait for the later triggers (network back, app to front), so a price can still follow. A read with no paid book, or of the subscription alone, sends at once (`PriceProblemLedger` in `src/Dino/DinoReader.Core/PriceReport.cs`). `prices_missing` ends with the price groups left without a price (`store:prices_missing:standard`, up to four joined with `+`, `none` for a book with no group); `store:buy_ask_failed:<32-hex book id>` is a Buy press whose own product the store could not be asked for. Keep all of them apart from our own server's store errors (`store:store_failed`, `store:store_timeout`, `store:store_no_network` and the other `store_*` causes): those are the Worker or the network, never the store's prices.
 
+Apps before 1.152.5 send `store:prices_missing:none` for books sold only through Dino Plus, although the prices arrived, so the two queries below that read `store:prices_missing%` leave those rows out (Slice 817: docs/plan/slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md). Only the first query was run with that line, on 2027-01-01, weighted by `_sample_interval`: it removed only the `:none` row (38).
+
 ```sql
 SELECT blob9 AS detail, SUM(double1) AS rows
 FROM dino_usage
 WHERE blob1 = 'fallback' AND blob6 <> '99.0.0' AND timestamp > NOW() - INTERVAL '7' DAY
   AND (blob9 LIKE 'store:billing_error%' OR blob9 LIKE 'store:prices_missing%' OR blob9 LIKE 'store:buy_ask_failed%')
+  AND NOT (blob9 = 'store:prices_missing:none' AND (blob6 LIKE '1.14%' OR blob6 LIKE '1.150.%' OR blob6 LIKE '1.151.%' OR blob6 IN ('1.152.0', '1.152.1', '1.152.2', '1.152.3', '1.152.4')))
 GROUP BY detail ORDER BY rows DESC
 ```
 
@@ -96,6 +99,7 @@ SELECT blob7 AS platform, blob10 AS country, blob6 AS version, blob16 AS session
 FROM dino_usage
 WHERE blob1 = 'fallback' AND blob18 = 'first' AND blob6 <> '99.0.0' AND timestamp > NOW() - INTERVAL '30' DAY
   AND (blob9 LIKE 'store:billing_error%' OR blob9 LIKE 'store:prices_missing%' OR blob9 LIKE 'store:buy_ask_failed%')
+  AND NOT (blob9 = 'store:prices_missing:none' AND (blob6 LIKE '1.14%' OR blob6 LIKE '1.150.%' OR blob6 LIKE '1.151.%' OR blob6 IN ('1.152.0', '1.152.1', '1.152.2', '1.152.3', '1.152.4')))
 GROUP BY platform, country, version, session, detail, store_code
 ORDER BY session, detail
 ```
