@@ -135,8 +135,6 @@ function Remove-PublicBook {
   }
   if ($failure) { throw "Deleting a public file failed: $($failure.Exception.Message)" }
 }
-if ($meta.access -eq 'paid') { Remove-PublicBook }
-
 # Slice 804 A3: a PAID book's free preview (preview-v<n>.dino at the story version and preview-audio-<lang>-v<n>.zip for every pack version meta.json lists) must be in the private bucket before meta.json lists
 # that version, like the CI publish (publish-store-books.mjs ensurePreview). A file in the folder is sent first (private bucket only, Sync-PublicCopy skips a paid book); a file in neither the folder nor the bucket
 # refuses the book, naming each one, and nothing is sent. Build them with BookBuilder build-preview (preview-needs lists the clips; both are in tools/dino/DinoReader.BookBuilder/PreviewPack.cs).
@@ -160,10 +158,11 @@ function Confirm-Preview {
   foreach ($file in (Get-PreviewFiles)) {
     if (Test-Path (Join-Path $folder $file.Name)) { $inFolder += $file } elseif (-not (Test-PreviewInBucket $file.Name)) { $missing += $file.Name }
   }
-  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket; nothing was sent. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
+  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket (or wrangler could not read the bucket: check its login); nothing was sent and no public file was deleted. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
   foreach ($file in $inFolder) { Send-Object $file.Name $file.ContentType }
 }
 Confirm-Preview
+if ($meta.access -eq 'paid') { Remove-PublicBook }
 
 if (-not $MetaOnly) {
   if (Test-Path (Join-Path $folder 'cover.jpg')) { Send-Object 'cover.jpg' 'image/jpeg' }

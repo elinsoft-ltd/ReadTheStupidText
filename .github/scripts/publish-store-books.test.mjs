@@ -912,6 +912,11 @@ test('Slice 804 A1: a package version already in the bucket moves the book up an
     });
 });
 
+test('Slice 804 A1: only real clip paths of the book reach the pull as patterns', () => {
+    const out = ['content/dino/bee/audio/fa/1.mp3', 'preview bee: 2 pages', 'content/dino/other/audio/fa/1.mp3', 'content/dino/bee/audio/../x.mp3', 'content/dino/bee/audio/*/manifest.json', '  content/dino/bee/audio/de/2.mp3  '].join('\n');
+    assert.deepEqual(clipLinesOf('bee', out), ['content/dino/bee/audio/fa/1.mp3', 'content/dino/bee/audio/de/2.mp3']);
+});
+
 test('Slice 804 A1: a live book that is otherwise up to date still gets its missing preview before its meta.json is refreshed', () => {
     withStore([{ id: A, version: 6 }], (root) => {
         const events = [];
@@ -1498,7 +1503,7 @@ test('Slice 570: a missing meta.json beside the uploaded file means access unkno
 });
 
 // ---- Slice 648 E2: the free preview ----
-import { ensurePreview, packsArgOf, previewFilesOf, previewKeysOf, previewPreparer, previewWanted } from './publish-store-books.mjs';
+import { clipLinesOf, ensurePreview, packsArgOf, previewFilesOf, previewKeysOf, previewPreparer, previewWanted } from './publish-store-books.mjs';
 
 // Slice 804 A1: a paid book's preview goes up in the book's own step, before its meta.json.
 const paidMeta = (extra = {}) => ({ access: 'paid', audio: { fa: { version: 2 }, de: { version: 1 } }, ...extra });
@@ -1623,11 +1628,11 @@ test('Slice 804 A3: the hand upload sends or checks a paid book\'s preview befor
         assert.ok(index >= 0, `upload-store-story.ps1 lacks: ${needle}`);
         return index;
     };
-    const order = [at('if ($meta.access -eq \'paid\') { Remove-PublicBook }'), at('\nConfirm-Preview\n'), at('Send-Object \'cover.jpg\''), at('Send-Object \'meta.json\'')];
-    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    const order = [at('\nConfirm-Preview\n'), at('if ($meta.access -eq \'paid\') { Remove-PublicBook }'), at('Send-Object \'cover.jpg\''), at('Send-Object \'meta.json\'')];
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the preview check comes before any public file is deleted or anything else is sent');
     assert.match(script, /preview-v\$version\.dino/);
     assert.match(script, /preview-audio-\$\(\$language\.Name\)-v\$\(\$language\.Value\.version\)\.zip/);
-    assert.match(script, /is in neither \$folder nor the bucket; nothing was sent/);
+    assert.match(script, /is in neither \$folder nor the bucket .*nothing was sent/);
     assert.match(script, /if \(\$meta\.access -ne 'paid'\) \{ return \}/, 'a free book needs no preview');
     assert.doesNotMatch(script, /[^\x00-\x7f]/, 'tools scripts stay ASCII');
 });

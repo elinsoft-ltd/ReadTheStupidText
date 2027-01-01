@@ -323,9 +323,9 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
                 console.warn(`warning: ${book.id} bucket meta.json is not v${book.version}; not refreshing it or its pictures`);
                 continue;
             }
-            preview?.(book.id, book.version, join(root, book.id)); // Slice 804 A1: a live book whose preview (or a new pack's preview sound) is missing gets it here, before its meta.json is refreshed
             const pictureFailure = tryPutMissingInside(book, join(root, book.id), { put, insideExists }); // Slice 693 A3: a failed picture never skips the meta refresh below; it fails the run at the end
             if (pictureFailure) failures.push(`${book.id}: inside pictures: ${pictureFailure}`);
+            preview?.(book.id, book.version, join(root, book.id)); // Slice 804 A1: a live book whose preview (or a new pack's preview sound) is missing gets it here, before its meta.json is refreshed; a preview that fails leaves the meta as it is (the pictures above are already in)
             if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
             put(upload);
             done.push(book.id);
@@ -2302,7 +2302,13 @@ function runPreviewNeeds(stem, packs) {
         { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: toolEnv(process.env), maxBuffer: 64 * 1024 * 1024 });
     if (result.error) throw result.error;
     process.stderr.write(hideBuilderText(result.stderr));
-    return { status: result.status ?? 1, clips: result.stdout.split('\n').map((line) => line.trim()).filter((line) => line !== '') };
+    return { status: result.status ?? 1, clips: clipLinesOf(stem, result.stdout) };
+}
+
+/** Pure: the clip paths in `preview-needs` stdout: only lines under `content/dino/<stem>/audio/` become pull patterns (anything else, such as a stray message, is never passed to `--include`). */
+export function clipLinesOf(stem, stdout) {
+    const prefix = `content/dino/${stem}/audio/`;
+    return stdout.split('\n').map((line) => line.trim()).filter((line) => line.startsWith(prefix) && !line.includes('..') && !/[*?\[\]{}]/.test(line));
 }
 
 /** Pulls exactly the clip files named (the content store read key goes to the pull alone). */
@@ -2316,14 +2322,21 @@ function clipPuller(readKeys) {
 }
 
 /** The hook `uploadBook` and `runMetaRefresh` call as `preview(id, version, folder)` before a book's meta.json: see `ensurePreview`. */
-function previewStepFor(books, io, { bookBuilder, readKeys }) {
-    const outRoot = mkdtempSync(join(tmpdir(), 'preview-out-'));
+function previewStepFor(books, live, io, { bookBuilder, readKeys }) {
     const stemOf = new Map(books.map((book) => [String(book.id).toLowerCase(), book.stem]));
-    const prepare = previewPreparer({ needs: runPreviewNeeds, pullClips: clipPuller(readKeys), build: bookBuilder, outRoot });
     return (id, version, folder) => {
+        const stem = stemOf.get(id);
+        if (stem === undefined) throw new Error(`${id}: no content folder has this id, so its preview cannot be built`);
         const meta = JSON.parse(readFileSync(join(folder, META_FILE), 'utf8'));
-        const sent = ensurePreview({ id, version, meta }, { exists: io.packageExists, prepare: (need) => prepare(stemOf.get(id), need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
-        if (sent.length > 0) console.log(`preview of ${id}: sent ${sent.join(', ')}`);
+        const listed = new Set(previewKeysOf(live.find((story) => story.id === id) ?? { id })); // files the live list offers are in the bucket (the list offers a file only when the folder holds it): no probe for them
+        const outRoot = mkdtempSync(join(tmpdir(), 'preview-out-'));
+        const prepare = previewPreparer({ needs: runPreviewNeeds, pullClips: clipPuller(readKeys), build: bookBuilder, outRoot });
+        try {
+            const sent = ensurePreview({ id, version, meta }, { exists: (upload) => listed.has(upload.key) || io.packageExists(upload), prepare: (need) => prepare(stem, need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
+            if (sent.length > 0) console.log(`preview of ${id}: sent ${sent.join(', ')}`);
+        } finally {
+            rmSync(outRoot, { recursive: true, force: true });
+        }
     };
 }
 
@@ -2351,7 +2364,7 @@ async function publishByBook(args, root) {
     const storeSafe = await storeSafeOf(args, process.env);
     const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true), readers: readerVerdictOf(args, true) };
     const io = bucketIo(root);
-    io.preview = previewStepFor(books, io, { bookBuilder: bookBuilderRunner(valueOf(args, '--build-errors')), readKeys }); // Slice 804 A1
+    io.preview = previewStepFor(books, live, io, { bookBuilder: bookBuilderRunner(valueOf(args, '--build-errors')), readKeys }); // Slice 804 A1
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);
     mkdirSync(root, { recursive: true });
