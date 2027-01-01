@@ -27,17 +27,6 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	/// so the lock has to be here; the tiles are built again on every lock change (OnModeChanged).</summary>
 	public bool ShowMore => TileMenuRule.ShowMore(Mode.IsGrownUp, IsLapsed || IsArriving);
 
-	/// <summary>Slice 775 C1: the child shelf's entry for a store book the tap only previews or downloads (also a locked copy); null for the family's own books and on the parents' shelf. It carries no price.</summary>
-	public ShelfCover? Cover { get; init; }
-
-	/// <summary>The "New" pill, top left, on a book never on this shelf (board Main).</summary>
-	public bool ShowsNew => Cover is { IsNew: true };
-
-	public string NewLabel => AppResources.Store_Tag_New;
-
-	/// <summary>The small lock mark, bottom right, on every book a tap only previews; never for a Plus member, whose books open in full.</summary>
-	public bool ShowsPreviewLock => Cover is { ShowsLock: true };
-
 	/// <summary>Slice 596: the book is still on its way: a dark cover that brightens (<see cref="ArrivingCover"/>), no menu, and a tap only shakes it.</summary>
 	public bool IsArriving { get; init; }
 
@@ -52,13 +41,13 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public bool IsReady => !IsArriving;
 
 	/// <summary>Whether the book has an options sheet: not a locked one, not one that is still on its way.</summary>
-	public bool OpensSheet => !IsLapsed && IsReady && Cover is null;
+	public bool OpensSheet => !IsLapsed && IsReady;
 
 	/// <summary>Slice 398: MAUI has no greyscale filter for an image on every platform, so a locked cover gets a grey veil over it that takes the colour out as far as a veil can.</summary>
 	public bool ShowGreyVeil => IsLapsed;
 
 	/// <summary>Slice 398: what a screen reader says on a locked cover; the caption "Locked: the subscription ended" is not drawn (mock SB6).</summary>
-	public string? CoverAccessibleName => IsLapsed ? $"{Title}. {LockedLabel}" : ShowsNew ? $"{Title}. {NewLabel}" : null;
+	public string? CoverAccessibleName => IsLapsed ? $"{Title}. {LockedLabel}" : null;
 
 	/// <summary>Slice 666 (Decision 177): the locked book never had a subscription open it (it was on the shelf from before the sale, or downloaded while free): its words must not say a subscription ended or "again".</summary>
 	public bool IsUnbought { get; init; }
@@ -136,7 +125,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public string ShownKey => string.Join('|',
 		Title, TileOpacity, ShowGreyVeil, CoverAccessibleName, LockedLabel, SubscribeAgainLabel, BuyThisLabel, BuyPrice, IsLapsed, IsUnbought, DisplayTitle,
 		HasImage, CoverImagePath, ShowGeneratedCover, ShowLatinCoverTitle, ShowRtlCoverTitle, CoverFill, CoverColour, RtlCoverFont, TitleFont, CoverFont, CoverWeight,
-		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, IsOnlyInPlus, ShowBuy, FinishingLabel, IsArriving, IsReady, OpensSheet, ShowsNew, NewLabel, ShowsPreviewLock, Cover?.TapResult, Cover?.Listed?.Id, IsClosed, IsDarkCover);
+		MoreHint, HasYourVoice, YourVoiceLabel, IsFinishing, ShowPills, IsOnlyInPlus, ShowBuy, FinishingLabel, IsArriving, IsReady, OpensSheet, IsClosed, IsDarkCover);
 
 	/// <summary>Slice 606: the values only the grown-ups' corner changes (the lock): kept out of <see cref="ShownKey"/> so leaving or entering the corner does not replace the tile (28 ms a tile on iOS, 633 ms for 20).
 	/// The shelf compares this key apart and, when only it differs, calls <see cref="NotifyCornerChanged"/> on the tile on show: <see cref="ShowMore"/> reads the live <see cref="Mode"/>, so one property change redraws the "..." dot.</summary>
@@ -149,7 +138,7 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	public bool Equals(StoryTile? other) => other is not null
 		&& Story == other.Story && CoverColour == other.CoverColour && CoverImagePath == other.CoverImagePath && Mode == other.Mode
 		&& DisplayTitle == other.DisplayTitle && IsLapsed == other.IsLapsed && IsUnbought == other.IsUnbought && BuyPrice == other.BuyPrice && IsFinishing == other.IsFinishing
-		&& IsOnlyInPlus == other.IsOnlyInPlus && IsArriving == other.IsArriving && IsClosed == other.IsClosed && Cover == other.Cover;
+		&& IsOnlyInPlus == other.IsOnlyInPlus && IsArriving == other.IsArriving && IsClosed == other.IsClosed;
 
 	public override int GetHashCode() => HashCode.Combine(Story, CoverColour, CoverImagePath, Mode, DisplayTitle, IsLapsed, HashCode.Combine(IsUnbought, BuyPrice, IsFinishing, IsArriving, IsClosed, IsOnlyInPlus));
 
@@ -163,7 +152,6 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	}
 
 	private const string ArrivingPrefix = "arriving:"; // never a stored story's id, so the real tile takes the dark one's place when the book lands
-	private const string StorePrefix = "store:"; // Slice 775 C1: likewise for a store book that is not on the device
 
 	private static Story StoreStory(string prefix, StoreItem item, string title) =>
 		new(prefix + item.Id, title, item.Language, DateTimeOffset.MinValue, [], [], CoverStyle.Colour, 0, string.Empty, SourceId: item.Id);
@@ -173,17 +161,6 @@ public sealed record StoryTile(Story Story, Color CoverColour, string? CoverImag
 	{
 		Story story = StoreStory(ArrivingPrefix, item, title);
 		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), coverPath, mode) { DisplayTitle = title, IsArriving = true };
-	}
-
-	/// <summary>
-	/// Slice 775 C1: the tile of a child-shelf book that is not owned (or is locked): the copy's own cover when the device has it (<paramref name="copy"/>), else the store's picture over an empty story that only carries the store id.
-	/// It is never lapsed, so it has no grey veil, no pills and no price.
-	/// </summary>
-	public static StoryTile Previewing(ShelfCover cover, Story? copy, IStoryLibrary library, string? storeCover, GrownUpMode mode, string title)
-	{
-		Story story = copy ?? StoreStory(StorePrefix, cover.Listed!, title);
-		string? image = copy is null ? storeCover : library.TryResolveFile(copy.Id, copy.CoverImageFile) ?? storeCover;
-		return new StoryTile(story, Color.FromArgb(CoverPalette.ColourAt(story.CoverColourIndex)), image, mode) { DisplayTitle = title, Cover = cover };
 	}
 }
 

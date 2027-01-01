@@ -27,13 +27,13 @@ public sealed class PushedPageBackArrowSourceGuardTests
 
     // A new push site means a page this guard does not know: check that its page turns the arrow off, add it above, then raise the number.
     [Fact]
-    public void ThePushSitesAreTheSixKnownOnes() // Slice 775 C2: the shelf's preview pushes a ReadingPage too, which turns the arrow off in its XAML (the first case above)
+    public void ThePushSitesAreTheFiveKnownOnes() // Slice 805: the shelf no longer pushes a preview (Slice 775 C2 had a sixth site); a preview from the book page pushes a ReadingPage, which turns the arrow off in its XAML (the first case above)
     {
         int pushes = Directory.EnumerateFiles(AppFolder(), "*.cs", SearchOption.AllDirectories)
             .Where(path => !Path.GetRelativePath(AppFolder(), path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
             .Sum(path => Regex.Count(File.ReadAllText(path), @"\.PushAsync\("));
 
-        Assert.Equal(6, pushes);
+        Assert.Equal(5, pushes);
     }
 
     private static string Source(string file) => File.ReadAllText(Path.Combine(AppFolder(), file));

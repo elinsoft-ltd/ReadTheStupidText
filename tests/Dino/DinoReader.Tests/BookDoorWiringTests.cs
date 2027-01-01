@@ -49,7 +49,6 @@ public sealed class BookDoorWiringTests
         int door = page.IndexOf(".IsClosed(story)", sheet, StringComparison.Ordinal);
         Assert.True(door > sheet && door < page.IndexOf("LeaveAndReadAsync(story)", sheet, StringComparison.Ordinal), "Read now asks the door before it leaves grown-up mode");
         Assert.Contains("books.Select(MarkClosed)", page);
-        Assert.Contains("MarkClosed(tile)", App("GalleryPage.ShelfPreview.cs"));
         Assert.Contains("IsVisible=\"{Binding IsDarkCover}\"", App("GalleryPage.xaml"));
         Assert.Contains("StoryTile { IsDarkCover: true", App("ArrivingCover.cs"));
     }
