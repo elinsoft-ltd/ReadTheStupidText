@@ -56,11 +56,11 @@ A guard that fails a publish which would hide a language from a reader version `
 
 **Analytics:** none: a publish and pull request check, nothing a user sees changes.
 
-- [ ] **C1.** For every book and language about to be published, the check works out which readers the live pack is offered to and which the new listing offers, and fails before anything is uploaded when a reader `app-config` still allows would not get a language. The allowed minimum is the live `app-config` `minVersion` per platform, mapped to readers as in part A (reader 1 up to 1.149.10, 2 from 1.149.11, 3 from 1.152.0, then the current one). An unreadable config, live list or verdict fails the check.
-- [ ] **C2.** Languages hidden today because that reader misses story sentences (reader 1: `hi` on 29 books, `ar` and `fa` on 5) are listed in a tracked file with the reason. A new one must be added there on purpose.
-- [ ] **C3.** The same check runs on a pull request that changes book content or the reader schema.
-- [ ] **C4.** The error names the book, language, reader and app versions in plain words.
-- [ ] **C5.** Tests: a replay of the 2026-12-31 change (`de`, `fr`, `it`, `pl`, `pt` listed without older readers) fails; today's live catalogue passes.
+- [x] **C1.** For every book and language about to be published, the check works out which readers the live pack is offered to and which the new listing offers, and fails before anything is uploaded when a reader `app-config` still allows would not get a language. The allowed minimum is the live `app-config` `minVersion` per platform, mapped to readers as in part A (reader 1 up to 1.149.10, 2 from 1.149.11, 3 from 1.152.0, then the current one). An unreadable config, live list or verdict fails the check.
+- [x] **C2.** Languages hidden today because that reader misses story sentences (reader 1: `hi` on 29 books, `ar` and `fa` on 5) are listed in a tracked file with the reason. A new one must be added there on purpose.
+- [x] **C3.** The same check runs on a pull request that changes book content or the reader schema.
+- [x] **C4.** The error names the book, language, reader and app versions in plain words.
+- [x] **C5.** Tests: a replay of the 2026-12-31 change (`de`, `fr`, `it`, `pl`, `pt` listed without older readers) fails; today's live catalogue passes.
 
 #### Part B: the app keeps a book closed until its sound is on the phone
 
