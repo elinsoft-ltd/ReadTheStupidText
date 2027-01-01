@@ -38,9 +38,20 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 801: Dino keeps a book closed until its sound in the reading language is on the phone ([slice](slices/801-dino-books-silent-wrong-audio-language.md))
+- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (not released yet): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
+- [phone] `read-long-lock` on Android was not run (it needs over 10 minutes).
+- [session] iOS simulator: `reading-sound-retry-on-open` failed twice the same way (runs 53188772636 and 53195577978; opening the test link timed out just after the first launch; probably the simulator, not proven). It passed on Android.
+- [session] iOS simulator: `reading-sound-getting` and `read-long-lock` failed in run 53143577285 for the script reason and were not rerun.
+- [session] iOS simulator: no run was found for `silent-piece-beat-lock`, `read-while-locked`, `read-aloud-card-pause`, the `record-*` flows or the `playlists-*` flows.
+- [session] `dino-animal-sound` on Windows: it failed on the VM, which has no sound device.
+- [session] A closed cover on Windows.
+- [session] The privacy sentence added in `site/dino/privacy.html` must also go into `src/pages/dino/privacy.astro` of `elinsoft-ltd/elinsoft-site` (the sentence is in the slice file).
+- [session] Part C: a real `dino-store.yml` run with the new hidden-packs step.
+
 ### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice ([slice](slices/809-dino-kept-word-recordings.md))
-- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names.
-- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording.
+- [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names. Checked 2027-01-01: owner-only; nothing to do until a Farsi render puts a kept clip on a review page (none built yet).
+- [owner] The run report also names «به» lines as "the owner has to hear this one" (19 lines in shipped books), because «به» has no recording. Checked 2027-01-01: owner-only (needs your ear); no listening page exists yet.
 
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
 - [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.

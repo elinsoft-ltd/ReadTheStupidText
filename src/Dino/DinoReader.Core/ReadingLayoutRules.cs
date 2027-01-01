@@ -174,6 +174,42 @@ public static class ReadingLayoutRules
     /// <summary>How far the card is lowered: the title's line and the gap when the title is shown, else nothing.</summary>
     public static double CardTop(bool titleShown, double titleLine) => titleShown ? titleLine + TabletTitleGap : 0;
 
+    /// <summary>Slice 810: the gap kept between the bottom of a button and the first line under it.</summary>
+    public const double CardRoomGap = 6;
+
+    /// <summary>Slice 810: a phone held sideways is short, so the room for the buttons never takes more than this share of the surface's height (whole lines stay visible).</summary>
+    public const double CardRoomMaxShare = 0.35;
+
+    /// <summary>The sizes <see cref="CardRoomFor"/> decides from, all in dp in the surface's own coordinates (its top left is 0, 0).</summary>
+    /// <param name="ChipRight">The right end of the floating header chip (back, view switch, flag).</param>
+    /// <param name="ChipBottom">The bottom of that chip.</param>
+    /// <param name="CardLeft">The text card's left edge.</param>
+    /// <param name="ControlShown">Whether the preview's language control (two-way switch or flag button) stands in the surface's top right corner.</param>
+    /// <param name="ControlHeight">The control's height.</param>
+    /// <param name="ControlInset">The control's distance from the surface's top.</param>
+    /// <param name="AlreadyClear">Room above the first line that already exists outside the scrolled words (the tablet title's lowering).</param>
+    /// <param name="SurfaceHeight">The surface's height.</param>
+    public readonly record struct CardRoomInput(double ChipRight, double ChipBottom, double CardLeft, bool ControlShown, double ControlHeight, double ControlInset, double AlreadyClear, double SurfaceHeight);
+
+    /// <summary>
+    /// Slice 810: how far the text card is lowered more, so the first line (and the line at the top after the card scrolls itself) is never under the chip or the language control.
+    /// It is taken where a button overlaps the card (the chip only when its right end passes the card's left edge; the control, which stands at the right, whenever it is shown), never where nothing overlaps,
+    /// never more than <see cref="CardRoomMaxShare"/> of the surface, and the room that already exists above the card (the title's lowering) counts. The card is never mirrored, so the rule is the same for right-to-left text.
+    /// </summary>
+    public static double CardRoomFor(CardRoomInput input)
+    {
+        double chipNeeds = input.ChipRight > input.CardLeft + 0.5 ? input.ChipBottom : 0;
+        double controlNeeds = input.ControlShown ? input.ControlInset + input.ControlHeight : 0;
+        double needed = Math.Max(chipNeeds, controlNeeds);
+        if (needed <= 0 || input.SurfaceHeight <= 0)
+        {
+            return 0;
+        }
+
+        double room = needed + CardRoomGap - Math.Max(0, input.AlreadyClear);
+        return Math.Clamp(room, 0, input.SurfaceHeight * CardRoomMaxShare);
+    }
+
     /// <summary>The "Reading page N" pill's distance from the edge it sits at: the reading surface's top, or the picture's bottom.</summary>
     public const double PagePillInset = 18;
 
