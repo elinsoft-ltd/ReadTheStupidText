@@ -157,6 +157,11 @@ public partial class ReadingPage
 		}
 
 		(double size, double topInset) = TextStyleFor(kind, mode);
+		if (kind == ReadingLayout.TextRow && PreviewControlShown())
+		{
+			topInset = Math.Max(topInset, PreviewSwitchInset + PreviewControlHeightFallback + ReadingLayoutRules.CardRoomGap); // Slice 810: the text-only preview's switch keeps the first line clear too
+		}
+
 		return PreviewTabletWords(_layoutSize.Width, _layoutSize.Height) ? (ReadingLayoutRules.PreviewWordsSize, topInset) : (size, topInset); // Slice 648 F2: the preview's text mode is 24 px too
 	}
 
@@ -246,14 +251,18 @@ public partial class ReadingPage
 			return 0;
 		}
 
-		bool textRow = _layoutKind == ReadingLayout.TextRow; // the text-only view's chip is already cleared by its own top inset (SidewaysTextTopInset)
+		if (_layoutKind == ReadingLayout.TextRow)
+		{
+			return 0; // the text-only view takes no card margin (TextPages); its room is the top inset from TextStyleOf
+		}
+
 		double chipLeft = Header.Margin.Left - SurfaceHost.Margin.Left;
-		double chipRight = textRow || Header.Width <= 0 ? 0 : chipLeft + Header.Width;
+		double chipRight = Header.Width <= 0 ? 0 : chipLeft + Header.Width;
 		double chipBottom = Header.Margin.Top - SurfaceHost.Margin.Top + Math.Max(BackChipSize, HeaderControls.Height);
-		View? shown = _previewTwoWay is { IsVisible: true } ? _previewTwoWay : _preview is not null && _languageOnPicture && _languageButton.IsVisible ? _languageButton : null;
-		bool control = shown is not null && !PreviewSplit;
+		View? shown = PreviewControlView();
+		bool control = shown is not null;
 		double controlHeight = shown is { Height: > 0 } ? shown.Height : PreviewControlHeightFallback;
-		double alreadyClear = lowering + (textRow ? SidewaysTextTopInset : 0);
+		double alreadyClear = lowering;
 		var input = new ReadingLayoutRules.CardRoomInput(chipRight, chipBottom, cardLeft, control, controlHeight, PreviewSwitchInset, alreadyClear, Surface.LaidOutFor.Height);
 		double room = ReadingLayoutRules.CardRoomFor(input);
 #if DEBUG
@@ -266,6 +275,19 @@ public partial class ReadingPage
 #endif
 		return room;
 	}
+
+	// The language control standing on the single-column preview's surface (the drawn two-way switch or the flag button), else null; the two-pane preview's switch is in the header row and covers nothing.
+	private View? PreviewControlView()
+	{
+		if (_preview is null || PreviewSplit || PreviewDuo)
+		{
+			return null;
+		}
+
+		return _previewTwoWay is { IsVisible: true } ? _previewTwoWay : _languageOnPicture && _languageButton.IsVisible ? _languageButton : null;
+	}
+
+	private bool PreviewControlShown() => PreviewControlView() is not null;
 
 	private const double PreviewControlHeightFallback = 44; // the two-way switch (36 + padding 4 + 4) and the flag button, before they have a size
 #if DEBUG
