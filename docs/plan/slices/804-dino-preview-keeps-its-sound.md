@@ -36,14 +36,19 @@
 #### Work
 
 **A. The preview is published with its book**
-*In progress (wave 2027-01-01), draft PR.*
+*Built (2027-01-01), PR #2981.*
 **Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-preview.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 **Waits for:** none
 
 - [x] **A1.** In the book-by-book loop, a paid book's preview files (package at the settled version, sound for every language `meta.json` lists) are built where the bucket lacks them and uploaded to the private bucket before `meta.json`; the clips they need are pulled with the book. The build gets no Cloudflare write token, as today. A file that cannot be built or sent leaves that book unpublished and named. Tests: upload order; a new pack version and a new story version each send their preview first; a failed preview sends no `meta.json` and the next book still goes.
 - [x] **A2.** `PREVIEW_BOOKS_PER_RUN`, the rotation and the separate preview steps after the loop are removed; a book whose live preview is missing today gets it in the same per-book step, so one run clears the backlog. Test: 13 books behind are all planned.
-- [ ] **A3.** The hand upload `upload-store-story.ps1` follows the same order, or refuses a paid book whose preview files are not in the folder or the bucket. Test plus a `-CheckOnly` run on the PC.
+- [x] **A3.** The hand upload `upload-store-story.ps1` follows the same order, or refuses a paid book whose preview files are not in the folder or the bucket. Test plus a `-CheckOnly` run on the PC.
 - [x] **A4.** A phone still holding the list from before a publish gets the old preview it names: the two preview routes serve any version whose file is in the private bucket (paid books only; a missing file stays 404), not only the version the list offers now. Test in `stories-preview.test.mjs`.
+
+*Built:*
+- `dino-store.yml`'s separate preview steps and `PREVIEW_BOOKS_PER_RUN` are gone; `publish-store-books.mjs` builds and sends a paid book's missing preview files in the per-book step, before `meta.json`. Files the live list already offers are not probed in the bucket.
+- `upload-store-story.ps1` follows the same order; `-CheckOnly` reports the preview files and sends nothing.
+- The Worker's two preview routes serve any version whose file is in the private bucket (paid books only).
 
 **B. The publish guard checks previews**
 **Touches, part B:** `.github/scripts/check-hidden-packs.mjs` (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines)
@@ -60,8 +65,29 @@
 
 #### Not yet verified (part A)
 
-- **A3:** `upload-store-story.ps1` is written (`Confirm-Preview`: a paid book's preview files in the folder are sent first, a file in neither folder nor bucket refuses the book, nothing sent) and parses under pwsh, with a text test; the `-CheckOnly` run on the PC and a real send are not done here. `-CheckOnly` itself does not check previews (it returns before the folder checks).
+- **A3:** a real send with `upload-store-story.ps1` was not done. Checked 2027-01-01 on the PC: `-CheckOnly` for The Tortoise and the Hare (paid) found its package and 22 preview sounds in the bucket and exited 0; with a raised `fa` pack version it named the missing file and exited 1.
 - **A1/A2:** the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) is written but could not be run here (no .NET build of BookBuilder, no content store, no live bucket); it is covered only by fakes. First proof is the first store run: each preview uploaded before its book's `meta.json`.
+
+#### From review (part A)
+
+- review read: reviews/s804a-medium.md findings 3/3 "is now false when preview files were already sent"
+- First review, level high in the cloud (a comment on PR #2981, no findings file): 0 important, 7 small. Applied per the fixer report (the CLOUD TRIAGE comment on PR #2981): #1 (preview files the live list offers are not probed), #4 (only the book's own clip paths are pulled), #5 (the preview check runs before the public copy is deleted), #6 (the temp folder is removed after each book; an id with no content folder is a named error), and #2 in part (inside pictures are refreshed before the preview step).
+- The rest of #2 stays: the `meta.json` refresh is held back by design (Design above: a paid book whose preview cannot be built completely is not published in that run; a refreshed `meta.json` could list a pack with no preview sound).
+- #3 stays: the extra R2 `head` is needed, because the book list comes from the tables, which hold only the offered version; without it an older version is never found (A4).
+- #7 (docs) is for the index pass: see For CLAUDE.md below.
+- Check pass (medium) on the fixes: 0 important, 3 small, listed under Small review findings below.
+
+#### Small review findings (not fixed) (part A)
+
+- tools/dino/upload-store-story.ps1:142 the "nothing was sent" message is wrong once preview files went up (reviews/s804a-medium.md #1)
+- .github/scripts/publish-store-books.mjs:2331 preview files the live list names are not probed, so a list lagging behind the bucket is not re-checked (reviews/s804a-medium.md #2)
+- .github/scripts/publish-store-books.mjs:2331 that skip of listed preview files has no test (reviews/s804a-medium.md #3)
+
+#### For CLAUDE.md (part A)
+
+- `.github/CLAUDE.md`, replacing the line that says the preview steps of `dino-store.yml` run last and never hold back a book (about line 202): A paid book's preview files (the package at the settled story version, and a preview sound for every language its `meta.json` lists) go to the private bucket in the per-book step, before that `meta.json`. A paid book whose preview cannot be built completely is not published in that run (replaces Slice 648 rule 2); other books are not held back. `upload-store-story.ps1` follows the same order. (`publish-store-books.mjs` `ensurePreview`; Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
+- `worker/CLAUDE.md`, the free-preview line (about line 68): The two preview routes serve any version whose file is in the private bucket (paid books only; a missing file is 404), not only the version the list offers. `--preview-behind` and `--previews` no longer exist. (`worker/stories.ts` `previewHeld`; Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
+- Also still describing the old design: the summary in `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (a code file) and `docs/plan/unverified.md` (about line 152).
 
 #### Verification
 

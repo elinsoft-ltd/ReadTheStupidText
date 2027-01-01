@@ -1526,7 +1526,7 @@ const previewRun = ({ inBucket = [], builtNames = null, prepareError = null, put
         prepare: (need) => { events.push(['prepare', need]); if (prepareError) throw new Error(prepareError); },
         put: (upload) => { if (putError && upload.name === putError) throw new Error('wrangler exited 1'); events.push(['put', upload.name, upload.isPreview, upload.key]); },
         folderOf: () => '/out/b',
-        fileExists: (path) => built === null || built.has(path.split('/').pop()),
+        fileExists: (path) => built === null || built.has(path.split(/[\\/]/).pop()),
     });
     return result;
 };
@@ -1622,7 +1622,7 @@ test('Slice 804 A2: thirteen books with no preview are all prepared in one run, 
 });
 
 test('Slice 804 A3: the hand upload sends or checks a paid book\'s preview before the cover, package and meta.json, and refuses with nothing sent when a file is in neither place', () => {
-    const script = readFileSync(fileURLToPath(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url)), 'utf8');
+    const script = readFileSync(fileURLToPath(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
     const at = (needle) => {
         const index = script.indexOf(needle);
         assert.ok(index >= 0, `upload-store-story.ps1 lacks: ${needle}`);
@@ -1635,6 +1635,22 @@ test('Slice 804 A3: the hand upload sends or checks a paid book\'s preview befor
     assert.match(script, /is in neither \$folder nor the bucket .*nothing was sent/);
     assert.match(script, /if \(\$meta\.access -ne 'paid'\) \{ return \}/, 'a free book needs no preview');
     assert.doesNotMatch(script, /[^\x00-\x7f]/, 'tools scripts stay ASCII');
+});
+
+test('Slice 804 A3: -CheckOnly checks a paid book\'s preview files and never sends or deletes anything', () => {
+    const script = readFileSync(fileURLToPath(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
+    const start = script.indexOf('\nif ($CheckOnly) {');
+    const end = script.indexOf('\n  return\n}', start);
+    assert.ok(start > 0 && end > start, 'the -CheckOnly block ends with return');
+    assert.match(script.slice(start, end), /\n\s*Show-PreviewCheck\n/, '-CheckOnly runs the preview check');
+    for (const name of ['Get-PreviewFiles', 'Test-PreviewInBucket', 'Find-Preview', 'Show-PreviewCheck']) {
+        const at = script.search(new RegExp(`\\nfunction ${name}[ (]`));
+        assert.ok(at > 0 && at < start, `${name} is defined before the -CheckOnly block`);
+    }
+    // Everything the dry run can call: the functions above the block and the block itself (comment lines aside).
+    const dryRun = script.slice(script.indexOf('\nfunction '), end).split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
+    assert.doesNotMatch(dryRun, /Send-Object|Sync-PublicCopy|Remove-PublicBook|Confirm-Preview|r2 object (put|delete)|-Method (Post|Put|Delete)/);
+    assert.match(script, /is a free book: it needs no preview/);
 });
 
 // ---- Slice 711 part B: book by book ----
