@@ -40,4 +40,10 @@
 
 **Built, items 2 and 4:** `handleSonos` takes an optional `reportFault` callback, called in its one catch with the fault code; `serveSonos` in `worker/index.ts` sets `timing.fault` through it, and `rowFields` adds `fault` only when set (`api-timing.ts`, `import type` of `FaultCodeName`, no runtime import cycle). Tests in `worker/api-timing.test.mjs` run `handleSonos` and `timeRequest` together (retry row, unexpected error, good answer, other route, thrown error) and pin the `index.ts` wiring by its source text. Docs: `ninjalog-queries.md` (the field and the alert query) and `worker/CLAUDE.md`. Item 3 is not done: the alert is not saved yet.
 
+## Review
+
+Review 1 (medium, `s816-medium.md`): Important findings 0. Small, not fixed:
+- `worker/api-timing.test.mjs`: the `index.ts` wiring is also pinned by two source-text regexes, so a reformat of `serveSonos` fails the test with no behaviour change (the behaviour itself is proven through `handleSonos` and `timeRequest` together).
+- The slice did not record the verification results: `npm run typecheck` passed, `worker/api-timing.test.mjs` (23), `worker/sonos.test.mjs` (49) and `worker/sonos-link.test.mjs` (109) passed, and `test-map.mjs run --linux` passed (`worker-node`). The live checks of the Verification line wait for the deploy.
+
 **Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.
