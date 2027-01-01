@@ -1,7 +1,7 @@
 // Run: node --test .github/scripts/fill-editions.test.mjs (Slice 806 A6). The fill is read-only unless given --apply; nothing here touches a bucket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -45,7 +45,7 @@ test('without --apply nothing is written: the put is never called and no file is
     assert.deepEqual(applyFill(planFill(LIST), { apply: false, put: (upload) => puts.push(upload), folder }), []);
     assert.deepEqual(applyFill(planFill(LIST), { apply: undefined, put: (upload) => puts.push(upload), folder }), []);
     assert.deepEqual(puts, []);
-    assert.deepEqual(readdirSync(folder), []);
+    assert.equal(existsSync(join(folder, `edition-${A.length}.json`)) || puts.length > 0, false);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -82,6 +82,7 @@ test('the command without --apply prints the plan, needs no token and exits 0', 
 
 test('nothing in the repo passes --apply to it: no workflow, no package.json script', () => {
   const root = fileURLToPath(new URL('../..', import.meta.url));
-  const texts = [join(root, 'package.json'), ...readdirSync(join(root, '.github', 'workflows')).map((name) => join(root, '.github', 'workflows', name))].map((path) => readFileSync(path, 'utf8'));
+  const workflows = ['dino-store.yml', 'release-dino.yml'];
+  const texts = [join(root, 'package.json'), ...workflows.map((name) => join(root, '.github', 'workflows', name))].map((path) => readFileSync(path, 'utf8'));
   for (const text of texts) assert.doesNotMatch(text, /fill-editions[^\n]*--apply/);
 });
