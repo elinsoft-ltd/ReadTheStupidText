@@ -35,7 +35,9 @@ So every new book, and every new story version, gets an empty preview from now o
 
 #### Review (2027-01-01, high, `reviews/s808-high.md`): 1 important, 3 small
 
-- Skipped #1 (`reviews/s808-high.md`): "A phone that already opened the empty preview never downloads the rebuilt one." True, accepted with no code change, one of the two ways out the finding names. At most one real phone can hold the empty copy: the store's request log since 17:57Z (Ninjalog `api_requests`, route `preview`) has one preview opened by a released Android app (GB, book not recorded) and two from the US, which fit the only two US preview events of that time, both for other books. The copy goes as soon as another preview is opened; a new book version would make everyone download the whole book again. Item 3's sentence is corrected. Items 1 and 2 stop new cases.
+*From review:*
+
+- Skipped #1 (`reviews/s808-high.md`): "important (correctness) src/Dino/DinoReader.Core/FreePreview.cs:110 A phone that already opened the empty" not applied because it is accepted with no code change, which the finding names as a way out. At most one real phone can hold the empty copy: the store's request log since 17:57Z (Ninjalog `api_requests`, route `preview`) has one preview opened by a released Android app (GB, book not recorded) and two from the US, which fit the only two US preview events of that time, both for other books. The copy goes as soon as another preview is opened; a new book version would make everyone download the whole book again. The sentence in the Work section is corrected, and the fix itself stops new cases.
 - Small, not fixed: no test runs `PictureNeeds` itself; the list and the build differ for Good Enough, harmless today; two comments still say "only clips".
 
 #### Found in the same check, not part of this slice
