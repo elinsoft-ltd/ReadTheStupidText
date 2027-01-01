@@ -60,7 +60,8 @@ const STORY_PREFIX = "/api/stories/";
 const INSIDE_SEGMENT = /^inside-[1-9]$/;
 
 /** The route of a Dino-site path (after the `/dino` prefix is stripped), or null when the path is not an API call (a page, an asset, a link). */
-export function routeOf(path: string): ApiRouteName | null {
+export function routeOf(whole: string): ApiRouteName | null {
+  const path = whole.split("?")[0] ?? "";
   const named = NAMED_ROUTES[path];
   if (named !== undefined) return named;
   if (path === "/sonos" || path.startsWith("/sonos/")) return ApiRoute.Sonos;
@@ -110,6 +111,10 @@ function placeOf(request: Request): { readonly country: string; readonly colo: s
 
 /** What a request is before it is answered, or null when it gets no row. */
 export interface RowPlan {
+  /** Slice 806 A: the reader schema of the request (`?schema=`, a whole number or `latest`; `none` when absent), and for a book file the book and the language of its address. Keys left out of a row when the request has none. */
+  readonly schema?: string;
+  readonly book?: string;
+  readonly language?: string;
   readonly route: ApiRouteName;
   readonly client: ClientKindName;
   readonly build: BuildKindName;
@@ -120,7 +125,25 @@ export interface RowPlan {
 export function planRow(request: Request, path: string, hostname: string): RowPlan | null {
   const route = routeOf(path);
   if (route === null) return null;
-  return { route, client: clientOf(request, route), build: buildOf(request, hostname), ...placeOf(request) };
+  return { route, client: clientOf(request, route), build: buildOf(request, hostname), ...placeOf(request), ...bookFieldsOf(request, path, route) };
+}
+
+const FILE_ROUTES: readonly ApiRouteName[] = [ApiRoute.Download, ApiRoute.Audio, ApiRoute.Listen, ApiRoute.Preview, ApiRoute.PreviewAudio];
+const BOOK_ID = /^[0-9a-f]{32}$/;
+const LANGUAGE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
+const SCHEMA_VALUE = /^([1-9]\d?|latest)$/;
+/** The response header the story routes set on a book file: `newest` when the file is the listed version, `older` when an older edition's file is sent. The timer reads it into the row. */
+export const COPY_HEADER = "X-Dino-Copy";
+
+/** Slice 806 A: `schema` on the list and on book files, `book` and `language` on book files; closed shapes only (a value of another shape is `none` or left out). */
+function bookFieldsOf(request: Request, path: string, route: ApiRouteName): Pick<RowPlan, "schema" | "book" | "language"> {
+  const isFile = FILE_ROUTES.includes(route);
+  if (route !== ApiRoute.Stories && !isFile) return {};
+  const asked = new URL(request.url).searchParams.get("schema") ?? "";
+  const schema = SCHEMA_VALUE.test(asked) ? asked : NO_VALUE;
+  if (!isFile) return { schema };
+  const [id = "", , language = ""] = (path.split("?")[0] ?? "").slice(STORY_PREFIX.length).split("/");
+  return { schema, ...(BOOK_ID.test(id) ? { book: id } : {}), ...(LANGUAGE.test(language) ? { language } : {}) };
 }
 
 export interface Answer {
@@ -129,6 +152,8 @@ export interface Answer {
   readonly outcome: OutcomeName;
   readonly source: ListSourceName | undefined;
   readonly fault?: FaultCodeName | undefined;
+  /** Slice 806 A: `newest` or `older`, read from the response's `X-Dino-Copy`; undefined for anything else. */
+  readonly copy?: string | undefined;
 }
 
 /** Only a route-`stories` row carries `source`; a cover is sampled (`sampleRate` 10) when it is good, every other row has no rate. */
@@ -138,6 +163,10 @@ export function rowFields(plan: RowPlan, answer: Answer): Record<string, unknown
   };
   if (plan.route === ApiRoute.Stories) fields["source"] = answer.source ?? ListSource.None;
   if (answer.fault !== undefined) fields["fault"] = answer.fault; // Slice 816: the alarm leaves out the `Client.*` answers Sonos expects
+  if (plan.schema !== undefined) fields["schema"] = plan.schema;
+  if (plan.book !== undefined) fields["book"] = plan.book;
+  if (plan.language !== undefined) fields["language"] = plan.language;
+  if (answer.copy === "newest" || answer.copy === "older") fields["copy"] = answer.copy;
   if (isGoodCover(plan, answer)) fields["sampleRate"] = COVER_SAMPLE_EVERY;
   return fields;
 }
@@ -181,15 +210,15 @@ export async function timeRequest(
   let finish: (work: Promise<unknown>) => void = () => undefined;
   defer(new Promise<unknown>((resolve) => { finish = resolve; }));
   let settled = false;
-  const settle = (status: number, outcome: OutcomeName): void => {
+  const settle = (status: number, outcome: OutcomeName, copy?: string | null): void => {
     if (settled) return;
     settled = true;
-    finish(post(options, plan, { status, ms: now() - started, outcome, source: timing.source, fault: timing.fault }).catch(() => undefined));
+    finish(post(options, plan, { status, ms: now() - started, outcome, source: timing.source, fault: timing.fault, copy: copy ?? undefined }).catch(() => undefined));
   };
   request.signal?.addEventListener("abort", () => settle(CLIENT_GONE_STATUS, Outcome.ClientGone), { once: true });
   try {
     const response = await serve();
-    settle(response.status, Outcome.Answered);
+    settle(response.status, Outcome.Answered, response.headers.get(COPY_HEADER));
     return response;
   } catch (error) {
     settle(SERVER_ERROR_STATUS, Outcome.Answered);

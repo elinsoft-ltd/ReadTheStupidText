@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 
-export const LIST_URL = 'https://dinoreader.sirous.uk/api/stories';
+export const LIST_URL = 'https://dinoreader.sirous.uk/api/stories?schema=latest'; // Slice 806 A3: the newest books, whatever an older app is given
 export const SCHEMA_FILE = 'src/Dino/DinoReader.Core/ReaderSchema.cs';
 const VERSION_FIELD = 'Schema-version';
 const COMPATIBILITY_FIELD = 'Compatibility-Schema-Versions';

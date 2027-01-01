@@ -90,18 +90,29 @@ test("tools, the publish job and any host but production are `test`, also when t
   assert.equal(buildOf(requestOf("/api/stories", { label }), "dinoreader.sirous.uk"), BuildKind.Release);
 });
 
-test("a row holds only the closed fields: nothing about the person, the book or the agent", async () => {
+test("a row holds only the closed fields: nothing about the person or the agent (Slice 806 A adds the schema, the book, the language and the copy of a book file)", async () => {
   const result = await timed({ path: `/api/stories/${ID}/download`, serve: async () => new Response("x", { status: 200 }) });
   assert.equal(result.posts.length, 1);
   const doc = result.posts[0];
   assert.equal(doc["#index"], API_REQUESTS_INDEX);
-  const allowed = new Set(["#index", "timestamp", "route", "status", "ms", "outcome", "country", "colo", "client", "build"]);
+  const allowed = new Set(["#index", "timestamp", "route", "status", "ms", "outcome", "country", "colo", "client", "build", "schema", "book", "language", "copy"]);
   assert.deepEqual(Object.keys(doc).filter((key) => !allowed.has(key)), []);
+  assert.deepEqual({ schema: doc.schema, book: doc.book }, { schema: "none", book: ID }, "a book file's row names its book and the schema it was asked with");
   assert.deepEqual({ route: doc.route, status: doc.status, outcome: doc.outcome, country: doc.country, colo: doc.colo, client: doc.client, build: doc.build },
     { route: "download", status: 200, outcome: "answered", country: "GB", colo: "LHR", client: "android", build: "release" });
   assert.equal(typeof doc.ms, "number");
-  assert.equal(JSON.stringify(doc).includes(ID), false, "no book id");
   assert.equal(JSON.stringify(doc).includes("Dino/1"), false, "no user agent");
+});
+
+test("Slice 806 A: a book file's row carries schema, book, language and whether an older copy was sent; the list's row only the schema", async () => {
+  const older = await timed({ path: `/api/stories/${ID}/audio/fa?schema=2&v=1`, serve: async () => new Response("x", { status: 200, headers: { "X-Dino-Copy": "older" } }) });
+  assert.deepEqual({ schema: older.posts[0].schema, book: older.posts[0].book, language: older.posts[0].language, copy: older.posts[0].copy }, { schema: "2", book: ID, language: "fa", copy: "older" });
+  const odd = await timed({ path: `/api/stories/${ID}/audio/en?schema=<script>`, serve: async () => new Response("x", { status: 200, headers: { "X-Dino-Copy": "whatever" } }) });
+  assert.equal(odd.posts[0].schema, "none", "a value of another shape is none");
+  assert.equal("copy" in odd.posts[0], false);
+  const list = await timed({ path: "/api/stories?schema=latest", serve: async () => new Response("[]", { status: 200 }) });
+  assert.equal(list.posts[0].schema, "latest");
+  assert.equal("book" in list.posts[0] || "copy" in list.posts[0], false);
 });
 
 test("a 503 answer is a row, with the list's source on the stories route only", async () => {

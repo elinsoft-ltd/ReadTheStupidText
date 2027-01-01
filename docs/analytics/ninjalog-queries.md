@@ -215,7 +215,7 @@ The dashboard [`api-health`](https://app.ninjalog.dev/t/ashkan-sirous/dino-book-
 - `api-server-5xx-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`. Slice 816: a Sonos call that answered with a SOAP fault carries `fault`, so the query is `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`. Left out: every `Client.*` code (`NOT_LINKED_RETRY`, `NOT_LINKED_FAILURE`, `AuthTokenExpired`, `ItemNotFound`), answers the Sonos protocol expects (one connect attempt made 145 of them). Still fires: `Server.ServiceUnavailable` (also any unexpected error in the Sonos call), `Server.ServiceUnknownError`, and every 500 with no `fault` (other routes, a thrown error), because `NOT fault=...` keeps rows without the field (probed live). The saved alert takes this query only after the Worker with the field is live; the slice file records when.
 - `api-list-p95-24h`: the list's 95th percentile over 1000 ms in 24 hours, `release` only, from 20 answers up. Hang-ups (499) are left out.
 - `book-sync-quiet-3h`: no `ok` or `unchanged` update for 3 hours. It also reads `api_requests` and `dino_usage`, because Ninjalog's help says an alert does not fire on a window with no rows at all.
-- `api-errors-24h`, `api-timeouts-24h` and `dino-fallbacks-spike-over-20-in-the-window` (more than 20 fallbacks of any kind in 1 hour) are older alerts that stay as they were.
+- `api-errors-24h` and `api-timeouts-24h` are older alerts that stay as they were. `dino-fallbacks-spike-over-20-in-the-window` (more than 20 fallbacks of any kind in 1 hour) is older too, and got the filter under *App alarms* below (Slice 817, saved 2027-01-01).
 
 ## App alarms (Slice 813)
 
@@ -237,17 +237,19 @@ index=dino_usage V name=audio_pack_download detail="failed*" | stats count | whe
 
 index=dino_usage V name=fallback NOT detail IN ("premade_audio*", "preview_no_sound*", store:store_http_5xx, store:store_http_4xx, store:store_unreachable, store:store_failed, store:store_dns, store:store_tls, store:update_check_failed, store:store_timeout, config:config_cached, store:store_no_network, "store:prices_missing*") | stats count | where count > 7
 
-index=dino_usage V name=fallback detail IN (config:config_cached, store:store_no_network, "store:prices_missing*") | stats count | where count > 60
+index=dino_usage V name=fallback detail IN (config:config_cached, store:store_no_network, "store:prices_missing*") NOT (detail="store:prices_missing:none" version IN ("1.14*", "1.150.*", "1.151.*", 1.152.0, 1.152.1, 1.152.2, 1.152.3, 1.152.4)) | stats count | where count > 60
 
 index=app_crashes app=dino version!=1.199.0 kind!=unclean_exit kind!=unclean_followup | stats count | where count > 0
 
 index=app_crashes app=dino version!=1.199.0 kind=unclean_exit | stats count | where count > 8
 ```
 
+Apps before 1.152.5 send `store:prices_missing:none` for books sold only through Dino Plus, although the prices arrived. `dino-noisy-fallbacks-24h` (trigger and display query) and `dino-fallbacks-spike-over-20-in-the-window` leave these rows out. A newer version's row and every other `prices_missing` detail still count. Leave them out of any price query with the same filter. (Slice 817: docs/plan/slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md)
+
 The server kinds left out of `dino-other-fallbacks-24h` (`store:store_http_5xx` to `store:store_timeout`) belong to the API alerts above.
 
 **`app_crashes`**: one row per Dino crash report the Worker stored (`worker/crashes.ts`). Fields: `app`, `platform`, `version`, `kind`, and the time. No stack, device or text: those stay in the stored report. Store builds only, and a report the user wrote is no crash, so it has no row. `unclean_followup` (iOS) is a second report about an `unclean_exit` already counted, so neither crash alert counts it. A row is a hint, not proof: a report the phone sends again after a lost answer makes a second row, and the address takes reports without a sign-in (10 a minute per network address), so check the stored reports before acting.
 
-The dashboard `api-health` shows the same numbers from row 79 down: one tile per alert, then crashes, no sound and fallbacks by version.
+The dashboard `api-health` shows the alerts' numbers from row 79 down: one tile per alert, then crashes, no sound and fallbacks by version. Its tile "App: offline or missing-price fallbacks" and its chart "Apple and Google price errors per day" do not have the Slice 817 filter, so they can show more than the alert counts.
 
 **To change a limit:** fetch the alert (`list_alerts`), edit it, save it whole (`save_alert`). Try the new query on past days first with `test_alert`, which looks back 7 days at most. An alert's query cannot use `by`, `eventstats` or `now()`; the split by version goes in its `display_query`.

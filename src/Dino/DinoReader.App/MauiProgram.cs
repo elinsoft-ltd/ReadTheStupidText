@@ -39,6 +39,9 @@ public static class MauiProgram
 		TextFlowHandlers.Register();
 		var builder = MauiApp.CreateBuilder();
 		DinoReader.Testing.StallSpanProbe.Start(builder); // Slice 672: nothing unless built with DINO_STALL_SPANS
+#if DINO_BOOK_DATABASE_PROBE && !DEBUG
+		DinoReader.Testing.BookDatabaseProbe.StartOnce(); // Slice 789 A1: only a build made with -p:DinoBookDatabaseProbe=true
+#endif
 		builder
 			.UseMauiApp<DinoApp>()
 			.ConfigureFonts(fonts =>

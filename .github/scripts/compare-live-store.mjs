@@ -48,7 +48,7 @@ export function describeDifference(item) {
 }
 
 async function fetchLive(url) {
-    const response = await fetch(`${url}?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const response = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
     return liveFromApi(await response.json());
 }
@@ -57,7 +57,7 @@ async function main(argv) {
     const value = (flag, fallback) => (argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : fallback);
     const books = readBooks(value('--root', 'content/dino'));
     const liveFile = value('--live-file', null);
-    const live = liveFile ? liveFromApi(JSON.parse(readFileSync(liveFile, 'utf8'))) : await fetchLive(process.env.STORE_API_URL || STORE_API_URL);
+    const live = liveFile ? liveFromApi(JSON.parse(readFileSync(liveFile, 'utf8'))) : await fetchLive(`${process.env.STORE_API_URL || STORE_API_URL}?schema=latest`) // Slice 806 A3: the newest books;
     const differing = differingBooks(books, live);
     differing.forEach((item) => console.log(`::warning::${describeDifference(item)}`));
     console.log(`compare-live-store: ${books.filter((book) => book.kind === STORE_KIND).length} store books on disk, ${differing.length} differ from the live store`);
