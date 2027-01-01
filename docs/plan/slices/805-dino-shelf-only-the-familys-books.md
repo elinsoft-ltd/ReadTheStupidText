@@ -1,7 +1,7 @@
 ### Slice 805 — Dino: the shelf holds only the books the family got, every other book lives in the Store
 **Product:** Dino
 
-*Planned (2027-01-01). Priority 9 (owner).*
+*In progress (claimed 2027-01-01, side request), draft PR. Priority 9 (owner). Merges after Slice 801 part B (PR #2962).*
 
 **Untried:** none
 
