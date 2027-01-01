@@ -2,9 +2,9 @@
 
 **Product:** Dino
 
-*Planned 2027-01-01. Follow-up of ClaudeSkills Slice 625a, item A6.*
+*Built 2027-01-01, PR #2953 (the merge follows).*
 
-**Untried:** a pull started from another repo's folder (no pull was run for this plan; the cause below is read from the code)
+**Untried:** none: the new test runs a pull from an unrelated repo's folder
 
 **Analytics:** none: a developer tool only, nothing a user of an app sees changes
 
@@ -37,10 +37,24 @@ Decided by this session:
 
 ## Work
 
-1. [ ] Probe (the smallest run that shows it): the test of item 3, run before the fix. Write here that it fails and what it found in the other repo.
-2. [ ] `pull.mjs`: the default cache folder is worked out from the script's own folder, not from `process.cwd()`.
-3. [ ] Test: a copy of the tool sits in a temporary repo whose cache already holds the files, and a worktree of that repo holds a second copy of the tool. The real command line `pull` is started with an unrelated repo as the current folder, once with each copy. Both runs take the files from the first repo's cache, and the unrelated repo's `.git` gets no `dino-content-cache`. No `deps.cacheDir`, no bucket, no real credentials, and nothing is written to this checkout's cache.
+1. [x] Probe (the smallest run that shows it): the test of item 3, run before the fix. Result: it fails. The pull started in the unrelated repo looked for the files in that repo's `.git/dino-content-cache` (not there), found nothing, and went to the bucket (`missing environment variables: DINO_CONTENT_R2_READ_ACCESS_KEY_ID ...`, no credentials in the test), instead of the tool repo's cache that already held all 3 files. The unrelated repo's `.git` held no `dino-content-cache` yet only because the run died before its first download; with credentials it would have written one there.
+2. [x] `pull.mjs`: the default cache folder is worked out from the script's own folder, not from `process.cwd()`.
+3. [x] Test: a copy of the tool sits in a temporary repo whose cache already holds the files, and a worktree of that repo holds a second copy of the tool. The real command line `pull` is started with an unrelated repo as the current folder, once with each copy. Both runs take the files from the first repo's cache, and the unrelated repo's `.git` gets no `dino-content-cache`. No `deps.cacheDir`, no bucket, no real credentials, and nothing is written to this checkout's cache.
 
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`.
+- Windows, at 030f96939: exit 0; 3 groups run (scripts-node, scripts-node-owner, tools-node), 0 skipped, 2368 test cases.
+- The new test fails without the fix and passes with it (cloud run, Linux); it passes on Windows too.
+- In the cloud's Linux session 13 tools-node tests failed; that session reported the same 13 fail on `origin/main` without this change.
+
+*Changed while building:* nothing in behaviour. The cloud session wrote the code and test but could not start the `code-review-pass` agent, so review, checks, docs and merge ran on the PC.
+
+#### From review
+
+- review read: `reviews/s799-medium.md` findings 1/1 "a pull run with GIT_DIR set still caches in that other repo" (level medium, Important findings: 0)
+- Skipped #1 (`reviews/s799-medium.md`): "a pull run with GIT_DIR set still caches in that other repo" - small findings are listed, not fixed; the old current-folder code behaved the same.
+
+#### Small review findings (not fixed)
+
+- tools/dino/content/pull.mjs:368 a pull run with GIT_DIR set still caches in that other repo (reviews/s799-medium.md #1)

@@ -18,6 +18,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { createProgress, runPool } from './importer.mjs';
 import { FILES_LIST_NAME, PRIVATE_REPO, keyOf, parseFilesList, sha256Hex } from './layout.mjs';
@@ -362,6 +363,11 @@ function prepareMove(dir, repoUrl, commit, mode, previous, options, write) {
     return { wanted, plan, removals, books, includes };
 }
 
+/** Slice 799: the cache lives in the repo that holds this script (a worktree's script gives the main checkout's `.git`), whatever folder the pull is started in. */
+export function defaultCacheDir() {
+    return join(gitCommonDir(dirname(fileURLToPath(import.meta.url))), CACHE_FOLDER);
+}
+
 /**
  * Links `dir` to the shared books, or (with `--own`, on a folder that holds files, or where no link can be made) pulls into a folder of
  * its own. `deps.client` (a bucket client with `get`), `deps.cacheDir`, `deps.symlink` and `deps.link` are for tests; the real run builds them.
@@ -372,7 +378,7 @@ export async function runPull(options, deps = {}, write) {
     const request = {
         repoUrl: options.values['repo-url'] ?? PRIVATE_REPO_URL,
         commit: options.values.commit ?? readLock(lockFileOf(options)),
-        cacheDir: deps.cacheDir ?? join(gitCommonDir(process.cwd()), CACHE_FOLDER),
+        cacheDir: deps.cacheDir ?? defaultCacheDir(),
         filtered: options.flags.has('overwrite') || Boolean(options.values.include ?? options.values.book),
     };
     const own = options.flags.has('own');
