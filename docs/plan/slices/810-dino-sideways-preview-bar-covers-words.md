@@ -75,9 +75,9 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 - Skipped #6 (`reviews/s810-high.md`): "Three tests assert nothing" - small finding, not promoted: only important findings went to the fix pass.
 - Skipped #1 (`reviews/s810-medium.md`): "The text-only inset uses the fixed 44 dp fallback" - small finding, not promoted: only important findings went to the fix pass.
 - Skipped #2 (`reviews/s810-medium.md`): "the chip's real bottom is no longer measured there" - small finding, not promoted: only important findings went to the fix pass.
-- review read: D:/ReadTheStupidText-worktrees/reviews/s810-flow.md findings 2/2 "Farsi screenshot does not wait for the language switch to finish"
-- Skipped #1 (`reviews/s810-flow.md`): "Farsi screenshot does not wait for the language switch to finish" - small finding, not promoted: the pictures of the run show the Farsi words.
-- Skipped #2 (`reviews/s810-flow.md`): "leaves Farsi state on the simulator for later flows" - small finding, not promoted: only important findings went to the fix pass.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s810-flow.md findings 2/2 "nothing checks that the switch finished"
+- Skipped #1 (`reviews/s810-flow.md`): "nothing checks that the switch finished" - small finding, not promoted: the pictures of the run show the Farsi words.
+- Skipped #2 (`reviews/s810-flow.md`): "The flow leaves app state behind for later flows on the same simulator" - small finding, not promoted: only important findings went to the fix pass.
 
 #### For CLAUDE.md
 
