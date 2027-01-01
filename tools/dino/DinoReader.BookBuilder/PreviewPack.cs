@@ -347,8 +347,8 @@ internal static class PreviewCommands
     /// <summary>Slice 808 A: the source picture files the package build reads, as the build finds them (the cut's page pictures in the same order as <see cref="BuiltAsync"/> and the cover), so the publish pull keeps them as real files.</summary>
     internal static IEnumerable<string> PictureNeeds(BookFolder book, string stem, Story cut)
     {
-        IEnumerable<string> pictures = StarterBuilder.PictureFilesIn(book.PicturesPath).Take(cut.Pages.Count).Select(file => $"{ContentRoot}/{stem}/{Books.PicturesDirectory}/{Path.GetFileName(file)}");
-        return StarterBuilder.ExistingFile(book.CoverPath) is null ? pictures : pictures.Append($"{ContentRoot}/{stem}/{Books.CoverFile}");
+        IEnumerable<string> pictures = StarterBuilder.PictureFilesIn(book.PicturesPath).Take(cut.Pages.Count).Select(file => $"{ContentRoot}/{stem}/{BookFolder.PicturesDirectory}/{Path.GetFileName(file)}");
+        return StarterBuilder.ExistingFile(book.CoverPath) is null ? pictures : pictures.Append($"{ContentRoot}/{stem}/{BookFolder.CoverFile}");
     }
 
     // The cut manifest of one language from the pulled manifest.json (never a pointer file), with the sentences of the cut.

@@ -311,8 +311,8 @@ public sealed class PreviewPackTests : IDisposable
     private (Story Cut, FileStoryLibrary Library) PicturedCut(byte[] pageOne, byte[] pageTwo, byte[]? cover)
     {
         var library = new FileStoryLibrary(Path.Combine(_folder, "lib"));
-        Story whole = Whole();
-        Story cut = PreviewPack.Cut(whole with { Pages = whole.Pages.Select((p, i) => p with { ImageFile = $"page-{i + 1}.jpg" }).ToList() });
+        // Built by hand, so this test needs no book files (content/dino is not in every checkout).
+        var cut = new Story("0123456789abcdef0123456789abcdef", Title, "en", DateTimeOffset.UnixEpoch, [new StoryPage(PageOne, "page-1.jpg"), new StoryPage(PageTwo, "page-2.jpg")], [], CoverStyle.Colour, 0, "narrator");
         Directory.CreateDirectory(library.FolderOf(cut.Id));
         File.WriteAllBytes(library.TryResolveFile(cut.Id, "page-1.jpg")!, pageOne);
         File.WriteAllBytes(library.TryResolveFile(cut.Id, "page-2.jpg")!, pageTwo);
