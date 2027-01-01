@@ -20,6 +20,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 799 | The book content cache stays in this repo, whatever folder a pull is started from | planned (2027-01-01) | | | [799](docs/plan/slices/799-dino-content-cache-follows-the-script.md) |
 | 797 | Dino on Windows: the shelf's list of installed audio never outgrows one 8 KB setting | planned (2027-01-01) | | | [797](docs/plan/slices/797-dino-windows-pack-list-8kb-setting.md) |
 | 795 | Dino: the Russian and Ukrainian "the story of" lines | in progress: items 1-3, 5 merged (#2922); item 4 waits for the batched release | #2922 | | [795](docs/plan/slices/795-dino-ru-uk-story-of-line.md) |
 | 794 | Dino: leftovers of night 2026-12-30-0443 | in progress: both parts merged, not released; left: 8 boxes (iPhone Duo pictures, spoken lines, push service), `resume:` in the slice file | #2919, #2931 | | [794](docs/plan/slices/794-dino-leftovers-of-night-1230.md) |
