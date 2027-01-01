@@ -869,6 +869,25 @@ export function ensurePreview({ id, version, meta }, { exists, prepare, put, fol
     return sent;
 }
 
+/**
+ * Slice 804 B1, the publish guard's preview rule: before a paid book's meta.json goes up, its preview package and a preview sound for every language it lists are in the private bucket.
+ * `exists({ key })` asks the bucket (every file is asked, also the ones the live list offers). Returns the missing file names as `[{ name, language|null }]` (a free book: none).
+ */
+export function previewGaps({ id, version, meta }, exists) {
+    const wanted = previewWanted(meta, version);
+    if (wanted === null) return [];
+    return previewFilesOf(wanted).filter(({ name }) => !exists({ key: previewKeyOf(id, name) })).map(({ name, language }) => ({ name, language }));
+}
+
+/** Slice 804 B1: throws naming the book and the languages (and the package) whose preview file is not in the bucket, so the book's meta.json is not sent. No book text. */
+export function assertPreviewInBucket({ id, version, meta }, exists) {
+    const gaps = previewGaps({ id, version, meta }, exists);
+    if (gaps.length === 0) return;
+    const languages = gaps.filter((gap) => gap.language !== null).map((gap) => gap.language);
+    const parts = [...(gaps.some((gap) => gap.language === null) ? ['the preview package'] : []), ...(languages.length > 0 ? [`the preview sound of ${languages.join(', ')}`] : [])];
+    throw new Error(`${id}: ${parts.join(' and ')} not in the bucket, so the book is not published (its live version, sound and preview stay).`);
+}
+
 /** Pure: the private-bucket keys of a live story's preview files (from its list entry), so a delisting removes them too. */
 export function previewKeysOf(story) {
     const key = (name) => `${KEY_PREFIX}/${story.id}/${name}`;
@@ -2328,12 +2347,12 @@ function previewStepFor(books, live, io, { bookBuilder, readKeys }) {
         const stem = stemOf.get(id);
         if (stem === undefined) throw new Error(`${id}: no content folder has this id, so its preview cannot be built`);
         const meta = JSON.parse(readFileSync(join(folder, META_FILE), 'utf8'));
-        const listed = new Set(previewKeysOf(live.find((story) => story.id === id) ?? { id })); // files the live list offers are in the bucket (the list offers a file only when the folder holds it): no probe for them
         const outRoot = mkdtempSync(join(tmpdir(), 'preview-out-'));
         const prepare = previewPreparer({ needs: runPreviewNeeds, pullClips: clipPuller(readKeys), build: bookBuilder, outRoot });
         try {
-            const sent = ensurePreview({ id, version, meta }, { exists: (upload) => listed.has(upload.key) || io.packageExists(upload), prepare: (need) => prepare(stem, need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
+            const sent = ensurePreview({ id, version, meta }, { exists: (upload) => io.packageExists(upload), prepare: (need) => prepare(stem, need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
             if (sent.length > 0) console.log(`preview of ${id}: sent ${sent.join(', ')}`);
+            assertPreviewInBucket({ id, version, meta }, (upload) => io.packageExists(upload)); // Slice 804 B1: the guard asks the bucket for every file before meta.json goes up
         } finally {
             rmSync(outRoot, { recursive: true, force: true });
         }
