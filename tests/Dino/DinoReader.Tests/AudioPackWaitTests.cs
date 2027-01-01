@@ -55,6 +55,42 @@ public sealed class AudioPackWaitTests : IDisposable
     public void Decision_WaitsOnlyForAPackThatIsOnItsWayWithANetwork(bool onItsWay, bool installed, bool expected, bool online, PackWaitDecision decision) =>
         Assert.Equal(decision, new PackWaitLook("book/fa", onItsWay, installed, expected, online, 0).Decision);
 
+    // Slice 801: a closed book (its door says why) is never read without sound: waits while the pack comes, else stays.
+    [Theory]
+    [InlineData(true, true, BookDoorReason.Coming, PackWaitDecision.Wait)]
+    [InlineData(true, false, BookDoorReason.Offline, PackWaitDecision.Stay)] // was ReadWithoutPack
+    [InlineData(false, true, BookDoorReason.Failed, PackWaitDecision.Stay)] // was Read: a failed pack
+    [InlineData(false, true, BookDoorReason.NewerApp, PackWaitDecision.Stay)] // was Read: the German case of the bug
+    [InlineData(false, true, BookDoorReason.NotListed, PackWaitDecision.Stay)]
+    [InlineData(false, false, BookDoorReason.Offline, PackWaitDecision.Stay)]
+    public void Decision_OfAClosedBook_WaitsOrStays_NeverReadsSilently(bool onItsWay, bool online, BookDoorReason closed, PackWaitDecision decision) =>
+        Assert.Equal(decision, new PackWaitLook("book/de", onItsWay, false, false, online, 0, closed).Decision);
+
+    [Fact]
+    public void Decision_OfAClosedBookWhosePackLanded_IsRead() =>
+        Assert.Equal(PackWaitDecision.Read, new PackWaitLook("book/de", false, true, false, true, 0, BookDoorReason.Failed).Decision);
+
+    [Theory]
+    [InlineData(BookDoorReason.NewerApp, PackWaitEnd.NotComing)]
+    [InlineData(BookDoorReason.Failed, PackWaitEnd.NotComing)]
+    [InlineData(BookDoorReason.Offline, PackWaitEnd.Offline)]
+    public async Task Run_OfAClosedBook_EndsAtOnceWithTheReason_AndNoRead(BookDoorReason reason, PackWaitEnd end)
+    {
+        PackWaitResult result = await Waiter(new PackWaitLook("book/de", false, false, false, reason != BookDoorReason.Offline, 0, reason)).RunAsync(0);
+
+        Assert.Equal(new PackWaitResult(end, true, Closed: reason), result);
+        Assert.Empty(_shown);
+    }
+
+    [Fact]
+    public async Task Run_WhenTheDownloadFailsDuringTheWait_EndsClosedAsFailed()
+    {
+        var looks = new Queue<PackWaitLook>([Coming(), Coming() with { OnItsWay = false, Closed = BookDoorReason.Failed }]);
+        var waiter = new PackWaiter(looks.Dequeue, _ => Task.CompletedTask, _shown.Add, () => true);
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true, Closed: BookDoorReason.Failed), await waiter.RunAsync(0));
+    }
+
     [Fact]
     public async Task Run_ABookWithNoPackToWaitFor_ReadsAtOnce_AndShowsNothing()
     {
@@ -256,7 +292,7 @@ public sealed class AudioPackWaitTests : IDisposable
     }
 
     [Fact]
-    public async Task Cancel_EndsTheWait_AndTheReadGoesOnWithoutThePack()
+    public async Task Cancel_EndsTheWait_AndTheBookStaysClosed_Slice801()
     {
         PackWaiter waiter = Held();
         Task<PackWaitResult> run = waiter.RunAsync(2);
@@ -264,7 +300,7 @@ public sealed class AudioPackWaitTests : IDisposable
 
         waiter.Cancel();
 
-        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true, Waited: true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true, Waited: true, Closed: BookDoorReason.Coming), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
         Assert.False(waiter.IsWaiting);
     }
 

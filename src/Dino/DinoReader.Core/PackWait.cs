@@ -13,6 +13,9 @@ public enum PackWaitDecision
 
     /// <summary>A pack should come but there is no network: read now without it and count the missing sound.</summary>
     ReadWithoutPack,
+
+    /// <summary>Slice 801: the book is closed (no sound on the phone, none on its way): nothing is read, the book stays as it was.</summary>
+    Stay,
 }
 
 /// <summary>How a wait for a sound pack ended.</summary>
@@ -47,25 +50,28 @@ public enum PackWaitEnd
 /// <param name="Expected">The one expectation rule says the store has a pack for it.</param>
 /// <param name="Online">The phone has a network.</param>
 /// <param name="Percent">How much of the pack has arrived, 0 while it is queued.</param>
-public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool Installed, bool Expected, bool Online, int Percent)
+/// <param name="Closed">Slice 801: why the book is closed in this language (<see cref="BookDoor"/>), or null when its door is open or the look is not about a store book.</param>
+public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool Installed, bool Expected, bool Online, int Percent, BookDoorReason? Closed = null)
 {
     public PackWaitDecision Decision => this switch
     {
         { Installed: true } => PackWaitDecision.Read,
+        { OnItsWay: true, Online: true } => PackWaitDecision.Wait,
+        { Closed: not null } => PackWaitDecision.Stay,
         { Online: false } => OnItsWay || Expected ? PackWaitDecision.ReadWithoutPack : PackWaitDecision.Read,
-        { OnItsWay: true } => PackWaitDecision.Wait,
         _ => PackWaitDecision.Read,
     };
 }
 
 /// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback). <paramref name="Waited"/> is false when there was nothing to wait for.</summary>
 /// <param name="WaitedFor">How long the wait lasted until the pack was settled (in, failed, not coming, a Cancel or a leave), not counting the time the read was held after that because it might not start yet (a locked screen, an open language list); zero when nothing was waited for.</param>
-public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false, TimeSpan WaitedFor = default)
+/// <param name="Closed">Slice 801: the book stays closed and nothing is read (Cancel, no network, a failed download, a sound only a newer app can take); null when the read goes on.</param>
+public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false, TimeSpan WaitedFor = default, BookDoorReason? Closed = null)
 {
     /// <summary>Two results are the same outcome whatever the time they took: <see cref="WaitedFor"/> is a measurement, not part of how the wait ended.</summary>
-    public bool Equals(PackWaitResult other) => End == other.End && MissesPack == other.MissesPack && Waited == other.Waited;
+    public bool Equals(PackWaitResult other) => End == other.End && MissesPack == other.MissesPack && Waited == other.Waited && Closed == other.Closed;
 
-    public override int GetHashCode() => HashCode.Combine(End, MissesPack, Waited);
+    public override int GetHashCode() => HashCode.Combine(End, MissesPack, Waited, Closed);
 }
 
 /// <summary>
@@ -113,6 +119,11 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
         if (now.Decision != PackWaitDecision.Wait)
         {
             bool misses = now.Decision == PackWaitDecision.ReadWithoutPack;
+            if (now.Decision == PackWaitDecision.Stay)
+            {
+                return StayResult(now);
+            }
+
             return new PackWaitResult(misses ? PackWaitEnd.Offline : PackWaitEnd.NotNeeded, misses);
         }
 
@@ -147,7 +158,8 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
             if (stopped.IsCancellationRequested)
             {
                 _settledAt ??= _now();
-                return new PackWaitResult(_stoppedAs, _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read);
+                bool cancelled = _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read;
+                return new PackWaitResult(_stoppedAs, cancelled, Closed: cancelled ? now.Closed ?? BookDoorReason.Coming : null); // Slice 801: a Cancel leaves the book closed
             }
 
             now = look();
@@ -167,9 +179,14 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
     private static PackWaitResult EndOf(PackWaitLook last, string waitedFor) => last switch
     {
         { Installed: true } => new PackWaitResult(PackWaitEnd.Installed, false),
+        { Decision: PackWaitDecision.Stay } => StayResult(last),
         { Decision: PackWaitDecision.ReadWithoutPack } => new PackWaitResult(PackWaitEnd.Offline, true),
         _ => new PackWaitResult(PackWaitEnd.NotComing, last.Subject == waitedFor),
     };
+
+    // Slice 801: the book stays closed; the end says whether the network or the sound itself is the reason.
+    private static PackWaitResult StayResult(PackWaitLook look) =>
+        new(look.Closed == BookDoorReason.Offline ? PackWaitEnd.Offline : PackWaitEnd.NotComing, true, Closed: look.Closed);
 
     private async Task PauseAsync(CancellationToken stopped)
     {

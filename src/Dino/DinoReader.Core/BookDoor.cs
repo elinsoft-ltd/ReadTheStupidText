@@ -93,7 +93,7 @@ public static class BookDoor
         return BookDoorAnswer.Closed(look.Online ? BookDoorReason.Coming : BookDoorReason.Offline);
     }
 
-    /// <summary>The analytics word of a reason (Slice 801).</summary>
+    /// <summary>The analytics word of a reason (Slice 801), the first half of the <c>book_closed</c> detail (<see cref="BookDoorUsage"/>).</summary>
     public static string Word(BookDoorReason reason) => reason switch
     {
         BookDoorReason.Coming => "coming",

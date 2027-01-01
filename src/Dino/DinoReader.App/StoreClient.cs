@@ -90,6 +90,16 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return KnownListing.Pick(_liveListingRead, live, saved);
 	}
 
+	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
+	public bool HasKnownListing => LiveListingRead || (!HideListingNow && SavedNow().Count > 0);
+
+	private static bool HideListingNow =>
+#if DEBUG
+		HideListing;
+#else
+		false;
+#endif
+
 	/// <summary>Slice 360: this launch read a live listing (the store's list, or the Debug test store's); a book it leaves out is then not in the store, so no pack is expected for it.</summary>
 	public bool LiveListingRead
 	{

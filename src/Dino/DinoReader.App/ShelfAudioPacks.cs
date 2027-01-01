@@ -283,7 +283,30 @@ public sealed class ShelfAudioPacks
 		bool onItsWay = percent is not null || RunBrings(language, id, expected);
 		bool installed = _store.Packs.InstalledVersion(id, key) is not null;
 		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
-		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
+		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0, DoorOf(book, language, installed).Reason);
+	}
+
+	/// <summary>
+	/// Slice 801: the one door rule (<see cref="BookDoor"/>) for a shelf book in a reading language, from what the shelf already knows: the list in memory, the installed-packs snapshot, the repair log and the network flag. It reads no file
+	/// and asks no server, so the shelf may ask it for every tile. <paramref name="soundOnPhone"/> is given by a caller that has just looked at the disk.
+	/// </summary>
+	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null)
+	{
+		if (book.SourceId is not { } id)
+		{
+			return BookDoorAnswer.Open; // an own or imported book has no store sound
+		}
+
+		string key = BundledTranslations.Key(language);
+		StoreItem? listed = _store.ListedItem(id);
+		string? own = _opened.OwnLanguageOf(id) ?? book.Language ?? listed?.Language;
+		bool ownLanguage = own is not null && BundledTranslations.Key(own) == key; // the package carries the book's own language
+		bool onPhone = soundOnPhone ?? HasPack(language, id);
+		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
+		bool failed = Repair.EntryOf(id, language)?.LastOutcome == PackOutcome.Failed;
+		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
+		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
+		return BookDoor.Of(new BookDoorLook(true, WhollyFamilyRecorded: false, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, online));
 	}
 
 	// A run still has to fetch the book, is working out its list, or was asked for it and owes a follow-up (the Core's one answer).

@@ -176,6 +176,9 @@ export const BOOK_UPDATE_VERSION = /^\d{1,4}$/;
 export const AUDIO_PACK_OUTCOMES = ["queued", "started", "done", "failed:network", "failed:size", "failed:unzip", "failed:clip", "failed:missing", "failed:storage", "cancelled", "not_fitting"] as const;
 // Slice 720: how a read's wait for its sound pack ended (the app's AudioPackUsage.WaitEnd; a test keeps the two lists the same).
 export const PACK_WAIT_ENDS = ["installed", "cancelled", "left", "gave_up"] as const;
+// Slice 801: a store book kept closed, `book_closed` detail "<reason>.<stage>" (the app's BookDoorReason words and BookDoorUsage.Stages; a test keeps the lists the same).
+export const BOOK_CLOSED_REASONS = ["coming", "failed", "offline", "newer_app", "not_listed"] as const;
+export const BOOK_CLOSED_STAGES = ["shown", "tap", "update", "arrived", "failed", "left"] as const;
 // Slice 250: why a read stopped (the app's ReadStopReason; a test keeps the two lists the same). `window_stopped` is sent (Slice 477) when the system tore the page down while the window was stopped.
 export const READ_STOP_REASONS = ["left_book", "finished", "cancelled", "language_changed", "restarted", "window_stopped", "skipped", "failed", "other"] as const;
 
