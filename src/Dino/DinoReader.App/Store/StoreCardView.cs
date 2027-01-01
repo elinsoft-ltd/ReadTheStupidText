@@ -33,6 +33,7 @@ public sealed class StoreCardView : ContentView
 	private const double PillHeight = 22;
 	private const double PillRadius = 11;
 	private const double PillBorder = 1.5;
+	private const double StrikeBarHeight = 1; // Windows only (WithStrikeBar): one whole pixel; 1.5 made a struck "3" read as "8"
 	private const double ProgressSize = 13;
 	private const double StarSize = 12;
 	private const string StarGlyph = "M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5 6 20.9l1.3-6.7-5-4.7 6.8-.8z"; // the Dino Plus star on its 24-unit grid (StorePage.xaml's StarGlyph)
@@ -295,15 +296,29 @@ public sealed class StoreCardView : ContentView
 
 	// Board Main, the offer card: the normal price struck through in red, then the price; the "Offer" tag is on the book page only. One label of spans, so the pill measures the whole line (BookPriceView's
 	// wrapping FlexLayout measured too narrow inside this pill and cut "$1.99" to "$1.9"). No price breaks inside itself: only the gap may wrap, so a narrow card or large text puts the price on a second line.
-	private static Label NewOfferPrices(BookPriceLook look, double font, Color ink)
+	private static View NewOfferPrices(BookPriceLook look, double font, Color ink)
 	{
+		// Windows draws a span's strike-through as the font's hairline (about 0.6 px at a pill's size), a pale pink row nobody sees (s776c VM check): a bar of our own is drawn there.
+		bool drawnByBar = OperatingSystem.IsWindows();
 		var text = new FormattedString();
-		text.Spans.Add(NewPriceSpan(Unbroken(look.CrossedOut!), font, CrossedInk, TextDecorations.Strikethrough));
+		text.Spans.Add(NewPriceSpan(Unbroken(look.CrossedOut!), font, CrossedInk, drawnByBar ? TextDecorations.None : TextDecorations.Strikethrough));
 		text.Spans.Add(NewPriceSpan(" ", font, ink, TextDecorations.None));
 		text.Spans.Add(NewPriceSpan(Unbroken(look.Current), font, ink, TextDecorations.None));
 		var label = new Label { FormattedText = text, FontSize = font, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
 		SemanticProperties.SetDescription(label, BookPriceView.SpokenText(look));
-		return label;
+		return drawnByBar ? WithStrikeBar(label, look.CrossedOut!, font) : label;
+	}
+
+	// A layer over the start of the first line, where the crossed price always is (the label only wraps between the prices). An unseen copy of that price gives the layer its width and height.
+	private static Grid WithStrikeBar(Label prices, string crossedOut, double font)
+	{
+		string words = Unbroken(crossedOut);
+		var size = new Label { Text = words, FontFamily = DinoFonts.ForText(words, DinoFonts.Ui), FontSize = font, FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.NoWrap, Opacity = 0 };
+		DinoFonts.ApplyBold(size);
+		var bar = new ContentView { BackgroundColor = CrossedInk, HeightRequest = StrikeBarHeight, VerticalOptions = LayoutOptions.Center };
+		var layer = new Grid { HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, InputTransparent = true, Children = { size, bar } };
+		AutomationProperties.SetExcludedWithChildren(layer, true);
+		return new Grid { VerticalOptions = LayoutOptions.Center, Children = { prices, layer } };
 	}
 
 	private static string Unbroken(string price) => price.Replace(' ', '\u00A0');

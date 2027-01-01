@@ -19,6 +19,8 @@ $FullHeight = 1080
 $WindowWidth = 1280
 $WindowHeight = 720
 $VkEscape = 0x1B
+$HomeScrollStep = 5     # per cent of the home's scroll range
+$EdgeClearance = 4      # pixels between a shown row and the scroll view's lower edge
 $TraceFileName = 'window-trace.log'
 $LanguageRequestFileName = 'story-language.request'   # FullShelfRequest.LanguageFileName on the app side
 $StoreFakeFileName = 'store-fake.request'
@@ -77,20 +79,42 @@ function Press-Id {
     Invoke-Uia (Wait-VisibleId $Id 15 $Failure)
 }
 
-function Set-HomeScroll {
-    # The store home keeps its scroll position, and what is off the page has no bounds to click. Moves the scroll view that holds the element $Id: 0 is the top, 100 the bottom. Nothing to do when the whole home fits.
-    param([string] $Id, [double] $Percent)
+function Find-HomeScroller {
+    # The scroll view that holds the element $Id; nothing when the whole home fits.
+    param([string] $Id)
     $element = Wait-Until { Find-UiaById (Get-DinoWindow) $Id } 20 "FAIL $Id is not on the store home"
     $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
     $node = $walker.GetParent($element)
     while ($node) {
         $pattern = $null
         if ($node.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref]$pattern) -and $pattern.Current.VerticallyScrollable) {
-            $pattern.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $Percent)
-            return
+            return [pscustomobject]@{ Element = $node; Pattern = $pattern }
         }
         $node = $walker.GetParent($node)
     }
+}
+
+function Set-HomeScroll {
+    # The store home keeps its scroll position, and what is off the page has no bounds to click. Moves the scroll view that holds the element $Id: 0 is the top, 100 the bottom. Nothing to do when the whole home fits.
+    param([string] $Id, [double] $Percent)
+    $scroller = Find-HomeScroller $Id
+    if ($scroller) { $scroller.Pattern.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $Percent) }
+}
+
+function Show-OnHome {
+    # Scrolls the store home down from the top, a step at a time, until element $Id is clear of the scroll view's lower edge: the lower rows lie under a 1280 x 720 window, and a keyboard focus does not bring a "See all" (a label) up.
+    param([string] $Id, [string] $Failure)
+    for ($percent = 0; $percent -le 100; $percent += $HomeScrollStep) {
+        Set-HomeScroll 'StoreAllBooks' $percent
+        Start-Sleep -Milliseconds 500
+        $element = Find-UiaVisibleById (Get-DinoWindow) $Id
+        $scroller = Find-HomeScroller 'StoreAllBooks'
+        $view = if ($scroller) { $scroller.Element } else { Get-DinoWindow }
+        # A cut-off element may report only its visible part, which ends on the edge itself.
+        if ($element -and ($element.Current.BoundingRectangle.Bottom -le $view.Current.BoundingRectangle.Bottom - $EdgeClearance)) { return }
+        Assert-AppAlive
+    }
+    throw $Failure
 }
 
 function Set-Foreground {
@@ -170,6 +194,7 @@ function Wait-CountLine {
 function Open-RowAllBooks {
     # "See all" of a top row of the home.
     param([string] $SeeAll, [string] $Pattern, [string] $Step)
+    Show-OnHome $SeeAll "FAIL no $SeeAll on the store home, at any scroll of it"
     Press-Id $SeeAll "FAIL no $SeeAll on the store home"
     Wait-VisibleId 'AllBooksBack' 15 "FAIL $Step : All books did not open" | Out-Null
     return Wait-CountLine $Pattern $Step
@@ -285,7 +310,8 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Invoke-Uia (Wait-Until { Find-PickRow "$AuthorTwo, 2 books" } 10 "FAIL no row of $AuthorTwo")
         Wait-GoneId 'StoreAuthorPickEntry' 10 'FAIL picking a writer did not close the author list'
         $notes += Wait-CountLine "^2 books\b.+$AuthorTwo" 'picked writer'
-        Wait-Until { $row = Find-UiaVisibleById (Get-DinoWindow) 'FilterPanelAuthor'; $row -and $row.Current.Name -ceq "author, $AuthorTwo" } 10 "FAIL the Author row of the panel does not say 'author, $AuthorTwo'" | Out-Null
+        Wait-VisibleId 'FilterPanelAuthor' 10 'FAIL no Author row in the filter panel after picking a writer' | Out-Null   # brings it back if the panel scrolled
+        Wait-Until { $row = Find-UiaVisibleById (Get-DinoWindow) 'FilterPanelAuthor'; $row -and$row.Current.Name -ceq "author, $AuthorTwo" } 10 "FAIL the Author row of the panel does not say 'author, $AuthorTwo'" | Out-Null
         $notes += Save-RowsShot '09-picked'
         Press-Id 'FilterPanelClearAll' 'FAIL no Clear all with a writer picked'
         $notes += Wait-CountLine '^4 books$' 'Clear all'

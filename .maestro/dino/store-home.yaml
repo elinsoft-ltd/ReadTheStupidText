@@ -70,22 +70,23 @@ name: The Store home shows its rows and themes; a tile opens All books with a fi
       id: StoreHome
     timeout: 60000
 # The top rows (Slice 776 part C: Free books, Paperbacks) stand above these two, so each is scrolled to.
+# A slow speed: at 90 each swipe was a fling that carried a phone past the row to the bottom of the home, and the scroll only goes down.
 - scrollUntilVisible:
     element:
       id: StoreSeeAllFavourites
-    speed: 90
+    speed: 40
     centerElement: true
     timeout: 60000
 - scrollUntilVisible:
     element:
       id: StoreSeeAllPopular
-    speed: 90
+    speed: 40
     centerElement: true
     timeout: 60000
 - scrollUntilVisible:
     element:
       id: StoreThemeShortReads
-    speed: 90
+    speed: 40
     centerElement: true
     timeout: 60000
 - assertVisible:

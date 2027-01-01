@@ -129,6 +129,13 @@ Decided by this session (the first two were in the plan the owner answered with 
 - All books: "See all" of each top row opens the right filter; the sheet shows Price, Paperback, Age (1–5, 6–9) and the Author row; the author list searches by a name in any story language and the original; Back, Esc and the back button close only the list; "Show N books" follows a late offer read while the sheet is open.
 - `store_row_opened` and the new `filter_applied` values arrive (`docs/analytics/events/slice-776c.md`).
 
+*Device fixes, part C (PC; not yet run again on the devices or the VM):*
+
+- Windows card price: MAUI 11.0.20 maps the strikethrough, but the line is under 1 px in pale ink at the pill's size; Windows now draws its own 1 px bar over the crossed-out price (`StoreCardView.WithStrikeBar`), Android and iOS keep the text decoration.
+- Flow `store-rows-filters` (iPhone): the taps on the sheet's 1–5 chip and Author row first centre the row (`centerElement`); likely cause, from the log: the clipped row counted as visible and the tap hit "Show N books".
+- Flow `store-home` (phone): the three home scrolls run at speed 40 (was 90), which likely flung past the row.
+- Windows VM check `store-rows-filters`: it scrolls the home in 5 % steps until each "See all" is clear of the scroll view's lower edge (`Show-OnHome`) before pressing it.
+
 ## Verification
 
 - `node .github/scripts/test-map.mjs run` and the Worker tests; `store-search.yaml` on the S21 and an iPhone build; typing in Farsi and with a keyboard on the Windows VM.

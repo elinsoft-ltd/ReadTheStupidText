@@ -150,10 +150,12 @@ onFlowComplete:
       id: FilterShow
     timeout: 20000
 # The two age chips: 1-5 holds the three books for 3-5, 6-9 the one for 6-8. Each is tapped again to take it off.
+# centerElement on the sheet's lower rows: iOS reports a row the sheet's scroll view clips as visible, and a tap there lands on the "Show N books" button under it (it closed the sheet). Centring scrolls on, to the sheet's end for the last row.
 - scrollUntilVisible:
     element:
       id: FilterSheetAge1to5
     speed: 60
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: FilterSheetAge1to5
@@ -175,6 +177,7 @@ onFlowComplete:
     element:
       id: FilterSheetAuthor
     speed: 60
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: FilterSheetAuthor
@@ -195,6 +198,12 @@ onFlowComplete:
 - assertVisible:
     id: FilterShow
 # Again: a search narrows the list, its x brings every writer back, and the picked writer is named in the sheet's row.
+- scrollUntilVisible:
+    element:
+      id: FilterSheetAuthor
+    speed: 60
+    centerElement: true
+    timeout: 30000
 - tapOn:
     id: FilterSheetAuthor
     waitToSettleTimeoutMs: 300

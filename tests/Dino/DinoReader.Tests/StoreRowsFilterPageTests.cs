@@ -78,11 +78,27 @@ public class StoreRowsFilterPageTests
         Assert.DoesNotContain("new BookPriceView", card);
         Assert.Contains("NewOfferPrices(look, font, ink) : label;", SourceText.BodyOf(card, "NewPill"));
         string offer = SourceText.BodyOf(card, "NewOfferPrices");
-        Assert.Contains("Unbroken(look.CrossedOut!), font, CrossedInk, TextDecorations.Strikethrough", offer);
+        Assert.Contains("Unbroken(look.CrossedOut!), font, CrossedInk, drawnByBar ? TextDecorations.None : TextDecorations.Strikethrough", offer);
         Assert.Contains("Unbroken(look.Current), font, ink, TextDecorations.None", offer);
         Assert.Contains("new Label { FormattedText = text", offer);
         Assert.Contains("SemanticProperties.SetDescription(label, BookPriceView.SpokenText(look));", offer);
         Assert.Contains("price.Replace(' ', '\\u00A0')", card);
+    }
+
+    // s776c VM check: Windows draws a span's strike-through as the font's hairline, which nobody sees; a bar as wide as the crossed price lies over it instead.
+    [Fact]
+    public void On_Windows_the_crossed_out_price_has_a_bar_of_its_own_over_it()
+    {
+        string card = SourceText.Read(App + "Store/StoreCardView.cs");
+        string offer = SourceText.BodyOf(card, "NewOfferPrices");
+        Assert.Contains("bool drawnByBar = OperatingSystem.IsWindows();", offer);
+        Assert.Contains("return drawnByBar ? WithStrikeBar(label, look.CrossedOut!, font) : label;", offer);
+        string bar = SourceText.BodyOf(card, "WithStrikeBar");
+        Assert.Contains("string words = Unbroken(crossedOut);", bar);
+        Assert.Contains("Opacity = 0", bar);
+        Assert.Contains("new ContentView { BackgroundColor = CrossedInk, HeightRequest = StrikeBarHeight", bar);
+        Assert.Contains("AutomationProperties.SetExcludedWithChildren(layer, true);", bar);
+        Assert.Contains("Children = { prices, layer }", bar);
     }
 
     [Fact]
