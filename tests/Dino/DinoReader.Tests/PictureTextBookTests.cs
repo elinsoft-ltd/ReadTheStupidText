@@ -242,6 +242,185 @@ public class PictureTextBookTests
     }
 
     // Lines as a platform lays them out: a 21 pt font at 1.5 gives 31.5 dp lines; a line with a fallback-font glyph (CJK, Farsi) is taller.
+    // Slice 802: the japanese page 6 of The Three Little Pigs on an iPad held sideways. The TextKit copy (490.68 in total, uneven lines) is shorter than the label UIKit draws (508 = 7 x 72.51).
+    private static TextLines JapaneseCopy() =>
+        Lines([70, 84.68, 60, 72.5, 70, 66.5, 67], 1);
+
+    private static TextLines Lines(double[] heights, int width)
+    {
+        var tops = new List<double>();
+        var bottoms = new List<double>();
+        double y = 0;
+        foreach (double h in heights)
+        {
+            tops.Add(y);
+            y += h;
+            bottoms.Add(y);
+        }
+
+        return new TextLines(tops, bottoms, Enumerable.Range(0, heights.Length).Select(i => i * width).ToList());
+    }
+
+    [Fact]
+    public void WithDrawnHeight_JapanesePage6_SpreadsTheDrawnHeightOverEqualLines()
+    {
+        TextLines copy = JapaneseCopy();
+        Assert.Equal(490.68, copy.Height, 2);
+
+        TextLines fixedLines = copy.WithDrawnHeight(508);
+
+        Assert.Equal(7, fixedLines.Count);
+        Assert.Equal(508, fixedLines.Height, 3);
+        Assert.Equal(508.0 / 7, fixedLines.Bottom(0) - fixedLines.Top(0), 3);
+        Assert.Equal(508.0 / 7, fixedLines.Bottom(5) - fixedLines.Top(5), 3);
+        Assert.Equal(copy.Top(0), fixedLines.Top(0));
+        Assert.Equal(copy.LineOf(60), fixedLines.LineOf(60));
+    }
+
+    [Fact]
+    public void WithDrawnHeight_KeepsTheTopAndTheStarts()
+    {
+        TextLines copy = new([12, 40, 70], [40, 70, 95], [0, 9, 30]);
+
+        TextLines fixedLines = copy.WithDrawnHeight(100);
+
+        Assert.Equal(12, fixedLines.Top(0), 3);
+        Assert.Equal(112, fixedLines.Bottom(2), 3);
+        Assert.Equal(0, fixedLines.LineOf(8));
+        Assert.Equal(1, fixedLines.LineOf(9));
+        Assert.Equal(2, fixedLines.LineOf(500));
+    }
+
+    [Theory]
+    [InlineData(490.68)] // the copy's own total: the errors of the lines cancel
+    [InlineData(491.6)] // a total within 1
+    public void WithDrawnHeight_UnevenLinesWithAnAgreeingTotal_ComeBackEqual(double drawn)
+    {
+        TextLines copy = JapaneseCopy();
+
+        TextLines result = copy.WithDrawnHeight(drawn);
+
+        for (int line = 0; line < copy.Count; line++)
+        {
+            Assert.Equal(line * drawn / 7, result.Top(line), 6);
+            Assert.Equal((line + 1) * drawn / 7, result.Bottom(line), 6);
+        }
+    }
+
+    [Theory]
+    [InlineData(507.5)] // the copy's own height, 7 x 72.5
+    [InlineData(508.4)] // every line's bottom within 1
+    public void WithDrawnHeight_EvenlyTallAgreeingLines_ReturnsTheLinesUnchanged(double drawn) =>
+        AssertUnchanged(Uniform(7, 72.5), drawn);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void WithDrawnHeight_UnusableHeight_ReturnsTheLinesUnchanged(double drawn) =>
+        AssertUnchanged(JapaneseCopy(), drawn);
+
+    private static void AssertUnchanged(TextLines copy, double drawn)
+    {
+        TextLines result = copy.WithDrawnHeight(drawn);
+
+        for (int line = 0; line < copy.Count; line++)
+        {
+            Assert.Equal(copy.Top(line), result.Top(line), 6);
+            Assert.Equal(copy.Bottom(line), result.Bottom(line), 6);
+        }
+    }
+
+    [Fact]
+    public void WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_ShowTheWholeDrawnLabel()
+    {
+        double wrong = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, JapaneseCopy(), 72.5);
+        double right = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, JapaneseCopy().WithDrawnHeight(508), 72.5);
+
+        Assert.True(wrong < 508, $"the copy limits the scroll to {wrong}, inside the last line");
+        Assert.True(right >= 508 - 0.001, $"the corrected lines give {right}");
+    }
+
+    [Fact]
+    public void CutLine_JapanesePage6_JudgedOnTheDrawnLabel_FindsTheCutTheCopyMisses()
+    {
+        TextLines copy = JapaneseCopy();
+        double viewport = PictureTextBook.WholeLinesHeightInPaddedCard(700, 0, copy, 72.5); // 490.68, the log's viewport
+
+        Assert.Null(PictureTextBook.CutLine(copy, viewport)); // the log said cut=none
+        Assert.NotNull(PictureTextBook.CutLine(copy.WithDrawnHeight(508), viewport)); // the drawn label has the edge inside its 7th line
+    }
+
+    // Slice 802, the Android tablet, Hindi page 16: the line heights a run logged. The line spacing leaves its blank under every line except the last, so an inner line less the last line is that blank, and every boundary moves up into it.
+    private static TextLines HindiPage16() =>
+        Lines([77.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 45.5], 1);
+
+    private static void AssertHeights(double[] expected, TextLines lines) =>
+        Assert.Equal(expected, Enumerable.Range(0, lines.Count).Select(line => Math.Round(lines.Bottom(line) - lines.Top(line), 6)));
+
+    [Fact]
+    public void WithRoomAbove_Hindi_MovesEveryBoundaryUp2Dp_AndKeepsTheTotal()
+    {
+        TextLines hindi = HindiPage16();
+
+        TextLines moved = hindi.WithRoomAbove(2);
+
+        AssertHeights([75.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 47.5], moved);
+        Assert.Equal(hindi.Top(0), moved.Top(0), 6);
+        Assert.Equal(623, moved.Height, 6);
+        Assert.Equal(hindi.LineOf(5), moved.LineOf(5));
+    }
+
+    [Fact]
+    public void WithRoomAbove_Hindi_TheWholeLineCardEnds2DpAboveTheReportedBoundary_WithNoCut()
+    {
+        TextLines hindi = HindiPage16();
+        TextLines moved = hindi.WithRoomAbove(2);
+
+        double before = PictureTextBook.WholeLinesHeightInPaddedCard(428, 28, hindi, hindi.Pitch);
+        double after = PictureTextBook.WholeLinesHeightInPaddedCard(428, 28, moved, moved.Pitch);
+
+        Assert.Equal(390, before, 6); // six whole lines
+        Assert.Equal(388, after, 6);
+        Assert.Null(PictureTextBook.CutLine(moved, after));
+    }
+
+    [Fact]
+    public void WithRoomAbove_JapanesePage6OnTheTablet_MovesEveryBoundaryUp2Dp()
+    {
+        TextLines moved = Lines([79.5, 77.5, 77.5, 77.5, 77.5, 77.5, 57], 1).WithRoomAbove(2);
+
+        AssertHeights([77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 59], moved);
+        Assert.Equal(524, moved.Height, 6);
+    }
+
+    [Theory]
+    [InlineData(new double[] { 60, 60, 60 })] // no line spacing: the inner lines are no taller than the last one
+    [InlineData(new double[] { 60, 60, 70 })] // a taller last line
+    [InlineData(new double[] { 60 })]
+    public void WithRoomAbove_NoBlankUnderTheLines_ReturnsTheLinesUnchanged(double[] heights) =>
+        AssertHeights(heights, Lines(heights, 1).WithRoomAbove(2));
+
+    [Fact]
+    public void WithRoomAbove_NeverMoreThanHalfTheBlankTheSpacingAdds() =>
+        AssertHeights([41.5, 43, 41.5], Lines([43, 43, 40], 1).WithRoomAbove(2)); // a 3 dp blank: 1.5
+
+    // Slice 802, the iOS drawn-label check: a card is judged only once it is laid out at its cap (height, cap, content).
+    [Theory]
+    [InlineData(136, 111.51, 375.33)] // the iOS run, page 6: the new cap not applied yet
+    [InlineData(297, 319.04, 425.67)] // page 1 sideways: still the first estimate under the cap its lines give
+    [InlineData(810, 797.61, 942.63)] // the iPad run, page 5 sideways: laid out at the estimate (18 x 45), the cap already 11 measured lines
+    [InlineData(112.6, 111.5, 500)]
+    public void CardIsAtItsCap_HeightNotThatOfTheCap_False(double height, double cap, double content) =>
+        Assert.False(PictureTextBook.CardIsAtItsCap(height, cap, content));
+
+    [Theory]
+    [InlineData(111.53, 111.53, 527.67)] // settled, more text than the cap
+    [InlineData(80, 111.53, 80)] // settled, less text than the cap
+    [InlineData(356, double.PositiveInfinity, 425.67)] // no cap on this view
+    [InlineData(112.4, 111.5, 500)] // within 1 dp
+    public void CardIsAtItsCap_SettledOrUncapped_True(double height, double cap, double content) =>
+        Assert.True(PictureTextBook.CardIsAtItsCap(height, cap, content));
+
     private static TextLines Uniform(int count, double pitch = 31.5, int width = 20) =>
         new(Enumerable.Range(0, count).Select(i => i * pitch).ToList(), Enumerable.Range(1, count).Select(i => i * pitch).ToList(),
             Enumerable.Range(0, count).Select(i => i * width).ToList());
