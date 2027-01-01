@@ -31,9 +31,41 @@
 5. Limits start from the last 30 days of real numbers, read in work item 1, and are written beside each alert with the date.
 6. Android, iOS and Windows are all covered by the same alerts, because all send the same events.
 
+#### Item 1 results (read live from Ninjalog and Analytics Engine, 2027-01-01 22:37-22:50 UTC)
+
+**(a) Delivery.** Six alerts exist, not three: also `api-errors-24h`, `api-timeouts-24h` and `dino-fallbacks-spike-over-20-in-the-window` (any fallback, over 20 in one hour). All go to the root's default group: an email to every member, and Telegram only when a chat is paired. Every firing in the delivery history says "email, accepted for 1 recipient"; none names Telegram or a webhook. So email works as far as the mail server; whether the phone shows it is item 4.
+
+**(b) Numbers, 30 days.** `dino_usage` rows carry no `build` field, so the real-use filter is `version!=99.0.0 version!=1.199.0`, as the existing app-event alerts use (this is how decision 2 is met). `app_crashes` rows are production only by how they are written.
+
+| What | 30 days | Worst day |
+|---|---|---|
+| No sound: `fallback premade_audio:*` (text_mismatch 81, no_pack 71, clip_missing 14, pack_failed 8, clip_unplayable 1); no `read_voice device:*` and no `preview_no_sound*` row at all | 175 | 24 events in 8 sessions (2026-12-31); before it 19 in 7 (12-13), 12 in 6 (12-11); none over 3 sessions 12-14 to 12-30 |
+| Slice 801's incident alone: `premade_audio:no_pack`, 1.150.18, Android, Germany | 19 | 18 events in 5 sessions (2026-12-31) |
+| Audio pack download failed: network 17, storage 1 (1636 started, 1584 done) | 18 | 3 (12-06, 12-15) |
+| Other fallbacks that no server alert covers, without the three noisy ones below | about 70 | 7 (12-08, 12-23); most are `store:billing_error` (44) |
+| The noisy ones: `config:config_cached` 153, `store:prices_missing*` 171, `store:store_no_network` 77 | 401 | 34 on a calendar day (12-11); 54 in a sliding 24 hours (01-01) |
+| Crashes, store builds: `unclean_exit` 51, `native` 1 | 52 | 6 (12-16); `native` 1 (12-11) |
+
+Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no sound in more than 4 sessions opens one episode, on 2026-12-31, peak 8, and nothing else; more than 9 events opens the same one. Sessions is the better count: one phone repeating the same page cannot set it off.
+
+**(c) Usual level.** An alert compares one number over its own window with a fixed limit. Its trigger takes no split and no comparison with an earlier window. So "above its usual level" is a fixed limit over the 30 day maximum, and decision 3's split by version and platform is the query the alert opens (its `display_query`), not the trigger.
+
+**Limits chosen (2027-01-01), all over 24 hours:**
+
+| Alert | Fires when |
+|---|---|
+| `dino-no-sound-24h` | more than 4 sessions |
+| `dino-audio-pack-failed-24h` | more than 3 failed downloads |
+| `dino-other-fallbacks-24h` | more than 7 other fallbacks (not no-sound, not the ones `api-errors-24h` and `api-timeouts-24h` watch, not the noisy ones) |
+| `dino-noisy-fallbacks-24h` | more than 60 of the noisy ones together (phones offline, prices the store did not give), so no fallback is left unwatched |
+| `dino-crashes-24h` | any crash, freeze or memory kill (every kind but `unclean_exit`) |
+| `dino-unclean-exits-24h` | more than 8 (a sliding window can hold parts of two days of up to 6) |
+
+**The crash row (decision 4), settled before building.** Index `app_crashes`, one row per report kept in R2, with `app`, `platform`, `version`, `kind` and the receive time, nothing else. Only for Dino (Read The Stupid Text is dropped) and only for `channel=store`: TestFlight is not production. No row for a `user_report`, which is a person writing in, not a crash. Same switch and token as the other rows (`NINJALOG_ENABLED`, `NINJALOG_TOKEN`), posted after the answer through `ctx.waitUntil`, never throwing. A Debug build never gets one: its version is unstamped or a test version and the report is dropped before it is kept.
+
 #### Work
 
-- [ ] **1.** Probe, results written here before the rest: (a) where the three existing alerts are delivered and whether one reaches the owner's phone, shown by making `book-sync-quiet-3h` fire in a test window or by its delivery history; (b) the last 30 days, per day and per app version, of each event in *Read* above, from Ninjalog with `build=release`; (c) whether an alert can compare with a usual level or only with a fixed number.
+- [x] **1.** Probe, results written here before the rest: (a) where the three existing alerts are delivered and whether one reaches the owner's phone, shown by making `book-sync-quiet-3h` fire in a test window or by its delivery history; (b) the last 30 days, per day and per app version, of each event in *Read* above, from Ninjalog with `build=release`; (c) whether an alert can compare with a usual level or only with a fixed number.
 - [ ] **2.** `worker/crashes.ts` and `worker/ninjalog.ts`: the crash row of decision 4, after the answer, never throwing, production only. Tests in `worker/crashes.test.mjs`: the row's fields, nothing else in it, none for a Debug build.
 - [ ] **3.** The alerts, saved to the dashboard the way Slice 786 part D did (fetch, add, send all back): no sound (`read_voice` failures and `fallback premade_audio:*` together), audio pack download failed, any other fallback above its usual level, crashes. Each with the limit from item 1.
 - [ ] **4.** Delivery to the phone, by the way item 1 showed to work; if none reaches the phone today, the alert's delivery is set to one that does and proven by one test alert the owner's phone shows.
