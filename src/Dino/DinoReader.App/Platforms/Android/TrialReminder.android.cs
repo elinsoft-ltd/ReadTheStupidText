@@ -3,6 +3,8 @@ using Android.Content;
 using Android.OS;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
+using Sirous.Reading.Application;
+using Sirous.Reading.Application.Usage;
 
 namespace DinoReader;
 
@@ -101,7 +103,7 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 		}
 
 		PendingResult? pending = GoAsync();
-		_ = Task.Run(async () =>
+		_ = BackgroundWork.Run(FallbackArea.Store, () =>
 		{
 			try
 			{
@@ -116,8 +118,8 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 				pending?.Finish();
 			}
 
-			await Task.CompletedTask;
-		});
+			return Task.CompletedTask;
+		}, FallbackReason.StoreFailed);
 	}
 }
 
@@ -129,7 +131,7 @@ internal sealed class TrialReminderBootReceiver : BroadcastReceiver
 	public override void OnReceive(Context? context, Intent? intent)
 	{
 		PendingResult? pending = GoAsync();
-		_ = Task.Run(async () =>
+		_ = BackgroundWork.Run(FallbackArea.Store, async () =>
 		{
 			try
 			{
@@ -139,6 +141,6 @@ internal sealed class TrialReminderBootReceiver : BroadcastReceiver
 			{
 				pending?.Finish();
 			}
-		});
+		}, FallbackReason.StoreFailed);
 	}
 }
