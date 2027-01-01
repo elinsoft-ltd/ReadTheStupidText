@@ -242,6 +242,7 @@ const READERS = {
     '.maestro/dino/subscription.yaml': { ...DINO_FLOW, phonerun: PLANNED_ON_PHONE },
     '.maestro/dino/helpers/*.yaml': LINT,
     '.maestro/dino/helpers/ios-hook.yaml': { ...LINT, phonerun: PLANNED_ON_PHONE },
+    '.maestro/dino/helpers/ios-text-card-language.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-contact-sheet.ps1:50' },
     '.maestro/dino/helpers/open-store-book.yaml': { ...LINT, phonerun: PLANNED_ON_PHONE },
     '.maestro/dino/needs-file/*.yaml': LINT,
     '.maestro/dino/needs-file/store-shot-*.yaml': { ...LINT, 'emulator-rest': 'tools/emulator/test-store-screenshots.ps1:33' },
