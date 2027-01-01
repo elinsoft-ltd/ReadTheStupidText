@@ -15,6 +15,7 @@ public partial class StorePage
 	private StoryLanguageButton _bookLanguage = null!;
 	private StoryLanguageButton _searchLanguage = null!;
 	private StoryLanguageButton _authorLanguage = null!;
+	private StoryLanguageButton? _authorPickLanguage; // made with the writers' list, on its first opening (StorePage.AuthorPick.cs)
 
 	// Built once by the constructor: one button per page, each placed in its own header (the pages are separate overlays, so none can be shared).
 	private void BuildShopLanguageButtons()
@@ -58,7 +59,7 @@ public partial class StorePage
 		IReadOnlyList<string> all = StoryLanguages.Current().All;
 		bool shown = LanguagePick.ShopButtonShown(all);
 		string current = StoryLanguages.Pick();
-		foreach (StoryLanguageButton button in new[] { _allBooksLanguage, _bookLanguage, _searchLanguage, _authorLanguage })
+		foreach (StoryLanguageButton button in new[] { _allBooksLanguage, _bookLanguage, _searchLanguage, _authorLanguage, _authorPickLanguage }.OfType<StoryLanguageButton>())
 		{
 			button.IsVisible = shown;
 			button.SetLanguage(current);
@@ -107,6 +108,7 @@ public partial class StorePage
 		UsageDetail.ShopWhereBookPage => _bookLanguage,
 		UsageDetail.ShopWhereSearch => _searchLanguage,
 		UsageDetail.ShopWhereAuthor => _authorLanguage,
+		UsageDetail.ShopWhereAuthorPick => _authorPickLanguage!, // only its own tap asks for it
 		_ => _homeLanguage,
 	};
 

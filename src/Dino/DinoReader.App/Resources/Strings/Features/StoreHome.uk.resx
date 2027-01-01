@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Прибрати фільтр {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, увімкнено</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, вимкнено</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Знижки</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Ненадовго</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Паперові книжки</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Є й друкованими, на Amazon</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>ПАПЕРОВА КНИЖКА</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Є паперова книжка</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>АВТОР</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Будь-який автор</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Оберіть автора</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Пошук авторів</value></data>
 </root>

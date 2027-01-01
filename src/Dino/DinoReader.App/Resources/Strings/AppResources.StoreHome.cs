@@ -39,4 +39,15 @@ public static partial class AppResources
 	public static string StoreHome_RemoveFilter => GetFrom(StoreHomeSet);
 	public static string StoreHome_ChipOn => GetFrom(StoreHomeSet);
 	public static string StoreHome_ChipOff => GetFrom(StoreHomeSet);
+	// Slice 776 part C: the top rows On offer and Paperbacks, the Paperback and Author filters and the author picker
+	public static string StoreHome_OnOffer => GetFrom(StoreHomeSet);
+	public static string StoreHome_OnOfferLine => GetFrom(StoreHomeSet);
+	public static string StoreHome_Paperbacks => GetFrom(StoreHomeSet);
+	public static string StoreHome_PaperbacksLine => GetFrom(StoreHomeSet);
+	public static string StoreHome_GroupPaperback => GetFrom(StoreHomeSet);
+	public static string StoreHome_PaperbackAvailable => GetFrom(StoreHomeSet);
+	public static string StoreHome_GroupAuthor => GetFrom(StoreHomeSet);
+	public static string StoreHome_AnyAuthor => GetFrom(StoreHomeSet);
+	public static string StoreHome_PickAuthor => GetFrom(StoreHomeSet);
+	public static string StoreHome_SearchAuthors => GetFrom(StoreHomeSet);
 }
