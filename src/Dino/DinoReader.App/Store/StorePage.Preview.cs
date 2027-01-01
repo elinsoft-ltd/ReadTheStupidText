@@ -129,7 +129,7 @@ public partial class StorePage
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(row.Title, cover); // Slice 775 C3: the end of a preview sells nothing, so it carries no price or plan
 		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, end, choice => PreviewChosenAsync(row, choice), UsageDetail.PreviewFromBookPage, PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, opened.HasSound, end, choice => PreviewChosenAsync(row, choice), UsageDetail.PreviewFromBookPage, PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
 		page.Load(story);
 		return page;
 	}

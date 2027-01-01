@@ -5,13 +5,14 @@
 # Audio packs (Slice 246 B2) are uploaded with the cover and the package, so meta.json (whose `audio` field lists them) is still last. -MetaOnly sends meta.json alone.
 # -MetaOnly re-uploads just meta.json (Slice 112: new age/author fields on a story whose package is unchanged; the folder must still hold the package).
 # wrangler must already be logged in; --remote writes to the real bucket, not the local simulator.
+# -CheckOnly is the dry run: it checks the audio (Slice 277), a paid book's preview files in the built folder or the private bucket (Slice 804 A3) and the hidden-language guard; it sends and deletes nothing.
 param(
   [Parameter(Mandatory = $true)][string]$Id,
   [string]$Root = (Join-Path $PSScriptRoot '..' '..' 'artifacts' 'store'),
   [string]$Bucket = 'readthestupidtext-downloads',
   [string]$FreeBucket = 'dino-free-files',
   [switch]$MetaOnly,
-  # Slice 277: run only the audio-completeness check and upload nothing (the dry run).
+  # The dry run (see the header): nothing is uploaded or deleted.
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -41,16 +42,52 @@ function Invoke-HiddenPackGuard([string]$MetaPath) {
     if ($LASTEXITCODE -ne 0) { throw "The hidden-language check of $stem failed (see the lines above); nothing was uploaded." }
   } finally { Remove-Item -LiteralPath $verdict -Force -ErrorAction SilentlyContinue }
 }
+# Slice 804 A3: a PAID book's free preview (preview-v<n>.dino at the story version and preview-audio-<lang>-v<n>.zip for every pack version meta.json lists) must be in the private bucket before meta.json lists
+# that version, like the CI publish (publish-store-books.mjs ensurePreview). A file in the folder is sent first (private bucket only, Sync-PublicCopy skips a paid book); a file in neither the folder nor the bucket
+# refuses the book, naming each one, and nothing is sent. Build them with BookBuilder build-preview (preview-needs lists the clips; both are in tools/dino/DinoReader.BookBuilder/PreviewPack.cs).
+function Get-PreviewFiles {
+  $files = @([pscustomobject]@{ Name = "preview-v$version.dino"; ContentType = 'application/octet-stream' })
+  if ($meta.PSObject.Properties['audio'] -and $meta.audio) {
+    foreach ($language in $meta.audio.PSObject.Properties) { $files += [pscustomobject]@{ Name = "preview-audio-$($language.Name)-v$($language.Value.version).zip"; ContentType = 'application/zip' } }
+  }
+  return $files
+}
+function Test-PreviewInBucket([string]$Name) {
+  $probe = Join-Path ([IO.Path]::GetTempPath()) "preview-probe-$PID-$Name"
+  try {
+    & npx wrangler r2 object get "$Bucket/dinoreader/stories/$Id/$Name" --remote --file $probe *> $null
+    return ($LASTEXITCODE -eq 0)
+  } finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
+}
+# Reads only. The preview files by where they are (the folder, else the bucket); a file in neither place refuses the book.
+function Find-Preview {
+  $inFolder = @(); $inBucket = @(); $missing = @()
+  foreach ($file in (Get-PreviewFiles)) {
+    if (Test-Path (Join-Path $folder $file.Name)) { $inFolder += $file } elseif (Test-PreviewInBucket $file.Name) { $inBucket += $file } else { $missing += $file.Name }
+  }
+  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket (or wrangler could not read the bucket: check its login); nothing was sent and no public file was deleted. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
+  return [pscustomobject]@{ InFolder = $inFolder; InBucket = $inBucket }
+}
+function Show-PreviewCheck {
+  if ($meta.access -ne 'paid') { Write-Host "$stem is a free book: it needs no preview."; return }
+  $found = Find-Preview
+  foreach ($file in $found.InFolder) { Write-Host "Preview file $($file.Name): in the folder." }
+  foreach ($file in $found.InBucket) { Write-Host "Preview file $($file.Name): in the bucket." }
+}
 $folder = Join-Path $Root $Id
 if ($CheckOnly) {
   Write-Host "Audio of $stem is complete."
   if (Test-Path (Join-Path $folder 'meta.json')) {
+    # The preview check runs first, so its lines are there even when the guard below fails.
+    $meta = Get-Content -Raw (Join-Path $folder 'meta.json') | ConvertFrom-Json
+    $version = $meta.version
+    Show-PreviewCheck
     # A dry run changes nothing: the guard writes the older readers into a temporary copy of meta.json.
     $copy = Join-Path ([IO.Path]::GetTempPath()) "meta-check-$Id-$PID.json"
     Copy-Item -LiteralPath (Join-Path $folder 'meta.json') -Destination $copy
     try { Invoke-HiddenPackGuard $copy } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
     Write-Host "Hidden-language guard passed; -CheckOnly, nothing uploaded."
-  } else { Write-Host "No built folder ${folder}: the hidden-language guard did not run; -CheckOnly, nothing uploaded." }
+  } else { Write-Host "No built folder ${folder}: the preview check did not run and the hidden-language guard did not run; -CheckOnly, nothing uploaded." }
   return
 }
 if (-not (Test-Path (Join-Path $folder 'meta.json'))) { throw "No meta.json in $folder; build the store folder first." }
@@ -135,6 +172,12 @@ function Remove-PublicBook {
   }
   if ($failure) { throw "Deleting a public file failed: $($failure.Exception.Message)" }
 }
+# Slice 804 A3: the upload path's preview step (see Find-Preview): the folder's preview files go first; a missing one throws before anything is sent.
+function Confirm-Preview {
+  if ($meta.access -ne 'paid') { return }
+  foreach ($file in (Find-Preview).InFolder) { Send-Object $file.Name $file.ContentType }
+}
+Confirm-Preview
 if ($meta.access -eq 'paid') { Remove-PublicBook }
 
 if (-not $MetaOnly) {

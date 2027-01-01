@@ -1,0 +1,39 @@
+# Slice 802, simulator: does the caption card cut its last line in Japanese, Chinese or Korean. The Three Little Pigs, pages 6 and 16, upright and sideways (helpers/ios-text-card-language.yaml).
+# Run it on an iPad 13-inch and on an iPhone (workflow input device_patterns). The pictures are the proof, a person looks at them: a green run is NOT a pass.
+# iOS only: hooks go as launch arguments, one per launch; dinoreader-ios-sim.yml swaps the appId for the bundle id.
+# expect-log: HOOK set-language ok ja
+# expect-log: [Reading] text-card lines read
+appId: uk.sirous.dinoreader.dbg
+name: iOS caption card in Japanese, Chinese and Korean
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: ja
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: zh
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: ko
+# Back to English for the next flow of a batch.
+# launchApp-restart: iOS reads launch arguments once per launch, so the hook needs a fresh start.
+- launchApp:
+    arguments:
+      cmd: set-language
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: HoldForShot
+    timeout: 6000
+    optional: true

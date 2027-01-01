@@ -1021,7 +1021,8 @@ test('dino-store.yml checks audio and schema before the book loop, verifies and 
         assert.ok(index >= 0, `dino-store.yml lacks: ${needle}`);
         return index;
     };
-    const order = ['JOB_STARTED=$(date +%s)', 'name: Check that every book\'s audio is complete', '--audio-behind', '-- check-schema', 'publish-store-books.mjs --by-book', 'publish-store-books.mjs --verify', 'publish-store-books.mjs --preview-behind'].map(at);
+    const order = ['JOB_STARTED=$(date +%s)', 'name: Check that every book\'s audio is complete', '--audio-behind', '-- check-schema', 'publish-store-books.mjs --by-book', 'publish-store-books.mjs --verify'].map(at);
+    assert.doesNotMatch(text, /--preview-behind|--previews /, 'Slice 804 A: the previews are built inside the book loop, not in steps after it');
     assert.deepEqual(order, [...order].sort((a, b) => a - b));
     const limit = Number(/timeout-minutes: (\d+)/.exec(text)[1]);
     const stop = Number(/--stop-after-minutes (\d+)/.exec(text)[1]);
@@ -1075,7 +1076,7 @@ test('every step that reads the books as they are on main has the content store 
 test('dino-store.yml: the steps that only build or check with .NET get none of the job\'s Cloudflare keys (Slice 719)', () => {
     const steps = runStepsOf(readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8').replaceAll('\r\n', '\n'));
     const dotnet = steps.filter((step) => /dotnet (?:run|build) .*tools\/dino\/DinoReader\.BookBuilder/.test(step));
-    assert.equal(dotnet.length, 5, 'the audio check, the schema check, the build and the two preview steps');
+    assert.equal(dotnet.length, 3, 'the audio check, the schema check and the build (Slice 804 A: the preview builds run from the book loop, whose builder has the keys removed by toolEnv)');
     for (const step of dotnet) {
         for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_PURGE_TOKEN']) assert.match(step, new RegExp(`^ {10}${name}: ''$`, 'm'), step);
     }
@@ -1129,10 +1130,11 @@ test('every workflow that reads the books uses the shared step, and none of them
 });
 
 // Slice 648 E: six books' clips (one line each) went over the 128 KB Linux allows in one environment value, and the step did not start (run 50586006446).
-test('the clips the previews need reach the shared step as a file, never as one value', () => {
+test('the clips the previews need never travel as one environment value (Slice 804 A: the book loop pulls them as one --include argument each)', () => {
     const text = readFileSync(`${WORKFLOWS_DIR}dino-store.yml`, 'utf8');
-    assert.match(text, /include-file: \$\{\{ runner\.temp \}\}\/preview-clips\.txt/);
-    assert.doesNotMatch(text, /steps\.needs\.outputs\.includes|^\s+cat "\$RUNNER_TEMP\/preview-clips\.txt"/m);
+    assert.doesNotMatch(text, /steps\.needs\.outputs\.includes|preview-clips\.txt/);
+    const script = readFileSync(new URL('./publish-store-books.mjs', import.meta.url), 'utf8');
+    assert.match(script, /clips\.flatMap\(\(clip\) => \['--include', clip\]\)/);
     const action = readFileSync(`${WORKFLOWS_DIR}../actions/dino-content/action.yml`, 'utf8');
     assert.match(action, /INCLUDE_FILE: \$\{\{ inputs\.include-file \}\}/);
     assert.match(action, /done < "\$INCLUDE_FILE"/);
