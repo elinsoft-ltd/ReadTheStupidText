@@ -5,6 +5,7 @@
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: [Preview] preview started
+# expect-log: [Preview] end sheet shape=page
 appId: uk.sirous.dinoreader.dbg
 name: The child's shelf shows the store's other books with New and a lock mark; a tap previews them, and For grown-ups goes through the real gate to the book's page
 onFlowComplete:

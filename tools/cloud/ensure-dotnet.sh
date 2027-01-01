@@ -48,14 +48,14 @@ sdk_floor() {
   echo "${v:-11.0.100}"
 }
 
-# Newest installed SDK in the band that is at or above the floor (sort -V orders the dotted versions).
+# Newest installed SDK in the band that is at or above the floor (sort -V orders the dotted versions, so the order of --list-sdks is not relied on).
 sdk_version() {
   local floor v best=""
   floor="$(sdk_floor)"
   while read -r v _; do
     [ -n "$v" ] || continue
     [ "$(printf '%s\n%s\n' "$floor" "$v" | sort -V | head -n 1)" = "$floor" ] && best="$v"
-  done < <("$DOTNET_DIR/dotnet" --list-sdks 2>/dev/null | grep -E "$(sdk_band_regex)")
+  done < <("$DOTNET_DIR/dotnet" --list-sdks 2>/dev/null | grep -E "$(sdk_band_regex)" | sort -V)
   echo "$best"
 }
 

@@ -33,6 +33,14 @@ $source = Get-Content (Join-Path $PSScriptRoot 'run-flows.ps1') -Raw
 Assert-Equal 'run-flows.ps1 dot-sources auto-apps.ps1' $true ($source -match "auto-apps\.ps1")
 Assert-Equal 'run-flows.ps1 -App auto uses Select-AutoApps' $true ($source -match 'Select-AutoApps @\(')
 
+# ClaudeSkills Slice 616: the run of each app gets every parameter the caller gave; a new parameter that is not passed on fails here.
+$ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'run-flows.ps1'), [ref]$null, [ref]$null)
+$calls = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.CommandElements[0].Extent.Text -eq '$PSCommandPath' }, $true))
+Assert-Equal 'run-flows.ps1 -App auto calls itself in one place' 1 $calls.Count
+$passed = @($calls[0].CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] } | ForEach-Object { $_.ParameterName })
+$notPassed = @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath } | Where-Object { $_ -notin $passed })
+Assert-Equal '-App auto passes every parameter on (-Flow by splatting, -Budget through the shared clock)' 'Flow,Budget' ($notPassed -join ',')
+
 if ($script:failed -gt 0) { Write-Host "$script:failed check(s) failed"; exit 1 }
 Write-Host 'test-auto-apps: all checks passed'
 exit 0

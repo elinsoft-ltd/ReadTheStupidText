@@ -372,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Попробуйте бесплатно, затем {0} в месяц</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Попробуйте бесплатно, затем {0} в год</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 дней бесплатно для новых подписчиков. Потом подписка продлевается сама каждый месяц или каждый год по указанной цене, пока вы не отмените её в аккаунте магазина. Отменить можно в любой момент.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Условия использования</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Политика конфиденциальности</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Условия</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Конфиденциальность</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Управление подпиской</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Вы подписаны. Все книги открыты.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Подписаться снова</value></data>
@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Все книги остаются открытыми до {0}, пока Microsoft Store повторяет попытку. Проверьте способ оплаты, чтобы сохранить их.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Исправить оплату</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Подписка закончилась</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 книга на вашей полке закрыта и скрыта от ребёнка. Оформите подписку снова или купите книгу, которую хотите оставить.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Книг на вашей полке закрыто и скрыто от ребёнка: {0}. Оформите подписку снова или купите те, которые хотите оставить.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 книга на вашей полке закрыта и скрыта от ребёнка. Оформите подписку снова. Некоторые книги можно также купить и оставить себе.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Книг на вашей полке закрыто и скрыто от ребёнка: {0}. Оформите подписку снова. Некоторые книги можно также купить и оставить себе.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Подписка закончилась</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Закрыто книг: {0}. Ребёнок их не видит. Оформите подписку снова или купите те, которые хотите сохранить.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книга закрыта. Ребёнок её не видит. Оформите подписку снова или купите ту, которую хотите сохранить.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Закрыто книг: {0}. Ребёнок их не видит. Оформите подписку снова. Некоторые книги можно также купить и оставить себе.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 книга закрыта. Ребёнок её не видит. Оформите подписку снова. Некоторые книги можно также купить и оставить себе.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Смотреть тарифы в магазине</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Купить · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Не удаётся проверить подписку</value></data>

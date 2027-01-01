@@ -50,7 +50,7 @@ name: iOS two-stop tour on an unfolded Duo, the ring on one screen and the card 
     visible: "Tap a free book to put it on your shelf."
     timeout: 120000
 - takeScreenshot: shot-ios-fold-T1
-# index 1 = The Three Little Pigs, the 2nd card of the Free books row (left pane, above Highlights). The live store sells Good Enough (card 0), and a sold book is locked on the shelf after a restart; Pigs is free on the live list (Testing/CLAUDE.md).
+# index 1 = The Three Little Pigs, the 2nd card of the Free books row (left pane, above Highlights). The live store sells Good Enough (card 0), and a sold book is locked on the shelf; Pigs is free on the live list (Testing/CLAUDE.md).
 - tapOn:
     id: StoreCard
     index: 1

@@ -22,6 +22,7 @@ $HoldMs = 3600
 $ShortHoldMs = 500
 $RestartsForLockRow = 14   # Slice 763: the fault showed in about 1 cold start in 10 on the build just before the fix, so 14 restarts miss it about 23% of the time (0.9^14). With 8 restarts the whole check took about 131 s of the 240 s limit of one check (Invoke-InteractiveScript), measured on the VM 2026-12-29
 $LockRowSeconds = 10
+$script:UiaRetryGuard = { if (-not (Get-Process -Name 'DinoReader.App' -ErrorAction SilentlyContinue)) { throw 'FAIL the app died: no DinoReader.App process is running' } }   # Slice 794: a failed search on a dead app names the death at once, not a failing search after about 5 s
 $BooksTabSelectedName = 'Books, selected'   # CornerTabs.Restyle: Store_ChipSelected '{0}, selected' on the Books hit (CornerTabBooks); its UIA Name on Windows, verified on the VM 2026-12-29
 $RepeatMs = 250   # a held key repeats about every 33 ms on a real keyboard; keybd_event sends one press, so repeat it by hand
 

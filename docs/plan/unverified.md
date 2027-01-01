@@ -38,7 +38,57 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
-### Slice 793: Dino: new books only via Dino Plus (parts A and C) ([slice](slices/793-dino-new-books-are-dino-plus-only.md))
+### Slice 788: Dino on Windows: a book moved in reorder mode never disappears ([slice](slices/788-dino-windows-reorder-books-disappear.md))
+- [session] After the release, `analytics-query`: a Windows send with more than 11 rows.
+- [session] After the release, `analytics-query`: `reorder_*` rows from Windows.
+- [session] `reorder_cover_restored` being sent is covered by tests only.
+- [session] No iOS build was run.
+- [session] Touch or pen dragging on Windows was not tried.
+
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part A) ([slice](slices/777-dino-plus-growing-library.md))
+- [owner] **You:** the Dino Plus page on a real iPhone, with and without a trial. | Once a Dino release holds PR 2935, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build, once with an Apple account that can still have the trial and once with one that cannot, and say if anything is wrong.
+- [owner] **You:** A1: a Windows store account that never had the trial and one that had it (until then Windows shows no trial text). | Say whether the Microsoft Store account on your PC ever had the Dino Plus trial (it owns neither plan and was offered 2 offers per plan, trial and no trial, on 2027-01-01). The other case needs an account that had the trial, started by you in [Dino Reader](https://apps.microsoft.com/detail/9N9VHRLCZXN5); an agent then reruns the read.
+- [session] The page on real Windows, where plan prices carry no amount, so the badge, the per-month line and the comparison do not show there.
+
+### Slice 795: Dino: the Russian and Ukrainian "the story of" lines ([slice](slices/795-dino-ru-uk-story-of-line.md))
+- [session] The 203 new clips were matched by text, not heard.
+- [session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
+
+### Slice 794: Dino: leftovers of night 2026-12-30-0443 ([slice](slices/794-dino-leftovers-of-night-1230.md))
+- [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
+- [phone] The Farsi cover title and the Persian cover.
+- [session] The start picture cursor on Windows.
+- [session] Workflows `dinoreader-ios-sim.yml`, `dinoreader-windows.yml` and `store-submit.yml` were not run by hand after the change (never dispatch `store-submit` for this: it is a store write).
+- [session] iOS simulator: the full-page end goes edge to edge with its status icons, and the page is restored on close.
+- [session] iOS simulator: held sideways with the card beside the picture, the "Reading page N" pill sits over the picture.
+- [session] iOS simulator: the failed-download toast wraps.
+- [session] iOS simulator: the `ios-leave-book-stops-read` flow.
+- [session] VM: kill the app in the middle of `dino-keyboard`; the failure must say the app died at once.
+- [phone] A successful store-book download from the shelf against the live store.
+- [phone] A lock that fires 4 to 8 s after the chip is seen is no longer caught by `.maestro/dino/helpers/locks-by-itself.yaml`: measure the gap.
+- [phone] With a thumb resting on the picture, touch the card: does the card follow the second finger (`AndroidCardScroll.cs:140`)?
+- [session] Windows and iOS device: at the very end of a long page with equal line boxes, does the fade cover the first visible line box (`PictureTextPages.cs:1029`)?
+- [phone] Tall accents or Farsi marks under the fade: are they faintly covered (`PictureTextPages.cs:42`)?
+- [phone] The 5 second wall-clock grace of `LockVisit.cs:57`.
+- [phone] Samsung accessibility services other than the two ids `ScreenReader.cs:31` knows: needs a Samsung or Android device that has them.
+- [session] On an open foldable, the gaps between the gate pad's columns (`GatePage.xaml.cs:209`): needs a foldable.
+- [session] A dark cold launch on an iOS device: the theme value is light until a scene connects (`IosSystemTheme.cs:28`).
+- [session] On an iOS device, the cached style after the last scene is gone (`IosSystemTheme.cs:28`).
+- [session] VM: the start picture is visible, takes no focus and sits under the app's window (`StartPicture.cs:134`). The trace shows the picture shown before the first page; visibility, focus and z-order were not captured.
+- [session] VM: a root page replaced before its first layout, and whether the picture then stays up to 60 s (`App.xaml.cs:113`).
+- [phone] A long translation in the end page's icon row: does it wrap (`PreviewEndSheet.cs:353`)?
+- [session] VM: revert the fix and run `dino-old-user-tour`; the hidden-Store step must be shown failing.
+
+### Slice 789: Dino: the book list lives in a database on the phone (part E) ([slice](slices/789-dino-book-database-on-the-phone.md))
+- [session] Windows VM `dino-store` to its end (likely to stop at the 240 s limit of `Invoke-DesktopTest.ps1:408` until that changes): `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store -Package <msix>`
+- [phone] Android emulator flows `dino-landscape-store` and `dino-store-story-language`, NOT RUN in two tries because another job held the PC lock: `pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Install -Budget 10 -Flow dino-landscape-store,dino-store-story-language`
+- [session] The released Windows app itself receiving the compressed list.
+
+### Slice 793: Dino: new books only via Dino Plus (parts A, B and C) ([slice](slices/793-dino-new-books-are-dino-plus-only.md))
+- [session] Part B (B1, B2): no test hook can make a paid book with no product id on a locked shelf (`fake-purchases` gives every paid book a product), so only unit tests cover them; to check it, add a Debug hook word that lists a sold test book with no product id, download it under an active fake subscription, end the subscription, then look at the shelf tile and banner and read the log for no `store:prices_missing`.
+- [session] Part B (B4): the Debug log line shows `dino_plus_opened detail=book_page` but not the book; only unit and Worker tests cover the book.
+- [session] Part B: `dino-store` in the Windows VM (`Invoke-DesktopTest.ps1 -App dino -Check dino-store`) has not passed on this build: its book page and Dino Plus page were not seen on Windows. The fixed 240 s limit (`tools/desktop-vm/Invoke-DesktopTest.ps1:408`) is shorter than the 10 minutes the check is designed for, so it needs a quiet PC or a longer limit for this check.
+- [session] Part B: after the release carrying this, read the live analytics once for `dino_plus_opened` and subscription `purchase` rows that name a book, production rows only.
 - [session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.
 - [session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.
 - [chrome] Part C: after the merge and the Workers Builds deploy, https://dino.elinsoft.co.uk/ and https://dino.elinsoft.co.uk/privacy show the "some books" wording.
@@ -50,6 +100,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
 - [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
 - [phone] The `.dbg` rule reads the real package id on a phone (no device check was run; the pure rule is covered in `UsageEligibilityTests`).
+
+### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E) ([slice](slices/775-dino-shelf-preview-book-page.md))
+- [session] On an iPhone simulator: the paperback row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
+- [session] Tapping the paperback row on Windows (the VM test package writes no usage line and has no network).
+- [phone] E7: the four paperback links are live (2027-01-01); the paperback row on these real books, in a build with part E (`dino-v1.152.5`, test tracks), is not looked at on a device yet.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.
@@ -139,14 +194,17 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A2: the first price is not slower than today; time it from the line timestamps of a store-installed build.
 
 ### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
-- [cloud] Part A: nothing ran on an iPhone, and the iOS head was not built for the branch (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [cloud] Part A: needs an iOS simulator flow for the kept-book behaviour (switch to paid, restart, download again), which has not run on iOS (`dinoreader-ios-sim.yml`); only `ios-read-audio` ran on the simulator (run 52988867277, 2026-12-31, today's live list).
+- [phone] Part A, A6: `high-res-limited-then-wifi` then `high-res-swap-on-wifi` (tablet) have no pass: `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`, about 15 minutes on a quiet PC; raise the 60 s `StoryTile` wait first.
+- [phone] Part A, A6: `text-card-cut-lines` was not run: `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
+- [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not run; run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (`.github/scripts/fetch-shelf-packages.mjs <folder>`).
+- [phone] Part A, A6: every A6 flow again after the free list changes (the owner's go, C3); `full-shelf` downloads kept books without the hook and may need the same record then.
 - [session] Part A, Windows VM: the free-to-paid switch, restart, remove and download again, and update of a kept book have not run (only `dino-store` did).
 - [phone] Part A: The Lion and the Mouse and X Marks the Treasure were not on a device (the test store does not have them; unit tests cover them).
 - [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [cloud] Part C: the seven iPhone simulator store flows named in the slice file (`dinoreader-ios-sim.yml`), on today's list and then, after the free list change, on the new list with the part A build, where the shelf shows a book at the start (needs that change for the second pass).
-- [phone] Part C: one complete pass of `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`; the four high-res flows on the new list only after the list change.
-- [phone] Part C: `premade-audio-past-roar`, `reel-prep` and `reel-lion` were not changed or run (they need A6).
+- [phone] Part C: the four high-res flows on the new list, only after the list change.
 - [session] Part C: the C3 commands were not run as a sequence.
 - [phone] Part C: `store-home`, `store-preview`, `dino-plus-page` and `ios-preview-language` were not run (only a comment changed).
 - [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package still opens.

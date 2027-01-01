@@ -22,6 +22,7 @@ public partial class StorePage
 	{
 		_visitCounts.End();
 		WatchWindow(null);
+		CloseSearch(); // Slice 776 A3: a search belongs to the visit
 	}
 
 	// The phone may end an app in the background without a word: what the visit showed so far is counted then.

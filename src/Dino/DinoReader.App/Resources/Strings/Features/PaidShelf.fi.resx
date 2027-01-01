@@ -6,7 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PaidShelf_BannerTitle" xml:space="preserve"><value>Osa kirjoista pitää ostaa</value></data>
   <data name="PaidShelf_BannerBody_One" xml:space="preserve"><value>1 kirja on lukittu. Lapsesi ei näe sitä. Osta se tai tilaa lukeaksesi sen.</value></data>
-  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} kirjaa on lukittu. Lapsesi ei näe niitä. Osta haluamasi tai tilaa lukeaksesi kaikki.</value></data>
+  <data name="PaidShelf_BannerBody_Other" xml:space="preserve"><value>{0} kirjaa on lukittu. Lapsesi ei näe niitä. Tilaa lukeaksesi kaikki. Osan kirjoista voi myös ostaa omaksi.</value></data>
   <data name="PaidShelf_Locked" xml:space="preserve"><value>Lukittu: osta tai tilaa lukeaksesi</value></data>
   <data name="PaidShelf_Subscribe" xml:space="preserve"><value>Tilaa</value></data>
 </root>

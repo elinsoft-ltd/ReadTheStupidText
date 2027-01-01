@@ -147,7 +147,7 @@ public static class WindowShapeSeam
     public const double ReorderDesktopMockWidth = 1100;
     public const int ReorderDesktopMinColumns = 3;
 
-    /// <summary>The cover-to-title spacing of a Reorder tile (<see cref="ShelfOrderGrid.Fit(double,int,double,double,double,double,double,double,double)"/>'s titleSpacing).</summary>
+    /// <summary>The cover-to-title spacing of a Reorder tile (<see cref="ShelfOrderGrid.Fit(double,int,double,double,double,double,double,double,double,double)"/>'s titleSpacing).</summary>
     public const double ReorderTitleSpacing = 7;
 
     /// <summary>The mock's Windows tile width: the 1100 dp frame less 2 x 40 sides and 5 x 18 gaps, over 6 columns (155 dp).</summary>

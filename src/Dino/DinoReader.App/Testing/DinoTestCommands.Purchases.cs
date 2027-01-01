@@ -41,8 +41,7 @@ internal static partial class DinoTestCommands
 	private const string UnreachableValue = "unreachable"; // Slice 754 part D: fake-purchases buy=unreachable buycode=<n>: the store refuses the connection, no sheet opens
 	private const string PressBuyName = "press-buy";
 	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
-	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
-	private const string UsedValue = "used";
+	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); Slice 777: trial=unknown = the store gives no answer; fake-subscription takes it too
 	private const string PlanKey = PurchasesHookPlan.PlanKey; // Slice 397 item 7: fake-subscription plan=yearly|monthly (default monthly) picks which plan the pretend subscription is on, so the state line names the yearly or the monthly one
 	private const string YearlyValue = "yearly";
 	private const string EventsKey = PurchasesHookPlan.EventsKey; // Slice 601: fake-subscription events=real raises the events of a real StoreKit update (see the hook's summary)
@@ -101,7 +100,7 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases(storeName) { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
+			var fake = new FakePurchases(storeName) { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = PurchasesHookPlan.TrialAnswerOf(command.Get(TrialKey, string.Empty)), FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
 				FailPriceCode = int.TryParse(command.Get(PurchasesHookPlan.FailCodeKey, string.Empty), out int failCode) ? failCode : PurchasesHookPlan.DefaultFailCode, RefusesConnection = command.Get(BuyKey, string.Empty) == UnreachableValue, SilentReadsAfterBuy = silentReads };
 			bool forgets = !ownership.IsAtOnce && !fake.Offline;
 			if (forgets)
@@ -171,7 +170,7 @@ internal static partial class DinoTestCommands
 	}
 
 	/// <summary>
-	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [minutes=&lt;n&gt;] [plan=yearly|monthly] [trial=used]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
+	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [minutes=&lt;n&gt;] [plan=yearly|monthly] [trial=used|unknown]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
 	/// so a flow can lapse and renew it with no money. <c>days</c> is how far from now the paid period ends (default 30, may be negative); <c>minutes</c> (Slice 771c), when given, is used instead of <c>days</c>, so a plan that ends today can be shown.
 	/// The end given here is the one the app then holds, shorter than an earlier pretend plan's too, and confirmed as the Worker confirms a real one. Outcome: <c>HOOK fake-subscription ok &lt;state&gt;</c> or <c>failed ...</c>;
 	/// the purchase code logs <c>[Purchases] subscription state=... grants=...</c> after the read.
@@ -199,7 +198,7 @@ internal static partial class DinoTestCommands
 				fake.Subscription = FakeSubscriptionOf(state, period, plan);
 				if (command.Get(TrialKey, string.Empty) is { Length: > 0 } trial)
 				{
-					fake.TrialAvailable = trial != UsedValue;
+					fake.TrialAvailable = PurchasesHookPlan.TrialAnswerOf(trial);
 				}
 			}
 

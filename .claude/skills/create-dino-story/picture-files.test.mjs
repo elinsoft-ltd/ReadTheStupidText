@@ -1,6 +1,6 @@
 // Slice 499: picture-files.ps1 run for real (pwsh) against a temp working folder and a temp book root.
 // Run: node --test ".claude/skills/create-dino-story/*.test.mjs"
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,8 +13,12 @@ const SCRIPT = path.join(HERE, 'picture-files.ps1');
 const PWSH = spawnSync('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' }).status === 0;
 const skip = !PWSH && 'pwsh not installed';
 
+const madeFolders = [];   // Slice 798: every folder `setUp` makes, removed by the `after` hook below
+after(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+
 function setUp() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-files-'));
+  madeFolders.push(root);
   const folder = path.join(root, 'work');
   fs.mkdirSync(folder);
   // line70.ps1 names an overlay <picture leaf>.line70.png

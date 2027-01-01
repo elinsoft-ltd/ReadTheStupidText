@@ -372,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>رایگان امتحان کنید، سپس {0} در ماه</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>رایگان امتحان کنید، سپس {0} در سال</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>۷ روز رایگان برای مشترکان جدید. پس از آن اشتراک خودکار هر ماه یا هر سال با قیمت نمایش‌داده‌شده تمدید می‌شود، تا زمانی که در حساب فروشگاه خود لغو کنید. هر زمان می‌توانید لغو کنید.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>شرایط استفاده</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>سیاست حریم خصوصی</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>شرایط</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>حریم خصوصی</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>مدیریت اشتراک</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>شما مشترک هستید. همهٔ کتاب‌ها باز است.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>اشتراک دوباره</value></data>
@@ -394,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>همهٔ کتاب‌ها تا {0} باز می‌مانند تا Microsoft Store دوباره تلاش کند. روش پرداختت را بررسی کن تا آن‌ها را نگه داری.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>اصلاح پرداخت</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>اشتراک شما تمام شد</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>۱ کتاب در قفسه‌ات قفل و از فرزندت پنهان است. دوباره مشترک شو، یا کتابی را که می‌خواهی نگه داری بخر.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} کتاب در قفسه‌ات قفل و از فرزندت پنهان است. دوباره مشترک شو، یا کتاب‌هایی را که می‌خواهی نگه داری بخر.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>۱ کتاب در قفسه‌ات قفل و از فرزندت پنهان است. دوباره مشترک شو. بعضی کتاب‌ها را هم می‌توانی بخری و نگه داری.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} کتاب در قفسه‌ات قفل و از فرزندت پنهان است. دوباره مشترک شو. بعضی کتاب‌ها را هم می‌توانی بخری و نگه داری.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>اشتراک شما تمام شد</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. دوباره مشترک شو، یا کتاب‌هایی را که می‌خواهی نگه داری بخر.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>۱ کتاب قفل است. فرزندت آن را نمی‌بیند. دوباره مشترک شو، یا کتابی را که می‌خواهی نگه داری بخر.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} کتاب قفل است. فرزندت آن‌ها را نمی‌بیند. دوباره مشترک شو. بعضی کتاب‌ها را هم می‌توانی بخری و نگه داری.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>۱ کتاب قفل است. فرزندت آن را نمی‌بیند. دوباره مشترک شو. بعضی کتاب‌ها را هم می‌توانی بخری و نگه داری.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>دیدن طرح‌ها در فروشگاه</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>خرید · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>اشتراکت را نمی‌شود بررسی کرد</value></data>

@@ -375,8 +375,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Try free, then {0} a month</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Try free, then {0} a year</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 days free for new subscribers. After that it renews by itself every month or every year at the price shown, until you cancel in your store account. Cancel any time.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms of use</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Terms</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacy</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Manage subscription</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>You are subscribed. Every book is open.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Subscribe again</value></data>
@@ -397,11 +397,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Every book stays open until {0} while the Microsoft Store tries again. Check your payment method to keep them.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Fix payment</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Your subscription ended</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 book on your shelf is locked and hidden from your child. Subscribe again, or buy the one you want to keep.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} books on your shelf are locked and hidden from your child. Subscribe again, or buy the ones you want to keep.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 book on your shelf is locked and hidden from your child. Subscribe again. Some books can also be bought to keep.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} books on your shelf are locked and hidden from your child. Subscribe again. Some books can also be bought to keep.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Your subscription ended</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} books are locked. Your child doesn’t see them. Subscribe again, or buy the ones you want to keep.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 book is locked. Your child doesn’t see it. Subscribe again, or buy the one you want to keep.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} books are locked. Your child doesn’t see them. Subscribe again. Some books can also be bought to keep.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 book is locked. Your child doesn’t see it. Subscribe again. Some books can also be bought to keep.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>See plans in the Store</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Buy · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Can’t check your subscription</value></data>

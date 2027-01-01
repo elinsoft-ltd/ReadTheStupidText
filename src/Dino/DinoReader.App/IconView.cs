@@ -48,6 +48,8 @@ public enum IconKind
 	TwoBooks,
 	PlainLock,
 	Bag,
+	Paperback,
+	OpensOutside,
 }
 
 /// <summary>Draws one <see cref="IconKind"/> as a stroked path, so colour and size follow the design tokens.</summary>
@@ -87,7 +89,7 @@ public sealed class IconView : ContentView
 	private const string AddBookPlus = "M18 15.9v4.2M15.9 18h4.2";
 
 	// Slice 189: the grown-ups button (a book with a plus at its lower right) and the cover's "⋯" dots are drawn on the exact 24-unit grid of the mock, not stretched to their own bounds.
-	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff, IconKind.Retry, IconKind.Alert, IconKind.TwoBooks, IconKind.PlainLock, IconKind.Bag];
+	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff, IconKind.Retry, IconKind.Alert, IconKind.TwoBooks, IconKind.PlainLock, IconKind.Bag, IconKind.Paperback, IconKind.OpensOutside];
 
 	// The Wi-Fi icon's dot: a filled circle of r 1 at (12, 19.5), unstroked, as the mock draws it.
 	private const string WifiDot = "M11 19.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z";
@@ -136,6 +138,9 @@ public sealed class IconView : ContentView
 		// Slice 775 D (mock Thanks): the lock with no keyhole (rect rewritten as arcs) and the shopping bag of the two buttons.
 		[IconKind.PlainLock] = "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V8a4 4 0 0 1 8 0v3",
 		[IconKind.Bag] = "M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2",
+		// Slice 775 E (mock Paper): the paperback row's book and its box-and-arrow ("opens outside Dino").
+		[IconKind.Paperback] = "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10",
+		[IconKind.OpensOutside] = "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
 		[IconKind.Download] ="M12 4v11M7 10l5 5 5-5 M5 20h14",
 		[IconKind.Mic] = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21",
 		[IconKind.Book] = "M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z M12 6.5v13",

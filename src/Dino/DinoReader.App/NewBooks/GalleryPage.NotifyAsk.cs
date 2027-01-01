@@ -13,6 +13,7 @@ namespace DinoReader;
 public partial class GalleryPage
 {
 	private const int NotifyAskRetryMilliseconds = 400;
+	private const int NotifyAskMaxWaitMilliseconds = 10 * 60 * 1000; // a modal that stays up this long gives the offer up until the next unlock
 	private bool _notifyAskOpen;
 
 	private void AfterFirstUnlock()
@@ -67,10 +68,10 @@ public partial class GalleryPage
 		}
 	});
 
-	// Waits for as long as the shelf stays unlocked: a modal that stays up past a few seconds no longer costs the offer until the next unlock. A lock ends the wait (false).
+	// Waits for as long as the shelf stays unlocked: a modal that stays up past a few seconds no longer costs the offer until the next unlock. A lock or ten minutes end the wait (false).
 	private async Task<bool> ShelfIsFreeAsync()
 	{
-		while (true)
+		for (int waited = 0; waited < NotifyAskMaxWaitMilliseconds; waited += NotifyAskRetryMilliseconds)
 		{
 			await Task.Delay(NotifyAskRetryMilliseconds);
 			if (!_mode.IsGrownUp)
@@ -83,6 +84,8 @@ public partial class GalleryPage
 				return true;
 			}
 		}
+
+		return false;
 	}
 
 	// True when the grown-up answered; false when the page was closed with nothing decided.

@@ -48,6 +48,7 @@ function notFound(searched) {
 const searched = places();
 const folder = searched.find((place) => existsSync(join(place, 'test-map.mjs')));
 if (!folder) notFound(searched);
+if (process.env.TEST_PICKER_DIR && folder !== process.env.TEST_PICKER_DIR) writeSync(2, `TEST_PICKER_DIR (${process.env.TEST_PICKER_DIR}) holds no test-map.mjs: using ${folder} instead\n`);
 const programFile = join(folder, 'test-map.mjs');
 const program = await import(pathToFileURL(programFile));
 

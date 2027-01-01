@@ -411,7 +411,7 @@ internal sealed partial class CornerTabs : Grid
 
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
-		var tip = new Label { Text = TipText(), FontSize = RailTipSize,TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
+		var tip = new Label { Text = TipText(), FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
 		tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt(tip);
 		_tip = tip;
 		foot.Children.Add(tip);

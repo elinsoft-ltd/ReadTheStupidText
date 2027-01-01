@@ -376,8 +376,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe lună</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe an</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 zile gratuite pentru abonații noi. Apoi se reînnoiește automat în fiecare lună sau în fiecare an la prețul afișat, până când anulezi din contul tău din magazin. Poți anula oricând.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni de utilizare</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Politica de confidențialitate</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Confidențialitate</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gestionează abonamentul</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Ai abonament. Toate cărțile sunt deschise.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abonează-te din nou</value></data>
@@ -398,11 +398,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp Microsoft Store încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Rezolvă plata</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vezi planurile în Magazin</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Cumpără · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abonamentul nu poate fi verificat</value></data>

@@ -5,23 +5,20 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="DinoPlus_Button" xml:space="preserve"><value>Alle Bücher mit Dino Plus</value></data>
-  <data name="DinoPlus_Headline" xml:space="preserve"><value>Jedes Buch im Shop mit Dino Plus</value></data>
-  <data name="DinoPlus_Benefit1" xml:space="preserve"><value>Jedes Buch lesen und anhören</value></data>
-  <data name="DinoPlus_Benefit2" xml:space="preserve"><value>Neue Bücher, sobald sie erscheinen</value></data>
-  <data name="DinoPlus_Benefit3" xml:space="preserve"><value>Jederzeit kündbar</value></data>
-  <data name="DinoPlus_BestValue" xml:space="preserve"><value>Bester Preis</value></data>
+  <data name="DinoPlus_Headline" xml:space="preserve"><value>Öffne jedes Buch im Regal</value></data>
+  <data name="DinoPlus_AllBooksLine" xml:space="preserve"><value>Alle Bücher, die es heute in Dino gibt, und neue, die es nur in Plus gibt.</value></data>
+  <data name="DinoPlus_BooksStayYours" xml:space="preserve"><value>Gekaufte Bücher gehören dir für immer. Plus-Bücher bleiben offen, solange du abonniert hast.</value></data>
   <data name="DinoPlus_Yearly" xml:space="preserve"><value>Jährlich</value></data>
-  <data name="DinoPlus_YearlyBilled" xml:space="preserve"><value>Einmal im Jahr abgerechnet</value></data>
+  <data name="DinoPlus_PeriodYear" xml:space="preserve"><value>pro Jahr</value></data>
   <data name="DinoPlus_Monthly" xml:space="preserve"><value>Monatlich</value></data>
+  <data name="DinoPlus_PeriodMonth" xml:space="preserve"><value>pro Monat</value></data>
   <data name="DinoPlus_MonthlyBilled" xml:space="preserve"><value>Jeden Monat abgerechnet</value></data>
-  <data name="DinoPlus_Continue" xml:space="preserve"><value>Weiter</value></data>
-  <data name="DinoPlus_Restore" xml:space="preserve"><value>Wiederherstellen</value></data>
   <data name="DinoPlus_PricesFailed" xml:space="preserve"><value>Die Preise konnten nicht geladen werden. Prüfe dein Internet und versuche es erneut.</value></data>
   <data name="DinoPlus_TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="DinoPlus_Loading" xml:space="preserve"><value>Preise werden geladen</value></data>
-  <data name="DinoPlus_Back" xml:space="preserve"><value>Zurück</value></data>
   <data name="DinoPlus_MemberTitle" xml:space="preserve"><value>Du bist Dino-Plus-Mitglied</value></data>
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Jedes Buch im Shop ist dabei.</value></data>
+  <data name="DinoPlus_Back" xml:space="preserve"><value>Zurück</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Tarif</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Verlängert sich am</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Enthaltene Bücher</value></data>
@@ -34,4 +31,27 @@
   <data name="DinoPlus_PaymentsNotAllowed" xml:space="preserve"><value>Käufe sind auf diesem Gerät ausgeschaltet. Du kannst sie in den Einstellungen des Geräts erlauben.</value></data>
   <data name="DinoPlus_PaymentNotAccepted" xml:space="preserve"><value>Die Zahlung wurde nicht angenommen. Prüfe deine Karte oder Zahlungsart und versuche es noch einmal.</value></data>
   <data name="DinoPlus_PurchaseFinishing" xml:space="preserve"><value>Dein Kauf wird gerade abgeschlossen. Du musst nicht noch einmal kaufen.</value></data>
+  <data name="DinoPlus_Savings" xml:space="preserve"><value>{0} % günstiger</value></data>
+  <data name="DinoPlus_PerMonthAbout" xml:space="preserve"><value>Etwa {0} im Monat</value></data>
+  <data name="DinoPlus_OneByOne" xml:space="preserve"><value>{0} Bücher, einzeln gekauft</value></data>
+  <data name="DinoPlus_EveryBookYear" xml:space="preserve"><value>Alle Bücher ein Jahr lang mit Plus</value></data>
+  <data name="DinoPlus_Today" xml:space="preserve"><value>Heute</value></data>
+  <data name="DinoPlus_TodayFree" xml:space="preserve"><value>Alle Bücher sind offen. Du zahlst nichts.</value></data>
+  <data name="DinoPlus_TodayPay" xml:space="preserve"><value>Alle Bücher sind offen. Du zahlst {0}.</value></data>
+  <data name="DinoPlus_InSevenDays" xml:space="preserve"><value>In 7 Tagen</value></data>
+  <data name="DinoPlus_FirstPayment" xml:space="preserve"><value>Erste Zahlung: {0}.</value></data>
+  <data name="DinoPlus_ForYear" xml:space="preserve"><value>{0} für das Jahr</value></data>
+  <data name="DinoPlus_ForMonth" xml:space="preserve"><value>{0} für den Monat</value></data>
+  <data name="DinoPlus_TrialThen" xml:space="preserve"><value>7 Tage gratis, danach {0}.</value></data>
+  <data name="DinoPlus_PriceWithPeriod" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="DinoPlus_RenewsYear" xml:space="preserve"><value>Es verlängert sich jedes Jahr, bis du kündigst.</value></data>
+  <data name="DinoPlus_RenewsMonth" xml:space="preserve"><value>Es verlängert sich jeden Monat, bis du kündigst.</value></data>
+  <data name="DinoPlus_CancelTrialApple" xml:space="preserve"><value>Kündige in den Einstellungen deiner Apple-ID mindestens 24 Stunden vor Ende der Testzeit, dann zahlst du nichts.</value></data>
+  <data name="DinoPlus_CancelTrialGoogle" xml:space="preserve"><value>Kündige in den Google-Play-Abos mindestens 24 Stunden vor Ende der Testzeit, dann zahlst du nichts.</value></data>
+  <data name="DinoPlus_CancelTrialMicrosoft" xml:space="preserve"><value>Kündige in deinem Microsoft-Konto mindestens 24 Stunden vor Ende der Testzeit, dann zahlst du nichts.</value></data>
+  <data name="DinoPlus_CancelApple" xml:space="preserve"><value>Jederzeit kündbar in den Einstellungen deiner Apple-ID.</value></data>
+  <data name="DinoPlus_CancelGoogle" xml:space="preserve"><value>Jederzeit kündbar in den Google-Play-Abos.</value></data>
+  <data name="DinoPlus_CancelMicrosoft" xml:space="preserve"><value>Jederzeit kündbar in deinem Microsoft-Konto.</value></data>
+  <data name="DinoPlus_StartPlus" xml:space="preserve"><value>Dino Plus starten</value></data>
+  <data name="DinoPlus_StartTrial" xml:space="preserve"><value>7 Tage gratis starten</value></data>
 </root>

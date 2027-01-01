@@ -167,7 +167,7 @@ test('shot 1 (the full-shelf fill) failing stops the rest of the device with one
         writeFileSync(join(dir, 'fill.yaml'), '- openLink: dino-test://full-shelf\n');
         writeFileSync(join(dir, 'plain.yaml'), '- tapOn: x\n');
         const call = (unit, index) => spawnSync(BASH, ['-c', `${shotsFn('stop_when_first_shot_failed')}\nSHELF_PREP_FAILED=no\nstop_when_first_shot_failed iphone '${dir.replace(/\\/g, '/')}/${unit}' ${index}\necho "flag=$SHELF_PREP_FAILED"`], { encoding: 'utf8' }).stdout;
-        assert.match(call('fill.yaml', 1), /::error::iphone: fill \(the shot that fills the shelf\) failed twice[^\n]*\nflag=yes/);
+        assert.match(call('fill.yaml', 1), /::error::iphone: fill \(the shot that fills the shelf\) failed or was not run[^\n]*\nflag=yes/);
         assert.equal(call('fill.yaml', 2), 'flag=no\n');
         assert.equal(call('plain.yaml', 1), 'flag=no\n');
     } finally {

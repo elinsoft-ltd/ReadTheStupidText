@@ -40,7 +40,8 @@ test('the places are tried in order: TEST_PICKER_DIR, .test-picker, CLAUDE_CONFI
   for (const [name, folder] of places) {
     put(folder, fakeProgram(name));
     const result = run([loader, 'pick', '--json'], extra);
-    assert.equal(result.stderr, '');
+    const skipped = `TEST_PICKER_DIR (${extra.TEST_PICKER_DIR}) holds no test-map.mjs: using ${folder} instead\n`;
+    assert.equal(result.stderr, name === 'named' ? '' : skipped, 'a named folder without the program is said, never passed over in silence');
     assert.deepEqual(JSON.parse(result.stdout), { place: name, args: ['pick', '--json'], program: loader });
     assert.equal(result.status, 7, 'the exit code is what the program returned');
   }

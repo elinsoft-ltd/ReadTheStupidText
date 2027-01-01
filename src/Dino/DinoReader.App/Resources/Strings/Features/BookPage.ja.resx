@@ -30,4 +30,9 @@
   <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>本棚にもどる</value></data>
   <data name="BookPage_ThankYouStore" xml:space="preserve"><value>ストアを見つづける</value></data>
   <data name="BookPage_ThankYouHint" xml:space="preserve"><value>「本棚にもどる」を押すと、Dinoがもう一度ロックされ、お子さんが使えるようになります。</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>紙の本を買う</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Amazonで</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Amazonで · 英語版</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Amazonで紙の本を買う。Dinoの外で開きます。</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Amazonで紙の本を買う、英語版。Dinoの外で開きます。</value></data>
 </root>

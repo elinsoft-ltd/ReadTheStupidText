@@ -469,9 +469,12 @@ internal static class BookCommands
     // Slice 750 part F: a compound that ends in one of these verb parts («شرشرکنان», «قاق‌کنان») still holds the word; the tail is a closed list, so a longer word that only holds the letters («شرشره», «بحرین») stays allowed.
     private const string FarsiCompoundTail = @"(?:\u200C*(?:کنان|زنان|کردن|کرد|کن|زدن|زد))?";
 
+    // A long made-up chain of one letter can make the whole-word pattern backtrack heavily; a match that takes longer than this throws instead of hanging the check (Slice 794).
+    private static readonly TimeSpan RegexMatchTimeout = TimeSpan.FromSeconds(5);
+
     // A whole word also counts when a letter is stretched for effect («شرررر»): each letter may repeat. A phrase of a non-whole entry keeps its exact letters.
     private static Regex RegexOf(string spelling, bool wholeWord) =>
-        new(wholeWord ? $@"(?<!\p{{L}})(?:{PatternOf(spelling, stretched: true)})+{FarsiEnding}{FarsiCompoundTail}(?!\p{{L}})" : PatternOf(spelling, stretched: false), RegexOptions.CultureInvariant);
+        new(wholeWord ? $@"(?<!\p{{L}})(?:{PatternOf(spelling, stretched: true)})+{FarsiEnding}{FarsiCompoundTail}(?!\p{{L}})" : PatternOf(spelling, stretched: false), RegexOptions.CultureInvariant, RegexMatchTimeout);
 
     // A gap between the parts of a phrase may be typed as a space, a zero-width non-joiner (U+200C) or nothing; inside a part a stray U+200C is ignored.
     private static string PatternOf(string spelling, bool stretched) =>

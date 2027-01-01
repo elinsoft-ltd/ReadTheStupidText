@@ -143,6 +143,16 @@ test('filesSincePass: an API error prints everything; a failed newest run prints
     assert.deepEqual(failed.files, [EVERYTHING]);
 });
 
+test('filesSincePass: a failed newest attempt on the second page of job records is seen', async () => {
+    const env = { GITHUB_REPOSITORY: 'o/r', PR_NUMBER: '5', GITHUB_RUN_ID: '9', PR_HEAD_SHA: 'HEAD' };
+    const apiGet = async (path) => {
+        if (!path.includes('/jobs')) return { workflow_runs: [run(2, 2)] };
+        return path.endsWith('&page=1') ? { total_count: 2, jobs: [job('build', 'success')] } : { total_count: 2, jobs: [job('build', 'failure')] };
+    };
+    const result = await filesSincePass({ workflow: 'x.yml', job: 'build', env, git: () => '', apiGet, guard: true });
+    assert.deepEqual(result.files, [EVERYTHING]);
+});
+
 test('filesSincePass: a commit that is gone (force-push) prints everything', async () => {
     const env = { GITHUB_REPOSITORY: 'o/r', PR_NUMBER: '5', GITHUB_RUN_ID: '9', PR_HEAD_SHA: 'HEAD' };
     const apiGet = async (path) => (path.includes('/jobs') ? { jobs: [job('build', 'success')] } : { workflow_runs: [run(2, 2)] });
@@ -473,7 +483,7 @@ test('Slice 742: a run cancelled or still going gives everything with --guard-li
     });
 });
 
-// ClaudeSkills Slice 601 item 5: `cancel-in-progress` is false for pull requests, so a push's run waits behind the running one and a pending run a newer push replaces is cancelled with no job.
+// ClaudeSkills Slice 601 item 5: `cancel-in-progress` is false for pull requests (the three app builds and the gate aside), so a push's run waits behind the running one and a pending run a newer push replaces is cancelled with no job.
 test('Slice 601: runsOfPullRequest leaves out a run newer than the current one, and keeps every run when no number is given', () => {
     const runs = [run(1, 1), run(3, 3), run(4, 4), run(5, 5)];
     assert.deepEqual(runsOfPullRequest(runs, 5, 4, 4).map((r) => r.id), [3, 1], 'run 5 is a later push: not looked at');
@@ -567,7 +577,9 @@ async function runDecide(repoDir, head, passedSha) {
     child.stdout.on('data', (d) => { stdout += d; });
     await new Promise((resolve) => child.on('close', resolve));
     server.close();
-    return { stdout, output: readFileSync(outFile, 'utf8'), summary: readFileSync(summary, 'utf8') };
+    const result = { stdout, output: readFileSync(outFile, 'utf8'), summary: readFileSync(summary, 'utf8') };
+    rmSync(outFile, { force: true }); rmSync(summary, { force: true });
+    return result;
 }
 
 test('Slice 750 K1: --decide end to end: a notes-only push gives build=false, an app edit gives build=true', async () => {
