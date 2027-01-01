@@ -374,3 +374,8 @@ Read live or done by Claude on 2026-11-15; PR #1205 (merge 34ebc2ed) and PR #119
 
 - New public, made-for-kids YouTube trailer `j7EsKF6VTSU` (https://www.youtube.com/watch?v=j7EsKF6VTSU), replacing `5-XsKgwvaA4`.
 - The Play preview video and the Microsoft Store trailer are NOT sent yet. They wait for the owner's own ask, so there is no Play edit or submission id. (Slice 480: docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md)
+
+## Dino iPhone Duo pictures on the App Store 2026-12-31 (Slice 444 B7c)
+
+- Version 1.152.3 (`18a5ad22-4c68-4b3a-924d-ba1bddba8fc8`, created by the push, `PREPARE_FOR_SUBMISSION`, not submitted for review): 6 outer and 4 inner pictures per language, 140 files, in 16 locales, all read back `ACTIVE` and in order.
+- The iPhone Duo preview video is not there: the owner parked it for a redesign. (Slice 444: docs/plan/slices/444-dino-iphone-duo-store-screenshots-and-preview.md)

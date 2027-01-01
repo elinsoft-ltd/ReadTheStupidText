@@ -16,4 +16,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Rafınızda</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Resim yükleniyor</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Bu kitap hakkında</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Hikâyeye devam et</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Bu kitap</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Bir kez öde. Senin olarak kalır.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Bu kitabı satın al</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>İndirim</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Bu kitap, diğer tüm kitaplar ve yalnızca Plus’ta olan yeni kitaplar.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>İlk 7 gün ücretsiz.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Dino Plus’a göz at</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Bu kitap yalnızca Dino Plus’ta var.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Teşekkürler!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} rafta ve senin olarak kalır.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Rafa dön</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Mağazaya göz atmaya devam et</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>“Rafa dön” Dino’yu yeniden kilitler, böylece çocuğun için hazır olur.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Basılı kitabı satın al</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Amazon’da</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Amazon’da · İngilizce</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Basılı kitabı Amazon’da satın al. Dino’nun dışında açılır.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Basılı kitabı Amazon’da satın al, İngilizce. Dino’nun dışında açılır.</value></data>
 </root>

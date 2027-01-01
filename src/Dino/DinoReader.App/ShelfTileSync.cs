@@ -87,6 +87,29 @@ internal sealed class ShelfTileSync
 		return result;
 	}
 
+	/// <summary>Slice 775 C1e (c): adds <paramref name="tiles"/> at the end of the list, in order, and remembers their keys, so a later <see cref="Apply"/> sees them as already shown. Nothing already in the list moves.</summary>
+	internal void Append(ShelfItems items, IReadOnlyList<StoryTile> tiles, IReadOnlyDictionary<string, string> stamps)
+	{
+		foreach (StoryTile tile in tiles)
+		{
+			items.Add(tile);
+			Remember(tile, stamps);
+		}
+	}
+
+	/// <summary>Slice 775 C1e (c): one cell shows <paramref name="tile"/> now (a cover landed while the rest of the shelf was still to come).</summary>
+	internal void ReplaceAt(ShelfItems items, int index, StoryTile tile, IReadOnlyDictionary<string, string> stamps)
+	{
+		items[index] = tile;
+		Remember(tile, stamps);
+	}
+
+	private void Remember(StoryTile tile, IReadOnlyDictionary<string, string> stamps)
+	{
+		_keys[tile.Story.Id] = KeyOf(tile, stamps);
+		_corners[tile.Story.Id] = tile.CornerKey;
+	}
+
 	private static ShelfSyncResult Reset(ShelfItems items, IReadOnlyList<StoryTile> built)
 	{
 		using (MainThreadSpans.Measure("StoryList.ResetItems"))

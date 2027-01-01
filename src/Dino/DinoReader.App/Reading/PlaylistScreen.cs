@@ -134,7 +134,7 @@ public partial class ReadingPage
 
 	private void OnGrownUpPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => OnLockChanged();
 
-	// Raised from the lock timer's thread: the screen changes on the main thread.
+	// Raised from a non-UI thread: the screen changes on the main thread.
 	private void OnLockChanged() => Dispatcher.Dispatch(RefreshPlaylistLock);
 
 	// The page is going away: nothing is listened to and the swipe is given back.
@@ -166,7 +166,7 @@ public partial class ReadingPage
 	private async Task UnlockThroughGateAsync()
 	{
 		var gate = _services.GetRequiredService<GrownUpGate>();
-		if (await gate.RequestAsync(Navigation))
+		if (await gate.RequestAsync(Navigation, GateOrigin.Lock))
 		{
 			_grownUp?.Enter();
 		}

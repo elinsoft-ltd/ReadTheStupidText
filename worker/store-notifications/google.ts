@@ -3,6 +3,7 @@
 // 2. The notification names a purchase token; the purchase is then read (purchases.subscriptionsv2.get, purchases.products.get) to learn the offer (trial or paid), the region and whether it is a test.
 // The token never leaves this file: it is not stored, logged or put in a row.
 import { base64UrlDecode, signJwt } from "../entitlements/jwt.ts";
+import { inPlayPhase, PlayPhase } from "../entitlements/offers.ts";
 import type { Fetcher } from "../entitlements/types.ts";
 import { APP_PACKAGE_ID, isSubscriptionProduct, SUBSCRIPTION_MONTHLY_PRODUCT, SUBSCRIPTION_YEARLY_PRODUCT } from "../products.ts";
 import { PLAN_MONTHLY_SOURCE, PLAN_YEARLY_SOURCE } from "../events.ts";
@@ -24,8 +25,6 @@ const KEYS_REFETCH_COOLDOWN_MS = 60_000;
 const TOKEN_REUSE_MS = 50 * 60_000;
 const REGION_PATTERN = /^[A-Z]{2}$/;
 const FIRST_RENEWAL_SUFFIX = "..0";
-const FREE_TRIAL_PHASE = "freeTrial";
-const INTRO_PRICE_PHASE = "introductoryPrice";
 
 /** What the Worker needs to verify the push and ask Play: the push's audience and service account (wrangler vars, set by item 4) and the Play service account that reads purchases (a secret, already on the Worker). */
 export interface GoogleStoreEnv {
@@ -175,16 +174,12 @@ const RENEWED = 2;
 const RECOVERED = 1;
 const RESTARTED = 7;
 
-function inPhase(item: Record<string, unknown> | null, phase: string): boolean {
-  return asRecord(item?.["offerPhase"])?.[phase] !== undefined;
-}
-
 const hasOffer = (item: Record<string, unknown> | null): boolean => asText(asRecord(item?.["offerDetails"])?.["offerId"]) !== "";
 const orderNumberedRenewal = (body: Record<string, unknown>): boolean => /\.\.\d+$/.test(asText(body["latestOrderId"]));
 
 /** Only a free trial is not paid. A paid introductory-price offer also has an offer id, so it is told apart by its own phase. */
 function inFreeTrial(item: Record<string, unknown> | null): boolean {
-  return inPhase(item, FREE_TRIAL_PHASE);
+  return inPlayPhase(item, PlayPhase.FreeTrial);
 }
 
 /**
@@ -192,12 +187,12 @@ function inFreeTrial(item: Record<string, unknown> | null): boolean {
  * so a subscription on an offer (not an introductory-price one) that has already been renewed began as a trial.
  */
 export function beganAsFreeTrial(body: Record<string, unknown>, item: Record<string, unknown> | null): boolean {
-  return inFreeTrial(item) || (orderNumberedRenewal(body) && hasOffer(item) && !inPhase(item, INTRO_PRICE_PHASE));
+  return inFreeTrial(item) || (orderNumberedRenewal(body) && hasOffer(item) && !inPlayPhase(item, PlayPhase.IntroductoryPrice));
 }
 
 /** A renewal that is the first paid order after a free-trial offer: Play numbers renewal orders `GPA.xxxx..0`, `..1`, and a paid introductory-price offer is not a trial to convert. */
 export function isFirstPaidOrderAfterTrial(body: Record<string, unknown>, item: Record<string, unknown> | null): boolean {
-  return asText(body["latestOrderId"]).endsWith(FIRST_RENEWAL_SUFFIX) && hasOffer(item) && !inFreeTrial(item) && !inPhase(item, INTRO_PRICE_PHASE);
+  return asText(body["latestOrderId"]).endsWith(FIRST_RENEWAL_SUFFIX) && hasOffer(item) && !inFreeTrial(item) && !inPlayPhase(item, PlayPhase.IntroductoryPrice);
 }
 
 function subscriptionKind(type: number, body: Record<string, unknown>, item: Record<string, unknown> | null): { kind: string; offer: string } | null {

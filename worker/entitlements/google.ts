@@ -2,6 +2,8 @@
 // A subscription proof (Slice 384) is read with purchases.subscriptionsv2.get instead, which carries the state and each line item's expiryTime.
 import { APP_PACKAGE_ID, isSubscriptionProduct } from "../products.ts";
 import { signJwt } from "./jwt.ts";
+import { playTrialOf } from "./offers.ts";
+import type { PlayLineItem } from "./offers.ts";
 import { CANNOT_VERIFY, CANNOT_VERIFY_SUBSCRIPTION, NO_SUBSCRIPTION, SubscriptionState, checked, checkedSubscription } from "./types.ts";
 import type { CheckResult, EntitlementEnv, Fetcher, Proof, StoreChecker, SubscriptionCheck, SubscriptionStatus } from "./types.ts";
 
@@ -96,17 +98,28 @@ function subscriptionOwns(body: SubscriptionBody, productId: string, now: number
   return ours.some((item) => typeof item.expiryTime === "string" && Date.parse(item.expiryTime) > now);
 }
 
+const ACTIVE_STATE = "SUBSCRIPTION_STATE_ACTIVE";
+const CANCELED_STATE = "SUBSCRIPTION_STATE_CANCELED";
+
+/** Slice 777 part B: CANCELED is "canceled but not expired yet" with auto-renewal off, ACTIVE renews; a flag Play did not give is left out. */
+function runningFlags(state: unknown, item: PlayLineItem): Pick<SubscriptionStatus, "trial" | "autoRenew"> {
+  const trial = playTrialOf(item);
+  const renewal = state === ACTIVE_STATE ? { autoRenew: true } : state === CANCELED_STATE ? { autoRenew: false } : {};
+  return { ...(trial === undefined ? {} : { trial }), ...renewal };
+}
+
 /** Slice 384 (finding 2): the state and end date the app shows. A running (active or cancelled) or grace subscription whose line item has not expired keeps its end date; anything else is expired. */
 function subscriptionStatusOf(body: SubscriptionBody, productId: string, now: number): SubscriptionStatus {
-  const items = Array.isArray(body.lineItems) ? (body.lineItems as { productId?: unknown; expiryTime?: unknown }[]) : [];
-  const expiry = items.find((item) => item.productId === productId && typeof item.expiryTime === "string")?.expiryTime as string | undefined;
+  const items = Array.isArray(body.lineItems) ? (body.lineItems as { productId?: unknown; expiryTime?: unknown; offerPhase?: unknown }[]) : [];
+  const ours = items.find((item) => item.productId === productId && typeof item.expiryTime === "string");
+  const expiry = ours?.expiryTime as string | undefined;
   if (subscriptionOwns(body, productId, now) && body.subscriptionState === GRACE_STATE && (expiry === undefined || Number.isNaN(Date.parse(expiry)))) {
     return { state: SubscriptionState.Grace, expiresAt: new Date(now).toISOString() }; // the gate serves a grace line item with no usable expiryTime, so the status route agrees: still in grace now
   }
   if (expiry === undefined || Number.isNaN(Date.parse(expiry))) return NO_SUBSCRIPTION;
   if (!subscriptionOwns(body, productId, now)) return { state: SubscriptionState.Expired, expiresAt: expiry };
   if (body.subscriptionState === GRACE_STATE) return { state: SubscriptionState.Grace, expiresAt: Date.parse(expiry) > now ? expiry : new Date(now).toISOString() }; // Play gives no grace end (InGracePeriodStateContext has only the reason), so a past expiry reads as "still in grace now"
-  return { state: SubscriptionState.Active, expiresAt: expiry };
+  return { state: SubscriptionState.Active, expiresAt: expiry, ...runningFlags(body.subscriptionState, ours) };
 }
 
 async function askSubscriptionStatus(proof: Proof, token: string, fetcher: Fetcher): Promise<SubscriptionCheck> {

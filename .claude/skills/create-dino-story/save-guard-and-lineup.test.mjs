@@ -1,6 +1,6 @@
 // Slice 447: the true-size line-up script and the accepted-page save guard, run for real (python -I with Pillow; pwsh).
 // Run: node --test ".claude/skills/create-dino-story/*.test.mjs"
-import test from 'node:test';
+import test, { after as afterFile } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,7 +15,13 @@ const AFTER = path.join(HERE, 'after-save.ps1');   // Slice 694 part D: the book
 const has = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' }).status === 0;
 const PIL = has('python', ['-I', '-c', 'import PIL']);
 const PWSH = has('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major']);
-const tmp = prefix => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+const madeFolders = [];   // Slice 798: every folder `tmp` makes, removed by the `after` hook below
+const tmp = prefix => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  madeFolders.push(dir);
+  return dir;
+};
+afterFile(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
 const py = (...args) => spawnSync('python', ['-I', ...args], { encoding: 'utf8' });
 
 // Three same-height figures (the first has an ear detached by a 6 px gap) on a white row, then the script rescales them.

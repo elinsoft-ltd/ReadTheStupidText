@@ -5,7 +5,8 @@ namespace DinoReader;
 
 // Slice 648 part F2 (the Pad boards): the store's shape. The gallery tells the page its window's size on every layout pass (ApplyShape); the page asks Core's StoreLayout for that shape's numbers and writes the ones that
 // changed onto the views it already has, so a turn of the device or a resize never rebuilds the open book page, the filters or the scroll position. The phone's numbers are the xaml's own, except the book page's two headings and
-// flags, which the constructor places in the page column (PlaceBookHeadings): a phone's sizes never change, so ApplySizes never runs there. A tablet's, Windows' and two panes' numbers are StoreLayout's.
+// flags and blurb, which the xaml places for the phone (the blurb in the buttons, the flags under the info): a phone's sizes never change, so ApplySizes never runs there. A tablet's, Windows' and two panes' numbers are StoreLayout's;
+// a tablet also moves the headings, the blurb and the flags under the header (PlaceBlurbUnderHeader).
 public partial class StorePage
 {
 	private const double BookBackTop = 14;
@@ -155,7 +156,6 @@ public partial class StorePage
 		BookInfo.FontSize = s.BookInfo;
 		PlaceBookButtons(s);
 		PlaceBookBlurb(s);
-		PlaceBookHeadings(s);
 		ApplyBookButtonLook(s.IsTwoPane);
 		BookBlurb.FontSize = s.BookBlurb;
 		ApplyBookSection(BookInsideSection, BookInsideTitle, BookInsideTiles, s.BookInsideTop, s.InsideGap);
@@ -189,8 +189,7 @@ public partial class StorePage
 		else if (ReferenceEquals(BookLikeSection.Parent, BookRightColumn))
 		{
 			BookDetails.MoveInto(BookLanguages);
-			BookColumn.MoveInto(BookBlurb);
-			BookColumn.MoveInto(BookInsideSection);
+			BookColumn.MoveInto(BookInsideSection); // the blurb goes back to the buttons in PlaceBookBlurb
 			BookColumn.MoveInto(BookAuthorSection);
 			BookColumn.MoveInto(BookLikeSection);
 		}
@@ -222,16 +221,15 @@ public partial class StorePage
 		double text = duo ? StoreLayout.DuoButtonText : 17;
 		foreach (Grid host in new[] { BookPreviewButton, BookGetButton, BookBuyButton, BookTryAgainButton })
 		{
-			if (host.Children.OfType<Border>().FirstOrDefault() is not { } face)
+			// Every pill, never the first child: Buy has a darker edge pill under its face (StorePage.xaml), and both take the size.
+			foreach (Border pill in host.Children.OfType<Border>())
 			{
-				continue;
-			}
-
-			face.HeightRequest = height;
-			face.StrokeShape = new RoundRectangle { CornerRadius = radius };
-			foreach (Label label in LabelsOf(face))
-			{
-				label.FontSize = text;
+				pill.HeightRequest = height;
+				pill.StrokeShape = new RoundRectangle { CornerRadius = radius };
+				foreach (Label label in LabelsOf(pill))
+				{
+					label.FontSize = text;
+				}
 			}
 
 			if (host.Children.OfType<Button>().FirstOrDefault() is { } press)
@@ -302,22 +300,39 @@ public partial class StorePage
 	private const double WindowsDetailsSpacing = 10;
 	private const double PhoneDetailsSpacing = 7;
 
-	// Windows (board WinBook): the blurb is the details column's third piece (badges, title and info; blurb; buttons), at most 520 wide beside the cover; elsewhere it is the page's, at full width under the header. One view, one parent.
+	private const double BlurbInButtonsTop = 6; // on the column's 10 gap: the mock's 16 under the Preview button
+	private const double BookSectionTop = 18; // the tablet's gaps: above "About this book", under each heading, above "Languages"
+	private const double BookSectionGap = 6;
+	private const double BookLanguagesTop = 14;
+	private static readonly Thickness RightAboutTitleMargin = new(16, 0); // the right column's two headings, as the xaml has them
+	private static readonly Thickness RightLanguagesTitleMargin = new(16, 14, 16, 0);
+
+	// Windows (board WinBook): the blurb is the details column's third piece (badges, title and info; blurb; buttons), at most 520 wide beside the cover. On two panes it stands in the right screen (PlaceBookPanes). On a phone (mock Book)
+	// it is a piece of the buttons stack, after Preview and before "Keep the story going". A tablet has it at full width under the header, with its heading and the flags. One view, one parent.
 	private void PlaceBookBlurb(StoreSizes s)
 	{
-		bool inHeader = ReferenceEquals(BookBlurb.Parent, BookHeaderGrid);
-		if (s.BlurbBesideCover != inHeader)
+		if (!s.BlurbUnderHeader)
 		{
-			if (s.BlurbBesideCover)
+			TakeBackBookHeadings();
+		}
+
+		if (s.BlurbUnderHeader)
+		{
+			PlaceBlurbUnderHeader(s);
+		}
+		else if (s.BlurbBesideCover)
+		{
+			if (!ReferenceEquals(BookBlurb.Parent, BookHeaderGrid))
 			{
 				Grid.SetColumn(BookBlurb, 1);
 				Grid.SetRow(BookBlurb, 1);
 				BookHeaderGrid.MoveInto(BookBlurb);
 			}
-			else
-			{
-				BookColumn.MoveInto(BookBlurb, BookColumn.IndexOf(BookInsideSection));
-			}
+		}
+		else if (!s.IsTwoPane)
+		{
+			BookButtons.MoveInto(BookBlurb, BookButtons.Children.IndexOf(BookKeepGoingTitle));
+			PlaceBlurbInButtons(_blurbAtTheCards); // a turn or resize with the page open puts it back where the last draw had it
 		}
 
 		BookDetails.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
@@ -325,13 +340,49 @@ public partial class StorePage
 		BookDetails.Spacing = s.BlurbBesideCover ? WindowsDetailsSpacing : PhoneDetailsSpacing;
 		BookBlurb.MaximumWidthRequest = s.BlurbBesideCover ? s.DetailsMaxWidth : double.PositiveInfinity;
 		BookBlurb.HorizontalOptions = s.BlurbBesideCover ? LayoutOptions.Start : LayoutOptions.Fill;
-		BookBlurb.Margin = s.BlurbBesideCover ? new Thickness(0, WindowsBlurbTop, 0, 0) : new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0);
+		BookBlurb.Margin = BlurbMargin(s);
+		ShowBookHeadings(); // a turn, resize or fold with the page open
 	}
 
-	// The Dino Plus page: one column, 476 inside the phone's 22 sides, 500 on a tablet, centred under the back button.
+	private static Thickness BlurbMargin(StoreSizes s) => s switch
+	{
+		{ BlurbBesideCover: true } => new Thickness(0, WindowsBlurbTop, 0, 0),
+		{ IsTwoPane: true } => new Thickness(s.BookSide, s.BookBlurbTop, s.BookSide, 0),
+		{ BlurbUnderHeader: true } => new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0),
+		_ => new Thickness(0, BlurbInButtonsTop, 0, 0),
+	};
+
+	// A tablet: the two headings, the blurb and the flags at full width under the header, before Inside (the arrangement it had before Slice 775 part D batch 3).
+	private void PlaceBlurbUnderHeader(StoreSizes s)
+	{
+		foreach (View view in (View[])[BookAboutTitle, BookBlurb, BookLanguagesTitle, BookLanguages])
+		{
+			BookColumn.MoveInto(view, BookColumn.Children.IndexOf(BookInsideSection));
+		}
+
+		BookAboutTitle.Margin = new Thickness(s.BookSide, BookSectionTop, s.BookSide, 0);
+		BookLanguagesTitle.Margin = new Thickness(s.BookSide, BookLanguagesTop, s.BookSide, 0);
+		BookLanguages.Margin = new Thickness(s.BookSide, BookSectionGap, s.BookSide, 0);
+	}
+
+	// Every other shape: the headings stand in the right column (seen on two panes only) and the flags under the facts. What PlaceBookPanes put in the right screen stays there.
+	private void TakeBackBookHeadings()
+	{
+		if (ReferenceEquals(BookLanguages.Parent, BookColumn))
+		{
+			BookDetails.MoveInto(BookLanguages);
+		}
+
+		BookRightColumn.MoveInto(BookAboutTitle, 0);
+		BookRightColumn.MoveInto(BookLanguagesTitle, 1);
+		BookAboutTitle.Margin = RightAboutTitleMargin;
+		BookLanguagesTitle.Margin = RightLanguagesTitleMargin;
+	}
+
+	// The Dino Plus page: one column, 480 inside the phone's 20 sides, 500 on a tablet, centred under the row with Close and the name.
 	private void ApplyPlusSizes()
 	{
-		PlusBackHost.Margin = new Thickness(_sizes.PageBackLeft, BookBackTop, 0, 0);
+		PlusBackHost.Margin = new Thickness(_sizes.PlusCloseLeft, BookBackTop, 0, 0);
 		PlusColumnStack.Padding = new Thickness(_sizes.PlusSide, _sizes.PlusTop, _sizes.PlusSide, 28);
 		PlusColumnStack.MaximumWidthRequest = _sizes.PlusTwoColumns ? double.PositiveInfinity : _sizes.PlusColumn + (2 * _sizes.PlusSide);
 		PlacePlusPlans(_sizes);
@@ -342,11 +393,10 @@ public partial class StorePage
 		}
 	}
 
-	private const double WindowsPlusLeftSpacing = 16;
 	private const double WindowsPlansTop = 12;
-	private const double PlusColumnSpacing = 14;
+	private const double PlusColumnSpacing = 18; // Slice 777 part A (mock PlusLibrary)
 
-	// Windows (board WinPlans): covers, headline and benefits at the left, the plans column (400) at the right with 48 between; one column otherwise. The same two stacks, placed in the grid, so nothing is rebuilt or reparented.
+	// Windows (board WinPlans): headline, covers and comparison at the left, the plans column (400) at the right with 48 between; one column otherwise. The same two stacks, placed in the grid, so nothing is rebuilt or reparented.
 	private void PlacePlusPlans(StoreSizes s)
 	{
 		bool two = s.PlusTwoColumns;
@@ -358,7 +408,6 @@ public partial class StorePage
 		Grid.SetRow(PlusRight, two ? 0 : 1);
 		Grid.SetColumn(PlusRight, two ? 1 : 0);
 		PlusRight.Padding = new Thickness(0, two ? WindowsPlansTop : 0, 0, 0);
-		PlusLeft.Spacing = two ? WindowsPlusLeftSpacing : PlusColumnSpacing;
 	}
 
 	// The member sheet: a bottom sheet on the phone, a centred pop-up with all corners round on a tablet; its content scrolls when the window is shorter than it.

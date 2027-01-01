@@ -193,3 +193,25 @@ index=dino_usage version!=99.0.0 name=new_books_shown | timechart count by detai
 index=dino_usage version!=99.0.0 name=tap detail=new_books:* | stats count by detail | sort -count
 index=dino_usage version!=99.0.0 name=book_page_opened detail=new_books | timechart count
 ```
+
+## The server's own times and the book update (Slice 786 part C)
+
+Rows arrive since 2026-12-31 09:00 UTC. Two indexes; one row per answered request or per update, never a book id, IP or user-agent text.
+
+**`api_requests`**: one row per answered `/api/` request of the Dino site (and Sonos, Alexa). Fields, each from a closed list: `route` (`stories`, `cover`, `inside`, `download`, `audio`, `listen`, `preview`, `preview_audio`, `print_access`, `subscription`, `windows_ticket`, `purchase_test`, `sync`, `app_config`, `sonos`, `alexa`, `other`), `status` (HTTP status; 499 = the phone hung up before the answer), `ms` (start to the answer's headers), `outcome` (`answered`, `client_gone`), `source` (list route only: `isolate`, `location`, `database`, `file`, `none`), `country`, `colo`, `client` (`ios`, `android`, `windows`, `speaker`, `other`), `build` (`release`, `test`, `unknown`), and `sampleRate` (10 on a good cover, which is sent one time in ten: multiply). Always add `build=release` for real customers; `unknown` (older apps, speakers) is read apart and sets off only the server error alert below.
+
+```
+index=api_requests build=release route=stories | stats count, perc50(ms) as median, perc95(ms) as p95 by source
+```
+
+**`book_sync`**: one row per run of the book update. Fields: `trigger` (`hourly`, `publish`), `result` (`ok`, `unchanged`, `refused`, `failed`), `changed` (books written), `listed` (books listed after the run; absent when the run stopped early), `ms`. A call refused for a wrong key is no update and has no row.
+
+```
+index=book_sync | stats count, sum(changed) as changed, max(ms) as slowest by trigger, result
+```
+
+The dashboard [`api-health`](https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/d/api-health) shows both from row 54 down (Slice 786 part D): time by route and by country, lists by `source`, 5xx and hang-ups by route, each for `release` and `unknown` apart, and the last book updates. A save replaces the whole dashboard: fetch it, add to it, send it all back. Its alerts:
+
+- `api-server-5xx-24h`: more than 2 answers of 500 or above in 24 hours, `release` and `unknown`.
+- `api-list-p95-24h`: the list's 95th percentile over 1000 ms in 24 hours, `release` only, from 20 answers up. Hang-ups (499) are left out.
+- `book-sync-quiet-3h`: no `ok` or `unchanged` update for 3 hours. It also reads `api_requests` and `dino_usage`, because Ninjalog's help says an alert does not fire on a window with no rows at all.

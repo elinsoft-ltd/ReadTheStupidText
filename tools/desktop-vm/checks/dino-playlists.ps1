@@ -38,16 +38,7 @@ function Open-GateFromShelf {
 function Submit-GateAnswer {
     # Holds the ring and answers: leaves the gate to its own result (the shelf unlocks, or the reading page's lock does).
     $answer = [string](Invoke-GateHold -FindRing { Wait-VisibleName $HoldRingName 5 'FAIL no hold ring' } -PackageName $PackageName -HoldMs $HoldMs)
-    $answerKey = Find-UiaExact (Get-DinoWindow) $answer 'Button'
-    if ($answerKey) {
-        Invoke-Uia $answerKey
-    } else {
-        foreach ($ch in $answer.ToCharArray()) {
-            Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) ([string]$ch) 'Button' } 5 "FAIL no keypad key $ch")
-            Start-Sleep -Milliseconds 300   # fixed-wait: one key press at a time on the digit pad
-        }
-        Invoke-Uia (Wait-Until { Find-UiaExact (Get-DinoWindow) 'OK' 'Button' } 5 'FAIL no OK key')
-    }
+    Send-GateAnswer $answer
     return $answer
 }
 

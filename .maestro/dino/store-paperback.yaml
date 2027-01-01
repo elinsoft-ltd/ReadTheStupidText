@@ -1,0 +1,250 @@
+# Slice 775 part E (mock Paper): the "Buy the paperback" row of the book page, on Android, with the Debug test store's rich list (TestStore.PaperbacksOf) and the pretend store (no money, no Worker).
+# The cases: The Three Little Pigs has a link in English, Farsi and Arabic; The Gingerbread Man has an English link only; The Tortoise and the Hare has none.
+# English app: the row on Pigs. The page's own story-language button switches to Farsi: Pigs keeps "On Amazon" (its Farsi link: detail=fa below), Gingerbread says "On Amazon · in English", Tortoise has no row.
+# Farsi app: the row has its Farsi words, each read right to left. The layout is never mirrored (Slice 96): the book icon stays on the left and the arrow on the right (read from the screenshot).
+# Last, a tap opens the link in the system browser: an element of a browser's (or the Amazon app's) own package is on screen, and the app closed its grown-up pages because another app took the front (leaving for a website locks).
+# The made-up product gives "page not found" on Amazon, and a browser with no network still comes to the front: the page itself is not checked. The browser may be on its own first-run screen: it counts as well.
+# The gate is not tapped: the enter-grown-up hook stands in for it. Runs in about 4 minutes.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK story-sides ok fa pick=en
+# expect-log: analytics-event paperback_shown detail=en
+# expect-log: analytics-event paperback_shown detail=fa
+# expect-log: HOOK set-language ok fa
+# expect-log: analytics-event paperback_opened detail=fa
+# expect-log: [GrownUps] closed on stop
+appId: uk.sirous.dinoreader.dbg
+name: The paperback row follows the story language, is missing without a link, and opens the browser
+# Runs after the flow pass or fail: the app comes back to the front, in English, with no story language and no pretend store left behind.
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: story-sides
+        lang: none
+        pick: en
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: set-language
+        lang: en
+        voice: "0"
+---
+# An earlier failed flow can leave the device turned: start upright.
+- setOrientation: PORTRAIT
+- launchApp:
+    # clearState: wipes the app's data (settings, story languages, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil:
+    visible: "Choose your language"
+    timeout: 180000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: fake-purchases
+      mode: "on"
+      paid: "gingerbread-man,three-little-pigs"
+      price: "$0.99"
+      buy: ok
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# Two story languages, so the book page has its language button; the shop starts in English.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: story-sides
+      lang: fa
+      pick: en
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: enter-grown-up
+      tab: store
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# Three Little Pigs in English.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPaperback
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    text: "Buy the paperback"
+    childOf:
+      id: StoreBookPaperback
+- assertVisible:
+    text: "On Amazon"
+    childOf:
+      id: StoreBookPaperback
+- takeScreenshot: shot-paperback-en
+# The page's own language button: Farsi. The title turns Farsi, the row stays in the app's language and has the Farsi link (paperback_shown detail=fa), so it does not say "in English".
+- scrollUntilVisible:
+    element:
+      id: StoreLanguageBookPage
+    direction: UP
+    speed: 60
+    timeout: 30000
+- tapOn:
+    id: StoreLanguageBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "فارسی"
+    timeout: 8000
+- tapOn:
+    text: "فارسی"
+    waitToSettleTimeoutMs: 300
+# The page stays scrolled down at the row after the switch (its header with the button is pinned): the title is above.
+- scrollUntilVisible:
+    element:
+      text: ".*سه بچه خوک.*"
+      id: StoreBookTitle
+    direction: UP
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: StoreBookPaperback
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    text: "On Amazon"
+    childOf:
+      id: StoreBookPaperback
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# The Gingerbread Man, still in Farsi: only an English link.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*آدمک.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPaperback
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    text: "Buy the paperback"
+    childOf:
+      id: StoreBookPaperback
+- assertVisible:
+    text: "On Amazon · in English"
+    childOf:
+      id: StoreBookPaperback
+- takeScreenshot: shot-paperback-in-english
+- tapOn:
+    id: StoreBookBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAllBooksPage
+    timeout: 30000
+# The Tortoise and the Hare: no link, no row. Scrolled down to "If you like this one", which stands below the place of the row, so a row that is there would have been passed.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*خرگوش.*"
+- extendedWaitUntil:
+    visible:
+      text: ".*خرگوش.*"
+      id: StoreBookTitle
+    timeout: 30000
+- assertNotVisible:
+    id: StoreBookPaperback
+- scrollUntilVisible:
+    element:
+      text: "If you like this one"
+      childOf:
+        id: StoreBookPage
+    speed: 40
+    timeout: 60000
+- assertNotVisible:
+    id: StoreBookPaperback
+- assertNotVisible: "Buy the paperback"
+# The whole app in Farsi (the screens are rebuilt; the app stays unlocked on the Store tab), then Pigs again: the Farsi words.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: set-language
+      lang: fa
+      voice: "0"
+- extendedWaitUntil:
+    visible: "فروشگاه"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*سه بچه خوک.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPaperback
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    centerElement: true
+    timeout: 60000
+- assertVisible:
+    text: "خرید کتاب چاپی"
+    childOf:
+      id: StoreBookPaperback
+- assertVisible:
+    text: "در آمازون"
+    childOf:
+      id: StoreBookPaperback
+- takeScreenshot: shot-paperback-fa
+# The tap: the browser (Chrome, Samsung Internet, Firefox, Edge) or the Amazon app is in front, told by the package in its elements' ids.
+- tapOn:
+    id: StoreBookPaperback
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: 'com\.(android\.chrome|sec\.android\.app\.sbrowser|microsoft\.emmx|amazon\.[a-zA-Z.]+)[a-z_.]*:id/.*|org\.mozilla\.[a-z_]+:id/.*'
+    timeout: 30000
+- assertNotVisible:
+    id: StoreBookPage
+# Back in the app: leaving for a website locked it, so the shelf is there and not the book page.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- assertNotVisible:
+    id: StoreBookPage

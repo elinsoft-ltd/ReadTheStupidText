@@ -15,4 +15,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>在你的书架上</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>正在加载图片</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>关于这本书</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>让故事继续</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>这本书</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>只需付款一次，永远属于你。</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>购买这本书</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>优惠</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>这本书、所有其他的书，以及只在 Plus 里的新书。</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>前 7 天免费。</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>了解 Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>这本书只在 Dino Plus 里。</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>谢谢！</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} 已放上书架，永远属于你。</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>回到书架</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>继续逛商店</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>“回到书架”会再次锁定 Dino，让它为孩子准备好。</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>购买纸质书</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>在亚马逊</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>在亚马逊 · 英文版</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>在亚马逊购买纸质书。将在 Dino 之外打开。</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>在亚马逊购买纸质书，英文版。将在 Dino 之外打开。</value></data>
 </root>

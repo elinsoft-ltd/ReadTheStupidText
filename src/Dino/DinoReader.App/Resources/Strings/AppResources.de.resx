@@ -162,11 +162,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Gesperrt.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Weiter halten …</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Weiter zur Frage</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Was ist</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Löschen</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Mit der Maus oder die Leertaste gedrückt halten.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Eintippen, dann Enter drücken</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Eintippen, dann Enter drücken, oder die Antwort anklicken</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Leertaste</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Pfeil links</value></data>
@@ -175,7 +173,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Langsamer ist leichter für die Kleinen - mit den Pfeiltasten links und rechts ändern</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Noch einmal lesen</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Ende</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Was ist {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Sprache der Geschichte</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · erkannt</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>In meine Sprache übersetzen</value></data>
@@ -347,7 +344,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>{0} kaufen</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>{0} für {1} kaufen</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Zum Kaufen mit dem Internet verbinden</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Dieses Buch kann gerade nicht gekauft werden. Bitte versuche es später noch einmal.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Wartet auf Genehmigung</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Du musst dieses Buch zuerst kaufen.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Auf dem Server ist etwas schiefgelaufen. Bitte versuche es später noch einmal.</value></data>
@@ -377,8 +373,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Gratis testen, danach {0} pro Monat</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Gratis testen, danach {0} pro Jahr</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 Tage gratis für neue Abonnenten. Danach verlängert es sich automatisch jeden Monat oder jedes Jahr zum angezeigten Preis, bis du in deinem Store-Konto kündigst. Jederzeit kündbar.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Nutzungsbedingungen</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Datenschutzerklärung</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Bedingungen</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Datenschutz</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Abo verwalten</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Du hast ein Abo. Alle Bücher sind offen.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Erneut abonnieren</value></data>
@@ -399,11 +395,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Alle Bücher bleiben bis {0} offen, während der Microsoft Store es erneut versucht. Prüfe deine Zahlungsmethode, um sie zu behalten.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Zahlung beheben</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Dein Abo ist abgelaufen</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 Buch in deinem Regal ist gesperrt und vor deinem Kind verborgen. Abonniere erneut oder kaufe das Buch, das du behalten möchtest.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} Bücher in deinem Regal sind gesperrt und vor deinem Kind verborgen. Abonniere erneut oder kaufe die Bücher, die du behalten möchtest.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 Buch in deinem Regal ist gesperrt und vor deinem Kind verborgen. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} Bücher in deinem Regal sind gesperrt und vor deinem Kind verborgen. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Dein Abo ist abgelaufen</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} Bücher sind gesperrt. Dein Kind sieht sie nicht. Abonniere erneut oder kaufe die Bücher, die du behalten möchtest.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 Buch ist gesperrt. Dein Kind sieht es nicht. Abonniere erneut oder kaufe das Buch, das du behalten möchtest.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} Bücher sind gesperrt. Dein Kind sieht sie nicht. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 Buch ist gesperrt. Dein Kind sieht es nicht. Abonniere erneut. Manche Bücher kannst du auch kaufen und behalten.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Tarife im Store ansehen</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Kaufen · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abo kann nicht geprüft werden</value></data>

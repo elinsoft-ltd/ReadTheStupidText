@@ -48,19 +48,19 @@ public sealed record StoreOpen(bool AllBooks, IReadOnlyList<string> Books, bool 
 public readonly record struct StoreShown(StoreLeftPane Left, StoreRightPane Right, string? BookId, bool RightBack, bool BarShown);
 
 /// <summary>Which of the store's pages lie under another one, and so leave the accessibility tree.</summary>
-public readonly record struct StoreCovered(bool Home, bool AllBooks, bool BookPage);
+public readonly record struct StoreCovered(bool Home, bool AllBooks, bool BookPage, bool Search = false);
 
 /// <summary>The rules of the store's panes (Slice 648 F3, D3, D4, D5, D8 and D9), pure.</summary>
 public static class StorePaneRules
 {
     /// <summary>
     /// What is covered, from the pages that are visible. It does not ask for the shape: the book page is one opaque page over the whole window on one pane and on two (Slice 698 C3), so it covers the home and All books in both.
-    /// <paramref name="plus"/> is the Dino Plus page or the member sheet.
+    /// <paramref name="plus"/> is the Dino Plus page or the member sheet; <paramref name="search"/> the search page (Slice 776), which covers the home and All books.
     /// </summary>
-    public static StoreCovered Covered(bool allBooks, bool filterSheet, bool bookPage, bool plus)
+    public static StoreCovered Covered(bool allBooks, bool filterSheet, bool bookPage, bool plus, bool search = false)
     {
         bool over = filterSheet || bookPage || plus;
-        return new StoreCovered(Home: allBooks || over, AllBooks: over, BookPage: plus);
+        return new StoreCovered(Home: allBooks || search || over, AllBooks: search || over, BookPage: plus, Search: search && over);
     }
 
     /// <summary>

@@ -73,6 +73,8 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the servant | خدمتکار | Khedmatkār | ali-cogia |
 | the inn | کاروان‌سرا | Kārvānsarā | ali-cogia (an old travellers' inn; plain Farsi, never «مسافرخونه» here) |
 | the lamp | چراغ | Cherāgh | ali-cogia |
+| Crow (the thirsty crow) | کَلاغ | Kalāgh | crow-and-pitcher (the same word as in fox-and-crow, another crow; never «زاغ») |
+| the pitcher | کوزه | Kuzeh | crow-and-pitcher (title «کَلاغ و کوزه»; no short vowel to mark) |
 | the Man (the father) | بابا | Bābā | man-boy-and-donkey (what a child calls him; never the stiff «مَرد») |
 | the Boy (his son) | پسر کوچولو | Pesar kuchulu | man-boy-and-donkey |
 | the Donkey | اُلاغ | Olāgh | man-boy-and-donkey (as in bremen-town-musicians; the Boy calls him «اُلاغ جون») |
@@ -190,6 +192,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | "Come back soon, with your mum!" | «با مامانت زود بیا پیشمون!» | «بازم بیا پیشمون، با مامانت!» | "wrong translation! should say \"ba mamanet zood bia pishemoon! \"" (owner, 2026-12-18, goldilocks page 14) |
 | flap, flap (wings) | «پَر، پَر، پَر!»; flew off «پَر زد و رفت» (with the fatha) | «پِر، پِر»، «پِر زد» | the verb is "par zadan", from «پَر», wing or feather (fox-and-crow, 2026-12-28) |
 | tickle, "That tickles!" | «قِلقِلَک» (with its vowel marks, in every form: «قِلقِلَک داد»، «قِلقِلَکم میاد») | an unmarked «قلقلک» | the voice reads "gholgholak"; it must be "ghelghelak": "it is being read as \"gholgholak\" but it should be read as \"ghelghelak\"" (owner, 2026-12-18, review page of batch 2, page 10, found in billy-goats-gruff page 10: «ها ها ها! قلقلکم میاد!»; the word also stands in destination-seagull-island and love-from-seagull-island) |
+| thirsty ("teshne") | تِشنه («تِشنَمه»، «تِشنه‌تر»، «تِشنه‌ش نبود») | an unmarked «تشنه» | marked so the voice says teshne, teshname (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| a sip, a gulp; Gulp, gulp, gulp! | یه قُلُپ؛ «قُلُپ، قُلُپ، قُلُپ!» | an unmarked «قلپ» | marked so the voice says gholop (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| necessity is the mother of invention | the saying «احتیاج، مادرِ اختراعه» | a word-for-word copy | the Farsi saying itself; the comma keeps the voice from joining «احتیاجِ مادر» (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
+| she didn't stop, wouldn't give up | «وِل‌کُن نبود» | «نایستاد» | what people say of somebody stubborn; marked so the voice says vel-kon (writer, crow-and-pitcher, 2026-12-29; not yet heard) |
 | sly, cheeky | «ناقُلا» (with its vowel mark) | an unmarked «ناقلا» | the voice reads "naaghela"; it must be "naaghola": "should be read \"naaghola\" it reads \"naaghela\"" (owner, 2026-12-29, fox-and-crow page 5) |
 | "her lovely voice", said as "ghashangesho" | text «صدای قشنگِشو», with the spoken spelling «قشنگه‌شو» in the book's `audio-cast.json` (`say`) | the kasra alone | the voice reads "ghashangasho" even with the kasra: "it still reads it wrong. It reads it as "ghashangasho" instead of "ghashangesho"" (owner, 2026-12-29, fox-and-crow page 10) |
 | "Wolf! Wolf!" (the boy's cry) | «آی گُرگ! آی گُرگ!» | a bare «گرگ! گرگ!» | how people in Iran tell this tale (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |

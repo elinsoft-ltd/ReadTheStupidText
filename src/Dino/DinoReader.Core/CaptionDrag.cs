@@ -32,6 +32,7 @@ public sealed class CaptionDrag(double slop, double leastTravel)
 {
     /// <summary>How far sideways a swipe on the card goes before it turns the page, the same on both phones: dp on Android, points on iOS. MAUI's own <c>SwipeGestureRecognizer.Threshold</c>, which the picture's swipe uses on Android.</summary>
     public const double SwipeLength = 100;
+
     private double _startX;
     private double _startY;
 
@@ -182,4 +183,7 @@ public sealed class SwipeTurnGuard
         (_turnedAt, _turnedTouch) = (now, touch);
         return true;
     }
+
+    /// <summary>The turn that was allowed turned nothing (the first or last page): the next swipe is not held back by it.</summary>
+    public void Forget() => (_turnedAt, _turnedTouch) = (long.MinValue / 2, 0);
 }

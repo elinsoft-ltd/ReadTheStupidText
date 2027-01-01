@@ -324,11 +324,9 @@ public static partial class AppResources
 	public static string Lock_LockedByHand => Get();
 	public static string Gate_KeepHolding => Get();
 	public static string Gate_Continue => Get();
-	public static string Gate_WhatIs => Get();
 	public static string Gate_Backspace => Get();
 	public static string Gate_HoldCaptionWindows => Get();
 	public static string Gate_TypeEnterWindows => Get();
-	public static string Gate_TypeOrClickWindows => Get();
 	public static string Key_Space => Get();
 	public static string Key_Enter => Get();
 	public static string Key_Left => Get();
@@ -337,7 +335,6 @@ public static partial class AppResources
 	public static string Speed_SubWindows => Get();
 	public static string Reading_ReadAgain => Get();
 	public static string Reading_TheEnd => Get();
-	public static string Gate_SumQuestion => Get();
 	public static string Story_Language => Get();
 	public static string Story_LanguageDetected => Get();
 	public static string Story_Translate => Get();
@@ -395,7 +392,6 @@ public static partial class AppResources
 	public static string Store_BuyFor => Get();
 	public static string Store_BuyStory => Get();
 	public static string Store_ConnectToBuy => Get();
-	public static string Store_NotForSaleNow => Get();
 	public static string Store_Waiting => Get();
 	public static string Store_RestorePurchases => Get();
 	public static string Store_RedeemCode => Get();

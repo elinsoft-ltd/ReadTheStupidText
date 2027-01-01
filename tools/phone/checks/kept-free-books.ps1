@@ -90,9 +90,10 @@ function Assert-NeverTwoLocked([string]$AppPid, [double]$Since, [string]$Step) {
     if ($bad) { throw "$Step : more than the control was locked: $(($bad -split 'RTST-TEST ')[-1].Trim())" }
 }
 
-# The unlock records on disk: @{ <store id> = <record> }; empty when there are none.
+# The unlock records on disk: @{ <store id> = <record> }; empty when there are none; $null when the preferences could not be read (an empty answer or a run-as error), so "no record" is never taken from an unreadable folder.
 function Get-UnlockRecords {
     $prefs = @(Invoke-Adb $Phone @('shell', "run-as $package sh -c 'cat shared_prefs/*.xml'")) -join ' '
+    if ([string]::IsNullOrWhiteSpace($prefs) -or $prefs -match 'run-as:|Permission denied|No such file') { return $null }
     $match = [regex]::Match($prefs, 'name="dino\.book\.unlocks"[^>]*>([^<]*)<')
     $records = @{}
     if (-not $match.Success) { return $records }
@@ -107,10 +108,14 @@ function Wait-Records([hashtable]$Want, [string]$Step, [int]$Seconds = 20) {
     do {
         Assert-WithinBudget $Step
         $records = Get-UnlockRecords
-        $wrong = @($Want.Keys | Where-Object { $records[$_] -ne $Want[$_] })
-        if ($wrong.Count -eq 0) { return '' }
+        if ($null -eq $records) { $unreadable = $true } else {
+            $unreadable = $false
+            $wrong = @($Want.Keys | Where-Object { $records[$_] -ne $Want[$_] })
+            if ($wrong.Count -eq 0) { return '' }
+        }
         Start-Sleep -Milliseconds 700
     } while ((Get-Date) -lt $deadline)
+    if ($unreadable) { return 'the preferences of the app could not be read (run-as gave nothing)' }
     return (@($wrong | ForEach-Object { "$($stems[$_]) has '$($records[$_])', expected '$($Want[$_])'" }) -join '; ')
 }
 
@@ -156,6 +161,8 @@ $sale = Start-Sale $appPid @{} 'free record'
 $refused = Get-HookAnswer $appPid 'stage-book-update' @{ id = $stems[$control]; force = 'true' } 'ok' $StageSeconds
 if ($refused.Text -notmatch 'failed not owned') { throw "The control's update was not refused as not owned: $($refused.Text)" }
 # The phone holds English sound of this book and the test store lists none, which the update gate reads as reader 1 and refuses (failed schema): list it for this reader.
+# The sound language is set to English first, so the listing below is for the language the phone really holds.
+Invoke-Hook $appPid 'set-language' @{ lang = 'en' } 'ok' | Out-Null
 Invoke-Hook $appPid 'store-pack-schema' @{ id = $stems[$pigs]; lang = 'en'; schema = 'current' } 'ok' | Out-Null
 $staged = Invoke-Hook $appPid 'stage-book-update' @{ id = $stems[$pigs]; force = 'true' } 'ok' $StageSeconds
 if ($staged.Text -notmatch "ok $pigs v\d+") { throw "The kept book's update was not staged: $($staged.Text)" }
@@ -170,9 +177,9 @@ $sale = Start-Sale $appPid @{} 'cold start'
 Assert-Records $keptFree 'after the update'
 $removed = @(Remove-KeptBooks $appPid 1)
 $back = $stems[$removed[-1]]
-Assert-Records $keptFree "$back removed"
+Assert-Records $keptFree "$back removed (the hook skips the app's clean-up, so this shows only that the record is still there)"
 Invoke-Hook $appPid 'import-test-book' @{ id = (@($removed | ForEach-Object { $stems[$_] }) -join ',') } 'ok' $StageSeconds | Out-Null
-Assert-Records $keptFree "$back downloaded again"
+Assert-Records $keptFree "$back downloaded again (the record was never cleaned up here, see above)"
 Assert-ControlLockedAfterRead $appPid "$back downloaded again"
 Assert-NeverTwoLocked $appPid $sale 'cold start'
 Stop-DevApp $Phone $package
@@ -193,4 +200,5 @@ Invoke-Hook $appPid 'enter-grown-up' @{ tab = 'store' } 'entered' | Out-Null
 if (-not (Wait-LogMatch $Phone $package $appPid '\[StoreOrder\] free=1 sold=3 ' $HookSeconds $fresh.Sent 'waiting for the store list')) { throw "The Store did not log '[StoreOrder] free=1 sold=3' within $HookSeconds s: the kept books are not offered for sale to a phone without them." }
 Assert-Records @{ $gingerbread = $null; $pigs = $null } 'new phone'
 
+Stop-DevApp $Phone $package   # the check leaves the dev app stopped; its data is cleared by the next check's own reset
 return (New-CheckResult $true "sold and not owned, gingerbread-man and three-little-pigs never locked while good-enough did: with a Free record, after a cold start, after an update ($(($staged.Text -split ' ok ')[-1])), after $back was removed and downloaded again (app side), and with no records; off the shelf they are listed as sold.")

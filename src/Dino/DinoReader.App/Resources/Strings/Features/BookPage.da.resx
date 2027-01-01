@@ -15,4 +15,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>På din hylde</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Henter billedet</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Om bogen</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Hold historien i gang</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Denne bog</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Betal én gang. Den er din for altid.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Køb denne bog</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Tilbud</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Denne bog, alle andre bøger og nye bøger, der kun findes i Plus.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>De første 7 dage er gratis.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Se Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Denne bog findes kun i Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Tak!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} står nu på hylden, og den er din for altid.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Tilbage til hylden</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Fortsæt med at kigge i butikken</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>”Tilbage til hylden” låser Dino igen, så den er klar til dit barn.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Køb papirbogen</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>På Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>På Amazon · på engelsk</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Køb papirbogen på Amazon. Åbner uden for Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Køb papirbogen på Amazon, på engelsk. Åbner uden for Dino.</value></data>
 </root>

@@ -223,7 +223,7 @@ public partial class TourUsageAndRemovalTests
         string debugOnly = "#" + "if DEBUG";   // built from two parts: the Windows-only guard scans test files for the literal marker
         Assert.True(body.IndexOf(debugOnly, StringComparison.Ordinal) < body.IndexOf("string.Create(", StringComparison.Ordinal), "the line is built only in a Debug build");
         Assert.Contains("#endif", body);
-        Assert.Equal(System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#if ").Count, System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^#endif").Count); // every #if closes (CS1038)
+        Assert.Equal(System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^[ \t]*#[ \t]*if ").Count, System.Text.RegularExpressions.Regex.Matches(wide, @"(?m)^[ \t]*#[ \t]*endif").Count); // every #if closes (CS1038)
     }
 
     // ---- the old install's tour after the question ----
@@ -234,9 +234,9 @@ public partial class TourUsageAndRemovalTests
         string ask = App("NewBooks", "GalleryPage.NotifyAsk.cs");
 
         Assert.Contains("_mode.IsGrownUp && TourSession.BeginForOldInstall()", ask); // a lock right after the answer starts nothing and counts nothing
-        Assert.DoesNotContain("NotifyAskMaxTries", ask); // the wait for a modal ends only with a lock
+        Assert.DoesNotContain("NotifyAskMaxTries", ask); // the wait for a modal is not counted in tries: it ends with a lock or the one time limit
         int wait = ask.IndexOf("private async Task<bool> ShelfIsFreeAsync()", StringComparison.Ordinal);
-        Assert.Contains("while (true)", ask[wait..]);
+        Assert.Contains("waited < NotifyAskMaxWaitMilliseconds", ask[wait..]);
     }
 
     [Fact]
@@ -276,6 +276,8 @@ public partial class TourUsageAndRemovalTests
         Assert.DoesNotContain("ScrollHomeToTop", request);
         Assert.Matches(@"AcceptNewBooksHandOff\(\);[^\n]*\n\s*ApplyTourHomeTop\(\);", App("StorePage.xaml.cs"));
         Assert.Contains("CloseAllBooks();", store);
+        Assert.Contains("CloseBookPage();", request); // a book page or the Dino Plus page over the home hid the Free row too
+        Assert.Contains("ClosePlusPage();", request);
         Assert.Contains("HomeScroll.ScrollToAsync(0, 0, false)", store);
         Assert.Contains("if (step == TourStep.FreeBook && !Pulls.TryPull(step))", Session()); // one prepare per stop and run: a person who scrolls on purpose afterwards is not pulled back
     }

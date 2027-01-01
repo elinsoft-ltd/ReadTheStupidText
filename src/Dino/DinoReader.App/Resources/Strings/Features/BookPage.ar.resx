@@ -15,4 +15,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>على رفّك</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>جارٍ تحميل الصورة</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>عن هذا الكتاب</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>تابع القصة</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>هذا الكتاب</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>ادفع مرة واحدة. يبقى لك.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>اشترِ هذا الكتاب</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>عرض</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>هذا الكتاب وكل الكتب الأخرى والكتب الجديدة المتوفرة في Plus فقط.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>أول 7 أيام مجانًا.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>اطّلع على Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>هذا الكتاب متوفر في Dino Plus فقط.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>شكرًا!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} أصبح على الرف ويبقى لك.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>العودة إلى الرف</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>واصل التصفح في المتجر</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>«العودة إلى الرف» يقفل Dino من جديد ليكون جاهزًا لطفلك.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>اشترِ النسخة الورقية</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>على أمازون</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>على أمازون · بالإنجليزية</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>اشترِ النسخة الورقية على أمازون. يفتح خارج دينو.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>اشترِ النسخة الورقية على أمازون، بالإنجليزية. يفتح خارج دينو.</value></data>
 </root>

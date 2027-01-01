@@ -66,12 +66,13 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-# The price is there although the store never says what the account owns.
-- extendedWaitUntil:
-    visible:
+# The price is there although the store never says what the account owns. Slice 775d: the card stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
       text: "Buy .*Gingerbread.*"
       childOf:
         id: StoreBookPage
+    speed: 60
     timeout: 60000
 - assertNotVisible:
     id: StoreBookPricesFailed

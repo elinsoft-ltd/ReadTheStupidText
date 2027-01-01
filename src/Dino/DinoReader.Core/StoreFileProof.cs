@@ -20,7 +20,7 @@ public static class StoreFileProof
 
     /// <summary>
     /// Slice 773 A2: true when the request is for a kept free book's own file (package, audio, listening; never a print file) and <paramref name="kept"/> says the phone holds it. Such a request carries
-    /// <see cref="KeptFreeBooks.HeaderName"/> and no proof: the Worker judges a proof first and answers 503 or 429 where the same request without one is served, so a kept book never risks that lock-out.
+    /// <see cref="KeptFreeBooks.HeaderName"/> and may still carry a proof the phone holds for the book: the Worker judges a proof first and answers 503 or 429 when the store cannot be asked or the limit is reached, where the header alone is served (worker/stories.ts).
     /// </summary>
     public static bool IsKeptRequest(Uri uri, Func<string, bool> kept) => BookIdOf(uri) is { } id && KeptFreeBooks.IsListed(id) && kept(id);
 

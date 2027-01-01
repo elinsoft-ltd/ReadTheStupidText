@@ -224,7 +224,7 @@ public sealed class SonosLinkWiringTests
         string gate = Body(source, "async Task<bool> PassGateAsync");
         string press = Body(source, "async Task GateThenActAsync");
 
-        AssertInOrder(gate, "await _gate.RequestAsync(Navigation)", "return false;");
+        AssertInOrder(gate, "await _gate.RequestAsync(Navigation, GateOrigin.Other)", "return false;");
         AssertInOrder(press, "if (!await PassGateAsync())", "return;");
         string open = Body(source, "async Task OpenSonosAsync");
         AssertInOrder(open, "_pendingCallback = callback;", "_pendingCallback = null;"); // cleared only after the return worked
@@ -238,7 +238,7 @@ public sealed class SonosLinkWiringTests
         string source = App("SonosLinkPage.xaml.cs");
 
         Assert.DoesNotContain("_gatePassed", source);
-        Assert.Contains("if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation))", Body(source, "async Task<bool> PassGateAsync"));
+        Assert.Contains("if (_mode.IsGrownUp || await _gate.RequestAsync(Navigation, GateOrigin.Other))", Body(source, "async Task<bool> PassGateAsync"));
     }
 
     [Fact]
@@ -331,8 +331,8 @@ public sealed class SonosLinkWiringTests
     {
         string hook = Body(App("Testing", "DinoTestCommands.Purchases.cs"), "async Task FakeSubscriptionAsync");
 
-        AssertInOrder(hook, "ForgetLaterPretendEnd(kept, fake.Subscription);", "await sales.Purchases.RefreshAsync(");
-        AssertInOrder(hook, "await sales.Purchases.RefreshAsync(", "ConfirmPretendEnd(kept, readBefore, fake.Subscription);");
+        AssertInOrder(hook, "ForgetLaterPretendEnd(kept, truth);", "await sales.Purchases.RefreshAsync(");
+        AssertInOrder(hook, "await sales.Purchases.RefreshAsync(", "ConfirmPretendEnd(kept, readBefore, truth, renew);");
         Assert.Contains("PurchasesHookPlan.PeriodOf(", hook);
     }
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Gate_Question" xml:space="preserve"><value>Hur mycket är {0} gånger {1}?</value></data>
+  <data name="Gate_NotQuite" xml:space="preserve"><value>Inte riktigt. Prova den här.</value></data>
+  <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Tillbaka till mina böcker</value></data>
+  <data name="Gate_Number3" xml:space="preserve"><value>tre</value></data>
+  <data name="Gate_Number4" xml:space="preserve"><value>fyra</value></data>
+  <data name="Gate_Number5" xml:space="preserve"><value>fem</value></data>
+  <data name="Gate_Number6" xml:space="preserve"><value>sex</value></data>
+  <data name="Gate_Number7" xml:space="preserve"><value>sju</value></data>
+  <data name="Gate_Number8" xml:space="preserve"><value>åtta</value></data>
+  <data name="Gate_Number9" xml:space="preserve"><value>nio</value></data>
+  <data name="Gate_Number12" xml:space="preserve"><value>tolv</value></data>
+  <data name="Gate_Number13" xml:space="preserve"><value>tretton</value></data>
+  <data name="Gate_Number14" xml:space="preserve"><value>fjorton</value></data>
+  <data name="Gate_Number15" xml:space="preserve"><value>femton</value></data>
+  <data name="Gate_Number16" xml:space="preserve"><value>sexton</value></data>
+  <data name="Gate_Number17" xml:space="preserve"><value>sjutton</value></data>
+  <data name="Gate_Number18" xml:space="preserve"><value>arton</value></data>
+  <data name="Gate_Number19" xml:space="preserve"><value>nitton</value></data>
+</root>

@@ -38,8 +38,12 @@ public class StoryEndingLineTests
         }
     }
 
-    // Slice 782: the title is set off after a colon, so no preposition stands before a title that starts with an article.
+    // Slices 782 and 795: the title is set off after a colon, so no word before it needs another ending or a preposition stands before an article.
     [Theory]
+    [InlineData("ru", "Черепаха и заяц", "Вот и вся история: Черепаха и заяц.", "А теперь история: Черепаха и заяц.")]
+    [InlineData("uk", "Троє поросят", "І це була історія: Троє поросят.", "Тепер історія: Троє поросят.")]
+    [InlineData("ro", "Cei trei purceluși", "Și aceasta a fost povestea: Cei trei purceluși.", "Acum, povestea: Cei trei purceluși.")]
+    [InlineData("fi", "Kolme pientä porsasta", "Ja tämä oli tarina: Kolme pientä porsasta.", "Nyt tarina: Kolme pientä porsasta.")]
     [InlineData("de", "Der Nordwind", "Und das war die Geschichte: Der Nordwind.", "Jetzt die Geschichte: Der Nordwind.")]
     [InlineData("fr", "Le Vent du nord", "Et voilà l'histoire : Le Vent du nord.", "Maintenant, l'histoire : Le Vent du nord.")]
     [InlineData("it", "Il Vento del nord", "E questa era la storia: Il Vento del nord.", "Ora, la storia: Il Vento del nord.")]

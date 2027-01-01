@@ -57,6 +57,8 @@ const LISTS = {
   [`${DINO}LocalizedUiTests.cs`]: [`${APP}ZzNewPage.xaml`, `${APP}Resources/Strings/Features/Zz.resx`],
   [`${DINO}UiUsageLockWiringTests.cs`]: [APP_CS, `${APP}Resources/Strings/Features/Zz.resx`, `${APP}ZzNew.xaml`],
   [`${DINO}StartPicturePlanTests.cs`]: [`${APP}Platforms/Windows/Assets/SplashScreen.scale-zz.png`], // Slice 764: every shipped SplashScreen file is one the start picture tries
+  [`${DINO}ShopStoryLanguageTests.cs`]: [`${APP}Store/StorePage.Zz.cs`], // Slice 794: scans every StorePage.*.cs part
+  [`${DINO}DinoPlusWiringTests.cs`]: [`${APP}Store/StorePage.Zz.cs`, `${APP}StorePage.Zz.cs`], // Slice 777: every resource a StorePage*.cs part looks up is in the page's XAML
   [`${DINO}PurchasesHookPlanTests.cs`]: ['.maestro/dino/ios-zz-new.yaml', `${APP}Testing/ZzNew.cs`],
   [`${DINO}ReadingMomentsTests.cs`]: [`${APP}Reading/ZzNew.cs`],
   [`${DINO}SilentButtonGuardTests.cs`]: [APP_CS],

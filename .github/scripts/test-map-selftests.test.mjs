@@ -98,7 +98,7 @@ const READERS = {
     'PSScriptAnalyzerSettings.psd1': { phone: 'tools/phone/test-phone-leftovers.ps1:661' },
     '.github/workflows/tools-selftests.yml': { root: 'tools/test-run-selftests-ci-form.ps1:81', scan: 'tools/test-switch-param-assign.ps1:87' },
     '.github/scripts/ship-targets.mjs': { root: 'tools/test-targets.ps1:75' },
-    '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:153' },
+    '.github/scripts/test-map.mjs': { root: 'tools/test-targets.ps1:167' },
     '.claude/test-map.json': { root: 'tools/test-test-targets.ps1:39' },
 
     'tools/run-selftests-ci-form.ps1': everyGroup(RUNNER),
@@ -117,7 +117,7 @@ const READERS = {
     'tools/path-length.ps1': {
         'emulator-build': 'tools/emulator/build-cache.ps1:6',
         'emulator-nobuild': 'tools/emulator/build-cache.ps1:6',
-        phone: 'tools/phone/common.ps1:835',
+        phone: 'tools/phone/common.ps1:836',
         phonerun: 'tools/phone/run-checks.ps1:68',
         scan: SCAN,
     },
@@ -149,7 +149,7 @@ const READERS = {
         scan: SCAN,
     },
     'tools/phone/fixtures/*.txt': { phone: 'tools/phone/test-timing.ps1:14', phonerun: 'tools/phone/test-run-checks.ps1:304' },
-    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:692' },
+    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:696' },
     'tools/rtst/**': { scan: SCAN },
     'tools/crashes/*.ps1': { scan: SCAN },
     'tools/crashes/stub-server.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },
@@ -192,7 +192,7 @@ const READERS = {
     'tools/emulator/dialog-guard.ps1': everyGroup('tools/emulator/speed.ps1:3'),
     'tools/emulator/run-flows.ps1': {
         'emulator-nobuild': 'tools/emulator/test-no-build.ps1:46',
-        'emulator-rest': 'tools/emulator/test-activity.ps1:113',
+        'emulator-rest': 'tools/emulator/test-activity.ps1:144',
         phonerun: 'tools/phone/test-run-flows.ps1:285',
         scan: 'tools/emulator/test-build-key.ps1:252',
     },
@@ -202,14 +202,14 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:250',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:543',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:632',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
-        'emulator-nobuild': 'tools/emulator/run-flows.ps1:95',
+        'emulator-nobuild': 'tools/emulator/run-flows.ps1:101',
         scan: SCAN,
     },
     'tools/emulator/auto-apps.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:74', 'emulator-rest': 'tools/emulator/test-auto-apps.ps1:7', scan: SCAN },
     'tools/emulator/run-budget.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:71', 'emulator-rest': 'tools/emulator/test-budget.ps1:11', scan: SCAN },
-    'tools/emulator/budget-watchdog.ps1': { 'emulator-rest': 'tools/emulator/test-budget.ps1:151', scan: SCAN },
+    'tools/emulator/budget-watchdog.ps1': { 'emulator-rest': 'tools/emulator/test-budget.ps1:187', scan: SCAN },
     'tools/emulator/need-stubs.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:76', 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:8', scan: SCAN },
     'tools/emulator/layout-check.lib.ps1': { 'emulator-nobuild': 'tools/emulator/run-flows.ps1:77', 'emulator-rest': 'tools/emulator/test-layout-check.ps1:6', scan: SCAN },
     'tools/emulator/layout-check.ps1': { 'emulator-rest': 'tools/emulator/test-layout-check.ps1:90', scan: SCAN },
@@ -301,7 +301,7 @@ function citedLineRefersTo(path, reader, line) {
     if (path.includes('*')) {
         const literal = base.split('*')[0];
         if (citedFile.startsWith(`${parts.join('/')}/`) || citedFile.split('/').pop().startsWith(literal) && literal.length > 3) {
-            if (/\$PSScriptRoot|Get-ChildItem/.test(line) || citedFile.split('/').pop().startsWith(literal)) return true;
+            if (/\$PSScriptRoot|Get-ChildItem/.test(line)) return true;
         }
     }
     const tokens = [base.replace(/\.[^.]+$/, ''), base.split('*')[0].replace(/\.[^.]+$/, ''), folder].map(squash).filter((token) => token.length >= 4);

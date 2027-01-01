@@ -117,12 +117,19 @@ public static class UsageEventName
     // Slice 774 part A: a visit ended (the lock closed). About no book; detail: LockCloseDetails (tap, after_buying, background, story); sent once per real change from open to locked, never for a lock already closed.
     public const string LockClosed = "lock_closed";
 
+    // Slice 774 part B: the grown-ups' gate, all about no book; detail: GateOrigins, where the gate was opened from, never the question or anything typed. One showing of the gate counts each wrong answer and one end at most (GateCounts):
+    // passed, or left (the "Back to my books" button, the system's Back and Esc; not a gate the app closes by itself).
+    public const string GatePassed = "gate_passed";
+    public const string GateWrongAnswer = "gate_wrong_answer";
+    public const string GateLeft = "gate_left";
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";
     public const string ReorderMoved = "reorder_moved";
     public const string ReorderLeft = "reorder_left";
     public const string ReorderSlow = "reorder_slow";
+    public const string ReorderCoverRestored = "reorder_cover_restored"; // Slice 788: no detail, no book: a cover hidden by a drag was shown again because the drag's normal end never came
 
     // Slice 648 E5: the store redesign's counts (the Worker's closed rules: worker/events/dino.ts, worker/events/lists.ts; StoreUsageTests compares them). The first four name a store book (details:
     // book_page_opened StoreOrigins, preview_started UsageDetail.PreviewStartedFrom since Slice 775, preview_end_choice StoreUsage.PreviewEndChoices); dino_plus_opened (detail: StoreUsage.PlusOpenedFrom) and filter_applied (detail: StoreUsage.FilterIdOf) are about no book.
@@ -130,8 +137,24 @@ public static class UsageEventName
     public const string PreviewStarted = "preview_started";
     public const string PreviewFinished = "preview_finished";
     public const string PreviewEndChoice = "preview_end_choice";
+
+    // Slice 775 part D: what a paid book's page showed about buying it (detail: BookPageUsage.OfferStates) and what a person picked on "Thank you!" (detail: BookPageUsage.AfterPurchaseChoices). Both name a store book.
+    public const string BookOfferState = "book_offer_state";
+    public const string AfterPurchaseChoice = "after_purchase_choice";
+
+    // Slice 775 part E: the book page's Amazon row was shown (PaperbackShownCounter: once per page opening and link language) and its link opened. Both name a store book; the detail is the link's language.
+    public const string PaperbackShown = "paperback_shown";
+    public const string PaperbackOpened = "paperback_opened";
+
     public const string DinoPlusOpened = "dino_plus_opened";
+
+    // Slice 777 part A: dino_plus_plan, a plan picked by hand on the Dino Plus page (never the first selection); dino_plus_left, the page closed without buying, once per visit. Both about no book, detail StoreUsage.PlusPlans.
+    public const string DinoPlusPlanPicked = "dino_plus_plan";
+    public const string DinoPlusLeft = "dino_plus_left";
     public const string FilterApplied = "filter_applied";
+
+    // Slice 777 part B: the day-5 reminder of the free trial. One event about no book; detail TrialReminderDetail (set, not_allowed, shown, opened, cancelled), each once per trial.
+    public const string TrialReminder = "trial_reminder";
 
     // Slice 754 E3: what a shop visit showed and what the store would let a parent do, all about no book (details: ShopUsage; StoreUsageVisitTests compares them with the Worker's lists).
     // store_list and store_offer: once per visit (ShopVisitCounts); payments_blocked: once per run, detail the platform (PaymentsBlockedOnce); purchase_finishing: once when shown and once at its end (FinishingCounts).
@@ -146,6 +169,12 @@ public static class UsageEventName
     public const string DownloadPlan = "download_plan";
     public const string FirstDownload = "first_download";
     public const string QualityUpgrade = "quality_upgrade";
+
+    // Slice 776 part A: the store search. store_search_opened (detail StoreUsage.SearchFromHome or SearchFromAllBooks, the field tapped) when the search page opens; store_search (detail StoreUsage.SearchFound or SearchNothing)
+    // once per search when typing stops, about no book; store_search_tapped (detail StoreUsage.SearchTapAuthor, about no book, or SearchTapStory, naming the story). Never the typed words (StoreSearchCounter makes the detail from the result alone).
+    public const string StoreSearchOpened = "store_search_opened";
+    public const string StoreSearch = "store_search";
+    public const string StoreSearchTapped = "store_search_tapped";
 
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
@@ -349,6 +378,7 @@ public static class UsageDetail
     public const string ShopWhereAllBooks = "all_books";
     public const string ShopWhereBookPage = "book_page";
     public const string ShopWherePreview = "preview";
+    public const string ShopWhereSearch = "search";
     public const string ShopSaved = "saved";
     public const string ShopCancelled = "cancelled";
     public const string ShopFailed = "failed";

@@ -1,6 +1,8 @@
 ### Slice 563 — Dino: closing the app with its own "Close?" question is reported as a crash
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31 (Watch line shared with Slice 571 item 3, stays unfired): `report.mjs -App dino -Since 2026-12-10` (all pulls ran) holds no `close_question:confirm`; `pull-crashes.mjs ... --from 2026-12-10 --to 2026-12-31 --channel store --kind unclean_followup` gives 0 reports. Seen outside the rule: one Windows `unclean_exit`, store 1.150.11.0, 2026-12-31 03:41Z, last page RecordPage (cause not read).*
+
 *Built 2026-12-10, merged as PR #1804 (4bd334a1c); nothing left to verify on a device. Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "we need to add bugs in the slices for the findings ... I dont think we ahve anything for the crashes ... add them!" The design below was decided by the planning session, not by the owner.*
 
 split-ok: Slices 563, 564 and 565 are three different bugs found in one day's data, in different code (crash reporting, the clip packs, the purchase clients); each is useful alone.

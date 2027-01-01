@@ -1,6 +1,8 @@
 # Slice 694 — Dino: marketing material, store pictures and picture logs move out of the public repo (no history rewrite)
 **Product:** Dino
 
+*Plan-cleanup check 2026-12-31: the part C *Watch* fired and passed. `DinoPictureLessons` ran 2026-12-30 03:00 (result 0, next 2027-01-13); `picture-lessons/run-2026-12-30.log` reports 425 new tries on 12 books and PR #2806 (merged 2026-12-30), with no "picture logs not pulled" stop. The Watch line is removed from `plan.md`.*
+
 *Plan-cleanup check 2026-12-27: `DinoPictureLessons` is Ready, last run 2026-12-16 03:00 (result 0), next run 2026-12-30 03:00; the Watch line stays.*
 
 *Plan-cleanup check 2026-12-23 (verdict: stays closed). Scheduled task `DinoPictureLessons`, read on this PC with `Get-ScheduledTaskInfo`: last run 2026-12-16 03:00 (result 0, before part C merged 2026-12-20), next run 2026-12-30 03:00, so the new pull step has not run yet. The primary checkout's `run.ps1`, which the task runs, has `Invoke-ContentPull`. The build-preview "$-patterns" item is done (E4). What is left is a Watch line, not slice work.*

@@ -26,7 +26,7 @@ public class ReorderUsageTests
     {
         string source = WorkerEventsSource.Read(RepoRoot());
 
-        foreach (string name in new[] { UsageEventName.ReorderEntered, UsageEventName.ReorderMoved, UsageEventName.ReorderLeft, UsageEventName.ReorderSlow })
+        foreach (string name in new[] { UsageEventName.ReorderEntered, UsageEventName.ReorderMoved, UsageEventName.ReorderLeft, UsageEventName.ReorderSlow, UsageEventName.ReorderCoverRestored })
         {
             Assert.Matches($@"\n  {name}: \{{ sources: \[NO_BOOK\]", source);
         }

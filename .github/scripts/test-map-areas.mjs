@@ -2,7 +2,7 @@
 // Slice 699 part E2: holds the area groups of the test list (the groups whose command filters one .NET test project by class) to the source.
 //   (no flag)   print only the problem lines; exit 1 on a problem
 //   --report    first print each area group's source files and test classes (about 51 KB)
-//   --write    add to the area groups the classes problems (b) and (c) name, then check again
+//   --write     add to the area groups the classes problems (b) and (c) name, then check again
 // Fails when (a) a test class of DinoReader.Tests is in no area group, (b) a test class names a type declared in a source file under
 // src/, or the file itself, and the file's line does not run that class, or (c) a test class that reads source files is not in
 // dino-scanners. One step only: what a type uses in turn is not followed. It also fails when a filter value matches no test class

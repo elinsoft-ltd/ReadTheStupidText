@@ -18,6 +18,8 @@ namespace DinoReader.Testing;
 /// <c>[failcode=&lt;n&gt;]</c>: the number the failed price reads carry (<c>failprices=1 failcode=3</c> = Play cannot take payments on this phone, from a Google Play store only);
 /// <c>buy=unreachable buycode=3</c>: Play refuses the connection at the Buy, no sheet; <c>buy=fail buycode=3</c>: the sheet was open and the payment was not accepted; <c>[afterbuy=&lt;n&gt;|silent]</c>: the store says "bought" and the
 /// next n reads say nothing about what the account owns (<c>[Purchases] fake read after the purchase says nothing left=...</c>).
+/// Slice 775d batch 3: <c>[offer=&lt;stem|id&gt;:&lt;more&gt;,...]</c> puts those sold books on offer: their normal price is <c>more</c> higher than <c>price</c> (the book page shows it crossed out, with the Offer tag); a bad value fails the hook with a line saying what it takes.
+/// <c>[thanks=1]</c> lets "Thank you!" show after a pretend purchase in a Debug build.
 /// </summary>
 internal static partial class DinoTestCommands
 {
@@ -39,8 +41,7 @@ internal static partial class DinoTestCommands
 	private const string UnreachableValue = "unreachable"; // Slice 754 part D: fake-purchases buy=unreachable buycode=<n>: the store refuses the connection, no sheet opens
 	private const string PressBuyName = "press-buy";
 	private const string OfflineKey = PurchasesHookPlan.OfflineKey;
-	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); fake-subscription takes it too
-	private const string UsedValue = "used";
+	private const string TrialKey = PurchasesHookPlan.TrialKey; // Slice 397: trial=used makes the pretend store say the account has used the free trial (the plain-price card); Slice 777: trial=unknown = the store gives no answer; fake-subscription takes it too
 	private const string PlanKey = PurchasesHookPlan.PlanKey; // Slice 397 item 7: fake-subscription plan=yearly|monthly (default monthly) picks which plan the pretend subscription is on, so the state line names the yearly or the monthly one
 	private const string YearlyValue = "yearly";
 	private const string EventsKey = PurchasesHookPlan.EventsKey; // Slice 601: fake-subscription events=real raises the events of a real StoreKit update (see the hook's summary)
@@ -71,6 +72,13 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
+			string offerText = command.Get(PurchasesHookPlan.OfferKey, string.Empty);
+			if (PurchasesHookPlan.OffersOf(offerText) is not { } offers)
+			{
+				Log($"{FakePurchasesName} failed offer='{offerText}': it takes <book>:<how much higher the normal price is>,... with a number above 0, for example three-little-pigs:1");
+				return;
+			}
+
 			string storeText = command.Get(PurchasesHookPlan.StoreKey, string.Empty);
 			if (PurchasesHookPlan.StoreNameOf(storeText, switchable.RealStoreName) is not { } storeName)
 			{
@@ -78,6 +86,7 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
+			StorePage.ThankYouInTests = command.Flag(PurchasesHookPlan.ThanksKey); // Slice 775 part D: "Thank you!" shows in a Debug build only when the flow asks for it
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
 			sales.Purchases.ForgetFinishingForTest(); // Slice 754 part D: a pretend purchase an earlier flow left unlisted is not this store's
 			(switchable.Override as FakePurchases)?.Stop();
@@ -91,7 +100,7 @@ internal static partial class DinoTestCommands
 			}
 
 			// All state is set before the first await, so the next hook (skip-first-run) always sees the sold books.
-			var fake = new FakePurchases(storeName) { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = command.Get(TrialKey, string.Empty) != UsedValue, FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
+			var fake = new FakePurchases(storeName) { Price = command.Get(PriceKey, DefaultPrice), Offline = command.Flag(OfflineKey), NextBuy = BuyOutcomeOf(command.Get(BuyKey, "ok")), LeavesSheet = command.Get(BuyKey, string.Empty) == LeaveValue, FailCode = int.TryParse(command.Get(BuyCodeKey, string.Empty), out int buyCode) ? buyCode : FakePurchases.DefaultFailCode, TrialAvailable = PurchasesHookPlan.TrialAnswerOf(command.Get(TrialKey, string.Empty)), FailPriceReads = int.TryParse(command.Get(FailPricesKey, "0"), out int failReads) ? Math.Max(0, failReads) : 0, Ownership = ownership,
 				FailPriceCode = int.TryParse(command.Get(PurchasesHookPlan.FailCodeKey, string.Empty), out int failCode) ? failCode : PurchasesHookPlan.DefaultFailCode, RefusesConnection = command.Get(BuyKey, string.Empty) == UnreachableValue, SilentReadsAfterBuy = silentReads };
 			bool forgets = !ownership.IsAtOnce && !fake.Offline;
 			if (forgets)
@@ -113,6 +122,14 @@ internal static partial class DinoTestCommands
 				fake.UnpricedProducts.Add(FakePurchases.ProductOf(id));
 			}
 
+			foreach ((string book, decimal more) in offers) // Slice 775d batch 3: offer=<book>:<more> puts a sold book on offer
+			{
+				foreach (string id in await IdsAsync(book))
+				{
+					fake.OfferProducts[FakePurchases.ProductOf(id)] = more;
+				}
+			}
+
 			if (command.Get(KeptKey, string.Empty).Length > 0 || command.Flag(NoRecordsKey))
 			{
 				sales.Purchases.Subscription.ClearUnlocksForTest(); // kept= means "exactly these books are kept from before": no record from an earlier run stays
@@ -130,7 +147,8 @@ internal static partial class DinoTestCommands
 
 			string slow = ownership.IsAtOnce && !groupUnpriced ? string.Empty : $" ownership={(ownershipText.Length == 0 ? "atonce" : ownershipText)} group={(groupUnpriced ? groupText : "none")}"; // only with the new words: every other flow's line stays as it was
 			string named = storeText.Length == 0 ? string.Empty : $" store={storeText}"; // at the end: flows match the start of the line
-			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}{named}");
+			string onOffer = fake.OfferProducts.Count == 0 ? string.Empty : $" offers={fake.OfferProducts.Count}"; // only with the new word
+			Log($"{FakePurchasesName} ok on paid={paid.Length} owned={fake.OwnedProducts.Count} failprices={fake.FailPriceReads} unpriced={fake.UnpricedProducts.Count}{slow}{onOffer}{named}");
 		}
 		catch (Exception ex)
 		{
@@ -152,12 +170,14 @@ internal static partial class DinoTestCommands
 	}
 
 	/// <summary>
-	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [minutes=&lt;n&gt;] [plan=yearly|monthly] [trial=used]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
+	/// Slice 384 (Debug only): <c>fake-subscription state=none|trial|active|grace|expired [days=&lt;n&gt;] [minutes=&lt;n&gt;] [plan=yearly|monthly] [trial=used|unknown]</c> changes the pretend store's subscription (the fake store must be on: <c>fake-purchases mode=on</c>) and reads the store at once,
 	/// so a flow can lapse and renew it with no money. <c>days</c> is how far from now the paid period ends (default 30, may be negative); <c>minutes</c> (Slice 771c), when given, is used instead of <c>days</c>, so a plan that ends today can be shown.
 	/// The end given here is the one the app then holds, shorter than an earlier pretend plan's too, and confirmed as the Worker confirms a real one. Outcome: <c>HOOK fake-subscription ok &lt;state&gt;</c> or <c>failed ...</c>;
 	/// the purchase code logs <c>[Purchases] subscription state=... grants=...</c> after the read.
 	/// Slice 601: <c>events=real</c> also raises what a real StoreKit update does, in the owner's order: the <c>[Purchases] storekit2 update product=...</c> line, the read (its own
 	/// <c>Changed</c> when the state differs) and then a second <c>Changed</c> as the Worker's answer raises it (the app-foreground line is the platform's own and is not faked); logs <c>[Subscription] flip step=...</c> before and after each.
+	/// Slice 777 part B: <c>store=google</c> answers in two steps, as on an Android phone: the phone's read says "active" with no end (a free trial too), then the Worker's answer names the kind and the end, and <c>Changed</c> is raised only when the
+	/// app's own rule says so. <c>renew=on|off</c> is what the Worker says about the renewal: with <c>state=trial store=google</c> and a trial running it is the cancel (or the resume) of that trial, which keeps its end.
 	/// </summary>
 	private const string FakeSubscriptionSpan = "Hook.fake-subscription";
 
@@ -175,12 +195,16 @@ internal static partial class DinoTestCommands
 			string state = command.Get(StateKey, "none");
 			TimeSpan period = PurchasesHookPlan.PeriodOf(command.Get(DaysKey, string.Empty), command.Get(PurchasesHookPlan.MinutesKey, string.Empty));
 			string plan = command.Get(PlanKey, string.Empty) == YearlyValue ? SubscriptionProducts.Yearly : SubscriptionProducts.Monthly;
+			bool google = command.Get(PurchasesHookPlan.StoreKey, string.Empty) == PurchasesHookPlan.GoogleValue;
+			bool? renew = PurchasesHookPlan.RenewOf(command.Get(PurchasesHookPlan.RenewKey, string.Empty));
+			SubscriptionStore kept = services.GetRequiredService<BookSales>().Purchases.Subscription;
+			SubscriptionStatus? truth = FakeSubscriptionOf(state, PurchasesHookPlan.EndOf(kept.Record, state, google, renew, period, DateTimeOffset.UtcNow), plan);
 			using (MainThreadSpans.Measure(FakeSubscriptionSpan)) // Slice 601: the test tool's own main-thread time, told apart from the app's
 			{
-				fake.Subscription = FakeSubscriptionOf(state, period, plan);
+				fake.Subscription = PurchasesHookPlan.DeviceReadOf(truth, google);
 				if (command.Get(TrialKey, string.Empty) is { Length: > 0 } trial)
 				{
-					fake.TrialAvailable = trial != UsedValue;
+					fake.TrialAvailable = PurchasesHookPlan.TrialAnswerOf(trial);
 				}
 			}
 
@@ -192,10 +216,9 @@ internal static partial class DinoTestCommands
 				PurchaseTrace.Line($"storekit2 update product={plan} (test hook)"); // the line the owner's log has first
 			}
 
-			SubscriptionStore kept = sales.Purchases.Subscription;
 			if (!fake.Offline && fake.FailPriceReads == 0 && !NetworkProbe.IsOffline()) // only when the read below reaches the pretend store, else the books would lock
 			{
-				ForgetLaterPretendEnd(kept, fake.Subscription);
+				ForgetLaterPretendEnd(kept, truth);
 			}
 
 			long readBefore = kept.Record?.ReadNumber ?? 0;
@@ -206,10 +229,18 @@ internal static partial class DinoTestCommands
 
 			StoreListing listing = await services.GetRequiredService<StoreClient>().ListAsync(CancellationToken.None); // reads the fake store (the purchase read)
 			await sales.Purchases.RefreshAsync(listing.Items, CancellationToken.None, interactive: true); // ListAsync waits only a budget for the read; this one is awaited
-			ConfirmPretendEnd(kept, readBefore, fake.Subscription);
+			if (google)
+			{
+				await AnswerAsGooglesWorkerAsync(sales.Purchases, readBefore, truth, renew);
+				Log($"{FakeSubscriptionName} ok {state}");
+				return;
+			}
+
+			ConfirmPretendEnd(kept, readBefore, truth, renew);
 			if (real)
 			{
 				await Task.Delay(WorkerAnswerDelayMilliseconds); // the Worker answers after the device read
+				ConfirmPretendEnd(kept, readBefore, truth, renew); // Slice 777 part B: another device read in that wait made the record unconfirmed again; the answer is for the read that is current now
 				using (MainThreadSpans.Measure(FakeSubscriptionSpan)) // the raise itself is the app's BookPurchases.RaiseChanged span, taken off this one
 				{
 					sales.Purchases.RaiseChangedAsWorkerAnswerForTest();
@@ -237,18 +268,32 @@ internal static partial class DinoTestCommands
 	}
 
 	// Slice 771c: on a phone the Worker confirms the end after the store read (the pretend store has no Worker); a plan ending within a day shows its date only once confirmed.
-	private static void ConfirmPretendEnd(SubscriptionStore kept, long readBefore, SubscriptionStatus? pretend)
+	private static void ConfirmPretendEnd(SubscriptionStore kept, long readBefore, SubscriptionStatus? pretend, bool? renew, bool? trial = null)
 	{
 		if (pretend is { EndsAt: { } ends } && SubscriptionAccess.IsEntitled(pretend.State) && ends > DateTimeOffset.UtcNow && kept.Record is { } record && record.ReadNumber > readBefore)
 		{
 			string state = pretend.State == SubscriptionState.InGrace ? SubscriptionAccess.WorkerStates.Grace : SubscriptionAccess.WorkerStates.Active; // "active" keeps a trial that ends at the same moment
-			kept.Merge(new SubscriptionAnswer.Worker(record.ReadNumber, state, ends));
+			kept.Merge(new SubscriptionAnswer.Worker(record.ReadNumber, state, ends, trial, renew));
 		}
 	}
 
-	private static SubscriptionStatus? FakeSubscriptionOf(string state, TimeSpan period, string plan)
+	// Slice 777 part B: the second half of an Android purchase. Until this answer the app holds "active" with no end, so the trial, its end and a cancel are known only from here; Changed follows the app's own rule, as BookPurchases does.
+	private static async Task AnswerAsGooglesWorkerAsync(BookPurchases purchases, long readBefore, SubscriptionStatus? truth, bool? renew)
 	{
-		DateTimeOffset ends = DateTimeOffset.UtcNow.Add(period);
+		await Task.Delay(WorkerAnswerDelayMilliseconds); // the Worker answers after the device read
+		SubscriptionStore kept = purchases.Subscription;
+		(bool granted, SubscriptionRecord? before) = (kept.Grants, kept.Record);
+		ConfirmPretendEnd(kept, readBefore, truth, renew, trial: truth?.State == SubscriptionState.Trial);
+		SubscriptionRecord? after = kept.Record;
+		PurchaseTrace.Line($"pretend Play: the phone's read {before?.State}, the Worker {after?.State} renewoff={after?.AutoRenewOff}");
+		if (SubscriptionChangeRule.Differs(granted, kept.Grants, before, after))
+		{
+			purchases.RaiseChangedAsWorkerAnswerForTest();
+		}
+	}
+
+	private static SubscriptionStatus? FakeSubscriptionOf(string state, DateTimeOffset ends, string plan)
+	{
 		return state switch
 		{
 			"trial" => new SubscriptionStatus(SubscriptionState.Trial, ends, plan),

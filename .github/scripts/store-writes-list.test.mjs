@@ -22,7 +22,6 @@ const NOT_WRITERS = {
   '.github/scripts/asc-confirm-build.mjs': 'only lists builds (GET) through the shared App Store Connect client',
   '.github/scripts/book-prices.mjs': 'only reads prices from the stores (GET; the sign-in posts aside) and posts them to our own Worker; it imports the store clients of store-products.mjs but calls none of their writers (Slice 786 E2)',
   '.github/scripts/book-store-ready.mjs': 'read-only check that a new book can be bought',
-  '.github/scripts/publish-store-books.mjs': 'uploads free story packs to the downloads R2 bucket, not to a store',
   '.github/scripts/upload-worker-secrets.mjs': 'sends Worker secrets to Cloudflare, not to a store',
   'tools/dino/new-books-push/send.mjs': 'sends a push notification to our own users, not a store change',
   'tools/dino/offer-codes/create-ios.mjs': 'only creates offer codes in App Store Connect; submits nothing to review or production',
@@ -32,12 +31,11 @@ const WRITES_BY_CALL = {
   '.github/scripts/play-upload.mjs': 'commits a Play edit through a template URL (`${editUrl}:commit`) the pattern does not match',
   '.github/scripts/testflight-upload.sh': 'uploads the ipa with altool through a variable command line',
   '.github/workflows/appstore-submit.yml': 'runs ios-review-cadence.mjs appstore',
-  '.github/workflows/dino-book-store-products.yml': 'runs store-products.mjs --apply (in-app products, no-ask)',
   '.github/workflows/partner-center-trailer.yml': 'runs partner-center-trailer.mjs, with --apply when asked',
   'tools/dino/partner-center-trailer.mjs': 'commits a Microsoft Store submission through a template URL the pattern does not match',
   '.github/workflows/play-alpha-catch-up.yml': 'runs play-alpha-catch-up.mjs',
   '.github/workflows/play-submit.yml': 'runs play-upload.mjs',
-  '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload-api.mjs (the TestFlight job; testflight-upload.sh is its Mac fallback) and play-upload.mjs',
+  '.github/workflows/release-dino.yml': 'calls store-submit.yml, testflight-upload-api.mjs (the TestFlight job) and play-upload.mjs',
   '.github/workflows/release-rtst.yml': 'calls store-submit.yml and testflight-upload.sh',
   '.github/workflows/testflight-external.yml': 'runs ios-review-cadence.mjs testflight',
 };
@@ -71,8 +69,8 @@ test('every script entry with write flags names flags that start with --', () =>
 });
 
 // The line shapes `store-writes-check.mjs` prints; any other stdout (or none) means it crashed or changed.
-const CHECKER_LINE = /^(store-writes list matches|not on the list: \S+ holds |listed but holds no store write: |listed but missing: )/;
-const UNLISTED = /^not on the list: (\S+) holds /;
+const CHECKER_LINE = /^(store-writes list matches|not on the list: .+? holds |listed but holds no store write: |listed but missing: )/;
+const UNLISTED = /^not on the list: (.+?) holds /;
 const NO_WRITE = /^listed but holds no store write: (.+)$/;
 
 // The checker reads every script with its imports: 25 s on this repo (measured 2026-12-27), so the limit leaves room for a busy PC.
@@ -132,6 +130,12 @@ test('a listed but missing file is an open problem, not a crash', () => {
   const verdict = readVerdict(`${line}\n`, exceptions, exceptions);
   assert.deepEqual(verdict.unknown, []);
   assert.deepEqual(verdict.open, [line]);
+});
+
+test('an unlisted writer whose path holds a space is an open problem, not a crash', () => {
+  const line = 'not on the list: tools/my store/send it.mjs holds a Play edit commit';
+  assert.deepEqual(readVerdict(`${line}\n`, {}, {}), { lines: [line], unknown: [], open: [line], expired: [] });
+  assert.deepEqual(readVerdict(`${line}\n`, { 'tools/my store/send it.mjs': 'reads' }, {}).open, []);
 });
 
 test('an exception covers only its own kind of line', () => {

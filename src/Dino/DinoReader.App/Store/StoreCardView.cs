@@ -212,6 +212,34 @@ public sealed class StoreCardView : ContentView
 		SemanticProperties.SetDescription(this, row.CardDescription);
 	}
 
+	/// <summary>Slice 776 part A: the card's pill (or its progress while the book downloads) on its own, for a search result: the same views as under a card, following the row while on screen, so a price, an offer or an owned state changes here at once.</summary>
+	public sealed class Pill : ContentView
+	{
+		private readonly StoreRow _row;
+
+		public Pill(StoreRow row)
+		{
+			_row = row;
+			Draw();
+			Loaded += (_, _) =>
+			{
+				_row.PropertyChanged += OnRowChanged;
+				Draw(); // the row may have changed before the view came on screen
+			};
+			Unloaded += (_, _) => _row.PropertyChanged -= OnRowChanged;
+		}
+
+		private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(StoreRow.CardDescription))
+			{
+				Dispatcher.Dispatch(Draw);
+			}
+		}
+
+		private void Draw() => Content = _row.IsDownloading ? NewProgress(_row) : NewPill(_row, 0);
+	}
+
 	private static Label NewProgress(StoreRow row)
 	{
 		var label = new Label { Text = row.ProgressText, FontSize = ProgressSize, FontAttributes = FontAttributes.Bold, TextColor = ProgressInk, MinimumHeightRequest = PillHeight, VerticalTextAlignment = TextAlignment.Center };
@@ -239,7 +267,7 @@ public sealed class StoreCardView : ContentView
 		var label = new Label { Text = row.PillText, FontSize = font,FontAttributes = FontAttributes.Bold, TextColor = ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap };
 		DinoFonts.ApplyBold(label); // boards: pills are 700; SemiBold is the heaviest Fredoka face the app carries
 		bool star = row.Pill == StorePill.Included; // the gold star of the Included pill (board MemberMain): 12 px, 7 px in from the edge, 4 px before the word
-		View content = label;
+		View content = row.Pill == StorePill.Price && row.PriceLook is { IsOffer: true } look ? new BookPriceView(look, font, ink, "StoreRowPriceCrossed", "StoreRowOfferTag") : label; // Slice 775 part D: the shared view draws an offer (crossed-out price, price, "Offer")
 		if (star)
 		{
 			var inside = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 4 }; // a Grid, not a stack: the word gets the width left and wraps

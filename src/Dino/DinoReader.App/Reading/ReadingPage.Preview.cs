@@ -4,6 +4,7 @@ using DinoReader.Resources.Strings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls.Shapes;
 using Sirous.Reading.Application;
+using Sirous.Reading.Application.Images;
 using Sirous.Reading.Application.Reading;
 using Sirous.Reading.Mobile.Shared.Crashes;
 using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
@@ -25,7 +26,7 @@ public sealed record PreviewReading(
 
 // Slice 648 E3, E4 (mock boards 3 and 4): the normal reading screen as a free preview. It runs on the preview's own library and voices (PreviewStore), counts nothing of a read (MarkDemoRead is the model: no book opened, finished or left,
 // no listening, no missing-sound repair), shows the chip "Free preview · N of M" beside the back button, hides what changes the shelf or the book (the story-language switch, the lock-screen card, the audio status) and ends with the end sheet.
-public partial class ReadingPage
+public partial class ReadingPage : IPictureUnderStatusBar
 {
 	private const double ChipHeight = 30;
 	private const double ChipRadius = 15;
@@ -80,9 +81,10 @@ public partial class ReadingPage
 		};
 		Grid.SetColumn(_previewChip, 1);
 		Header.Children.Add(_previewChip);
-		_endSheet = new PreviewEndSheet(preview.End);
+		_endSheet = new PreviewEndSheet(preview.End, _services.GetService<IPixelImageLoader>()) { PageSize = DesktopTips.IsWindows ? null : () => new Size(Width, Height) };
 		_endSheet.Chosen += OnPreviewChosen;
 		_endSheet.Dismissed += CloseEndSheet;
+		_endSheet.PageChanged += OnEndPageChanged;
 		if (DesktopTips.IsWindows && preview.RailChosen is not null)
 		{
 			AttachPreviewRail(); // Slice 648 F1 (W3): the Windows preview shows the corner's rail; the end pop-up's scrim covers the window, rail included
@@ -96,6 +98,35 @@ public partial class ReadingPage
 		}
 
 		RenderPreviewChip();
+	}
+
+	/// <summary>Slice 794: the end page's picture runs under the status bar, so the bar's icons follow it while it shows.</summary>
+	double? IPictureUnderStatusBar.PictureLuminance => _endSheet?.PictureLuminance;
+
+	// The end page opened, closed, turned to or from another shape, or its picture was read.
+	private void OnEndPageChanged()
+	{
+		SetEndPageEdges(edgeToEdge: _onStack && _endSheet is { PageShown: true }); // the picture can be read after the page has left
+		if (_visible)
+		{
+			SystemBarIcons.ForPage(this);
+		}
+	}
+
+	private bool _endPageEdges; // the reading page is edge to edge for the end page now
+
+	// Slice 794 (board PreviewEnd): the end page covers the reading page whole, so only while it shows the page and every layout in it stop keeping clear of the bars; closing it, a turn to another shape and leaving the page give the safe area back (ReadingPage.xaml: Container). Never on Windows, whose end is a pop-up.
+	private void SetEndPageEdges(bool edgeToEdge)
+	{
+		if (_endPageEdges == edgeToEdge)
+		{
+			return;
+		}
+
+		_endPageEdges = edgeToEdge;
+		SafeAreaEdges = edgeToEdge ? SafeAreaEdges.None : SafeAreaEdges.Container;
+		ShelfEdges.Apply(Root, edgeToEdge);
+		PreviewStore.Mark(edgeToEdge ? "end page edge to edge" : "end page edges restored");
 	}
 
 	// The page's content moves into a frame of two columns: the rail (210) and the reading screen as it was. A view has one parent, so the old content is taken out first.
@@ -114,7 +145,7 @@ public partial class ReadingPage
 		_previewGrownUp.PropertyChanged += OnPreviewGrownUpChanged;
 	}
 
-	// Raised from the lock timer's thread: the screen changes on the main thread.
+	// Raised from a non-UI thread: the screen changes on the main thread.
 	private void OnPreviewGrownUpChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Dispatcher.Dispatch(DropPreviewRailWhenLocked);
 
 	private void UnsubscribePreviewLock()

@@ -1,4 +1,4 @@
-# Slice 780 item A2: the setup dino-shelf-columns.yaml (upright) and dino-shelf-columns-sideways.yaml share: a fresh install with the pretend store, two sold test books, an active plan, 8 more books on the shelf (big-shelf) and the grown-ups' corner unlocked, ending upright on a full shelf.
+# Slice 780 item A2: the setup dino-shelf-columns.yaml (upright) and dino-shelf-columns-sideways.yaml share: a fresh install with the pretend store, two sold test books, an active plan, 8 more books on the shelf (big-shelf) and the grown-ups' corner unlocked, ending on a full shelf (it does not set the orientation: the device keeps the one it had, and a caller that needs one sets it after this helper).
 # A helper, run only through `runFlow: helpers/shelf-columns-setup.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
 # The caller sets output.spacing (on or off, the Debug switch of the Slice 753 fix) with an evalScript step before it runs this helper; the output object is shared with sub-flows.
 appId: uk.sirous.dinoreader.dbg

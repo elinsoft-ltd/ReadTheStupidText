@@ -3,6 +3,8 @@
   "name": "readthestupidtext",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-10-01",
+  // Slice 786 C3: lets the Worker learn that a phone hung up (request.signal aborts, worker/api-timing.ts). Both configs must match.
+  "compatibility_flags": ["enable_request_signal"],
 
   // sirous.uk is already a zone on this account, so Cloudflare creates the DNS
   // record itself. The first replaced the GitHub Pages CNAME; the second is the

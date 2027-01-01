@@ -112,12 +112,14 @@ function Get-InstalledKey([string]$App) {
 # Asks the PC lock first (Slice 713), except when the emulator already runs: then nothing new starts, and stopping it must not wait for a holder who waits for it to go quiet.
 # -Stopping (stop.ps1): stopping an emulator never asks, whether or not adb shows one. The wait ends after $TimeoutSeconds like the mutex wait: past it nothing starts (Slice 750 part B).
 function Lock-Emulator([int]$TimeoutSeconds, [switch]$Stopping) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)   # one budget for the PC-lock wait and the mutex wait together
     $cleaningUp = $global:RtstRunBudget -and $global:RtstRunBudget.CleaningUp   # a run-flows.ps1 -Budget run that ends only stops emulators: no wait for the PC lock then
-    if (-not $Stopping -and -not $cleaningUp -and -not (Test-EmulatorPresent) -and -not (Wait-PcLockFreeUntil "the emulator $($script:Serial)" (Get-Date).AddSeconds($TimeoutSeconds))) {
+    if (-not $Stopping -and -not $cleaningUp -and -not (Test-EmulatorPresent) -and -not (Wait-PcLockFreeUntil "the emulator $($script:Serial)" $deadline)) {
         throw "The PC lock was not free within $TimeoutSeconds s for the emulator $($script:Serial): $($script:PcLockLastHold)."
     }
     $mutex = New-Object System.Threading.Mutex($false, $script:MutexName)
-    try { $got = if ($global:RtstRunBudget) { Wait-BudgetMutex $mutex $TimeoutSeconds 'another start or stop of the emulator ran' } else { $mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds)) } } catch [System.Threading.AbandonedMutexException] { $got = $true }
+    $left = [Math]::Max(0, ($deadline - (Get-Date)).TotalSeconds)
+    try { $got = if ($global:RtstRunBudget) { Wait-BudgetMutex $mutex $left 'another start or stop of the emulator ran' } else { $mutex.WaitOne([TimeSpan]::FromSeconds($left)) } } catch [System.Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { throw 'Another start/stop of the warm emulator is still running.' }
     return $mutex
 }

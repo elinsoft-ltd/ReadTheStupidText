@@ -113,6 +113,7 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s746-g2-medium.md findings 4
 **Found while testing, not fixed**
 
 - At 225% text on Windows the grown-up gate cuts "Press and hold for 2 s..." and "With the mouse, or hold the..." on the right (`D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g/s746-g-ctrl-l.png`), and the rail labels are cut to "Pla...", "Se...", "Loc..." (`D:/ReadTheStupidText-worktrees/reviews/s746-vm/s746g-recheck/s746gr-s225-5.png`).
+- Plan-cleanup check 2026-12-31: Slice 774b has since rebuilt the gate, so the gate half of the line above is from the old gate; the new one is unchecked at 225% (`unverified.md`, Slice 774 part B). The rail labels are still one line with tail truncation (`CornerTabs.cs:444`, origin/main 4c07268b8) and stay in `plan.md` *Outstanding work*.
 - Live logs: `ui:layout_failed` had 16 events in the last 60 days (15 Windows, 1 iOS), shared by four call sites; the exception type is not sent.
 
 #### Not yet verified

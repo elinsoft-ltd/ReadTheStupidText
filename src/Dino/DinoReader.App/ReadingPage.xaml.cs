@@ -476,7 +476,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 #endif
 	}
 
-	// Slice 750 S1: the tablet's title above the card takes the face of its own script like the header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. The XAML's Bold goes through the one bold rule (Slice 750 S, batches 3 and 4): Vazirmatn ExtraBold, Fredoka SemiBold or the Bold attribute.
+	// Slice 750 S1: the tablet's title above the card takes the face of its own script like a preview's header title (Vazirmatn, Noto); a Latin title gets the app style's Fredoka back. The XAML's Bold goes through the one bold rule (Slice 750 S, batches 3 and 4): Vazirmatn ExtraBold, Fredoka SemiBold or the Bold attribute.
 	private void ApplySideTitleFont(string title)
 	{
 		string family = DinoFonts.ForText(title, DinoFonts.Ui);
@@ -743,6 +743,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_onStack = false;
 		RecordSwipeBack.HoldContent(this, false); // review 4 #1: a page replaced as the root never reaches OnDisappearing
 		UnsubscribePreviewLock(); // Slice 648 F1: the preview's rail stops watching the corner's lock with the page
+		SetEndPageEdges(edgeToEdge: false); // Slice 794: a page that leaves with its end page open keeps nothing of it
 		ReleasePlaylistScreen(); // Slice 598
 		_moments.Raise(ReadingMoment.PageLeft); // Slice 484: the background music stops with the page
 		_packWaiter.Leave(); // Slice 720 C1: a read that still waits for its pack is dropped

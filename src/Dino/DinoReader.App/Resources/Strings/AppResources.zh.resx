@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>已锁定。</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>继续按住…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>继续答题</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>计算</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>删除</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>用鼠标，或按住空格键。</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>输入答案，然后按 Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>输入答案后按 Enter，或点击答案</value></data>
   <data name="Key_Space" xml:space="preserve"><value>空格键</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>左箭头</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>慢一点对小朋友更容易 - 用左右方向键调整</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>再读一遍</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>完</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>{0} 加 {1} 等于多少？</value></data>
   <data name="Story_Language" xml:space="preserve"><value>故事语言</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · 已识别</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>翻译成我的语言</value></data>
@@ -346,7 +343,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>购买 {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>以 {1} 购买 {0}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>请连接互联网后购买</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>目前无法购买这本书。请稍后再试。</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>等待批准</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>你需要先购买这本书。</value></data>
   <data name="Error_Server" xml:space="preserve"><value>服务器出了点问题，请稍后重试。</value></data>
@@ -376,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>免费试用，之后每月 {0}</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>免费试用，之后每年 {0}</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>新订阅用户可免费试用7天。之后将按所示价格每月或每年自动续订，直到你在商店账户中取消。可随时取消。</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>使用条款</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>条款</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>隐私</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>管理订阅</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>你已订阅，所有书均已解锁。</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>重新订阅</value></data>
@@ -398,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>在 Microsoft Store 重试期间，所有书籍到 {0} 前都保持开放。请检查你的付款方式，以便继续使用。</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>修复付款</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>你的订阅已结束</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>书架上有 1 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的那本。</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>书架上有 {0} 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的那些。</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>书架上有 1 本书已锁定，孩子看不到。请重新订阅。部分图书也可以购买并保留。</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>书架上有 {0} 本书已锁定，孩子看不到。请重新订阅。部分图书也可以购买并保留。</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>你的订阅已结束</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>有 {0} 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的书。</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>有 1 本书已锁定，孩子看不到。请重新订阅，或购买你想保留的那本。</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>有 {0} 本书已锁定，孩子看不到。请重新订阅。部分图书也可以购买并保留。</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>有 1 本书已锁定，孩子看不到。请重新订阅。部分图书也可以购买并保留。</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>在商店查看方案</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>购买 · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>无法检查你的订阅</value></data>

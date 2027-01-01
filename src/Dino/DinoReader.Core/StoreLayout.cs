@@ -76,6 +76,9 @@ public sealed record StoreSizes
     public double PlusSide { get; init; }
     public double PlusTop { get; init; }
 
+    /// <summary>The round Close button of the Dino Plus page: how far from the left edge it sits.</summary>
+    public double PlusCloseLeft { get; init; }
+
     // The filter sheet, the end of preview and the member sheet: centred pop-ups on a tablet (all corners round), bottom sheets elsewhere
     public bool PopupSheets { get; init; }
     public double FilterPopupWidth { get; init; }
@@ -92,7 +95,7 @@ public sealed record StoreSizes
     public double DetailsMaxWidth { get; init; }
     public double ButtonsMaxWidth { get; init; }
 
-    /// <summary>The Dino Plus page draws covers, headline and benefits on the left and the plans column on the right.</summary>
+    /// <summary>The Dino Plus page draws headline, covers and comparison on the left and the plans column on the right.</summary>
     public bool PlusTwoColumns { get; init; }
     public double PlusPlansColumn { get; init; }
     public double PlusColumnGap { get; init; }
@@ -107,6 +110,12 @@ public sealed record StoreSizes
     public StorePanes? Panes { get; init; }
 
     public bool IsTwoPane => Shape == StoreShape.TwoPane;
+
+    /// <summary>The tablet (Slice 775 part D: its page is not designed, so it keeps its screen): "About this book", the blurb, "Languages" and the flags stand at full width under the header, not among the buttons or beside the cover.</summary>
+    public bool BlurbUnderHeader => ButtonsBesideCover && !BlurbBesideCover && !IsTwoPane;
+
+    /// <summary>The book page heads the blurb "About this book" and the flags "Languages" (Slice 794): a tablet and the right pane do; a phone and Windows show both without a heading.</summary>
+    public bool BookHeadings => IsTwoPane || BlurbUnderHeader;
 
     /// <summary>The Dino Plus page, in two panes, puts its plans in the right pane, from 40 below the top (board DuoPlans).</summary>
     public double PlusPaneTop { get; init; }
@@ -206,8 +215,8 @@ public static class StoreLayout
 
     // The Duo boards (Slice 698 C, duo_* boards D1 to D8; 867 x 613, two panes of 433 and a 1 px line, side padding 16 in both): the home spreads its rows over both panes (left: Free books and Just arrived, covers 92 x 123, three across; right: Kids'
     // favourites and Popular, covers 88 x 117, four across; row headings 18, cards 12 apart), All books has the chips, the count and the first row of three at the left and a 4-across grid at the right (gaps 16 down, 12 across; no filter panel), the book
-    // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: covers 76, headline 26
-    // and benefits 15 at the left (sides 24), the plans at the right from 40 below the top.
+    // page has the cover 132 (radius 16) beside the title 21 at the left and About, the flags and "If you like this one" (88 x 117 covers) at the right, the buttons are 52 high with radius 26 and 16 text. The Dino Plus page: headline, covers
+    // and the comparison at the left (sides 24), the plans at the right from 40 below the top.
     private static StoreSizes TwoPane(StorePanes panes) => Phone(StoreShape.TwoPane) with
     {
         Panes = panes,
@@ -215,7 +224,7 @@ public static class StoreLayout
         AllBooksSide = DuoSide, AllBooksMaxWidth = double.PositiveInfinity, AllBooksGapX = DuoGap, AllBooksGapY = DuoGridGapY, AllBooksColumns = DuoShopRules.CardsAcross(panes.Right, DuoSide, DuoRightCover, DuoGap, DuoRightAcross), AllBooksBackLeft = 8, GridCoverRadius = 12, GridTitle = 13.5,
         BookMaxWidth = double.PositiveInfinity, BookSide = DuoSide, BookCover = 132, BookCoverRadius = 16, BookTitle = 21, BookInfo = 13, BookBlurb = 15, BookBlurbTop = DuoBookHeadingGap, PageBackLeft = 8, BookHeaderGap = 14,
         InsideTileWidth = DuoRightCover, InsideTileHeight = DuoRightCoverHeight, BookRowCard = DuoRightCover,
-        PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true,
+        PlusColumn = 500, PlusSide = 24, PlusTop = 0, PlusPaneTop = 40, PlusTwoColumns = true, PlusCloseLeft = 8,
         FilterPanel = false,
         PopupSheets = false,
     };
@@ -273,7 +282,7 @@ public static class StoreLayout
             InsideTileWidth = 150, InsideTileHeight = 200, BookRowCard = 140, BookRowTitle = 17, ButtonsBesideCover = true, BlurbBesideCover = true, DetailsMaxWidth = 520, ButtonsMaxWidth = 420,
             PageBackLeft = 24, BookHeaderGap = 36, BookBlurbTop = 4, BookInsideTop = 24, BookRowTop = 22, InsideGap = 12,
             PlusColumn = 500, PlusSide = content >= WindowsPlusTwoColumnsFromContent ? 56 : 22, PlusTop = content >= WindowsPlusTwoColumnsFromContent ? 8 : 30,
-            PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48,
+            PlusTwoColumns = content >= WindowsPlusTwoColumnsFromContent, PlusPlansColumn = 400, PlusColumnGap = 48, PlusCloseLeft = 24,
             PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = WindowsEndPopup, MemberPopupWidth = MemberPopup,
             FilterPanel = panel, FilterPanelWidth = WindowsPanel, PanelPadX = 22, PanelPadTop = 22, PanelGroupGap = 18,
         };
@@ -385,8 +394,8 @@ public static class StoreLayout
     /// <summary>The picture and the words of the preview fill the left pane edge to edge (no radius, no margin, object-fit cover).</summary>
     public const double DuoPreviewPictureRadius = 0;
 
-    /// <summary>The Dino Plus page in two panes: the left pane starts under the back button row (14 above the 44 high button) while the right pane starts <see cref="StoreSizes.PlusPaneTop"/> below the pane's top.</summary>
-    public const double DuoPlusBackRow = 14 + 44;
+    /// <summary>The Dino Plus page in two panes: the left pane starts under the Close button row (14 above the 48 high button, 10 under it) while the right pane starts <see cref="StoreSizes.PlusPaneTop"/> below the pane's top.</summary>
+    public const double DuoPlusBackRow = 14 + 48 + 10;
 
     /// <summary>The LineHeight multiplier that makes lines <see cref="DuoPreviewLinePitch"/> apart, from the pitch a label drew at <paramref name="currentMultiplier"/>. An unknown pitch keeps the board's own 1.55.</summary>
     public static double DuoLineHeightFor(double measuredPitch, double currentMultiplier, bool rightToLeft = false)
@@ -444,7 +453,7 @@ public static class StoreLayout
     public const double PreviewPictureRadius = 18;
     public const double PreviewPictureFocusY = 0.38;
 
-    /// <summary>Where the picture of the preview's end page is held (board PreviewEnd, object-position 50% 30%): higher than the split preview's, so a cover keeps the first line of its title.</summary>
+    /// <summary>Where the picture of the preview's end page is held (board PreviewEnd, object-position 50% 30%).</summary>
     public const double EndPagePictureFocusY = 0.30;
 
     /// <summary>The frame a picture of <paramref name="aspect"/> (width over height) is drawn in so it covers an area, cropped to fill, centred sideways and held <paramref name="focusY"/> of the way down what overflows (CSS object-position 50% and that share). An unknown shape fills the area.</summary>
@@ -470,7 +479,7 @@ public static class StoreLayout
         BookMaxWidth = 560, BookSide = 20, BookCover = 138, BookCoverRadius = 16, BookTitle = 24, BookInfo = 13.5, BookBlurb = 15,
         InsideTileWidth = 96, InsideTileHeight = 128, BookRowCard = 118, BookRowTitle = 16, ButtonsBesideCover = false,
         PageBackLeft = 10, BookHeaderGap = 16, BookBlurbTop = 16, BookInsideTop = 16, BookRowTop = 18, InsideGap = 10,
-        PlusColumn = 476, PlusSide = 22, PlusTop = 0,
+        PlusColumn = 480, PlusSide = 20, PlusTop = 10, PlusCloseLeft = 14, // Slice 777 part A (mock PlusLibrary): 520 with its sides, the row above has 10 under it
         PopupSheets = false, FilterPopupWidth = FilterPopup, EndPopupWidth = EndPopup, MemberPopupWidth = MemberPopup,
     };
 
@@ -484,7 +493,7 @@ public static class StoreLayout
         BookMaxWidth = double.PositiveInfinity, BookSide = TabletSide, BookCover = 250, BookCoverRadius = 18, BookTitle = 30, BookInfo = 14, BookBlurb = 17,
         InsideTileWidth = 160, InsideTileHeight = 214, BookRowCard = 140, BookRowTitle = 17, ButtonsBesideCover = true,
         PageBackLeft = 16, BookHeaderGap = 28, BookBlurbTop = 22, BookInsideTop = 22, BookRowTop = 22, InsideGap = 12,
-        PlusColumn = 500, PlusSide = 22, PlusTop = 30,
+        PlusColumn = 500, PlusSide = 22, PlusTop = 30, PlusCloseLeft = 16,
         PopupSheets = true, FilterPopupWidth = FilterPopup, EndPopupWidth = EndPopup, MemberPopupWidth = MemberPopup,
     };
 
@@ -562,6 +571,16 @@ public static class StoreLayout
     /// <summary>The picture's height on the page shape: the board's share of the page, less when the lower part would get less than <see cref="EndPageLowerMin"/>, never under <see cref="EndPageImageFloor"/>.</summary>
     public static double EndPageImageHeight(double pageHeight) =>
         pageHeight > 0 ? Math.Max(EndPageImageFloor, Math.Min(pageHeight * EndPageImageShare, pageHeight - EndPageLowerMin)) : EndPageImageFloor;
+
+    /// <summary>Slice 794: the picture's height on a page that runs edge to edge. It starts at the very top, behind the status bar, so it grows by <paramref name="topInset"/>; the words and buttons keep the room they have between the bars.</summary>
+    public static double EndPageImageHeight(double fullHeight, double topInset, double bottomInset) =>
+        topInset + EndPageImageHeight(fullHeight - topInset - bottomInset);
+
+    /// <summary>The board's room under the two buttons of the end page.</summary>
+    public const double EndPageButtonsBottomPad = 26;
+
+    /// <summary>The room under the buttons on a page that runs edge to edge: the board's, above the home bar.</summary>
+    public static double EndPageButtonsBottom(double bottomInset) => EndPageButtonsBottomPad + bottomInset;
 
     /// <summary>The tallest a pop-up's scrolling part may be: the share of the window's height it may use, never below <paramref name="floor"/>.</summary>
     public static double SheetScrollMax(double windowHeight, double share, double floor) => Math.Max(floor, windowHeight * share);

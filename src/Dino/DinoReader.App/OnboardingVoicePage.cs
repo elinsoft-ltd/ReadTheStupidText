@@ -121,7 +121,8 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		_record.CornerRadius = (int)(size / 2);
 		_mic.Size = shape.Paired ? sizes.Mic : wide ? MicWideSize : MicSize;
 		_lock.Size = _privacy.FontSize = wide ? PrivacyWideSize : PrivacySize;
-		_privacy.Text = OnboardingText.StaysTitle(); _privacy.FontFamily = DinoFonts.ForText(_privacy.Text, DinoFonts.Ui); // a fold that is reported after the page was built makes the device a phone
+		_privacy.Text = OnboardingText.StaysTitle();
+		_privacy.FontFamily = DinoFonts.ForText(_privacy.Text, DinoFonts.Ui); // a fold that is reported after the page was built makes the device a phone
 		PlaceFoot(shape.Paired, sizes, size);
 	}
 

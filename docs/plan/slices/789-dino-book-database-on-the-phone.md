@@ -1,0 +1,171 @@
+### Slice 789 — Dino: the book list lives in a database on the phone, filled by a small books API
+
+**Product:** Dino
+
+*Planned (2026-12-31; 5 parts, refined with the owner the same day). Order: A and B, then C, then D; E waits for nothing.*
+
+The owner, 2026-12-31:
+
+- "I hate the random design you came up with to keep the book lists on the phone."
+- "you are going to pass a big content as the data to the fucking app, and then you will keep the fucking shit thre in file and the do all sort of shit with that fucking file and the fucking index instead of a proper way"
+- "why the fuck do we send the sound details?"
+
+Replaces the saved list file and the shelf index of [Slice 775](775-dino-shelf-preview-book-page.md) part C (C1c to C1e). Reads the tables of [Slice 786](786-dino-books-in-database-tables.md).
+
+**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776. Part C: Slice 776. Part D: Slice 776.
+
+The owner put it after Slice 776 ("I dont havae 200 books yet. It can be prioritize after"). Part C also moves the search, author pages and filters that 776 builds onto the database.
+
+**Untried:** SQLite (`sqlite-net-pcl`) in this app on Android, iPhone and Windows: the app has no database today (A1)
+
+**Analytics:** `book_list_sync` when a read of the list ends: detail `first` or `changes` with `ok`, `failed` or `count_differs`, the number of books received and the whole seconds it took: does every phone get its list, how slow is it, how much is sent. The server's own time per request is already in the Ninjalog index `api_requests`; the new addresses get their own `route` names there (B6). Nothing else a user can see or tap changes
+
+**Migrations:** `worker/schema/books.sql`, new tables only. The deploy never alters a table, so nothing is added to an existing one
+
+**Touches:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/books-api.ts` (new) (over 20 lines); each part below has its own full line
+
+**Replaces:** `store-listing.json` and `store-shelf.json`. Each thing they do today, and where it goes: the list offline and while the server does not answer (Slices 360, 754): the database (C2); an empty or unreadable answer never replaces a good list: one transaction per read (C3); which sound a book should have offline (Slice 360): the database (C2, D3); the shelf drawn before the full list is read (Slice 775 C1c to C1e): the shelf's own query (C2); "New" and the lock mark: worked out as today (C2); the Debug test store and the no-list hook win as today (C4); the shelf keeps its place while books arrive (Slice 775 C1e d): stays (C2)
+
+## Found (2026-12-31)
+
+**What the list weighs.** `GET /api/stories`, 23 books: 350,626 bytes, or 85,177 with gzip. Every call sends all of it: there is no paging, no filter and no "changed since", and the answer has no `ETag`.
+
+| Field | Share of the list | Who needs it |
+| --- | --- | --- |
+| `audio`, 22 languages | 42% | only a download or update of that sound |
+| `blurbs`, 22 languages | 25% | the book page, in the family's languages |
+| `previewAudio` | 13% | only a preview being opened |
+| `creditsByLanguage`, 22 languages | 8% | the book page, in the family's languages |
+| `titles`, 22 languages | 4% | the family's languages |
+| the rest | 7% | mostly the shelf, shop and filters |
+
+The shape of B1, built from that live list with example dates: 23,091 bytes for one language, 30,723 for two; about 200 KB for 200 books in one language, before compression. Today's shape would be about 2.7 MB.
+
+**Compression.** The server already compresses: the same call gives gzip and Brotli when asked, and so does `/api/app-config` with gzip. Who asks:
+
+- iPhone: the system always asks and unpacks (`NSUrlSessionHandler.cs` in dotnet/macios).
+- Android: the system asks and unpacks by itself unless the app sets the header (`AndroidMessageHandler.cs` in dotnet/android). `StoreClient` does not set it.
+- **Windows: no.** `StoreClient`'s `HttpClientHandler` sets no `AutomaticDecompression`, and the default is `None`. A call with that default from the PC got 350,626 bytes, not compressed.
+
+**Files.** There is one cover, one book file and one preview per book. The book file read (The Lion and the Mouse) holds English and 21 translations, and its cover has the English title painted in. Sound and preview sound are one file per language.
+
+## Decisions
+
+By the owner, 2026-12-31:
+
+1. **A database on the phone** ("I like a as well"). The app opens from it, and both the first read and later reads write to it ("both update the localdb").
+2. **REST with pages:** `/api/books?language=en,fa&limit=100&skip=0`, so "the client can read them all, even in parallel".
+3. **Later reads ask only for changes,** with `modified-after` ("for clarity").
+4. **No filters in the API:** "the local db should be sufficient".
+5. **The phone never knows or sends a file's version.** The list gives the last change of the cover, book file, preview and sound; the phone keeps track of what it has, and `/api/books/{id}/cover` always gives the newest.
+6. **Every time is UTC,** kept and sent.
+7. **A grace period of 5 minutes** on times, for clock differences.
+8. **Sound details are not in the list for languages the family does not use.**
+
+Agreed with the owner, from the design they answered:
+
+9. The phone uses the server's times, never its own clock.
+10. Old apps keep `/api/stories` as it is.
+
+By the planning session:
+
+11. **No `/api/books/{id}`.** The list already holds the description and file dates in the family's languages, so the book page opens from the database, offline too. The owner was told this before the slice was written.
+12. **What the phone sends.** Each answer carries `asOf`, the server's UTC time when that read began. After every page is written, the phone saves the `asOf` of the first page. The next read sends it minus 5 minutes. A book may come twice; writing it again changes nothing.
+13. **Why the 5 minutes matter on our own server too:** the book update stamps a row with the time its read began and saves it later, and a near read copy can lag. Without the grace a phone could miss that book for good.
+14. **File dates are compared for "different", not "newer".** The phone saves the date it read in the list before the download. If the file changed in between, the next list shows another date and it downloads again.
+15. **One number stays: the reader format** (`Schema-version` and `Compatibility-Schema-Versions`, Slice 641). It is not the book's version. It keeps an app from downloading a file it cannot read.
+16. **A removed book comes in the changes** as `{ "id": ..., "removed": true }`. A copy a family already has is treated as today.
+17. **The order is fixed:** date added, then id. The first page gives `total`. When the count read differs from it, the phone reads again, once, and counts `count_differs`.
+18. **"New" is worked out on the phone** from the date added, by the server's rule, because it ends by time and not by a change.
+19. A language the family adds is read once in full. When a text is missing in a language, the server sends the original language's text and the English one, as the app falls back today.
+20. **The package is `sqlite-net-pcl`,** the one Microsoft's MAUI guide uses (<https://learn.microsoft.com/en-us/dotnet/maui/data-cloud/database-sqlite>, read 2026-12-31). If A1 fails on one platform, `Microsoft.Data.Sqlite`, which that page names as the alternative, is tried before anything else.
+
+## Work
+
+**A. The database on the phone**
+**Touches, part A:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+- [ ] **A1.** Probe: a Debug hook that creates the database, writes 200 books in one transaction and reads the shelf's columns, in a release-like build on Android, iPhone (simulator, then a real one through TestFlight as a later check) and Windows. Write here whether it works on each, the times, and what the package adds to the app's size.
+- [ ] **A2.** The tables: books; their texts by language; authors, themes and tags; their files, one row per kind and language, with the server's date and the date of the copy on the phone; and one row for the state of the list (`asOf`, the languages read). Indexes for the shelf's order and for each filter. It is a cache: a damaged or older one is deleted and read again, never a crash.
+- [ ] **A3.** Tests on a real SQLite: write and read back, a half-finished write leaves the old list, a damaged file, two readers during a write.
+
+**B. The books API**
+**Touches, part B:** `worker/books-api.ts` (new) (over 20 lines), `worker/books-api.test.mjs` (new) (over 20 lines), `worker/schema/books.sql` (over 20 lines), `worker/book-tables.ts` (over 20 lines), `worker/book-tables.test.mjs` (over 20 lines), `worker/book-sync.ts` (over 20 lines), `worker/book-sync.test.mjs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/api-timing.ts` (under 20 lines), `worker/api-timing.test.mjs` (under 20 lines), `wrangler*.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+- [ ] **B1.** `GET /api/books` with `language`, `limit` (100 at most), `skip` and `modified-after`. The answer: `asOf`, `total` and the books. A book: id, original language, titles, descriptions and credits in the asked languages, authors and their names, ages, pages, minutes, themes, tags, free or paid, the product fields the app reads today, date added, the languages that have sound, and per file its date, size and reader format. A wrong value is a 400. Read every field of `StoreItem` first: each is in the new answer, or listed here as not needed, with why.
+- [ ] **B2.** The dates. A new table holds one row per file of a book (cover; book file in its three picture sizes; preview; sound and preview sound per language) with the UTC time it last changed, and one row per book with the time anything the list shows last changed. Every writer sets it: the book update, the daily tags, the author names, a removal. One test per writer.
+- [ ] **B3.** `GET /api/books/{id}/cover`, `/file` (with `size`, as today), `/sound?language=`, `/preview`, `/preview-sound?language=` and the pictures from inside the book: always the newest, no version in the address. They use today's code: the proof for a paid book, resuming a download, and the CDN for free files (Slice 570), by sending the phone on to the current file.
+- [ ] **B4.** No old copy on the way: the new file addresses answer so that no cache, ours or the phone's, gives an earlier file after a change. Tested by changing a file and asking again.
+- [ ] **B5.** Tests: pages asked at once give every book exactly once; a removed book is in the changes; a book saved by an update that began before `asOf` is found with the 5 minutes and missed without them; every time ends in `Z`; `/api/stories` gives exactly what it gave before.
+- [ ] **B6.** The routes get their own names in `api_requests`.
+
+**C. The app reads everything from the database**
+**Touches, part C:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfListIndex.cs` (over 20 lines), `src/Dino/DinoReader.Core/SavedListMemory.cs` (over 20 lines), `src/Dino/DinoReader.Core/KnownListing.cs` (over 20 lines), `src/Dino/DinoReader.Core/FirstLayoutGate.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.*.cs` (over 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KnownListingTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/SavedListMemoryTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfListIndexTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfIndexSourceTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/FirstLayoutGateTests.cs` (over 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** A (stores the list in its tables)
+
+- [ ] **C1.** The list still comes from `/api/stories` in this part, and is written to the database.
+- [ ] **C2.** The shelf, the shop, search, author pages, filters, the book page and the sound check read from the database, each only the columns it shows. A screen redraws only the books that changed.
+- [ ] **C3.** One transaction per read. An empty, broken or half-received answer leaves the old list.
+- [ ] **C4.** `store-listing.json`, `store-shelf.json` and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
+- [ ] **C5.** Measure on the S21 with the script of Slice 775 C1e, 23 and 200 books: the shelf is drawn no later than in that slice's last table (2311 and 2322 ms). (PC lock)
+
+**D. The app uses the books API and file dates**
+**Touches, part D:** `src/Dino/DinoReader.App/Books/BookListSync.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookListPlan.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookListPlanTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.App/StagedBookUpdates.cs` (over 20 lines), `src/Dino/DinoReader.App/HighResUpgradeRunner.cs` (over 20 lines), `src/Dino/DinoReader.App/HighResUpgrades.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/PreviewStore.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** B (calls its addresses), C (writes to the database its screens read)
+
+- [ ] **D1.** When the app opens, the shelf shows from the database and one read runs behind it. The first time it reads every page; after that it asks for changes, as in decision 12. The other places that ask for the list today share that one read. A first start with no list shows the loading state, with today's tries and Cancel (Slice 754).
+- [ ] **D2.** Covers are fetched when their date differs.
+- [ ] **D3.** The book file and sound are fetched when their dates differ, only for books on the phone and languages the family uses. Kept: text and sound are swapped so they always fit each other, a file with an unreadable format is not fetched, downloads resume, a failed sound is tried again each hour, and the picture sizes.
+- [ ] **D4.** **No family downloads its books again after the app update.** Once, the app reads `/api/stories`, compares the versions of the books and sounds it holds, and marks the equal ones as up to date with the list's dates. The others download as an ordinary update. After that it never calls `/api/stories`.
+- [ ] **D5.** `book_list_sync`, with a test that it fires with its fields.
+- [ ] **D6.** Tests: the 5 minutes are taken off the server's time; a phone clock a day wrong changes nothing; the same book twice changes nothing; a removed book goes; a changed sound of a book that is not on the phone downloads nothing; an added language; D4 with equal, older and missing versions.
+
+**E. Windows asks for the list compressed**
+
+*In progress: part E built 2026-12-31, merged as PR #2923 (7c4e3f2e1), not yet verified by Windows VM `dino-store`, the two Android flows or the released app. Parts A to D are open.*
+
+## Built (part E, batch 1, 2026-12-31)
+
+- Built: `StoreListClient.cs` (new, pure .NET, linked into the test project) holds the list client's settings (`CreateCompressed`: same cookie, redirect and timeout values as `Http`, plus gzip and Brotli unpacking), the platform choice (`For`) and the capped read (`ReadCappedTextAsync`); `StoreClient.cs` uses them, nothing is copied. In `StoreClient.cs` the second client `ListHttp` is used by the list call alone, on Windows only; on iPhone and Android `ListHttp` is `Http` itself. `SendResendingAsync` takes an optional client (the resend, stall guard, headers and list timeout are unchanged); every other call passes none and keeps `Http`. After unpacking the length is absent, so `ThrowIfOverCap` passes it and the body read counts the unpacked bytes against `MaxListBytes`. No `Accept-Encoding` is set by hand anywhere.
+- Sources read: dotnet/macios `NSUrlSessionHandler.cs` (decompression is automatic, the `AutomaticDecompression` setter does nothing, "no way to turn it off"); dotnet/android `AndroidMessageHandler.cs` (Java unpacks by itself unless the app sets the header or `AutomaticDecompression`, which makes the handler unpack itself). Hence nothing is done there.
+- Tests: `ListCompressionTests` runs the real `StoreListClient` (Windows settings, on any host) against a local server on a loopback port: the request carries gzip and br, a gzip answer and a Brotli answer come back as the list text, a plain answer works, a small answer that unpacks above the cap is refused, and the download client sends no Accept-Encoding. Source checks stay: download client has no decompression, settings in one place, no hand-set header, only the list call uses the list client. They pass, with the other tests that read `StoreClient.cs`.
+- Review (high): no important finding; five small findings, not fixed (E1 wording says every platform while only Windows asks, three test-robustness notes, one indent style).
+- Received size, read once 2026-12-31 about 16:20Z on the Windows PC against the live server, with the same handler settings (GZip and Brotli): status 200, 98,848 bytes received with Brotli, 437,906 plain, 437,906 unpacked. E1 names the Windows VM for this read; the VM has no network adapter by design (`New-TestVm.ps1` removes it). It was a read with the same settings, not by the app itself.
+- Checks: the test suites passed at a54a0f3e7 (suite run, `reviews/s789e-suite.md`: PASS); the Windows package build and the Android build ended exit 0.
+- Windows VM, 2026-12-31 17:30Z: `dino-onboarding-keys`, `dino-onboarding` and `dino-launch` PASS. `dino-store` FAIL, "no result within 240 s", so it has not passed (`reviews/s789e-device-dino-store-20261231.log`). The screen at the stop was a normal book page and no app error was logged. The branch of Slice 793 part b, without this change, hit the same 240 s limit at 17:15Z the same day, so the limit is the likely cause (not proven).
+- Found while checking, not fixed: `tools/desktop-vm/Invoke-DesktopTest.ps1:408` stops `dino-store` at 240 s, while the header of `tools/desktop-vm/checks/dino-store.ps1` says it is designed to finish inside 10 minutes.
+- Analytics: none, nothing a user sees changes. Migrations: none.
+
+**Touches, part E:** `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreListClient.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Waits for:** none
+
+- [x] **E1.** The call for the list asks for gzip and Brotli on every platform. Only that call: a resumed download needs the plain bytes and their length. The size cap counts the unpacked text, as today. A test against a local server checks the header and the unpacked list; on the Windows VM the received size is read once.
+  - How it was met: Windows gets its own client that asks for gzip and Brotli. Android and iPhone keep the download client, whose handlers ask and unpack by themselves (from their source; not checked on a phone). Only the list call uses the list client. The received size was read on the Windows PC in place of the VM (see Built above).
+
+*Changed while building (part E):* a client of its own on Windows only, not one setting for every platform; the received size read on the Windows PC, not the VM.
+
+#### From review (part E)
+
+One high review, 0 important findings and 5 small ones (`reviews/s789e-high.md`). The small ones are listed below, not fixed. No fix round, no second review.
+
+review read: `reviews/s789e-high.md` findings 5/5 "phones rely on their handlers"
+
+#### Not yet verified (part E)
+
+- [session] Windows VM `dino-store` to its end (likely to stop at the same 240 s limit until that changes): `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store -Package <msix>`
+- [phone] Android emulator flows `dino-landscape-store` and `dino-store-story-language`, NOT RUN in two tries because another job held the PC lock: `pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Install -Budget 10 -Flow dino-landscape-store,dino-store-story-language`
+- [session] The released Windows app itself receiving the compressed list.
+
+#### Small review findings (not fixed)
+
+- 5 lines, moved to docs/plan/small-findings.md
+
+## Verification
+
+- The picked checks of each part, and device checks on the S21, the Android emulator, the iPhone simulator and the Windows VM.
+- Offline start after an update from the last released version: the shelf, the shop and the books are all there.
+- Update from the last released version with books on the phone: no book or sound that is already current downloads again (read from the server's requests).
+- Change one test book: its cover, text or sound alone reaches a phone that has it, and the read sends one book.
+- Live after the release: `/api/books` with one language is under 30 KB for today's books before compression, and `book_list_sync` shows real phones reading only changes.

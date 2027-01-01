@@ -1,10 +1,8 @@
 # Slice 375 C: a tablet (RTST_Tablet, 800 x 1280 dp, Wi-Fi) takes the high-res pack of a book that has one. fetch-audio-pack downloads a free book from the live store through the store client's own
 # download and the Debug-only [HighRes] marker names the decision and the pack fetched. Run with: tools\emulator\run-flows.ps1 -App dino -Instance tablet -Flow high-res-choice-tablet
-# Slice 773 part C: the flow asks for The Lion and the Mouse and The Little Red Hen, and exactly one of the two is free on the live list, before and after it changes. That one downloads and opens; the paid one
-# is refused and logs "failed", which fails no flow. So the ok marker names no book id. The refused book writes a [HighRes] choice line too (before the request), so the [HighRes] lines below can come from
-# the refused book alone: a downloaded book with no live high-res pack still passes while the refused one has it. A wrong size rule still fails (both books go through the same rule), and neither downloading
-# still fails: only a download writes the ok line.
-# Needs the high-res pack of the book that downloads to be live in the store (uploaded by dino-store.yml). The flow itself notices a missing pack only when neither book has one.
+# Slice 773 A6: the flow asks for The Lion and the Mouse only. It is one of the kept free books, so fetch-audio-pack records it Free first and its requests carry X-Kept-Free: it downloads and opens
+# before and after the free list changes (one book, so one open-book and no second reading screen to race it).
+# Needs the high-res pack of The Lion and the Mouse to be live in the store (uploaded by dino-store.yml); the marker says highres=False when it is not.
 # needs: tablet, unmetered
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fetch-audio-pack ok
@@ -23,8 +21,8 @@ name: A tablet on Wi-Fi takes the high-res pack
     visible:
       id: StoryTile
     timeout: 60000
-# Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (32-hex ids of the two books) through the store client, so the [HighRes] choice line is written.
-# Slice 773 part C: the two fetches run side by side; each open-book waits for both, then only the one whose book landed opens it (the other gives up after 20 s and leaves the screen alone).
+# Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (the book's 32-hex id) through the store client, so the [HighRes] choice line is written.
+# Slice 773 A6: one book, one fetch and one open.
 - launchApp:
     stopApp: false
     arguments:
@@ -34,19 +32,8 @@ name: A tablet on Wi-Fi takes the high-res pack
 - launchApp:
     stopApp: false
     arguments:
-      cmd: fetch-audio-pack
-      id: 6eff8d779a9542fcafa76ae58ba1e96b
-      lang: fa
-- launchApp:
-    stopApp: false
-    arguments:
       cmd: open-book
       id: 1ca50c6936cc44788b992726784e8132
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: open-book
-      id: 6eff8d779a9542fcafa76ae58ba1e96b
 - extendedWaitUntil:
     visible:
       id: ReadingSurface

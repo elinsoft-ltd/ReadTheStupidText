@@ -89,18 +89,6 @@ public readonly record struct GridCell(int Row, int Column);
 /// </summary>
 public static class OnboardingLayout
 {
-    /// <summary>The gate's answer keys: 52 dp upright, up to 64 dp held sideways so a covering hand never hides the sum (frame 122).</summary>
-    public const double UprightKeyHeight = 52;
-
-    public const double SidewaysKeyHeight = 64;
-
-    /// <summary>The hold ring on a phone, in dp.</summary>
-    public const double PhoneHoldRing = 120;
-    public const double MinSidewaysKeyHeight = 40;
-
-    /// <summary>The number pad has four rows.</summary>
-    public const int KeyRows = 4;
-
     /// <summary>From this width the pages are two panes (frames OL1, OT2, OTL1, OW2).</summary>
     public const double SplitFromWidth = 600;
 

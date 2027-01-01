@@ -23,7 +23,7 @@ name: release-dino
 # run signs a DinoReader-<v>.aab/.apk, attaches both to the draft. Every release goes to Google Play's internal track by itself
 # (`play-test-dino`, Slice 599; closed testing gets the newest one from the daily `play-alpha-catch-up.yml` run); production only by the owner, never from here (`play-submit.yml` is the hand-run route for an older tag). A Dino-only change without the signing secrets cuts no release, like an unsigned iOS one.
 #   * Dino Reader on iOS (Slice 67) is a signed target (`dinoios`): its own `dinoreader-ios.yml`, signed when the five team-wide iOS
-#     secrets AND DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 exist (`ios_signed`), uploaded by `testflight-submit-dino` (API upload from ubuntu, Slice 710; `testflight-submit-dino-mac` is only its fallback). Without
+#     secrets AND DINOREADER_IOS_PROVISIONING_PROFILE_BASE64 exist (`ios_signed`), uploaded by `testflight-submit-dino` (API upload from ubuntu, Slice 710). Without
 #     them it compiles unsigned and ships nothing.
 #   * Dino Reader on Windows (Slice 67) is the `dinowin` target: `dinoreader-windows.yml` builds an unsigned, self-contained MSIX per
 #     architecture (no secrets needed) and attaches both to the draft as DinoReader.App_<v>.0_<arch>.msix. `store-submit-dino`
@@ -33,7 +33,7 @@ name: release-dino
 #
 # Flow: shared (release-shared.yml: version + ship-targets, shared + Dino tests, the draft release) -> build-dinoapp / build-dinoios /
 # build-dinowin (reusable workflows; they upload into the draft) -> release-publish-dino (only if every affected build succeeded; the
-# tag is created here, so a failed run leaves no tag) -> [schema-packs-gate: every live sound pack is published for this ReaderSchema.Version, Slice 718] -> store-submit-dino / testflight-submit-dino (then, only if it failed, testflight-submit-dino-mac) / play-test-dino (Play internal testing only, Slice 599).
+# tag is created here, so a failed run leaves no tag) -> [schema-packs-gate: every live sound pack is published for this ReaderSchema.Version, Slice 718] -> store-submit-dino / testflight-submit-dino / play-test-dino (Play internal testing only, Slice 599).
 # The Dino store upload (Slice 158) lives in `dino-store.yml`, not here, so a story merge never queues behind this workflow's
 # concurrency group (Slice 239, "Changed after merge").
 
@@ -493,8 +493,8 @@ jobs:
   # Slice 67: Dino Reader's own TestFlight upload (ASC app 6825053435, uk.sirous.dinoreader). Runs only when the
   # release was published with its signed .ipa (skipped, not failed, when it went out without one, Slice 733 A5), which needs DINOREADER_IOS_PROVISIONING_PROFILE_BASE64: with that
   # secret empty ios_signed is false, nothing is built signed and this job is skipped.
-  # Slice 710: the upload goes through the App Store Connect API from ubuntu-latest (no Mac queue). `testflight-submit-dino-mac`
-  # below is only its fallback; remove it after one green release of this job.
+  # Slice 710: the upload goes through the App Store Connect API from ubuntu-latest (no Mac queue). There is no fallback (Slice 791):
+  # a failed upload leaves the run red and is retried by rerunning this job (`gh run rerun <run id> --job <id>`); a build already in App Store Connect counts as done.
   testflight-submit-dino:
     needs: [shared, release-publish-dino, schema-packs-gate]
     if: >-
@@ -541,7 +541,7 @@ jobs:
       - name: Upload to TestFlight through the App Store Connect API
         id: upload
         # Slice 769 B1: its own limit, below the job's 75: setup 5 + this step 30 (20 min state wait + the parts) + confirm 40 = 75. A hung upload then ends this step as a failure,
-        # the job fails (not cancelled) and the Mac fallback still runs; at the job's own limit the job would be cancelled and the fallback skipped.
+        # so the job fails (not cancelled) with the step's own log; at the job's own limit the job would be cancelled with no step to blame.
         timeout-minutes: 30
         env:
           ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
@@ -560,85 +560,3 @@ jobs:
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
         run: node .github/scripts/asc-confirm-build.mjs dino "$UPLOADED_VERSION" "$BUILD_NUMBER"
-
-  # Slice 710: the old Mac upload, kept only as the fallback of `testflight-submit-dino`. It runs only when that job FAILED (not when
-  # it succeeded, was skipped or the run was cancelled); `needs` a failed job starts nothing without a status function, hence
-  # `!cancelled()`. The run stays red because the first job failed. Remove this job after one green release of the API upload.
-  # A good upload whose confirm step only ran out of time must not become a second failure: altool on a build number App Store
-  # Connect already has ends in an ERROR line, which altool_verdict (testflight-upload.sh) reads as not uploaded, so a step first asks
-  # App Store Connect once (`--check`) and the upload and confirm steps are skipped when the build is there (the job then ends green; the run stays red).
-  testflight-submit-dino-mac:
-    needs: [shared, release-publish-dino, schema-packs-gate, testflight-submit-dino]
-    if: >-
-      !cancelled()
-      && needs.testflight-submit-dino.result == 'failure'
-      && needs.schema-packs-gate.result == 'success'
-      && needs.release-publish-dino.outputs.released == 'true'
-      && needs.release-publish-dino.outputs.ipa == 'true'
-      && needs.shared.outputs.dinoios == 'true'
-      && needs.shared.outputs.ios_signed == 'true'
-    runs-on: macos-26
-    env:
-      VERSION: ${{ needs.shared.outputs.version }}
-    steps:
-      - name: Checkout (scripts only)
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-
-      - name: Download the .ipa from the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # Capture first: `gh | grep -q` under pipefail fails on grep's early exit (SIGPIPE), reading as "asset missing".
-          names=$(gh release view "dino-v${VERSION}" --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
-          if ! grep -qxF "DinoReader-${VERSION}.ipa" <<< "$names"; then
-            echo "::error::Release dino-v${VERSION} was published as signed Dino Reader iOS but carries no DinoReader-${VERSION}.ipa; nothing was sent to TestFlight."; exit 1
-          fi
-          gh release download "dino-v${VERSION}" --repo "${{ github.repository }}" --pattern "DinoReader-${VERSION}.ipa" --dir testflight
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      - name: Read the uploaded build number
-        id: ipa
-        run: |
-          set -euo pipefail
-          ipa="testflight/DinoReader-${VERSION}.ipa"
-          # Exactly Payload/<name>.app/Info.plist: a wildcard would also match the plists of frameworks and plug-ins inside the app.
-          plist=$(unzip -Z1 "$ipa" | grep -E '^Payload/[^/]+\.app/Info\.plist$')
-          [ "$(wc -l <<< "$plist")" -eq 1 ] || { echo "::error::Expected exactly one top-level app Info.plist in the ipa, found: ${plist}"; exit 1; }
-          unzip -p "$ipa" "$plist" > "$RUNNER_TEMP/Info.plist"
-          echo "build=$(plutil -extract CFBundleVersion raw -o - "$RUNNER_TEMP/Info.plist")" >> "$GITHUB_OUTPUT"
-
-      - name: Is the build already in App Store Connect?
-        id: there
-        env:
-          BUILD_NUMBER: ${{ steps.ipa.outputs.build }}
-          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-        run: node .github/scripts/asc-confirm-build.mjs dino "$VERSION" "$BUILD_NUMBER" --check
-
-      - name: Upload to TestFlight
-        if: steps.there.outputs.present != 'true'
-        env:
-          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-        run: bash .github/scripts/testflight-upload.sh "testflight/DinoReader-${VERSION}.ipa"
-
-      # Slice 354 item 1: altool can say "UPLOAD SUCCEEDED" after a 500 on its completion call; ask App Store Connect whether the
-      # build is there (waits up to 30 minutes for it to show) and fail the job when it never appears.
-      - name: Confirm App Store Connect received the build
-        if: steps.there.outputs.present != 'true'
-        timeout-minutes: 40 # asc-confirm-build.mjs waits up to WAIT_SECONDS = 1800 (30 min) for Apple to list the upload
-        env:
-          BUILD_NUMBER: ${{ steps.ipa.outputs.build }}
-          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
-        run: node .github/scripts/asc-confirm-build.mjs dino "$VERSION" "$BUILD_NUMBER"

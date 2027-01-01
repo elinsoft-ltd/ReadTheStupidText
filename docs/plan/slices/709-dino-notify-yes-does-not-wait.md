@@ -1,6 +1,8 @@
 ### Slice 709 — Dino: "Yes, tell me" never waits for the push service; the topic is joined behind the scenes
 **Product:** Dino
 
+*Plan cleanup 2026-12-31 (Watch): passed, the Watch ends. `dino_usage` (SQL API) has 4 `notify_ask` `onboarding:yes_allowed` rows from 1.150.6 on iOS (2026-12-29 to 12-31; US, EG, SA, US), and in all 4 sessions `intro_ended` `finished` follows two counts later at the same `sinceLaunch` second (73, 35, 38, 33). No Android row from a 1.150 build yet; the connection speed of these sessions cannot be read.*
+
 *Plan cleanup 2026-12-27 (Watch): not due on phones. App Store 1.149.1, public Play page 1.148.0; the change is in `dino-v1.150.0` and later. 1.150.6, which has it, is waiting for Apple's review (Slice 444 check, 16:01 UTC). `dino_usage` was not queried.*
 
 *Plan cleanup 2026-12-25 (Watch): not due. First tag with the change is `dino-v1.150.0`; public are App Store 1.149.1 and Play production 1.148.0, and `dino_usage` has no `onboarding:yes_allowed` row from a 1.150 build.*

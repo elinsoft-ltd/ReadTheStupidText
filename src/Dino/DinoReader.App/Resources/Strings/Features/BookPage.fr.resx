@@ -15,4 +15,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Dans votre bibliothèque</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Chargement de l'image</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>À propos de ce livre</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Continuez l’histoire</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Ce livre</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Payez une fois. Il reste à vous.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Acheter ce livre</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Offre</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Ce livre, tous les autres livres et les nouveautés réservées à Plus.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>7 premiers jours offerts.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Découvrir Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Ce livre n’existe qu’avec Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Merci !</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} est sur l’étagère, et il reste à vous.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Retour à l’étagère</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Continuer à parcourir la boutique</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>« Retour à l’étagère » verrouille Dino de nouveau, pour qu’il soit prêt pour votre enfant.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Acheter le livre papier</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Sur Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Sur Amazon · en anglais</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Acheter le livre papier sur Amazon. S’ouvre en dehors de Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Acheter le livre papier sur Amazon, en anglais. S’ouvre en dehors de Dino.</value></data>
 </root>

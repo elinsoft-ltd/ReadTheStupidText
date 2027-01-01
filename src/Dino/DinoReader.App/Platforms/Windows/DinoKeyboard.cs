@@ -51,6 +51,7 @@ internal sealed class DinoKeyboard
 	{
 		root.PreviewKeyDown += OnKeyDown;
 		root.PreviewKeyUp += OnKeyUp;
+		root.CharacterReceived += OnCharacter;
 		DinoFocusRing.Attach(root); // Slice 235 part C: the focus ring and arrow-key focus moves share this one root hook
 		_window.Deactivated += (_, _) => ReleaseHeldKeys();
 		root.LostFocus += (sender, _) =>
@@ -160,16 +161,16 @@ internal sealed class DinoKeyboard
 			return;
 		}
 
-		if (HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender)))
-		{
-			e.Handled = true; // Slice 750 P2: also a repeat the router did not use (a focused button took the first Enter), so it cannot act on the next page; a text field keeps its repeat. Windows repeats a held key: a repeat of Space, Enter, Esc (or Right on Settings, which opens a row) never acts a second time (the gate hold must not restart, a held Esc must not pop several pages)
-			return;
-		}
-
 		if (HasShortcutModifier(key))
 		{
 			TryCornerShortcut(e, key); // Ctrl+1/2/3 are the corner's tabs (Slice 325 part A); every other shortcut is not ours
 			return; // Ctrl or Alt (or Shift on a digit) makes it a shortcut or a symbol, not ours: Alt+Space opens the system menu, Shift+1 is not the digit 1
+		}
+
+		if (HeldKeyRule.SwallowRepeat(e.KeyStatus.WasKeyDown, IsOneShotKey(key), _used.Contains(e.Key), TextFieldHasFocus(sender)))
+		{
+			e.Handled = true; // Slice 750 P2: also a repeat the router did not use (a focused button took the first Enter), so it cannot act on the next page; a text field keeps its repeat. Windows repeats a held key: a repeat of Space, Enter, Esc (or Right on Settings, which opens a row) never acts a second time (the gate hold must not restart, a held Esc must not pop several pages)
+			return;
 		}
 
 		bool used = DinoKeyTargets.Route(_window, key, keyDown: true, TextFieldHasFocus(sender));
@@ -235,6 +236,19 @@ internal sealed class DinoKeyboard
 
 		DinoKeyTargets.Route(_window, DinoKey.Space, keyDown: false, textFieldFocused: false);
 		WindowTrace.Write("Dino keyboard: window lost the keyboard, the Space hold ended");
+	}
+
+	// Slice 774 part B: a digit on the gate that no digit key typed: the on-screen keyboard's (a character with no key), or Shift and the number row on a French keyboard. It may be a digit of the app language (۷).
+	// The character of a digit key that is down and was used is that same press, so it is not typed a second time.
+	private void OnCharacter(UIElement sender, CharacterReceivedRoutedEventArgs e)
+	{
+		DinoKey key = DinoKeyMap.DigitKeyOf(e.Character);
+		if (key == DinoKey.Other || DinoKeyTargets.TopPage(_window) is not GatePage || _used.Any(used => DinoKeyMap.DigitOf(Map(used)) is not null))
+		{
+			return;
+		}
+
+		e.Handled = DinoKeyTargets.Route(_window, key, keyDown: true, TextFieldHasFocus(sender));
 	}
 
 	private void OnKeyUp(object sender, KeyRoutedEventArgs e)

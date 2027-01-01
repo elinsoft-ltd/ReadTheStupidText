@@ -20,7 +20,7 @@ const ESC = String.fromCharCode(27);
 const COLOUR_RE = new RegExp(`${ESC}\\[[0-9;]*[A-Za-z]`, 'g');
 // The one address model: an address holds no whitespace, quote or <>. Any scheme, so one cut as `ht` / `tps://...` is caught too.
 const URL_RE = /[A-Za-z0-9+.-]*:\/\/[^\s"'<>]*/g;
-const ENDS_IN_ADDRESS_RE = /(?::\/\/[^\s"'<>]*|\bhttps?:?\/?)\s*$/i;
+const ENDS_IN_ADDRESS_RE = /(?::\/\/[^\s"'<>]*|\bhttps?:?\/?)\s*$/; // case-sensitive: a line ending in the word HTTP is not a cut address
 const CONTINUATION_RE = /^\s*[^\s"'<>]*/;
 const WORD_RE = /[^\s"'<>]+/g;
 const QUERY_PIECE_RE = /%[0-9A-Fa-f]{2}|[?&][\w-]+=/;
@@ -28,7 +28,7 @@ const LONG_RUN_RE = /[A-Za-z0-9+/=_%-]{40,}/g; // a GUID (36) stays
 // Long names also match inside a longer name (`MSSTORE_CLIENT_SECRET`, `sastoken`); the short SAS names only as whole names.
 const SECRET_NAME = '(?:[\\w-]*(?:secret|token|password|pwd|signature|credential|authorization|fileuploadurl)[\\w-]*|\\b(?:sig|sv|se|sp|sr|st|spr|skoid|sktid|key))';
 // A value may start with { or [, but a bracket alone before the line end is JSON structure.
-const SECRET_PAIR_RE = new RegExp(`(${SECRET_NAME}["']?\\s*[:=]\\s*)(["']?)(?![{\\[]\\s*$|\\[link removed\\])[^\\s"'&,]+`, 'gim');
+const SECRET_PAIR_RE = new RegExp(`(${SECRET_NAME}\\\\?["']?\\s*[:=]\\s*)(\\\\?["']?)(?![{\\[]\\s*$|\\[link removed\\])[^\\s"'&,]+`, 'gim');
 const BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
 // `API said`: an address ending on the line before takes the first word, `Ingestion`, with it.
@@ -44,7 +44,7 @@ const SUBMISSION_ID_RE = /[0-9A-Z]{12}\/submissions\/\d+/g;
  */
 export function redactUrls(text) {
   let inUrl = false;
-  return text.split(/\r?\n/).map((line) => {
+  return text.split(/\r\n|\r|\n/).map((line) => {
     let rest = line;
     if (inUrl && line.trim() !== '') {
       rest = line.replace(CONTINUATION_RE, '');

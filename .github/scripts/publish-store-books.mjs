@@ -46,6 +46,10 @@
  *               --stop-after-minutes <n> (no new book starts after that; what is left is named), --build-errors <file>, --bucket-state, --audio-verdict; the content store read key is in the env.
  *               Exits 0 and writes `ran built audio_failed build_status failed left` to GITHUB_OUTPUT; the workflow's last steps fail the job from them.
  *               Refuses --dry-run. BookBuilder's output is shown (and kept in --build-errors) only with the book sentences hidden: the log is public.
+ *   --reader-verdict <file> (Slice 801, REQUIRED by --refresh-readers and by every uploading run) the JSON `BookBuilder check-schema --verdict <file>` wrote: which older readers read the whole story of each pack. Every meta.json
+ *               a run writes lists them in `Compatibility-Schema-Versions` beside the pack's own strict list (the zip and its record keep the strict one); a book with a pack the file does not hold at that version is refused.
+ *   --refresh-readers (Slice 801, BEFORE the book loop) adds those readers to the packs that are live now, by re-sending meta.json alone with only that field changed. A live pack that is not the committed one is listed only when
+ *               the manifest in its zip has the committed story clips. Writes `refreshed` to GITHUB_OUTPUT. With --dry-run it reads the live list and the zips and writes nothing.
  *   --sync-tables (Slice 786 A4) ask the Worker to update its book tables now: POST <STORE_API_URL>/sync with BOOK_SYNC_TOKEN; fails with one clear line otherwise
  *   --dry-run  print the plan, upload nothing, need no token
  *   --verify    fail when any built book is still behind the live list (retried: the Worker may answer from a list up to 5 minutes old and refresh it after)
@@ -59,6 +63,8 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { isSoldOneByOne } from './books-sold-one-by-one.mjs';
+import { fetchOne, inParallel } from './fetch-live-audio-packs.mjs';
 import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
 import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
 
@@ -90,45 +96,7 @@ const STORE_KIND = 'store';
 /** The kinds whose public files a run cleans when book.json makes the book paid: a paid starter that is not published in a run counts too (Slice 719). */
 const CLEANED_KINDS = [STORE_KIND, 'starter'];
 
-export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', Held: 'held' };
-
-/**
- * Pure (Slice 662): a paid book that is not live yet is listed only when it can be bought. `readiness` is the `Map<productId, { ready, lines }>` of book-store-ready.mjs; `contentOf(id)` gives `{ paid, productId }` or undefined.
- * A held book gets the outcome `held` (no upload, no failure) and `missing`, the per-store lines; every other book, and every book already live, keeps its outcome.
- */
-export function holdUnsellable(plan, contentOf, readiness) {
-    return plan.map((item) => {
-        const content = item.outcome === Outcome.Upload && item.liveVersion === null ? contentOf(item.id) : undefined;
-        if (content === undefined || !content.paid) return item;
-        const entry = readiness.get(content.productId);
-        return entry?.ready === true ? item : { ...item, outcome: Outcome.Held, missing: entry?.lines ?? [`  not checked (${content.productId})`] };
-    });
-}
-
-/** Pure (Slice 662): the product ids of the new paid books of a plan, i.e. the ones holdUnsellable will ask about. */
-export function productIdsToCheck(plan, contentOf) {
-    return plan.filter((item) => item.outcome === Outcome.Upload && item.liveVersion === null).map((item) => contentOf(item.id)).filter((content) => content?.paid).map((content) => content.productId);
-}
-
-/** Pure (Slice 662): `{ paid, productId }` of a built id from the content folders, or undefined for an id without one. */
-export function saleContentOf(contentById, id) {
-    const content = contentById.get(String(id).toLowerCase());
-    if (content === undefined) return undefined;
-    const { access, productId } = accessOf(content.info, content.stem, { storeSafe: true });
-    return { paid: access === 'paid', productId };
-}
-
-/** With `--require-sale-products` (the store workflow gives the stores' keys), holds a new paid book whose sale products are not all ready; prints what is missing per store. */
-async function holdUnsold(args, plan, contentById) {
-    if (!args.includes('--require-sale-products') && process.env.REQUIRE_SALE_PRODUCTS !== '1') return plan;
-    const contentOf = (id) => saleContentOf(contentById, id);
-    const ids = [...new Set(productIdsToCheck(plan, contentOf))];
-    if (ids.length === 0) return plan;
-    const { readinessOrHeld } = await import('./book-store-ready.mjs');
-    const held = holdUnsellable(plan, contentOf, await readinessOrHeld(ids)); // a store that cannot be read holds the new paid books only; the rest goes on
-    held.filter((item) => item.outcome === Outcome.Held).forEach((item) => console.log([`held ${item.id}: not listed until it can be bought`, ...item.missing].join('\n')));
-    return held;
-}
+export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', NoAuthorNames: 'noAuthorNames' };
 
 /**
  * Pure (Slice 277), the ONE rule for every write to R2: a book whose id has no complete audio verdict (`completeIds`, the ids that `BookBuilder check-audio --verdict` found complete: a pack in every
@@ -141,6 +109,69 @@ export function refuseAudioGaps(plan, completeIds) {
 }
 
 const WRITING_OUTCOMES = new Set([Outcome.Upload, Outcome.UpToDate]);
+
+/** The 22 app languages every writer needs a name in (a copy of `LANGUAGES` in tools/dino/authors/author-names.mjs: the workflows that load this file check out no tools folder; a test keeps the two equal). */
+export const AUTHOR_NAME_LANGUAGES = ['en', 'ar', 'da', 'de', 'es', 'fa', 'fi', 'fr', 'hi', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'ro', 'ru', 'sv', 'tr', 'uk', 'zh'];
+
+/** The writers of a book's meta: `authors`, else the `author` line split at "&"; "Traditional" is nobody. */
+function writersOf(meta) {
+    const listed = meta.authors ?? (meta.author ? String(meta.author).split(/\s*&\s*/) : []);
+    return listed.map((name) => String(name).trim()).filter((name) => name !== '' && name.toLowerCase() !== 'traditional');
+}
+
+/** The names the live list holds for a writer (language to name), of a live book or in its `writerNames`, or {}. */
+function namesInList(live, writer, writerNames) {
+    for (const held of [...live.map((story) => story.authorNames), writerNames]) {
+        const hit = Object.entries(held ?? {}).find(([name]) => name.toLowerCase() === writer.toLowerCase());
+        if (hit) return hit[1];
+    }
+    return {};
+}
+
+/**
+ * Pure (Slice 776 A1): the writers of a book (meta's `authors`, else its `author` line; "Traditional" is nobody) that lack a name in some of the app's languages in the live list's `authorNames`,
+ * `[{ writer, missing: [language...] }]`. A writer with no names at all misses every language. `live` is the list from liveFromApi; `writerNames` is its writers with no listed book.
+ */
+export function unnamedWriters(meta, live, writerNames) {
+    return writersOf(meta ?? {}).map((writer) => {
+        const names = namesInList(live, writer, writerNames);
+        return { writer, missing: AUTHOR_NAME_LANGUAGES.filter((language) => names[language] === undefined) };
+    }).filter((entry) => entry.missing.length > 0);
+}
+
+/** The one sentence that names the writer, the missing languages and the skill that fixes it. */
+export function unnamedWritersMessage(id, unnamed) {
+    const parts = unnamed.map((entry) => `${entry.writer} (missing ${entry.missing.join(' ')})`).join('; ');
+    return `${id} not published: its writer has no names in the table author_names: ${parts}. Add them with the skill author-names (a writer with no live book: add --new-writer), then run this job again.`;
+}
+
+/**
+ * Pure (Slice 776 A1): a book that would upload a version and whose writers lack names gets the outcome `noAuthorNames` (with `unnamed`), so nothing of it changes on R2 and the job names each one. `metaOf(id)` is the built meta or null.
+ * `writerNames` is the list's top-level field (writerNamesFromApi). A list without it comes from a Worker older than the names, so nothing can be checked: the book goes on, with a warning.
+ */
+export function refuseUnnamedWriters(plan, live, metaOf, writerNames, warn = console.log) {
+    return plan.map((item) => {
+        if (item.outcome !== Outcome.Upload) return item; // a book that only refreshes its listing data changes no version
+        const unnamed = unnamedWriters(metaOf(item.id), live, writerNames);
+        if (unnamed.length === 0) return item;
+        if (writerNames) return { ...item, outcome: Outcome.NoAuthorNames, unnamed };
+        warn(`::warning::${item.id}: the live list carries no writer names yet, so the names of ${unnamed.map((entry) => entry.writer).join(', ')} were not checked. Run the skill author-names once the list carries them.`);
+        return item;
+    });
+}
+
+/** Pure (Slice 776 A1): the writers with names and no listed book, from the /api/stories body; null when the Worker is older than the names. */
+export function writerNamesFromApi(body) {
+    return body?.writerNames ?? null;
+}
+
+function builtMetaFor(root, id) {
+    try {
+        return JSON.parse(readFileSync(join(root, id, META_FILE), 'utf8'));
+    } catch {
+        return null; // an unreadable meta.json is the invalid outcome's business, not this check's
+    }
+}
 
 /** Pure (Slice 277): whether a book may change anything on R2, from the verdict alone. refuseAudioGaps (uploads, meta refresh) and onlyCompleteBooks (audio packs) both decide through it. */
 export function mayChangeOnR2(id, completeIds) {
@@ -565,15 +596,18 @@ export const BOOK_PRODUCT_PREFIX = 'uk.sirous.dinoreader.book.';
 /**
  * Pure (Slice 346): what a book's `book.json` says about selling it: `access` is `free` only when it says so (default paid). `productId` is its own in book.json, else `uk.sirous.dinoreader.book.<stem>`.
  * Only with `storeSafe` (the live switch is on, and store-products.mjs) is every hyphen of the stem turned into `_` (Google Play takes no hyphen); without it the result is exactly what main always produced (check2 #2).
+ * Slice 793: only a book on the closed list of books-sold-one-by-one.mjs has a product. Any other book gets its `access` alone (no `productId`, no `priceGroup`), whatever its book.json says: a paid one is opened by Dino Plus only.
  */
 export function accessOf(info, stem, { storeSafe = false } = {}) {
+    const access = info?.access === 'free' ? 'free' : 'paid';
+    if (!isSoldOneByOne(stem)) return { access };
     const own = typeof info?.productId === 'string' && info.productId.trim() !== '' ? info.productId.trim() : null;
     const productId = own ?? `${BOOK_PRODUCT_PREFIX}${storeSafe ? stem.replaceAll('-', '_') : stem}`;
     const priceGroup = typeof info?.priceGroup === 'string' ? info.priceGroup.trim() : '';
-    return { access: info?.access === 'free' ? 'free' : 'paid', productId, ...(priceGroup === '' ? {} : { priceGroup }) };
+    return { access, productId, ...(priceGroup === '' ? {} : { priceGroup }) };
 }
 
-/** Pure (Slice 346): meta.json text carrying `access`, `productId` and a book's own `priceGroup` (Slice 647a). Returns the text itself when it already has exactly those values, or when it is unreadable. */
+/** Pure (Slice 346): meta.json text carrying `access`, `productId` and a book's own `priceGroup` (Slice 647a); a field `fields` lacks is removed from the meta (Slice 793). Returns the text itself when it already has exactly those values, or when it is unreadable. */
 export function withAccess(metaText, fields) {
     let meta;
     try {
@@ -590,7 +624,7 @@ export function refuseSharedProductIds(contents) {
     const byProduct = new Map();
     for (const { stem, info } of contents) {
         const { access, productId } = accessOf(info, stem, { storeSafe: true });
-        if (access === 'free') continue;
+        if (access === 'free' || productId === undefined) continue; // Slice 793: a book with no product shares none
         byProduct.set(productId, [...(byProduct.get(productId) ?? []), stem]);
     }
     const shared = [...byProduct].filter(([, stems]) => stems.length > 1);
@@ -774,6 +808,7 @@ export function liveFromApi(body) {
     return body.stories.map((story) => ({
         id: story.id, version: story.version, title: story.title, audio: story.audio ?? null,
         ...(story.access === undefined ? {} : { access: story.access }),
+        ...(story.authorNames === undefined ? {} : { authorNames: story.authorNames }), // Slice 776 A1: the writers' names per language, for the publish check
         ...(story.previewUrl === undefined ? {} : { previewUrl: story.previewUrl }),
         ...(story.previewAudio === undefined ? {} : { previewAudio: story.previewAudio }),
     }));
@@ -1005,7 +1040,7 @@ export function contentBooks(stems, readBook) {
     });
 }
 
-function readContentBooks() {
+export function readContentBooks() {
     const stems = readdirSync(CONTENT_ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(CONTENT_ROOT, entry.name, BOOK_FILE))).map((entry) => entry.name);
     return contentBooks(stems, (stem) => JSON.parse(readFileSync(join(CONTENT_ROOT, stem, BOOK_FILE), 'utf8')));
 }
@@ -1175,7 +1210,7 @@ export function summaryText(plan, uploaded, metaRefreshed = [], delisted = []) {
     plan.filter((item) => item.outcome === Outcome.LiveNewer).forEach((item) => lines.push(`- warning: ${item.id} built v${item.version} but live is v${item.liveVersion}; not uploaded`));
     plan.filter((item) => item.outcome === Outcome.Invalid).forEach((item) => lines.push(`- error: ${item.id} has no valid version in meta.json`));
     plan.filter((item) => item.outcome === Outcome.AudioGap).forEach((item) => lines.push(`- error: ${item.id} not uploaded: its audio is incomplete, or its id has no complete verdict (see the check-audio step)`));
-    plan.filter((item) => item.outcome === Outcome.Held).forEach((item) => lines.push(`- held ${item.id}: not listed until it can be bought`, ...(item.missing ?? [])));
+    plan.filter((item) => item.outcome === Outcome.NoAuthorNames).forEach((item) => lines.push(`- error: ${unnamedWritersMessage(item.id, item.unnamed)}`));
     return lines.join('\n');
 }
 
@@ -1189,13 +1224,17 @@ export function storeBaseOf(env) {
     return (env.STORE_API_URL || STORE_API_URL).replace(/\/+$/, '');
 }
 
-async function fetchLive(args, env) {
+async function fetchLiveBody(args, env) {
     const fileFlag = args.indexOf('--live-file');
-    if (fileFlag !== -1) return liveFromApi(JSON.parse(readFileSync(args[fileFlag + 1], 'utf8')));
+    if (fileFlag !== -1) return JSON.parse(readFileSync(args[fileFlag + 1], 'utf8'));
     const url = `${env.STORE_API_URL || STORE_API_URL}?t=${Date.now()}`;
     const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`GET ${url} answered ${response.status}.`);
-    return liveFromApi(await response.json());
+    return response.json();
+}
+
+async function fetchLive(args, env) {
+    return liveFromApi(await fetchLiveBody(args, env));
 }
 
 /**
@@ -1595,8 +1634,7 @@ async function verify(args, root) {
     applyAccessToBuiltMetas(root, built, readContentById(), { storeSafe: await storeSafeOf(args, process.env) }); // the same derived value as the upload run (idempotent), so verify never compares other ids than the upload wrote
     let behind = [];
     for (let attempt = 1; attempt <= VERIFY_ATTEMPTS; attempt++) {
-        const planned = await holdUnsold(args, planStoreUploads(built, await fetchLive(args, process.env)), readContentById()); // Slice 662: a held book is not "behind"
-        behind = planned.filter((item) => item.outcome === Outcome.Upload || item.outcome === Outcome.Invalid);
+        behind = stillBehind(built, await fetchLive(args, process.env));
         if (behind.length === 0) {
             writeSummary(`Verified: all ${built.length} built store books are live.`);
             return;
@@ -1712,6 +1750,7 @@ export async function syncBookTables(env = process.env, fetcher = fetch) {
 async function main() {
     const args = process.argv.slice(2);
     if (args.includes('--sync-tables')) return syncBookTables();
+    if (args.includes('--refresh-readers')) return runReaderRefresh(args);
     if (args.includes('--live-state')) return writeLiveState(args);
     if (args.includes('--audio-behind')) return printAudioBehind(args);
     if (args.includes('--preview-behind')) return printPreviewBehind(args);
@@ -1727,13 +1766,16 @@ async function main() {
     if (!dryRun && !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_ACCOUNT_ID is required when CLOUDFLARE_API_TOKEN is set.');
     const built = readBuilt(root);
     const bucketAudio = dryRun && !args.includes('--bucket-state') ? () => null : bucketAudioOf(args); // Slice 281: which tracks the bucket's meta.json lists (read once, by --live-state)
-    const live = withBucketListen(await fetchLive(args, process.env), built.map((book) => book.id), bucketAudio);
+    const body = await fetchLiveBody(args, process.env);
+    const live = withBucketListen(liveFromApi(body), built.map((book) => book.id), bucketAudio);
     const contentById = readContentById();
-    const gated = await gatePlan(root, built, {
-        args, live, contentById,
+    const gated = gatePlan(root, built, {
+        live, contentById,
+        writerNames: writerNamesFromApi(body), // Slice 776 A1
         storeSafe: await storeSafeOf(args, process.env), // Slice 346: follows the live switch on every run
         state: !dryRun || args.includes('--bucket-state') ? readBucketState(args) : null, // Slice 470: needs the bucket state, so a dry run without it skips addedAt
         complete: completeIdsOf(args, !dryRun), // Slice 277: fail closed, only a book with a complete audio verdict uploads anything
+        readers: readerVerdictOf(args, !dryRun), // Slice 801
     });
     const deletions = args.includes('--delist') ? plannedDeletions(built, live) : [];
     if (dryRun) {
@@ -1771,14 +1813,16 @@ function bucketIo(root) {
 
 /**
  * Writes access, addedAt and the pruned audio list into the built metas (local folders only, so also on --dry-run) and returns the gated upload plan.
- * `ctx` is `{ args, live, contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict) }`.
+ * `ctx` is `{ live, writerNames (null from an older Worker), contentById, storeSafe, state (null skips addedAt), complete (null on a dry run without a verdict), readers (the same, Slice 801) }`.
  */
-export async function gatePlan(root, built, { args, live, contentById, storeSafe, state, complete }) {
+export function gatePlan(root, built, { live, writerNames, contentById, storeSafe, state, complete, readers = null }) {
     applyAccessToBuiltMetas(root, built, contentById, { storeSafe }); // Slice 346: free or paid and the product id, from book.json
+    if (readers) applyReadersToBuiltMetas(root, built, readers); // Slice 801: the older apps each pack is listed for, the same lists --refresh-readers writes
     if (state) applyAddedAtToBuiltMetas(root, built, state, new Date().toISOString()); // Slice 470: when each book first went live
     pruneBuiltMetas(root, built, live);
-    const planned = await holdUnsold(args, planStoreUploads(built, live), contentById); // Slice 662: a new paid book waits until it can be bought
-    return complete ? refuseAudioGaps(planned, complete) : planned;
+    const planned = planStoreUploads(built, live);
+    const audioChecked = complete ? refuseAudioGaps(planned, complete) : planned;
+    return refuseUnnamedWriters(audioChecked, live, (id) => builtMetaFor(root, id), writerNames); // Slice 776 A1
 }
 
 /** Cleans the paid books' public files, then uploads and refreshes what the gated plan says, from the built folders of `built` only. Returns `{ plan, uploaded, refreshed, errors }`. */
@@ -1821,7 +1865,187 @@ function planErrors(plan, args) {
     if (plan.some((item) => item.outcome === Outcome.Invalid)) errors.push(new Error('A built store book has no valid version in meta.json.'));
     const refused = plan.filter((item) => item.outcome === Outcome.AudioGap).map((item) => item.id);
     if (refused.length > 0) errors.push(new Error(refusalMessage(refused, judgedIdsOf(args))));
+    plan.filter((item) => item.outcome === Outcome.NoAuthorNames).forEach((item) => errors.push(new Error(unnamedWritersMessage(item.id, item.unnamed)))); // Slice 776 A1
     return errors;
+}
+
+// ---- Slice 801 part A: the store list names every older app that reads the whole story of a pack ----
+
+/** The two fields of a pack in meta.json that the apps read (ReaderSchema.cs): the reader it was built by, and the older readers it may be offered to. */
+const READER_FIELD = 'Schema-version';
+const OLDER_READERS_FIELD = 'Compatibility-Schema-Versions';
+const PACK_MANIFEST = 'manifest.json';
+const ZIP_ENTRY_SIGNATURE = 0x04034b50;
+const ZIP_ENTRY_HEADER = 30;
+const ZIPS_AT_ONCE = 6;
+
+const packKey = (id, language) => `${String(id).toLowerCase()}/${language}`;
+const ownReaderOf = (info) => (Number.isInteger(info?.[READER_FIELD]) ? info[READER_FIELD] : 1);
+const olderReadersOf = (info) => (Array.isArray(info?.[OLDER_READERS_FIELD]) ? info[OLDER_READERS_FIELD] : []);
+
+/** Pure: the `check-schema --verdict` file as `Map<"<id>/<language>", { stem, version, bytes, readers }>`. Throws on a file that is broken or names no pack (a crashed check leaves an empty one). */
+export function readerVerdictFrom(text) {
+    const { packs } = JSON.parse(text);
+    if (!Array.isArray(packs) || packs.length === 0) throw new Error('The reader verdict names no pack, so nothing is published from it.');
+    const whole = (pack) => STORY_ID_PATTERN.test(String(pack?.id).toLowerCase()) && typeof pack.stem === 'string' && typeof pack.language === 'string' && Number.isInteger(pack.version)
+        && Array.isArray(pack.readers) && pack.readers.every((reader) => Number.isInteger(reader) && reader > 0);
+    if (!packs.every(whole)) throw new Error('The reader verdict has a pack that cannot be read, so nothing is published from it.');
+    return new Map(packs.map((pack) => [packKey(pack.id, pack.language), pack]));
+}
+
+/** The verdict of the `--reader-verdict <file>` argument; null only when it is not `required` and absent (a dry run). Without it an uploading run would take the older apps out of the list again. */
+export function readerVerdictOf(args, required, read = (path) => readFileSync(path, 'utf8')) {
+    const flag = args.indexOf('--reader-verdict');
+    if (flag !== -1 && args[flag + 1]) return readerVerdictFrom(read(args[flag + 1]));
+    if (required) throw new Error('--reader-verdict <file> is required: BookBuilder check-schema --verdict says which older apps each sound pack is listed for.');
+    return null;
+}
+
+/** Pure: one listed pack with `readers` added to its older readers, never one newer than the pack's own; `info` itself when that adds nothing. */
+export function withReaders(info, readers) {
+    const listed = olderReadersOf(info);
+    const added = readers.filter((reader) => reader < ownReaderOf(info) && !listed.includes(reader));
+    return added.length === 0 ? info : { ...info, [OLDER_READERS_FIELD]: [...listed, ...added].sort((a, b) => a - b) };
+}
+
+/** Pure: a built meta.json text with the readers of the verdict. Throws when the verdict does not hold a listed pack at its version: publishing it would hide that language from the older apps again. */
+export function withVerdictReaders(metaText, id, verdict) {
+    const meta = JSON.parse(metaText);
+    if (!meta.audio || typeof meta.audio !== 'object') return metaText;
+    const audio = Object.fromEntries(Object.entries(meta.audio).map(([language, info]) => {
+        const judged = verdict.get(packKey(id, language));
+        if (judged?.version !== info?.version) throw new Error(`${id}: the reader verdict does not hold sound pack ${language} v${info?.version}, so nothing of the book was published.`);
+        return [language, withReaders(info, judged.readers)];
+    }));
+    return `${JSON.stringify({ ...meta, audio }, null, 2)}\n`;
+}
+
+function applyReadersToBuiltMetas(root, built, verdict) {
+    for (const { id } of built) {
+        const path = join(root, id, META_FILE);
+        if (existsSync(path)) writeFileSync(path, withVerdictReaders(readFileSync(path, 'utf8'), id, verdict));
+    }
+}
+
+/** Pure: the manifest inside a sound pack zip. BookBuilder (AudioPacks.WriteZip) puts it first, stored, with its size in its own header; a zip that is anything else throws. */
+export function manifestOfPack(zip) {
+    const nameEnd = ZIP_ENTRY_HEADER + (zip.length > ZIP_ENTRY_HEADER ? zip.readUInt16LE(26) : 0);
+    const first = nameEnd > ZIP_ENTRY_HEADER && zip.readUInt32LE(0) === ZIP_ENTRY_SIGNATURE && zip.toString('utf8', ZIP_ENTRY_HEADER, nameEnd) === PACK_MANIFEST;
+    const size = first ? zip.readUInt32LE(18) : 0;
+    const stored = first && zip.readUInt16LE(8) === 0 && size > 0;
+    if (!stored) throw new Error(`the zip does not start with a stored ${PACK_MANIFEST}`);
+    const start = nameEnd + zip.readUInt16LE(28);
+    return JSON.parse(zip.toString('utf8', start, start + size));
+}
+
+/** Pure: whether two manifests have the same story clips: the same language and, at every position, the same text and the same clip. The spoken title and ending lines are not compared: an older app may miss those. */
+export function sameStoryClips(live, committed) {
+    const clipsOf = (manifest) => (manifest?.entries ?? []).map(({ index, hash, clip }) => JSON.stringify([index, hash, clip])).sort();
+    const clips = clipsOf(committed);
+    return clips.length > 0 && live?.language === committed.language && JSON.stringify(clipsOf(live)) === JSON.stringify(clips);
+}
+
+/** The manifest of a live pack, from its zip in the bucket (read only; the zip is removed again). */
+async function liveManifest(id, language, info, folder) {
+    const name = `audio-${language}-v${info.version}.zip`;
+    const item = { key: `${KEY_PREFIX}/${id}/${name}`, bytes: info.bytes, file: `${id}-${name}` };
+    const result = await fetchOne(item, folder);
+    if (result.state === 'failed') throw new Error(`${name} could not be read: ${result.why}`);
+    try {
+        return manifestOfPack(readFileSync(join(folder, item.file)));
+    } finally {
+        rmSync(join(folder, item.file), { force: true });
+    }
+}
+
+function committedManifest(stem, language) {
+    return JSON.parse(readFileSync(join(CONTENT_ROOT, stem, 'audio', language, PACK_MANIFEST), 'utf8'));
+}
+
+/** One live pack: `{ language, info }` with the readers it may have, plus `why` when it stays as it is although it lacks some, and `error` when that could not be told. */
+async function judgeLivePack(id, language, info, verdict, sameClips) {
+    const judged = verdict.get(packKey(id, language));
+    if (!judged) return { language, info, why: 'not in the reader verdict' };
+    const listed = withReaders(info, judged.readers);
+    if (listed === info) return { language, info };
+    try {
+        const committed = info.version === judged.version && info.bytes === judged.bytes;
+        if (!committed && !(await sameClips(id, language, info, judged.stem))) return { language, info, why: 'its story clips are not the committed ones' };
+        return { language, info: listed };
+    } catch (error) {
+        return { language, info, why: 'its zip could not be read', error: `${id} ${language}: ${error instanceof Error ? error.message : String(error)}` };
+    }
+}
+
+/**
+ * Adds the readers of the verdict to the packs that are live now, book by book. `io`: `liveMeta(story)` (the live meta.json text), `sameClips(id, language, info, stem)` (is a live pack that is not the committed one
+ * made of the committed story clips?), `putMeta(id, text)`. Only the older-readers field changes. One book or pack that fails is named and the others go on. Returns `{ books, packs, errors }`: the ids written,
+ * and every live pack as `{ id, language, before, after, why }`.
+ */
+export async function refreshReaders(live, verdict, { liveMeta, sameClips, putMeta }) {
+    const result = { books: [], packs: [], errors: [] };
+    for (const { id, ...story } of live) {
+        try {
+            const meta = JSON.parse(liveMeta({ id, ...story }) ?? 'null');
+            if (meta === null) throw new Error('its meta.json is not in the bucket');
+            const before = meta.audio ?? {};
+            const judged = await inParallel(Object.entries(before), ZIPS_AT_ONCE, ([language, info]) => judgeLivePack(id, language, info, verdict, sameClips));
+            result.errors.push(...judged.filter((pack) => pack.error).map((pack) => pack.error));
+            if (judged.some(({ language, info }) => info !== before[language])) {
+                putMeta(id, `${JSON.stringify({ ...meta, audio: Object.fromEntries(judged.map(({ language, info }) => [language, info])) }, null, 2)}\n`);
+                result.books.push(id);
+            }
+            result.packs.push(...judged.map(({ language, info, why }) => ({ id, language, before: before[language], after: info, why })));
+        } catch (error) {
+            result.errors.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+    return result;
+}
+
+/** Pure: what a refresh did, one line per reader: how many packs now name it, and how many still do not and why. */
+export function readersSummary({ books, packs }, readers) {
+    const offered = (info, reader) => ownReaderOf(info) === reader || olderReadersOf(info).includes(reader);
+    const lines = readers.map((reader) => {
+        const added = packs.filter((pack) => !offered(pack.before, reader) && offered(pack.after, reader)).length;
+        const hidden = packs.filter((pack) => !offered(pack.after, reader));
+        const whyOf = (pack) => (ownReaderOf(pack.after) < reader ? 'made for an older reader' : pack.why ?? 'the reader misses a story sentence or has not the language');
+        const reasons = [...Map.groupBy(hidden, whyOf)].map(([why, group]) => `${group.length} ${why} (${[...new Set(group.map((pack) => pack.language))].sort().join(' ')})`);
+        return `- reader ${reader}: ${added} pack(s) added, ${hidden.length} of ${packs.length} still not listed${reasons.length > 0 ? `: ${reasons.join('; ')}` : ''}`;
+    });
+    return [`Sound packs listed for older apps: the meta.json of ${books.length} book(s).`, ...lines].join('\n');
+}
+
+function putMetaText(id, text) {
+    const folder = mkdtempSync(join(tmpdir(), 'store-readers-'));
+    try {
+        const upload = metaUpload({ id }, folder);
+        writeFileSync(upload.path, text);
+        putToBucket(upload);
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+}
+
+/** `--refresh-readers` (see the usage above): the live list says which books there are, each book's meta.json in the bucket is what is changed. */
+async function runReaderRefresh(args) {
+    const dryRun = args.includes('--dry-run');
+    if (!dryRun && (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID)) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required, so no pack was listed for an older app.');
+    const verdict = readerVerdictOf(args, true);
+    const zips = mkdtempSync(join(tmpdir(), 'store-packs-'));
+    try {
+        const result = await refreshReaders(await fetchLive(args, process.env), verdict, {
+            liveMeta: dryRun ? (story) => JSON.stringify({ audio: story.audio }) : ({ id }) => metaInBucket(metaUpload({ id }, '')),
+            sameClips: async (id, language, info, stem) => sameStoryClips(await liveManifest(id, language, info, zips), committedManifest(stem, language)),
+            putMeta: dryRun ? (id) => console.log(`would re-send meta.json of ${id}`) : putMetaText,
+        });
+        const readers = [...new Set([...verdict.values()].flatMap((pack) => pack.readers))].sort((a, b) => a - b);
+        writeSummary(`${dryRun ? 'Dry run, nothing written. ' : ''}${readersSummary(result, readers)}`);
+        if (!dryRun && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `refreshed=${result.books.length}\n`);
+        if (result.errors.length > 0) throw new Error(`${result.errors.length} book(s) or pack(s) keep the reader list they had: ${result.errors.join('; ')}`);
+    } finally {
+        rmSync(zips, { recursive: true, force: true });
+    }
 }
 
 // ---- Slice 711 part B: book by book, so what is finished is live and stays ----
@@ -1995,7 +2219,7 @@ export async function publishBuiltBook(id, root, ctx, io) {
     const { removed } = pruneUnbuiltAudio(readFileSync(metaPath, 'utf8'), folder, ctx.live.find((story) => story.id === id)?.audio);
     if (removed.length > 0) throw new Error(`${id}: meta.json lists audio pack(s) ${removed.join(', ')} that are neither live nor built in this run, so nothing of it was published.`);
     const built = [{ id, version: JSON.parse(readFileSync(metaPath, 'utf8')).version }];
-    const gated = await gatePlan(root, built, ctx);
+    const gated = gatePlan(root, built, ctx);
     const own = new Map([...ctx.contentById].filter(([contentId]) => contentId === id));
     const outcome = await uploadGated(root, built, gated, { ...ctx, cleanupContent: own }, io);
     return { ...outcome, errors: [...outcome.errors, ...planErrors(outcome.plan, ctx.args)] };
@@ -2155,10 +2379,11 @@ async function publishByBook(args, root) {
     const books = readContentBooks();
     if (books.length === 0) throw new Error('No book was found in content/dino, so nothing was published or delisted.');
     const bucketAudio = bucketAudioOf(args);
-    const live = withBucketListen(await fetchLive(args, process.env), books.map((book) => book.id), bucketAudio);
+    const body = await fetchLiveBody(args, process.env);
+    const live = withBucketListen(liveFromApi(body), books.map((book) => book.id), bucketAudio);
     const contentById = readContentById();
     const storeSafe = await storeSafeOf(args, process.env);
-    const ctx = { args, live, bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true) };
+    const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true), readers: readerVerdictOf(args, true) };
     const io = bucketIo(root);
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);

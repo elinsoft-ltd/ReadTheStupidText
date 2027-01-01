@@ -31,11 +31,19 @@ public static class ShelfPurchaseRefresh
     }
 }
 
-/// <summary>Slice 601: whether a Worker or device answer changes what the app shows about the subscription, so the store raises <c>Changed</c> once per real change and never for an answer that repeats the record.</summary>
+/// <summary>
+/// Slice 601: whether a Worker or device answer changes what the app shows about the subscription, so the store raises <c>Changed</c> once per real change and never for an answer that repeats the record.
+/// Slice 777 part B: a cancelled (or resumed) renewal is a change, and so is a trial becoming confirmed, since the day-5 reminder is set only then. Every device read makes the record unconfirmed, so that is once per read while the trial
+/// runs; it cannot loop, because nobody who hears <c>Changed</c> reads the store. A paid plan becoming confirmed is no change.
+/// </summary>
 public static class SubscriptionChangeRule
 {
     public static bool Differs(bool grantedBefore, bool grantedAfter, SubscriptionRecord? before, SubscriptionRecord? after) =>
-        grantedBefore != grantedAfter || before?.State != after?.State || before?.EndsAt != after?.EndsAt;
+        grantedBefore != grantedAfter || before?.State != after?.State || before?.EndsAt != after?.EndsAt
+        || (before?.AutoRenewOff ?? false) != (after?.AutoRenewOff ?? false) || TrialGotConfirmed(before, after);
+
+    private static bool TrialGotConfirmed(SubscriptionRecord? before, SubscriptionRecord? after) =>
+        after is { State: SubscriptionState.Trial, Confirmed: true } && before is not { Confirmed: true };
 }
 
 /// <summary>

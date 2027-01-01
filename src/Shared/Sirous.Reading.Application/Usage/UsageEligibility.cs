@@ -22,7 +22,7 @@ public enum UsageSkipReason
 /// <param name="DisplayVersion">The version the app reports; CI stamps every shipped build, so the project default means a desk build.</param>
 /// <param name="IsVirtual">True on an emulator or simulator.</param>
 /// <param name="IsTestLab">True on Android Firebase Test Lab (Play's pre-launch report) or in Android Test Harness Mode (Slice 462, <see cref="UsageEligibility.IsTestLabDevice"/>).</param>
-/// <param name="IsTestInstall">True when one of our own test harnesses switched counting off (Slice 179, <see cref="UsageEligibility.NoUsageVariable"/>).</param>
+/// <param name="IsTestInstall">True when one of our own test harnesses switched counting off (Slice 179, <see cref="UsageEligibility.NoUsageVariable"/>), or the Android package id is a test package (Slice 790, <see cref="UsageEligibility.IsTestPackage"/>).</param>
 /// <param name="IsNonStoreInstall">True when the install did not come from the store: a Windows MSIX not signed by the Store, an iOS build from TestFlight or App Review (Slice 179).</param>
 /// <param name="Channel">Where the install came from (Slice 227): only crash reports read it (<see cref="CrashEligibility"/>); usage counts decide on <paramref name="IsNonStoreInstall"/> alone, as before.</param>
 public readonly record struct UsageFacts(bool IsDebug, string DisplayVersion, bool IsVirtual, bool IsTestLab, bool IsTestInstall = false, bool IsNonStoreInstall = false, InstallChannel Channel = InstallChannel.Store);
@@ -41,6 +41,9 @@ public static class UsageEligibility
 
     private const string NoUsageOn = "1";
 
+    /// <summary>The package id suffix of the Android packages our device checks drive (Slice 790): an install with it is a test install, marker or not.</summary>
+    public const string TestPackageSuffix = ".dbg";
+
     private const string TestLabSettingOn = "true";
     private const char VersionSeparator = '.';
     private const int PreReleaseMajor = 0;
@@ -52,6 +55,10 @@ public static class UsageEligibility
 
     /// <summary>True when the value of <see cref="NoUsageVariable"/> switches counting off.</summary>
     public static bool IsNoUsageValue(string? value) => value?.Trim() == NoUsageOn;
+
+    /// <summary>True when the Android package id ends in <see cref="TestPackageSuffix"/> (Slice 790; compared exactly, so <c>.dbgx</c> or <c>.DBG</c> is not). A null or empty id (unreadable) is not a test install.</summary>
+    public static bool IsTestPackage(string? packageId) =>
+        !string.IsNullOrEmpty(packageId) && packageId.EndsWith(TestPackageSuffix, StringComparison.Ordinal);
 
     private static readonly string[] EmulatorFingerprintPrefixes = ["generic/", "generic_"];
     private static readonly string[] EmulatorFingerprintParts = ["robo"];

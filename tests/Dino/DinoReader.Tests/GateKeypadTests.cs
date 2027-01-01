@@ -12,8 +12,19 @@ public class GateKeypadTests
         answer = GateKeypad.Press(answer, "4");
         answer = GateKeypad.Press(answer, "7");
         answer = GateKeypad.Press(answer, "1");
+        answer = GateKeypad.Press(answer, "5");
 
-        Assert.Equal("47", answer);
+        Assert.Equal("471", answer);
+    }
+
+    // Slice 774b: the answers go up to 171, so two digits would lock a grown-up out of the larger ones.
+    [Fact]
+    public void The_largest_answer_fits_the_pad_and_uses_every_digit_it_allows()
+    {
+        string largest = (GateChallenge.MaxLeft * GateChallenge.MaxRight).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(GateKeypad.MaxAnswerDigits, largest.Length);
+        Assert.Equal(largest, largest.Aggregate(string.Empty, (typed, digit) => GateKeypad.Press(typed, digit.ToString())));
     }
 
     [Fact]
@@ -43,30 +54,6 @@ public class GateKeypadTests
         Assert.Equal("Anyone (2)", ChoiceLabels.Unique("Anyone", ["Anyone"], "Cancel"));
         Assert.Equal("Cancel (2)", ChoiceLabels.Unique("Cancel", ["Anyone"], "Cancel"));
         Assert.Equal("Ann (3)", ChoiceLabels.Unique("Ann", ["Ann", "Ann (2)"], "Cancel"));
-    }
-
-    // Slice 363 (mock G2): the card's six answer keys.
-    [Theory]
-    [InlineData(12)]
-    [InlineData(25)]
-    [InlineData(38)]
-    public void Answer_choices_are_six_different_numbers_holding_the_right_one(int answer)
-    {
-        for (int seed = 0; seed < 50; seed++)
-        {
-            IReadOnlyList<int> choices = GateKeypad.AnswerChoices(answer, new Random(seed));
-            Assert.Equal(GateKeypad.AnswerKeyCount, choices.Count);
-            Assert.Equal(choices.Count, choices.Distinct().Count());
-            Assert.Contains(answer, choices);
-            Assert.All(choices, c => Assert.InRange(c, answer - 3, answer + 3));
-        }
-    }
-
-    [Fact]
-    public void Answer_choices_do_not_always_put_the_right_answer_in_the_same_place()
-    {
-        var places = Enumerable.Range(0, 60).Select(seed => GateKeypad.AnswerChoices(20, new Random(seed)).ToList().IndexOf(20)).ToHashSet();
-        Assert.True(places.Count > 1);
     }
 
     [Fact]

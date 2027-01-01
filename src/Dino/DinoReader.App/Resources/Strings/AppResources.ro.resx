@@ -162,12 +162,10 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Blocat.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Mai ține apăsat…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Continuă la întrebare</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>Cât face</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Șterge</value></data>
   <!-- Slice 235 part B: the Windows window (mouse and keyboard). The "Gate_..." hints below name the mouse or keyboard; the "Key_..." strings name the keys. -->
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Cu mouse-ul sau ține apăsată bara de spațiu.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Scrie, apoi Enter</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Scrie, apoi Enter, sau dă clic pe răspuns</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Bara de spațiu</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Săgeata stânga</value></data>
@@ -177,7 +175,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Mai lent e mai ușor pentru cei mici - săgețile stânga și dreapta schimbă viteza</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Citește din nou</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Sfârșit</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>Cât face {0} plus {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Limba poveștii</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · detectată</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Tradu în limba mea</value></data>
@@ -350,7 +347,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Cumpără {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Cumpără {0} cu {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Conectează-te la internet ca să cumperi</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Cartea nu poate fi cumpărată acum. Încearcă mai târziu.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Se așteaptă aprobarea</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Trebuie mai întâi să cumperi această carte.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Ceva nu a mers pe server. Încearcă din nou mai târziu.</value></data>
@@ -380,8 +376,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe lună</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Încearcă gratuit, apoi {0} pe an</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 zile gratuite pentru abonații noi. Apoi se reînnoiește automat în fiecare lună sau în fiecare an la prețul afișat, până când anulezi din contul tău din magazin. Poți anula oricând.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni de utilizare</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Politica de confidențialitate</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Termeni</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Confidențialitate</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gestionează abonamentul</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Ai abonament. Toate cărțile sunt deschise.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Abonează-te din nou</value></data>
@@ -402,11 +398,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Toate cărțile rămân deschise până la {0}, cât timp Microsoft Store încearcă din nou. Verifică metoda de plată ca să le păstrezi.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Rezolvă plata</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 carte de pe raft este blocată și ascunsă de copil. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>Cărți de pe raft blocate și ascunse de copil: {0}. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Abonamentul tău s-a încheiat</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou sau cumpără-le pe cele pe care vrei să le păstrezi.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou sau cumpără cartea pe care vrei să o păstrezi.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>Cărți blocate: {0}. Copilul nu le vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 carte este blocată. Copilul nu o vede. Abonează-te din nou. Unele cărți se pot și cumpăra, ca să le păstrezi.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Vezi planurile în Magazin</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Cumpără · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>Abonamentul nu poate fi verificat</value></data>

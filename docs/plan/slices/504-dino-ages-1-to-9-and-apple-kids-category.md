@@ -1,6 +1,8 @@
 # Slice 504 — Dino: for ages 1 to 9, in Apple's Kids category, and the iOS resubmission
 **Product:** Dino
-**Needs owner:** say when to push the Dino store pictures (B6), and to which stores; remove this line with the answer.
+**Needs owner:** say "send the App Store listing" (Slice 732's send; the iPhone 6.9 and iPad 13 pictures of B6 go with it); remove this line with the answer.
+
+*Plan-cleanup check 2026-12-31: verdict **keep open**, own work left = the App Store half of B6 only. **Google Play is done and read back** (read-only edit, deleted): 24 locales, each with 7 phone, 7 seven-inch and 7 ten-inch screenshots; the en-GB hashes equal dino-marketing `phone-captioned/en` (7 of 7) and `tablet-framed` (7 of 7); phone shot 6 viewed: "For ages 1 to 9. No ads.", no countdown; review state not read (no API). App Store public lookup: live is **1.150.6** (2026-12-29 05:52Z), 7 iPhone and 7 iPad shots, and shot 6 (both viewed) **still says "For ages 3 to 9. No ads." with the "Unlocked" countdown**. The send tool of Slice 732 pins dino-marketing f92ffbd, which contains the redrawn sets (e448227a). The owner's "504: yes!" covered that turn only; the App Store send needs a new yes (`home/rules/store-publishing.md`). The earlier "Needs owner" line (say when and to which stores) is answered and replaced. Items re-read this run: B6, the Status and resume lines, Not yet verified and Watch; items 1-8 and B1-B5 were not re-read.*
 
 *Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because B6 waits for the owner's ask to push the store pictures; that still holds.*
 
@@ -14,7 +16,7 @@
 
 **Status:** built except B6 (2026-12-27): B1-B5 meet their Verify (see *Part B results (2026-12-26)*) and dino-marketing PR 8 is merged with the captions redrawn (*Part B results (2026-12-27)*); open is only the screenshot push (B6), which waits for the owner's own ask (`home/rules/store-publishing.md`). Reopened 2026-12-21; owner that day: "all 4 should be reopened. add a sub part for actually running them, and getting the results".
 
-resume: nothing is left to build. Only B6 remains, and only on the owner's own ask: push the sets and read them back per store.
+resume: nothing is left to build. Google Play half of B6 done (2026-12-31, read back). Only the App Store half remains: it goes with Slice 732's send on the owner's own yes; then read the sets back and tick B6.
 
 *Built: items 1-6 and 8a-8b 2026-12-05, merged as PR #1536 (b637acfc); item 7b (the Debug hook hiding the grown-ups countdown) 2026-12-10, merged as PR #1809 (adb48839c). Part B (B1-B5) merged as PR #2607 (46edf4b04, 2026-12-26), released by the pipeline that day (batched release at 4db4d79f0); dino-marketing PR 8 merged 2026-12-27 (e448227a); left: B6, the screenshot push on the owner's ask. Earlier text of this line: reviewed high + medium, suite passed (Dino 5460/5462, Shared 1809, worker 739; `reviews/s504-suite.md`), not yet verified on a device or in any store. **Priority: first** (owner, 2026-12-05: "plan it as priority but dont do it"). Take it before every other planned Dino slice.*
 
@@ -85,6 +87,7 @@ Items 8c (Microsoft text, a Watch line) and 8d (the rejection-thread reply, owne
 - [x] B4. Sonos link page gate on the S21 and the iOS simulator flow: refused gate, then "Try again", then the passing case. **Verify:** the device-test table with pass/fail per case and the logcat or flow log lines.
 - [x] B5. (superseded by Slice 648 part D, commit 7502945f3; counts 13 + 9 + 1 = 23 equal the catalogue, see *Part B results*; 2026-12-23) Store tab chips "1-5" and "6-9" with every book on its shelf. **Verify:** a screenshot of each chip's shelf, the book counts per chip written here (their sum equals the store book count read from the catalogue).
 - [ ] B6. Push the retaken screenshots to the stores. Prepare fully and **stop before the write**: tell the owner in one line what would be sent, to which store and track (App Store iPhone 6.9" and iPad 13" sets, Google Play phone and tablet), what is already in review there, with the App Store Connect and Play Console deep links; the push through the `store-listing` agent happens only when the owner's own message that turn asks for it (`home/rules/store-publishing.md`). **Verify:** after the go, a read-back per store lists the new files' names and counts, written here.
+  - 2026-12-31, **Google Play done** (sent 02:26Z, Slice 732; read back by the 2026-12-31 plan cleanup): 24 locales x 7 phone, 7 seven-inch, 7 ten-inch; phone files per language `store-dino-phone-{1-picture,2-voices,3-record,4-language,4-language-ja,5-shelf,6-ages}.png`, both tablet slots `store-dino-tablet-*` (the same seven names, `tablet-framed`). **App Store not sent** (Slice 732's send, waits for a yes).
 
 ### Part B results (2026-12-22)
 
@@ -261,9 +264,9 @@ Nothing was sent to any store; B6 is not done. No analytics events (nothing a us
 
 - The shot 6 retake, the four flows, the caption re-render, the Sonos gate and the Store chips moved into Part B (2026-12-21), items B1-B6.
 
-- [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
-- [owner] **You:** check or remove the Dino link in your Sonos household (Sonos app on the phone).
+- (obsolete 2026-12-31: Play was sent) [chrome] What is in review on the Play tracks before the screenshot push: https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- (answered 2026-12-31, "504: yes!"; the App Store send is now Slice 732's owner step) [owner] **You:** Say when to push the Dino screenshots to the stores (dino-marketing PR 8 merged 2026-12-27) | https://appstoreconnect.apple.com/apps/6825053435/distribution and https://play.google.com/console/u/0/developers/5892509739539100062/app/4974567301865424326/publishing
+- (obsolete 2026-12-31: Slice 766 removed and re-added Dino in that household on purpose, 2026-12-30) [owner] **You:** check or remove the Dino link in your Sonos household (Sonos app on the phone).
 - [owner] Kids-category sentence on `site/dino/privacy.html` (5.1.4 wording not checked); `ja`, `ar`, `fa` store text read by hand.
 - [owner] Store writes and live read-back (item 8): App Store and Google Play text read back equal (8a, 8b); Apple's review answer is open (WAITING_FOR_REVIEW); Microsoft not written (8c).
 - [owner] (a) Reply on the rejection thread https://appstoreconnect.apple.com/apps/6825053435/distribution/reviewsubmissions/details/86dc1e04-fbc5-4db2-b774-89ba0823f880 saying: Kids category, age band 5 and under, and 1.137.3 adds the parental gates (the API has no endpoint). Goes to `docs/plan/unverified.md` as a `**You:**` line in the index pass.

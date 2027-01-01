@@ -71,11 +71,13 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
+# Slice 775d: the message stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
       text: "Google Play can.t take payments on this phone.*"
       childOf:
         id: StoreBookPage
+    speed: 60
     timeout: 30000
 - assertNotVisible:
     text: "Buy .*Gingerbread.*"

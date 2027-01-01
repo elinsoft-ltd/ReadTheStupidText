@@ -1061,11 +1061,20 @@ test("book_update takes result:from:to for a shelf book and drops any other deta
 });
 
 // ---- The purchase count (Slice 455) ---------------------------------------------------------------------------------------
-test("purchase takes what.outcome[.offer] from the closed lists: a book is a shelf count, everything else names no book", () => {
+test("purchase takes what.outcome[.offer] from the closed lists: a book is a shelf count, everything else can name no book", () => {
   const shelfDetails = ["book.shown", "book.started", "book.bought", "book.pending", "book.cancelled", "book.failed", "book.already_owned", "book.abandoned"];
   const otherDetails = ["restore.restored", "restore.nothing_to_restore", "code.started", "code.bought", "sub_monthly.shown.trial", "sub_yearly.started.paid", "sub_monthly.bought.code", "sub_yearly.already_owned.paid"];
   for (const detail of shelfDetails) assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail })?.detail, detail, detail);
   for (const detail of otherDetails) assert.equal(parseEvent({ ...noBook, name: "purchase", detail })?.detail, detail, detail);
+});
+
+test("a plan's purchase may name the book whose page it was started from; a restore or a code never does (Slice 793)", () => {
+  for (const detail of ["sub_monthly.shown.trial", "sub_yearly.started.trial", "sub_yearly.bought.paid", "sub_monthly.failed.paid"]) {
+    const kept = parseEvent({ ...shelfEvent, name: "purchase", detail });
+    assert.deepEqual([kept?.book, kept?.source, kept?.detail], [shelfEvent.book, "shelf", detail]);
+    assert.equal(parseEvent({ ...noBook, name: "purchase", detail })?.book, "none", `${detail} from an older app or another place`);
+  }
+  for (const detail of ["restore.restored", "code.started", "code.bought"]) assert.equal(parseEvent({ ...shelfEvent, name: "purchase", detail }), null, detail);
 });
 
 test("purchase drops an unknown or malformed detail, a wrong offer part and a source that does not match the detail", () => {
@@ -1605,6 +1614,32 @@ test("Slice 724 A: the new-books pop-up presses are accepted and a book page may
   assert.equal(parseEvent({ ...shelfEvent, name: "book_page_opened", detail: "somewhere" }), null);
 });
 
+// ---- Slice 775 part D: what a paid book's page showed about buying it, and what "Thank you!" led to ----
+test("Slice 775 D: book_offer_state and after_purchase_choice take only their closed words, about a store book", async () => {
+  const offers = ["buy", "offer", "plus_only", "connect"].map((detail) => ({ ...shelfEvent, name: "book_offer_state", detail }));
+  const choices = ["shelf", "store"].map((detail) => ({ ...shelfEvent, name: "after_purchase_choice", detail }));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: [...offers, ...choices] }), env, on)).status, 204);
+  assert.equal(env.points.length, offers.length + choices.length);
+  assert.equal(parseEvent({ ...shelfEvent, name: "book_offer_state", detail: "cant_buy" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "book_offer_state", detail: "" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", detail: "lock" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "after_purchase_choice", book: "none", source: "none", detail: "shelf" }), null); // both are about a book
+});
+
+// ---- Slice 775 part E: the book page's Amazon row ----
+test("Slice 775 E: paperback_shown and paperback_opened take only a story language, about a store book", async () => {
+  const names = ["paperback_shown", "paperback_opened"];
+  const events = names.flatMap((name) => ["en", "de", "fa"].map((detail) => ({ ...shelfEvent, name, detail })));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events }), env, on)).status, 204);
+  assert.equal(env.points.length, events.length);
+  for (const name of names) {
+    for (const detail of ["", "xx", "https://www.amazon.de/dp/B0TEST0001"]) assert.equal(parseEvent({ ...shelfEvent, name, detail }), null, `${name} ${detail}`);
+    assert.equal(parseEvent({ ...shelfEvent, name, book: "none", source: "none", detail: "en" }), null, `${name} about no book`);
+  }
+});
+
 // ---- Slice 724 part C: the store's presses ----
 test("Slice 724 C: the store's plan, link, All books and filter presses are accepted as tap details", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
@@ -1682,4 +1717,28 @@ test("Slice 754 E3: the shop's four counts are accepted about no book, from thei
   assert.ok(env.points.every((p) => p.doubles.length === 8));
   for (const [name, details] of Object.entries(bad)) for (const detail of details) assert.equal(parseEvent({ ...NO_BOOK_EVENT, name, detail }), null, `${name} ${detail}`);
   for (const [name, details] of Object.entries(good)) assert.equal(parseEvent({ ...shelfEvent, name, detail: details[0] }), null, `${name} about a book`);
+});
+
+// ---- Slice 776 part A: the store search counts carry an outcome only ----
+test("Slice 776 A4: store_search takes found or nothing about no book, and store_search_tapped an author (no book) or a story (its book)", async () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none" };
+  const good = [{ ...noBook, name: "store_search", detail: "found" }, { ...noBook, name: "store_search", detail: "nothing" }, { ...noBook, name: "store_search_tapped", detail: "author" }, { ...shelfEvent, name: "store_search_tapped", detail: "story" }];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: good }), env, on)).status, 204);
+  assert.equal(env.points.length, good.length);
+  for (const typed of ["", "moon", "ash", "اش", "found nothing"]) {
+    assert.equal(parseEvent({ ...noBook, name: "store_search", detail: typed }), null, `store_search ${typed}`);
+    assert.equal(parseEvent({ ...noBook, name: "store_search_tapped", detail: typed }), null, `store_search_tapped ${typed}`);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search", detail: "found" }), null, "a search names no book");
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search_tapped", detail: "author" }), null, "an author has no book");
+  assert.equal(parseEvent({ ...noBook, name: "store_search_tapped", detail: "story" }), null, "a story names its book");
+});
+
+test("Slice 776 A4: store_search_opened takes the field that was tapped, about no book", () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none", name: "store_search_opened" };
+  for (const detail of ["home", "all_books"]) assert.notEqual(parseEvent({ ...noBook, detail }), null, detail);
+  for (const detail of ["", "book_page", "moon"]) assert.equal(parseEvent({ ...noBook, detail }), null, detail);
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search_opened", detail: "home" }), null, "opening the search names no book");
+  assert.notEqual(parseEvent({ ...noBook, name: "shop_language_pick", detail: "search:saved" }), null, "the search page's language button");
 });

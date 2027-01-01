@@ -1,5 +1,5 @@
 # Slice 648 part E (E3, E4, E6; boards 2, 3 and 4 of the Store redesign): the free preview of a paid book, on Android and iOS, with the Debug test store and the pretend store (no money, no Worker).
-# A paid book's page has "Listen to 2 pages free"; it opens the normal reading screen with the chip "Free preview · 1 of 2" (the test store serves a 2-page cut of the book, as the Worker does); next on the last page opens the end sheet
+# A paid book's page has "Preview"; it opens the normal reading screen with the chip "Free preview · 1 of 2" (the test store serves a 2-page cut of the book, as the Worker does); next on the last page opens the end sheet
 # ("To be continued…", Slice 775); "Back to my books" ends a preview opened from the book page back on that page (Slice 775 C3; nothing locks); the book is NOT on the shelf (its page still says Buy, never "On the shelf"); the preview can be played again,
 # and leaving it with the back arrow lands on the book page (the store kept it while the preview was on top).
 # Against the old behaviour (no preview button, no chip, no end sheet) the first assertion fails.
@@ -11,6 +11,8 @@
 # expect-log: [Preview] preview started
 # expect-log: [Preview] end sheet opened
 # expect-log: [Preview] end sheet shape=page
+# expect-log: [Preview] end page edge to edge
+# expect-log: [Preview] end page edges restored
 # expect-log: [Preview] end sheet closed, the preview stays on its last page
 # expect-log: [Preview] end choice back_to_books
 appId: uk.sirous.dinoreader.dbg
@@ -100,10 +102,26 @@ onFlowComplete:
     id: StoreBookPreview
     childOf:
       id: StoreBookPage
+# Slice 775d: Buy stands under the blurb, below the fold on a phone: scroll down to it, then back up to the preview button.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreRowBuy
     childOf:
       id: StoreBookPage
+- scrollUntilVisible:
+    element:
+      id: StoreBookPreview
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: StoreBookPreview
     waitToSettleTimeoutMs: 500
@@ -115,7 +133,14 @@ onFlowComplete:
 # Paused at once (Slice 648 F3, as store-tablet.yaml): the test book has no sound, so its 2 pages read through in about 9 s (silent pieces) and the end sheet opened by itself (phone-size run, 2026-12-20 21:06). Even paused at once the first page can already have moved on (21:25 run: chip on 2 of 2 when the pause landed), so the chip is checked for "of 2" only; the swipe below makes it 2 of 2 either way.
 - tapOn:
     text: "Pause"
+    optional: true   # Slice 794: a preview that has already read to its end has no Pause left (the end sheet opened by itself); the steps below then close it with Back
     waitToSettleTimeoutMs: 300
+- runFlow:
+    when:
+      visible:
+        id: PreviewEnd
+    commands:
+      - back
 - assertVisible:
     text: "Free preview.*[12] of 2"
 - assertVisible:
@@ -168,6 +193,13 @@ onFlowComplete:
       id: StoreBookPage
     timeout: 30000
 # The preview left no trace: the book is not on the shelf (its page still offers Buy and the preview, never "On the shelf"), and the preview plays again.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreRowBuy
     childOf:
@@ -176,6 +208,14 @@ onFlowComplete:
     id: StoreBookOnShelf
     childOf:
       id: StoreBookPage
+- scrollUntilVisible:
+    element:
+      id: StoreBookPreview
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
 - assertVisible:
     id: StoreBookPreview
     childOf:

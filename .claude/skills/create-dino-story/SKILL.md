@@ -1,6 +1,6 @@
 ---
 name: create-dino-story
-description: Make or illustrate a Dino Reader book - gentle story text for ages 1-9, cast descriptions, a cover and one picture per page drawn by driving the Gemini web app in the user's Chrome, a quality check of every picture on its small copy, then build, test, upload and set up its sale product in every store. Use when the user says "make a Dino story", "illustrate <story>", "add pictures to <story>", "add a story to the store", "next book", "approve <book>", or anything in `book-plan.md`.
+description: Make or illustrate a Dino Reader book - gentle story text for ages 1-9, cast descriptions, a cover and one picture per page drawn by driving the Gemini web app in the user's Chrome, a quality check of every picture on its small copy, then build, test and upload (a new book is Dino Plus only, never sold on its own). Use when the user says "make a Dino story", "illustrate <story>", "add pictures to <story>", "add a story to the store", "next book", "approve <book>", or anything in `book-plan.md`.
 ---
 
 # Create or illustrate a Dino Reader story
@@ -52,15 +52,13 @@ order and states. In short:
   said by meaning), the characters and the places. Each Farsi fix is made in `fa.json` and the glossary and only the changed clips are re-rendered; a character or place change goes back to a `setup` illustrator for those sheets only; the page is
   republished. The owner's "text approved" moves the book on **and also approves the characters and places**: write it in `art.md` under `## Characters accepted by the owner` (files, date, his words) the same turn.
 - **`text-approved`** only on the owner's own words. Then the writer translates every other language in `UiLanguage.Supported` (step 1). All of them
-  pass → `translated`. **The same docs PR that sets `text-approved` also starts the book's store products (Slice 662):** the push of
-  `book-plan.md` to `main` runs `.github/workflows/dino-book-store-products.yml`, which makes the Google Play, App Store and Microsoft
-  products while translation goes on; the coordinator reads that run's result (see step 7b) and reports each store. No further ask.
+  pass → `translated`. No store product is made, at this or any other state: a new book is Dino Plus only (step 7b).
 - **After `text-approved` the coordinator draws the pages on its own (owner, 2026-12-17):** no further owner OK before the pictures; the only owner step left is the full review (`waiting-for-final-approval`). A character change after that is a redraw of the affected pages.
 - **One book in `illustrating`** at a time (only page drawing counts, not `setup` sheets), the highest `translated` row. A high-priority book pauses it
   (`illustration-paused`): running page groups finish, no new group starts, and the paused book resumes first when
   the priority book is drawn.
 - **`waiting-for-final-approval`** when the full review passed, `check-audio` prints no gap and the book has its **picked cover** (front and back made by `dino-cover`; no pick, no state). The owner's
-  approval starts step 7 (the store products already exist since `text-approved`, step 7b only reads them); the docs change that ships the book also removes its row.
+  approval starts step 7, and the book is published at once: it waits for no store (step 7b); the docs change that ships the book also removes its row.
 - Every state change: a small docs PR to `main` editing only that book's row (state, branch / PR, date).
 
 ## Who does what
@@ -171,7 +169,6 @@ never stops, delays or fails a book; never wait on a report.**
   | `book-illustrate-finish` | `book/illustrate-finish` | illustrator (`finish`, or `all`) |
   | `book-review`, `book-review-r2`, ... | `book/review` | reviewer (full; **a rerun after a FAIL gets a new step id and label** such as `book-review-r2` / "Review 2", so the first run's `findings` count is kept; the same for `story-text-review-r2`, and any redo of a step) |
   | `book-build` | `book/build` | coordinator |
-  | `book-store-product` | `book/store-product` | coordinator (step 7b: reads the job's run at text approval, and the ship-time readiness) |
   | `book-farsi-review` | `book/farsi-review` | farsi-review (a later, separate flow, Slice 154; the coordinator adds the step when it starts the review and names it in that brief) |
 
 - **`story/owner-read` is sent as a `blocked` step with `waits_on: "owner"`** and a note naming what it waits on, from the moment the English goes to the user until they approve it; put the question in the card's `needs_you` ("Read the English and Farsi of <stem> and pick the voices; say 'story approved' when the text and characters are right", with the link) and its `after_answer`. **While the question is open the coordinator resends the same `needs_you` and `after_answer` in every `report_progress` (a report without them clears the question), keeps the step `blocked` with its note, and reports at least every 5 minutes.** The turn the user approves it sends `needs_you: null` and sets the step `done`.
@@ -179,7 +176,7 @@ never stops, delays or fails a book; never wait on a report.**
 - **`story/translate` starts only after the owner's "text approved"** (the end of `listening-review`; rule of 2026-11-17, step 1 below): never mark it active, and never dispatch the writer's round for the other languages, before that. The Farsi translation (`story/translate-fa`) is the one exception: it is part of the text the owner reads (2026-11-30). The optimiser's "work before approval" check reads this order; this flow is its negative case.
 - Each agent reports its own step with `--under-step <step id>` as a child of the card (the brief names the card key and the step id), through `node ~/.claude/skills/run-wave/board.mjs report-progress --key "<card key>" --under-step "<step id>" --steps "<label>" --step-active|--step-done "<label>" --step-process "<label>|<process key>" [--counts "findings=N"]` (run in the Bash tool, where `~` expands; the done report repeats `--steps` and `--step-process`; the plugin sends nothing for `--under-step` without a step list). The coordinator puts `Board parent: <card key>` and `Board step: <step id>` in every agent brief; with none in the brief the agent reports nothing.
 - Counts: the reviewer sends `findings` (the number of failed pages) on its done step; `farsi-review` sends `findings` and `fixed`.
-- At the end (book live and product set up) mark the card done (`mark_done`).
+- At the end (book live) mark the card done (`mark_done`).
 
 ## 1. Text
 
@@ -204,6 +201,7 @@ never stops, delays or fails a book; never wait on a report.**
 - The other translations, **only after the user has read and approved the English and Farsi** (2026-11-17: a new book was translated before the user's read, then rewritten, and all the translations were lost). The writer translates them once the user says it is right. `dotnet run --project tools/dino/DinoReader.BookBuilder -- dump-pieces <stem>` writes `translations/pieces.json`;
   translate into `content/dino/<stem>/translations/<lang>.json` (every language in `UiLanguage.Supported` besides English).
 - **Every translation is by meaning, never word for word (owner, 2026-12-17).** It must make sense to the listener in that language: idioms, similes, figures of speech and sound words are rendered with what a native speaker would say (Farsi «قیافه‌ی عینِ سه روزِ بارونی» for "a face like three rainy days" meant nothing; it is «با یه قیافه‌ی گرفته و دَمَغ»). The reviewer rereads each language as its listener. The Farsi glossary (`.claude/skills/create-dino-story/fa-glossary.md`) holds the fixed words: «tiptoed» is always «پاورچین پاورچین», «خیلی زود» never «زیادی زود», the rooster's call is «قوقولی قوقول».
+- **Read each language's spoken title, ending line and "Now, the story of" line with this book's title in it (Slice 795).** The sentences are those of `StoryEndingLine.cs` with the book's shelf title of that language put in; read them as a listener and fail a wrong word form (the title would need another ending after the word before it, as Russian "про Ворон"). The fix is the language's line in `StoryEndingLine.cs` (a colon before the title), never a changed title.
 - Never move a `---` once pictures exist: the build fails when picture and page counts differ.
 
 ## 2. Art record
@@ -240,7 +238,7 @@ Prompt templates: [prompts.md](prompts.md).
     (names left to right, heights in Carrot units, Carrot = 1; Pillow only). It cuts the row into connected figures, rescales each
     to its own height on one baseline and saves the result; if it finds a different number of figures than names it writes
     nothing and prints the boxes (exit 2): tune `--gap`, `--bg-tol` or `--min-area` and rerun. Paste the true-size file as the line-up.
-  - **ChatGPT page chats (Slice 610; owner, 2026-12-11): one chat per book for up to 4 pictures.** The first picture goes in a new chat with the reference attachments; the next ones are sent by `chatgpt-draw` with `chat: same <the first picture's chat url>` and no attachments, saying "as in the pictures above" (prompts.md *Draw with ChatGPT*). A new chat starts after 4 pictures, for another book, or when the account changes (a same chat belongs to one account). ChatGPT does not carry an old picture's mistakes into the next one the way Gemini does, so this is allowed for ChatGPT only.
+  - **ChatGPT page chats (Slice 610; owner, 2026-12-11): one chat per book for up to 4 pictures.** The first picture goes in a new chat with the reference attachments; the next ones are sent by `chatgpt-draw` with `chat: same <the first picture's chat url>` and no attachments, saying "as in the pictures above" (prompts.md *Draw with ChatGPT*). A new chat starts after 4 pictures, for another book, or when the account shown is a different one (a same chat belongs to one account; no agent ever switches it). ChatGPT does not carry an old picture's mistakes into the next one the way Gemini does, so this is allowed for ChatGPT only.
   - **A redo of a bad result gets a new chat**; the only exception is a small patch of a bad result, which may continue the chat while the
     chat stays at or under 3 picture requests (the patch counts as one). Past 3, or if the bad picture would steer the patch, start a new chat. Start each by giving it the line-up (plus the sheets of the characters on those pages), then
     "These are the characters. Keep their outfits exactly as shown", every outfit spelled out
@@ -251,7 +249,7 @@ Prompt templates: [prompts.md](prompts.md).
   - The art record's character lines are the canonical outfits, written from the accepted line-up,
     not from the first prompt (the pilot asked for a "red cap" but the line-up drew a knitted beanie;
     later prompts must follow the picture).
-- **Drawing, the chat, the model, the clipboard and the limits are the global `chatgpt-draw` agent's business** (ClaudeSkills Slice 557; Slice 694 part E removed the Gemini-only driving text that used to sit here: the Hydrogen picker, the `__setupPicture` script call, the clipboard and keep-awake rules). Record each picture's size in the art record. When the drawer answers `LIMIT ...`, stop, write where you got to and report the reset time it names; never work around it.
+- **Drawing, the chat, the model, the clipboard and the limits are the global `chatgpt-draw` agent's business** (ClaudeSkills Slice 557; Slice 694 part E removed the Gemini-only driving text that used to sit here: the Hydrogen picker, the `__setupPicture` script call, the clipboard and keep-awake rules). Record each picture's size in the art record. When the drawer answers `LIMIT ...`, stop at once, write where you got to and report the reset time it names; the coordinator sets a timer for that time and resumes by itself. **ChatGPT account switching is not used** (owner, 2026-12-31): draw on the account that is showing, never switch, never ask the owner to switch or sign in, never work around a limit.
 - **Keep the display on while drawing, with either drawer** (2026-10-26): with the screen off Chrome stops rendering, so the page never loads and every drawer call times out. The caller starts `pwsh ~/.claude/skills/picture-draw/gemini-keep-awake.ps1 -Hours <n>` in the background before any unattended illustrator run and stops it afterwards by creating `Downloads\.gemini-keep-awake.stop`. On a locked PC (`LogonUI` is running) the run stops: report it, never retry.
 - **Refusals and the picture model's known mistakes: read `gemini-lessons.md` (beside this file) before writing a prompt** (Slice 497; the file keeps its old name). It holds the refused-name, refusal, sound-effect, window, clothing and teeth lessons that used to sit here, and the wording that fixed each, rewritten every two weeks from the picture log by the `picture-lessons` agent.
 
@@ -311,7 +309,7 @@ Record each pass in the art record table (page, attempt number, why earlier atte
 
 ## 6. Save the pictures
 
-- **Every picture is drawn by the global `chatgpt-draw` agent** (ClaudeSkills Slice 557; Slice 694 part D; owner, 2026-12-10: "you are not supposed to use gemini at all"). Its agent file, its scripts (`chatgpt-png-to-jpg.ps1`, `reference-sheet.ps1`, `check-chatgpt-brief.mjs`, `chatgpt-accounts.mjs`, the Chrome helper `chatgpt-grab.js` and its `manifest.json`) and the `chatgpt-picture` skill live in `D:\ClaudeSkills` (`agents/chatgpt-draw.md`, `skills/picture-draw/`, `skills/chatgpt-picture/SKILL.md`; installed to `~/.claude/`), written there only, never copied here. The sequence (own tab, helper check, accounts judged by what happens, attach, send, wait, grab, save), the snags and the lock rules are in that agent file. The illustrator gets one line back: `SAVED <staging path> <bytes> | png <the kept original under chatgpt-png/> | account <name> | chat <url>`, `REFUSED <reply>`, `LIMIT <attachments|pictures> <account>: <alert text> / ...`, `BUSY ...` or `FAILED <step>: <reason>`.
+- **Every picture is drawn by the global `chatgpt-draw` agent** (ClaudeSkills Slice 557; Slice 694 part D; owner, 2026-12-10: "you are not supposed to use gemini at all"). Its agent file, its scripts (`chatgpt-png-to-jpg.ps1`, `reference-sheet.ps1`, `check-chatgpt-brief.mjs`, `chatgpt-accounts.mjs`, the Chrome helper `chatgpt-grab.js` and its `manifest.json`) and the `chatgpt-picture` skill live in `D:\ClaudeSkills` (`agents/chatgpt-draw.md`, `skills/picture-draw/`, `skills/chatgpt-picture/SKILL.md`; installed to `~/.claude/`), written there only, never copied here. The sequence (own tab, helper check, the showing account judged by what happens, attach, send, wait, grab, save), the snags and the lock rules are in that agent file. The illustrator gets one line back: `SAVED <staging path> <bytes> | png <the kept original under chatgpt-png/> | account <name> | chat <url>`, `REFUSED <reply>`, `LIMIT <attachments|pictures> <account>: <alert text>, resets <time>`, `BUSY ...` or `FAILED <step>: <reason>`.
 - **The brief the illustrator sends it** opens `CHATGPT-DRAW BRIEF`, with `owner`, `prompt file`, `attach`, `upload folder`, `worktree`, `brief file` (the global `check-chatgpt-brief.mjs` refuses a brief without it), `redo` (only for a page the brief marks `redo: yes`) and **`out: <out folder>/staging/cand-<page>.jpg`** (a staging path, never the final one, so the global save replaces nothing). **The log lines come from the drawer, not from you:** the brief carries `log folder: <the worktree's absolute path>/content/dino/<stem>` plus `stem: <stem>`, `page: <page>` and `group: <group>` (its `saved` and `refused` rows then land in the book's own `picture-log.jsonl`). **A book brief has no `account` and no `avoid account` line** (the brief check refuses both; a same chat's first `SAVED` answer carries the `chat <url>` for `chat: same <url>`).
 - **Then the book-only steps, after `SAVED`: `pwsh .claude/skills/create-dino-story/after-save.ps1 -Staged <the staging path of the SAVED line> -Path <out folder>/cand-<page>.jpg -BackupFolder <the brief's backup> -LogFolder <the brief's absolute log folder> [-UserAskedRedo, only for a page the brief marks `redo: yes`]`** (Slice 694 part D; the book-only half of the old global save). It refuses a page the book's `art.md` lists under `## Accepted by the user` unless `-UserAskedRedo`, copies a picture it replaces to the backup folder, moves the staged picture into place, writes `<name>.small.jpg` (`tools/dino/picture-review-copy.ps1`) and the line-70 overlay, and prints ONE line, `SAVED <path> <WxH> <bytes> bytes | small <path> | line70 <overlay png>` (a `WARNING` at its end means the picture is not 3:4; exit 2 = saved but the small copy, the line-70 overlay or the picture-log row update failed (stderr says which): never draw again; for a small copy run `picture-review-copy.ps1`, for a row add it with `picture-log.ps1`; it also points the drawer's `saved` row at the final file and adds the `tries/` copy, refusing a relative `-LogFolder` or a log or picture path inside the primary checkout with exit 1). `-Copy` installs a copy of an earlier saved try (the accepted-try route of `picture-log-and-preview.md`) and leaves the source where it is. Then the illustrator reads the small copy and the line-70 overlay (step 5) and runs `pwsh .claude/skills/create-dino-story/picture-files.ps1 -Verdict pass|fail -Folder <out folder> -Candidate cand-<page>.jpg -Name <cover|page> -Stem <stem> -Page <page> -Group <group> -Reason "<why>" -BackupFolder <the brief's backup> [-UserAskedRedo, only for a page the brief marks `redo: yes`]` (rename or delete the candidate with its small copy, the picture-log check line, and with `-PageCount <n>` the contact sheet once every picture is there). A rejected picture is a new chat: another `chatgpt-draw` (at most 3 tries).
 - **A pasted line-up can leak characters into a picture** (Elves, Peter Rabbit, 2026-10-26): the drawer drew the elves on pages where the plan has none and turned the line-up into a picnic. When that happens, drop the line-up for that picture and spell every look out in words, or attach a crop holding only the characters on that page.
@@ -346,23 +344,16 @@ Read `picture-log-and-preview.md` (this folder) before building, publishing or r
 - After merge, `dino-store.yml`'s `publish-store` job uploads every book whose content hash differs from the live store's, as live + 1 (Slice 158, 239; `tools/dino/upload-store-story.ps1 <id>` is the manual fallback: new `story-v<n>.dino`,
   `meta.json` last; never overwrite a version).
 
-## 7b. The book's sale product (made at text approval by a job; the ship step only reads it)
+## 7b. A new book is Dino Plus only (no store product, no wait)
 
-The user, 2026-11-18: Love from Seagull Island went live in the store but showed "cannot be bought right now", because
-nothing created a new paid book's in-app product; again on 2026-12-16 for Destination Seagull Island. The owner then
-(2026-12-16): giving approval for the Farsi text is enough, the products are made right when the book goes to translation
-(Slice 662). So the products are **not** made here any more:
+The owner, 2026-12-31: "all the new books will only be available on subscription account. so we dont need to request them when
+approving the books and wait for them to be approved by apple, google and microsoft before we publish the books" (Slice 793).
 
-- **At text approval** the docs PR that sets `text-approved` in `book-plan.md` runs `.github/workflows/dino-book-store-products.yml` on `main`
-  (also by hand, optional input `book`): for each row at `text-approved` or later it runs `store-products.mjs --apply --from-book-plan --book <stem>`
-  (title from `content/dino/<stem>/book.json`, else from the row). Read that run (`gh run list --workflow dino-book-store-products.yml`) and report each store's outcome; a red run is fixed
-  or reported before the book moves on. Apple's IAP review takes a day or two (a *Watch* line, not a blocker for translating).
-- **At ship time** only read: `node .github/scripts/book-store-ready.mjs <stem>` prints one line per store (`ready`, `missing`, `waiting for Apple review`) and exits 1 when the book cannot be bought yet.
-  `publish-store-books.mjs --require-sale-products` (the store workflow) and the weekly new-books push hold a new paid book that is not ready, so a book is never listed or announced before it can be bought; the other books go ahead.
-- A book that is free needs no product: its `book.json` says `access: "free"`, and **its `book-plan.md` row says `access: free` as an item of its State cell from planning on** (e.g. "`planned` (access: free)"), because at `text-approved` the book's folder is still on its own branch and the job reads only the row. A row without it is treated as paid.
-- By hand (a rerun, or a book the job could not finish): follow [store-products-by-hand.md](store-products-by-hand.md)
-  (`store-products-local.mjs --apply --book <stem>`, the Microsoft add-on fallback, the next-day `--check-prices`).
-- Report each store's state for the product in the final message. A step that only the user can do gets its direct link there.
+- **Never make a store product for a new book, never ask for one and never wait for a store.** The book is published as soon as step 7 uploads it, and Dino Plus opens it.
+- Nothing is written in `book.json` for this: no `productId`, no marker, no `access` change (a book is paid unless it says otherwise). The publish job leaves the product id out of every book that is not on the
+  closed list `.github/scripts/books-sold-one-by-one.mjs` (the 23 books sold one by one before 2026-12-31). **Never add a book to that list.**
+- A free book still says `access: "free"` in its `book.json` and `access: free` in its `book-plan.md` row.
+- A book on the closed list whose store product needs a repair: [store-products-by-hand.md](store-products-by-hand.md).
 
 ## 8. Check in the app
 

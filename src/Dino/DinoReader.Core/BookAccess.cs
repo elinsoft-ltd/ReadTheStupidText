@@ -115,7 +115,7 @@ public enum StoreAction
     /// <summary>A paid book whose price is not known because the platform store has not answered (offline, no store, a timeout): a calm "connect to buy" note, no button.</summary>
     ConnectToBuy,
 
-    /// <summary>Slice 358: a paid book with no price although the platform store did answer (product unknown or inactive, not for this account): a "can't be bought right now" note, no button.</summary>
+    /// <summary>Slice 358: a paid book with no price although the platform store did answer. With <see cref="StoreCardPlan.PlusOnly"/> it is Plus only (Slice 775 part D: the page shows Preview and the Dino Plus card, no single price and no strip); without it the price read is not over or the store takes no payments, and the page shows its own loading or failure line. No button either way.</summary>
     NotForSaleNow,
 
     /// <summary>The purchase is waiting; shown as waiting, re-read on the next open.</summary>
@@ -311,13 +311,18 @@ public static class BookAccess
             BookState.Finishing => StoreAction.Finishing,
             _ => BuyableAction(price, answer),
         };
+        if (action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered && !priceRead)
+        {
+            action = StoreAction.PricesLoading; // Slice 775 part D (review 1 #1): answered, but this session's price read has not ended: the book's own "Checking prices..." strip says so, never Plus only and never a bare page
+        }
+
         return new StoreCardPlan(state, action, action == StoreAction.Buy ? price : null, IsPlusOnly(state, action, answer, priceRead), action == StoreAction.Buy && detail?.Shown == price ? detail : null);
     }
 
     /// <summary>
     /// Slice 775 part A: the state <b>Plus only</b>: a paid book the store was asked about in full (<see cref="StoreAnswer.Answered"/>) and has no product for, and only once a price read of this session really ended (<c>priceRead</c>: at a cold start the answer says Answered before the first read has ended). Prices still loading, a failed or partly failed read, a store that was not reached,
     /// purchases forbidden and payments blocked are never Plus only (the answer says so); a book that is owned, waiting, finishing or on the shelf is not buyable and so never Plus only. Its action stays
-    /// <see cref="StoreAction.NotForSaleNow"/> (no price, no Buy) until part D draws it.
+    /// <see cref="StoreAction.NotForSaleNow"/> (no price, no Buy); part D draws it as Plus only (<see cref="BookMain.PlusOnly"/>).
     /// </summary>
     public static bool IsPlusOnly(BookState state, StoreAction action, StoreAnswer answer, bool priceRead = true) =>
         priceRead && state == BookState.Buyable && action == StoreAction.NotForSaleNow && answer == StoreAnswer.Answered;
@@ -331,6 +336,18 @@ public static class BookAccess
     /// the price shown is the price of this very product, so the price and the charge always belong to one product.
     /// </summary>
     public static string? BuyProductOf(StoreItem item) => item.Products.FirstOrDefault(product => !SubscriptionProducts.Is(product));
+
+    /// <summary>Slice 793: a paid book the store list gives no product of its own (<see cref="BuyProductOf"/>): only Dino Plus has it, so it never has a price and never a Buy.</summary>
+    public static bool OnlyInPlus(StoreItem item) => item.Sale == BookSale.Paid && BuyProductOf(item) is null;
+
+    /// <summary>Slice 793: the paid books that have a product of their own, the only ones a price can be missing for: a book that is <see cref="OnlyInPlus"/> is never waited for, asked again or counted as unpriced.</summary>
+    public static StoreItem[] SoldAlone(IEnumerable<StoreItem> items) => [.. items.Where(item => item.Sale == BookSale.Paid && !OnlyInPlus(item))];
+
+    /// <summary>
+    /// Slice 793: the book the counts of a Dino Plus opening, and of a plan bought from it, name: the open book page's, when the Plus page was opened from it or from the end of its preview; null from every other place.
+    /// The Worker accepts a book for exactly these two places (<c>PLUS_OPENED_FROM_BOOK</c> in <c>worker/events/dino.ts</c>).
+    /// </summary>
+    public static string? PlanBookOf(string openedFrom, string? pageBookId) => openedFrom is StoreUsage.FromBookPage or StoreUsage.FromPreviewEnd ? pageBookId : null;
 
     /// <summary>Slice 775 part A: what the store said about the book's own product (<see cref="BuyProductOf"/>), or null: never another book's product or a group's.</summary>
     public static BookPrice? DetailOf(StoreItem item, IReadOnlyDictionary<string, BookPrice>? details) =>
@@ -379,6 +396,11 @@ public static class BookAccess
                     return PriceNotice.None;
                 case StoreAction.PricesLoading:
                     anyLoading = true;
+                    break;
+                case StoreAction.NotForSaleNow when plan.PlusOnly:
+                    break; // Slice 775 part D: a book only Dino Plus has is an answer, not a failure: no page message for it
+                case StoreAction.NotForSaleNow when answer == StoreAnswer.Answered:
+                    anyLoading = true; // answered in full, but this session's price read has not ended: still loading, never a failure
                     break;
                 case StoreAction.NotForSaleNow:
                     anyFailed = true;
@@ -498,7 +520,7 @@ public static class BookAccess
 
     /// <summary>The ids of the sold books none of whose products has a (non-blank) price in a reachable store's answer (Slice 358); each one's card says "can't be bought right now". A book with one priced product (its own or a bundle) is not listed, since its card shows Buy.</summary>
     public static string[] UnpricedBooks(IEnumerable<StoreItem> items, IReadOnlyDictionary<string, string> prices) =>
-        [.. items.Where(item => item.Sale == BookSale.Paid && PriceOf(item, prices) is null).Select(item => item.Id)];
+        [.. SoldAlone(items).Where(item => PriceOf(item, prices) is null).Select(item => item.Id)];
 
     /// <summary>The prices to show after a store read: the last known ones, overlaid with what the store just answered, so a failed or timed-out price query never blanks a card.</summary>
     public static IReadOnlyDictionary<string, string> KeepPrices(IReadOnlyDictionary<string, string> previous, IReadOnlyDictionary<string, string> fresh)

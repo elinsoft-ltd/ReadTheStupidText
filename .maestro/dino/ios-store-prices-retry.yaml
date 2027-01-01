@@ -108,9 +108,11 @@ onFlowComplete:
     file: helpers/open-store-book.yaml
     env:
       TITLE: ".*Gingerbread.*"
-- extendedWaitUntil:
-    visible:
+# Slice 775d: the message stands under the blurb, below the fold on a phone.
+- scrollUntilVisible:
+    element:
       id: StoreBookPricesFailed
+    speed: 60
     timeout: 30000
 # The pages under the book page stay laid out and a covered card can match the same text (seen on Android: Maestro reads views marked not important for accessibility): from here the text lookups are scoped to StoreBookPage.
 - assertNotVisible:

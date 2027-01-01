@@ -15,4 +15,24 @@
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Op jouw plank</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Afbeelding laden</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>Over dit boek</value></data>
+  <data name="BookPage_KeepGoing" xml:space="preserve"><value>Blijf in het verhaal</value></data>
+  <data name="BookPage_ThisBook" xml:space="preserve"><value>Dit boek</value></data>
+  <data name="BookPage_PayOnce" xml:space="preserve"><value>Eén keer betalen. Het blijft van jou.</value></data>
+  <data name="BookPage_BuyThisBook" xml:space="preserve"><value>Koop dit boek</value></data>
+  <data name="BookPage_Offer" xml:space="preserve"><value>Aanbieding</value></data>
+  <data name="BookPage_PlusName" xml:space="preserve"><value>Dino Plus</value></data>
+  <data name="BookPage_PlusCardLine" xml:space="preserve"><value>Dit boek, alle andere boeken en nieuwe boeken die alleen in Plus zitten.</value></data>
+  <data name="BookPage_PlusTrial" xml:space="preserve"><value>De eerste 7 dagen gratis.</value></data>
+  <data name="BookPage_SeePlus" xml:space="preserve"><value>Bekijk Dino Plus</value></data>
+  <data name="BookPage_PlusOnlyNote" xml:space="preserve"><value>Dit boek zit alleen in Dino Plus.</value></data>
+  <data name="BookPage_ThankYou" xml:space="preserve"><value>Bedankt!</value></data>
+  <data name="BookPage_ThankYouBody" xml:space="preserve"><value>{0} staat op de plank en blijft van jou.</value></data>
+  <data name="BookPage_ThankYouShelf" xml:space="preserve"><value>Terug naar de plank</value></data>
+  <data name="BookPage_ThankYouStore" xml:space="preserve"><value>Verder kijken in de winkel</value></data>
+  <data name="BookPage_ThankYouHint" xml:space="preserve"><value>‘Terug naar de plank’ vergrendelt Dino weer, zodat het klaar is voor je kind.</value></data>
+  <data name="BookPage_Paperback" xml:space="preserve"><value>Koop het papieren boek</value></data>
+  <data name="BookPage_PaperbackShop" xml:space="preserve"><value>Op Amazon</value></data>
+  <data name="BookPage_PaperbackShopEnglish" xml:space="preserve"><value>Op Amazon · in het Engels</value></data>
+  <data name="BookPage_PaperbackSpoken" xml:space="preserve"><value>Koop het papieren boek op Amazon. Opent buiten Dino.</value></data>
+  <data name="BookPage_PaperbackSpokenEnglish" xml:space="preserve"><value>Koop het papieren boek op Amazon, in het Engels. Opent buiten Dino.</value></data>
 </root>

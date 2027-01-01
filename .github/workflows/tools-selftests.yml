@@ -35,6 +35,10 @@ on:
       - '.github/actions/dino-content/**'
       - '.github/scripts/content-lock-paths*.mjs'
       - '.github/scripts/compare-live-store*.mjs'
+      # Slice 801 part C: the guard against hiding a sound language from an allowed reader, and the publisher helpers it reuses (the paths under tools/ and src/ are above).
+      - '.github/scripts/check-hidden-packs*.mjs'
+      - '.github/scripts/check-hidden-packs.live.json'
+      - '.github/scripts/publish-store-books.mjs'
 
 permissions:
   contents: read
@@ -63,6 +67,7 @@ jobs:
       audio: ${{ steps.scope.outputs.audio }}
       guard: ${{ steps.scope.outputs.guard }}
       bucketproof: ${{ steps.scope.outputs.bucketproof }}
+      hiddenpacks: ${{ steps.scope.outputs.hiddenpacks }}
       lock: ${{ steps.scope.outputs.lock }}
     steps:
       # Slice 760 item 10: a hung checkout ended this job at its limit (run 52086311283), so it has 3 short tries, like the Mac jobs (setup-retry.test.mjs keeps it).
@@ -132,7 +137,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket hidden-packs flow-lint selftests selftests-slow tool-tests; do
             node .github/scripts/changed-since-pass.mjs .github/workflows/tools-selftests.yml "$job" --guard-lists > "$RUNNER_TEMP/files-$job.txt"
           done
 
@@ -173,7 +178,7 @@ jobs:
           # Slice 694 part E: the second grep drops the moved picture logs, originals and review notes too, so a picture approval or a note change starts no audio job.
           # The whole pull request: the list of a job that has no earlier pass (`*`).
           changed="$(git diff --name-only --no-renames "$BASE" "$GITHUB_SHA")"
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do
+          for job in reader-schema-selftest audio-alignment content-from-bucket hidden-packs flow-lint selftests selftests-slow tool-tests; do
             if [ "$(head -n 1 "$RUNNER_TEMP/files-$job.txt")" = '*' ]; then printf '%s\n' "$changed" > "$RUNNER_TEMP/files-$job.txt"; fi
           done
           : > "$RUNNER_TEMP/moved.txt"
@@ -212,10 +217,10 @@ jobs:
             groups_to "$1" "$2"
           }
           flag() { if grep -qE "$2" "$RUNNER_TEMP/$3"; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi; }
-          for job in reader-schema-selftest audio-alignment content-from-bucket flow-lint selftests selftests-slow tool-tests; do expand "$job"; done
+          for job in reader-schema-selftest audio-alignment content-from-bucket hidden-packs flow-lint selftests selftests-slow tool-tests; do expand "$job"; done
           # ClaudeSkills Slice 601 part C: a fork's pull request has no test picker, so every test job runs with every group of the list (groups.mjs, an empty pick). `lock` starts no test, it says whether the pin moved.
           if [ "${TEST_PICKER_FORK:-}" = true ]; then
-            for name in tooling toolingslow tooltests cloudtests contentstore pslint flowlint audio guard bucketproof; do echo "$name=true" >> "$GITHUB_OUTPUT"; done
+            for name in tooling toolingslow tooltests cloudtests contentstore pslint flowlint audio guard bucketproof hiddenpacks; do echo "$name=true" >> "$GITHUB_OUTPUT"; done
             flag lock '^content\.lock$' files-audio-alignment.txt
             for job in selftests selftests-slow tool-tests; do : > "$RUNNER_TEMP/picked-$job.json"; done
             groups_to selftests selftestgroups
@@ -246,6 +251,8 @@ jobs:
           flag pslint '(\.ps1|^PSScriptAnalyzerSettings\.psd1|^\.github/workflows/tools-selftests\.yml)$' expanded-tool-tests.txt
           flag flowlint '^src/.*\.(cs|swift|kt|java)$' expanded-flow-lint.txt
           flag audio '^(src/Dino/DinoReader\.Core/|src/Shared/Sirous\.Reading\.Application/|src/Dino/DinoReader\.App/StoryVoicing\.cs$|tools/dino/DinoReader\.BookBuilder/|tools/dino/premade-audio/say-words\.json$|content/dino/|\.github/workflows/tools-selftests\.yml$)' expanded-audio-alignment.txt
+          # Slice 801 part C: the hidden-sound-language guard reads the books (its verdict), ReaderSchema.cs (the current reader), the tracked exceptions, its own script and the publisher's helpers it reuses.
+          flag hiddenpacks '^(content/dino/|src/Dino/DinoReader\.Core/ReaderSchema\.cs$|tools/dino/reader-schema/|tools/dino/DinoReader\.BookBuilder/|\.github/scripts/(check-hidden-packs(\.test|\.live)?|publish-store-books|check-schema-packs)\.(mjs|json)$|\.github/workflows/tools-selftests\.yml$)' expanded-hidden-packs.txt
           flag guard '^(\.github/scripts/check-reader-schema(\.test)?\.mjs|\.github/workflows/tools-selftests\.yml)$' expanded-reader-schema-selftest.txt
 
   # Slice 641: the guard that makes a reading change raise ReaderSchema.Version (it uses a throwaway git repository).
@@ -274,15 +281,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Slice 675 part C3: when the pin (content.lock) is in the change, check-audio-record.mjs reads the clip paths it moved with content.mjs changed (node and the tool's packages are installed only then).
+      # Slice 675 part C3: when the pin (content.lock) is in the change, check-audio-record.mjs reads the clip paths it moved with content.mjs changed. Node and the tool's packages are always installed (Slice 794): the `lock` flag reads the files changed since the last pass, while the check compares with the pull request's base, so a second push could start the job without them.
       - name: Set up Node for the pin check
-        if: needs.scope.outputs.lock == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 26
 
       - name: Install the content tool's packages
-        if: needs.scope.outputs.lock == 'true'
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: tools/dino/content
 
@@ -375,6 +380,89 @@ jobs:
       # Names the books whose book.json differs from the live store (the pin may be older than main); warnings, not a failure.
       - name: Compare the pulled books with the live store (read-only)
         run: node .github/scripts/compare-live-store.mjs
+
+  # Slice 801 part C: a change to the books or the reader schema must not hide a sound language from a reader the live app-config still allows (the same check dino-store.yml runs before an upload).
+  # check-schema takes about 14 minutes (every book language is judged for every older reader). The full history is fetched: the `dino-v*` tags say which app version is which reader.
+  hidden-packs:
+    needs: scope
+    if: needs.scope.outputs.hiddenpacks == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      # 3 short checkout tries, like the `scope` job (setup-retry.test.mjs keeps it).
+      - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, and check-schema builds the older readers from their commits
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The audio manifests for check-schema and each book's book.json for the list of books in content.
+      - name: Fetch the book files from the content store
+        uses: ./.github/actions/dino-content
+        with:
+          include: |
+            content/dino/*/audio/*/manifest.json
+            content/dino/*/book.json
+          r2-account-id: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
+          r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
+          r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
+
+      - name: Judge which older readers read each sound pack
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      - name: Check that no sound language is hidden from an allowed reader
+        run: node .github/scripts/check-hidden-packs.mjs --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
 
   # Slice 406 item 6b: an app source change (C#, Swift, Kotlin, Java under src) runs only the folder lint, which checks every `# expect-log:` marker against that source; a tools change runs the whole set below.
   # Skipped when `selftests` runs anyway (its own lint step does the same check).

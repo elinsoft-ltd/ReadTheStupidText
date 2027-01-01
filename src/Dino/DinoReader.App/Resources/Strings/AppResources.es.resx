@@ -160,11 +160,9 @@
   <data name="Lock_LockedByHand" xml:space="preserve"><value>Bloqueado.</value></data>
   <data name="Gate_KeepHolding" xml:space="preserve"><value>Sigue manteniendo…</value></data>
   <data name="Gate_Continue" xml:space="preserve"><value>Continuar a la pregunta</value></data>
-  <data name="Gate_WhatIs" xml:space="preserve"><value>¿Cuánto es</value></data>
   <data name="Gate_Backspace" xml:space="preserve"><value>Borrar</value></data>
   <data name="Gate_HoldCaptionWindows" xml:space="preserve"><value>Con el ratón, o mantén pulsada la barra espaciadora.</value></data>
   <data name="Gate_TypeEnterWindows" xml:space="preserve"><value>Escríbelo y pulsa Intro</value></data>
-  <data name="Gate_TypeOrClickWindows" xml:space="preserve"><value>Escríbelo y pulsa Intro, o haz clic en la respuesta</value></data>
   <data name="Key_Space" xml:space="preserve"><value>Barra espaciadora</value></data>
   <data name="Key_Enter" xml:space="preserve"><value>Intro</value></data>
   <data name="Key_Left" xml:space="preserve"><value>Flecha izquierda</value></data>
@@ -173,7 +171,6 @@
   <data name="Speed_SubWindows" xml:space="preserve"><value>Más lento es más fácil para los pequeños - cambia con las flechas izquierda y derecha</value></data>
   <data name="Reading_ReadAgain" xml:space="preserve"><value>Leer otra vez</value></data>
   <data name="Reading_TheEnd" xml:space="preserve"><value>Fin</value></data>
-  <data name="Gate_SumQuestion" xml:space="preserve"><value>¿Cuánto es {0} más {1}?</value></data>
   <data name="Story_Language" xml:space="preserve"><value>Idioma del cuento</value></data>
   <data name="Story_LanguageDetected" xml:space="preserve"><value>{0} · detectado</value></data>
   <data name="Story_Translate" xml:space="preserve"><value>Traducir a mi idioma</value></data>
@@ -346,7 +343,6 @@
   <data name="Store_BuyFor" xml:space="preserve"><value>Comprar {0}</value></data>
   <data name="Store_BuyStory" xml:space="preserve"><value>Comprar {0} por {1}</value></data>
   <data name="Store_ConnectToBuy" xml:space="preserve"><value>Conéctate a internet para comprar</value></data>
-  <data name="Store_NotForSaleNow" xml:space="preserve"><value>Este libro no se puede comprar ahora mismo. Inténtalo de nuevo más tarde.</value></data>
   <data name="Store_Waiting" xml:space="preserve"><value>Esperando aprobación</value></data>
   <data name="Error_PaymentRequired" xml:space="preserve"><value>Primero tienes que comprar este libro.</value></data>
   <data name="Error_Server" xml:space="preserve"><value>Algo salió mal en el servidor. Inténtalo de nuevo más tarde.</value></data>
@@ -376,8 +372,8 @@
   <data name="Sub_Monthly" xml:space="preserve"><value>Prueba gratis y luego {0} al mes</value></data>
   <data name="Sub_Yearly" xml:space="preserve"><value>Prueba gratis y luego {0} al año</value></data>
   <data name="Sub_Terms" xml:space="preserve"><value>7 días gratis para nuevos suscriptores. Después se renueva solo cada mes o cada año al precio indicado, hasta que canceles en tu cuenta de la tienda. Cancela cuando quieras.</value></data>
-  <data name="Sub_TermsLink" xml:space="preserve"><value>Condiciones de uso</value></data>
-  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Política de privacidad</value></data>
+  <data name="Sub_TermsLink" xml:space="preserve"><value>Condiciones</value></data>
+  <data name="Sub_PrivacyLink" xml:space="preserve"><value>Privacidad</value></data>
   <data name="Sub_Manage" xml:space="preserve"><value>Gestionar suscripción</value></data>
   <data name="Sub_Active" xml:space="preserve"><value>Estás suscrito. Todos los libros están abiertos.</value></data>
   <data name="Sub_Again" xml:space="preserve"><value>Suscribirse de nuevo</value></data>
@@ -398,11 +394,11 @@
   <data name="Sub_GraceBody_Microsoft" xml:space="preserve"><value>Todos los libros siguen abiertos hasta el {0} mientras Microsoft Store lo intenta de nuevo. Revisa tu forma de pago para conservarlos.</value></data>
   <data name="Sub_FixPayment" xml:space="preserve"><value>Arreglar el pago</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>Tu suscripción terminó</value></data>
-  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro de tu estante está bloqueado y oculto para tu hijo. Suscríbete de nuevo o compra el que quieras conservar.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libros de tu estante están bloqueados y ocultos para tu hijo. Suscríbete de nuevo o compra los que quieras conservar.</value></data>
+  <data name="Sub_EndedBody_One" xml:space="preserve"><value>1 libro de tu estante está bloqueado y oculto para tu hijo. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} libros de tu estante están bloqueados y ocultos para tu hijo. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>Tu suscripción terminó</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libros están bloqueados. Tu hijo no los ve. Suscríbete de nuevo o compra los que quieras conservar.</value></data>
-  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro está bloqueado. Tu hijo no lo ve. Suscríbete de nuevo o compra el que quieras conservar.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} libros están bloqueados. Tu hijo no los ve. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
+  <data name="Sub_BannerBody_One" xml:space="preserve"><value>1 libro está bloqueado. Tu hijo no lo ve. Suscríbete de nuevo. Algunos libros también se pueden comprar para conservarlos.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>Ver planes en la tienda</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>Comprar · {0}</value></data>
   <data name="Sub_OfflineTitle" xml:space="preserve"><value>No se puede comprobar tu suscripción</value></data>

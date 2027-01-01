@@ -20,7 +20,8 @@ public sealed class FirstLayoutGateTests
         Assert.DoesNotContain(".Start()", create);
         Assert.Contains("OpenSavedListAtFirstLayout(navigation, store)", window);
         Assert.Contains("page.SizeChanged -= OnSizeChanged", window);
-        Assert.Contains("_firstLayout.WaitAsync(FirstLayoutGate.DefaultWait)", client);
+        Assert.Contains("WaitForListMomentAsync()", client); // Slice 775 C1e (e): the sweep and the price read wait for the list moment, which waits for the first layout
+        Assert.Contains("_firstLayout.WaitAsync(FirstLayoutGate.DefaultWait)", File.ReadAllText(Path.Combine(app, "StoreClient.ShelfIndex.cs")));
     }
 
     [Fact]

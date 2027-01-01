@@ -1,0 +1,164 @@
+# Slice 775 part D (D3, D4; mocks Offer, Thanks, ShelfAfter), batch 3: a sold book on offer shows its crossed-out normal price, its price and the Offer tag in the "This book" card above the Dino Plus card; Buy ends on "Thank you!"
+# with two ways on: "Keep looking in the store" leaves Dino unlocked, "Back to the shelf" locks it and the bought book stands first on the child's shelf.
+# The Debug pretend store does it: fake-purchases paid=<two books> offer=three-little-pigs:1 thanks=1 (without thanks=1 a Debug build skips the page so the older flows keep working). The gate is not tapped: the enter-grown-up hook stands in for it.
+# Against the old page there is no offer look, no card and no "Thank you!", so the first scroll fails. Twin: ios-store-thank-you.yaml. Runs in under 4 minutes on a phone and on a tablet.
+# expect-log: HOOK test-store ok ok
+# expect-log: HOOK fake-purchases ok on paid=2 owned=0 failprices=0 unpriced=0 offers=1
+# expect-log: HOOK skip-first-run ok
+# expect-log: [ThankYou] shown
+# expect-log: analytics-event after_purchase_choice
+# expect-log: analytics-event book_offer_state
+appId: uk.sirous.dinoreader.dbg
+name: A sold book on offer shows its offer look; Buy ends on Thank you with two ways on
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: fake-purchases
+        mode: "off"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow uses the Debug test store and the pretend store only, and needs a shelf without the sold books.
+    clearState: true
+    arguments:
+      cmd: test-store
+      mode: ok
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 90000
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man,three-little-pigs", price: "$0.99", offer: "three-little-pigs:1", thanks: "1"}}
+- launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: store}}
+- extendedWaitUntil:
+    visible:
+      id: StoreHome
+    timeout: 30000
+# The offer book: the crossed-out price, the price and the Offer tag, then both cards.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Three Little Pigs.*"
+- scrollUntilVisible:
+    element:
+      id: StoreBookPriceCrossed
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    id: StoreBookPriceCrossed
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookOfferTag
+    childOf:
+      id: StoreBookPage
+- assertVisible:
+    id: StoreBookBuyCard
+    childOf:
+      id: StoreBookPage
+- takeScreenshot: shot-thank-you-offer
+- scrollUntilVisible:
+    element:
+      id: StoreBookPlus
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- assertVisible:
+    id: StoreBookPlusCard
+    childOf:
+      id: StoreBookPage
+- takeScreenshot: shot-thank-you-cards
+# Buy: "Thank you!" shows with the book's cover and its two ways on.
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    direction: UP
+    speed: 60
+    timeout: 60000
+- tapOn:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreThankYou
+    timeout: 60000
+- assertVisible:
+    id: StoreThankYouBody
+- assertVisible:
+    id: StoreThankYouShelf
+- assertVisible:
+    id: StoreThankYouStore
+- takeScreenshot: shot-thank-you
+# "Keep looking in the store" leaves Dino unlocked: the Store is there and the lock says so. The "Unlocked" chip stands aside while a book page is open (Slice 648 D), so the bar's or rail's lock is read, not LockChip.
+- tapOn:
+    id: StoreThankYouStore
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: StoreThankYou
+    timeout: 20000
+- assertVisible:
+    id: StoreBookPage
+- assertVisible:
+    id: GalleryLock
+    text: "Unlocked.*"
+- tapOn:
+    id: StoreBookBack
+- extendedWaitUntil:
+    notVisible:
+      id: StoreBookPage
+    timeout: 20000
+# The second book: Buy, "Thank you!", then "Back to the shelf" locks Dino and the shelf shows that book first.
+- runFlow:
+    file: helpers/open-store-book.yaml
+    env:
+      TITLE: ".*Gingerbread.*"
+- scrollUntilVisible:
+    element:
+      id: StoreRowBuy
+      childOf:
+        id: StoreBookPage
+    speed: 60
+    timeout: 60000
+- tapOn:
+    id: StoreRowBuy
+    childOf:
+      id: StoreBookPage
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreThankYou
+    timeout: 60000
+- tapOn:
+    id: StoreThankYouShelf
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 20000
+# The chip was already hidden on the book page, so the lock is read as well: it says "Locked" only once Dino locked.
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+      text: "Locked.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- assertVisible:
+    id: StoryTileTitle
+    text: "The Gingerbread Man"
+    index: 0
+- takeScreenshot: shot-thank-you-shelf

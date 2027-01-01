@@ -75,8 +75,8 @@ test('Slice 733 A3/A4/A5: release-dino.yml wires the decision, the draft guard a
     assert.match(testflight, /release-publish-dino\.outputs\.ipa == 'true'/);
 });
 
-// Slice 710: the TestFlight upload goes through the API from ubuntu; the Mac upload is only a fallback that runs when the first job failed.
-test('Slice 710: testflight-submit-dino runs on ubuntu-latest and the Mac fallback starts only when it failed', () => {
+// Slice 710: the TestFlight upload goes through the API from ubuntu. Slice 791: the Mac fallback job is gone; a failed upload leaves the run red and is retried by rerunning the job.
+test('Slice 710, 791: testflight-submit-dino runs on ubuntu-latest and the Mac fallback job no longer exists', () => {
     const yml = readFileSync(new URL('../workflows/release-dino.yml', import.meta.url), 'utf8');
     const job = (name) => yml.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][\w-]*:\n/)[0].split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
     const first = job('testflight-submit-dino');
@@ -88,20 +88,11 @@ test('Slice 710: testflight-submit-dino runs on ubuntu-latest and the Mac fallba
     assert.match(first, /\n    timeout-minutes: (\d+)\n/);
     assert.ok(Number(/\n    timeout-minutes: (\d+)\n/.exec(first)[1]) >= 20 + 40, 'the job limit must cover the upload and the confirm step');
 
-    const mac = job('testflight-submit-dino-mac');
-    assert.match(mac, /\n    runs-on: macos-26\n/);
-    assert.match(mac, /needs: \[[^\]]*testflight-submit-dino\]/);
-    const condition = /\n    if: >-\n((?:      .*\n)+)/.exec(mac + '\n')[1];
-    assert.match(condition, /^      !cancelled\(\)$/m, 'a job that needs a failed job starts only with a status function');
-    assert.match(condition, /needs\.testflight-submit-dino\.result == 'failure'/);
-    assert.deepEqual(condition.match(/needs\.testflight-submit-dino\.result[^\n]*/g), ["needs.testflight-submit-dino.result == 'failure'"]);
-    assert.doesNotMatch(condition, /always\(\)/);
-    // The same ipa and secrets conditions as the first job.
-    const rest = (text) => [...text.matchAll(/&& (needs\.[\w.-]+ == '[^']+')/g)].map((m) => m[1]).filter((c) => !c.includes('testflight-submit-dino'));
-    assert.deepEqual(rest(condition), rest(/\n    if: >-\n((?:      .*\n)+)/.exec(first + '\n')[1]));
-    assert.match(mac, /testflight-upload\.sh/);
-    assert.match(mac, /plutil/);
-    assert.match(mac, /if: steps\.there\.outputs\.present != 'true'/);
+    // Slice 791: the fallback job is removed, with every trace of it and of the altool upload.
+    assert.ok(!yml.includes('testflight-submit-dino-mac'), 'release-dino.yml still names the removed Mac fallback job');
+    const code = yml.split('\n').filter((line) => !/^\s*#/.test(line) && !/^\s+- '/.test(line)).join('\n'); // not comments, not the push path list
+    assert.doesNotMatch(code, /testflight-upload\.sh/);
+    assert.doesNotMatch(code, /runs-on: macos-/);
 });
 
 // Slice 768: "no runner" is any result other than success, failure and skipped (a never-acquired job was not seen as `cancelled`).
@@ -181,7 +172,7 @@ test('Slice 768: the no-Mac step prints the raw result from env, never pasted in
     const yml = releaseYml();
     const code = yml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
     assert.doesNotMatch(code, /\balways\(\)/);
-    // Slice 769 B1: no condition inside the publish job reads failure() (the TestFlight Mac fallback's own failure() is in another job), and its Publish step has no `if:` of its own
+    // Slice 769 B1: no condition inside the publish job reads failure() and its Publish step has no `if:` of its own
     // and no step in the job has `if: always()`: the job's `needs` and the two gated steps decide, nothing else can start a publish.
     const publishJob = jobText(code, 'release-publish-dino');
     assert.doesNotMatch(publishJob, /failure\(\)/);
@@ -189,7 +180,7 @@ test('Slice 768: the no-Mac step prints the raw result from env, never pasted in
     assert.doesNotMatch(publishStep, /^ {8}if:/m, 'the Publish step has no if:');
     assert.doesNotMatch(publishJob, /^ {8}if: .*always\(\)/m, 'no step of the publish job runs on always()');
     // Everything after the publish job starts only when its output `released` is true, which only its Publish step sets. A renamed or removed job fails here, it is not passed over.
-    for (const j of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino', 'testflight-submit-dino-mac']) {
+    for (const j of ['store-submit-dino', 'play-test-dino', 'testflight-submit-dino']) {
         assert.ok(code.includes(`\n  ${j}:\n`), `${j} is missing from release-dino.yml (renamed or removed?)`);
         assert.match(jobText(code, j), /release-publish-dino\.outputs\.released == 'true'/, j);
     }
@@ -238,7 +229,7 @@ test('Slice 768: the real jq filter of name-cancelled-builds-dino names an aband
     assert.equal(out.stdout.trim(), 'build-dinoios');
 });
 
-// Slice 769 B1 (Slice 710 finding #1): the upload step has its own limit below the job's, so a hung upload fails the step (the job fails, the Mac fallback runs) instead of cancelling the job.
+// Slice 769 B1 (Slice 710 finding #1): the upload step has its own limit below the job's, so a hung upload fails the step (the job fails with its own log) instead of cancelling the job.
 test('Slice 769: the API upload step has its own timeout-minutes, and setup + upload + confirm fit in the job limit', () => {
     const text = jobText(releaseYml(), 'testflight-submit-dino');
     const minutes = (step) => Number(/timeout-minutes: (\d+)/.exec(step)?.[1]);
