@@ -1,7 +1,7 @@
 ### Slice 810 — Dino: sideways, the free preview's buttons never cover the first line
 **Product:** Dino
 
-*Planned 2027-01-01 from the app check of the two new books (Slice 808).*
+*In progress (claimed).*
 
 **Untried:** none
 
