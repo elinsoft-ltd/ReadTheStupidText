@@ -79,7 +79,7 @@ public partial class StorePage
 	private string PanelKey()
 	{
 		StoreOffer offer = StoreFilter.Offered(_allRows, r => r.Item, r => r.IsOnShelf, StoreFilterSelection.None, FilterContext());
-		return LanguageChoice.Current() + "|" + StoryLanguages.ShopContentLanguage() + "|" + string.Join(',', Enum.GetValues<StoreFilterGroup>().SelectMany(offer.In).Select(c => c.Group + ":" + c.Key));
+		return LanguageChoice.Current() + "|" + string.Join(',', Enum.GetValues<StoreFilterGroup>().SelectMany(offer.In).Select(c => c.Group + ":" + c.Key));
 	}
 
 	// The window crossed the panel's width (W6): a panel that is no longer wanted goes, a pop-up that is open when the panel arrives closes; the chosen filters stay. The list and chips draw again after this layout pass.
