@@ -107,6 +107,7 @@ onFlowComplete:
       id: StoreBookPage
     timeout: 30000
 # A restart with the store unreachable: the phone still holds the store's list from before, and the shelf still shows only the family's book.
+# launchApp-restart: the check is the shelf of a new process with no store
 - launchApp:
     arguments:
       cmd: test-store
