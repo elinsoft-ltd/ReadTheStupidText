@@ -309,7 +309,9 @@ export const STORE_SEARCH_TAPS = ["author", "story"] as const;
 export const AUTHOR_OPENED_FROM = ["search", "book_page", "more_by"] as const;
 export const AUTHOR_SORTS = ["popular", "newest", "a_z"] as const;
 export const TRIAL_REMINDER_DETAILS = ["set", "not_allowed", "shown", "opened", "cancelled"] as const; // Slice 777 part B: what happened to the free trial's day-5 reminder (trial_reminder's detail)
-export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
+export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "on_offer", "not_on_shelf", "paperback", "author"] as const; // Slice 776 part C added on_offer, paperback and author (never a writer's name); the ages age_1_5 and age_6_9 (and the old ranges older apps send) match FILTER_AGE_PATTERN
+// Slice 776 part C: "See all" on one of the three top rows of the store home.
+export const STORE_ROW_OPENED = ["free", "on_offer", "paperbacks"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;
 
 // ---- Whose fault a store failure was, and what the shop showed (Slice 754 part E) -------------------------------------------

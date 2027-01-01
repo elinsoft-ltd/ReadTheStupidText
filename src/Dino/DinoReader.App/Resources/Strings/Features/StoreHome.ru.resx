@@ -35,4 +35,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>Убрать фильтр {0}</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, включено</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, выключено</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>Скидки</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>Ненадолго</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>Бумажные книги</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>Есть и в печати, на Amazon</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>БУМАЖНАЯ КНИГА</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>Есть бумажная книга</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>АВТОР</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>Любой автор</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>Выберите автора</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>Поиск авторов</value></data>
 </root>

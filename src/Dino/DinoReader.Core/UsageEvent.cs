@@ -180,6 +180,9 @@ public static class UsageEventName
     public const string AuthorOpened = "author_opened";
     public const string AuthorSorted = "author_sorted";
 
+    // Slice 776 part C: "See all" on one of the three top rows of the store home. store_row_opened (detail StoreHome.RowOpenedDetail: free, on_offer or paperbacks). About no book.
+    public const string StoreRowOpened = "store_row_opened";
+
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
 }

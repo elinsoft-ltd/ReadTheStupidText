@@ -36,4 +36,14 @@
   <data name="StoreHome_RemoveFilter" xml:space="preserve"><value>फ़िल्टर {0} हटाएँ</value></data>
   <data name="StoreHome_ChipOn" xml:space="preserve"><value>{0}, चालू</value></data>
   <data name="StoreHome_ChipOff" xml:space="preserve"><value>{0}, बंद</value></data>
+  <data name="StoreHome_OnOffer" xml:space="preserve"><value>ऑफ़र पर</value></data>
+  <data name="StoreHome_OnOfferLine" xml:space="preserve"><value>थोड़े समय के लिए</value></data>
+  <data name="StoreHome_Paperbacks" xml:space="preserve"><value>छपी किताबें</value></data>
+  <data name="StoreHome_PaperbacksLine" xml:space="preserve"><value>अमेज़न पर छपी हुई भी</value></data>
+  <data name="StoreHome_GroupPaperback" xml:space="preserve"><value>छपी किताब</value></data>
+  <data name="StoreHome_PaperbackAvailable" xml:space="preserve"><value>छपी किताब उपलब्ध है</value></data>
+  <data name="StoreHome_GroupAuthor" xml:space="preserve"><value>लेखक</value></data>
+  <data name="StoreHome_AnyAuthor" xml:space="preserve"><value>कोई भी लेखक</value></data>
+  <data name="StoreHome_PickAuthor" xml:space="preserve"><value>लेखक चुनें</value></data>
+  <data name="StoreHome_SearchAuthors" xml:space="preserve"><value>लेखक खोजें</value></data>
 </root>

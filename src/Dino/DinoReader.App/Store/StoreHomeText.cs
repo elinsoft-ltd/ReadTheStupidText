@@ -7,7 +7,7 @@ namespace DinoReader;
 public static class StoreHomeText
 {
 	/// <summary>A choice's name, as a chip, the count line and a spoken name say it: "Kids' favourite", "Bedtime", "Ages 3–5", "Free", "Not on my shelf".</summary>
-	public static string Name(StoreChoice choice)
+	public static string Name(StoreChoice choice, Func<string, string>? writerShown = null)
 	{
 		if (choice.AsTag is { } tag)
 		{
@@ -21,11 +21,23 @@ public static class StoreHomeText
 
 		if (choice.AsAge is { } age)
 		{
-			return StoreText.AgeRange(age.Min, age.Max);
+			return string.Create(AppResources.Culture, $"{age.Min}\u2013{age.Max}"); // the board's "1–5" and "6–9": numbers only
 		}
 
-		return choice.AsPrice == StorePriceChoice.NotOnShelf ? AppResources.StoreHome_NotOnShelf : AppResources.Store_Free;
+		if (choice.AsAuthor is { } writer)
+		{
+			return writerShown?.Invoke(writer) ?? writer; // the name in the story language, never the key
+		}
+
+		return choice.Group == StoreFilterGroup.Paperback ? AppResources.StoreHome_PaperbackAvailable : PriceName(choice.AsPrice);
 	}
+
+	private static string PriceName(StorePriceChoice? price) => price switch
+	{
+		StorePriceChoice.NotOnShelf => AppResources.StoreHome_NotOnShelf,
+		StorePriceChoice.OnOffer => AppResources.StoreHome_OnOffer,
+		_ => AppResources.Store_Free,
+	};
 
 	public static string TagName(StoreTag tag) => tag switch
 	{
@@ -77,5 +89,37 @@ public static class StoreHomeText
 	};
 
 	/// <summary>The AutomationId of a filter choice's chip, after "FilterChip" (on the list) or "FilterSheet" (in the sheet): the tag, theme or price name, or "Age3to5".</summary>
-	public static string ChoiceId(StoreChoice choice) => choice.Group == StoreFilterGroup.Age ? "Age" + choice.Key.Replace("-", "to") : choice.Key;
+	public static string ChoiceId(StoreChoice choice) => choice.Group switch
+	{
+		StoreFilterGroup.Age => "Age" + choice.Key.Replace("-", "to"),
+		StoreFilterGroup.Author => "Author", // the chip is the one Author row; the writer's name is never part of an id
+		_ => choice.Key,
+	};
+
+	/// <summary>The title of a top row of the home (Slice 776 part C, board Main).</summary>
+	public static string TopRowTitle(StoreTopRow row) => row switch
+	{
+		StoreTopRow.Free => AppResources.StoreHome_FreeBooks,
+		StoreTopRow.OnOffer => AppResources.StoreHome_OnOffer,
+		_ => AppResources.StoreHome_Paperbacks,
+	};
+
+	/// <summary>The line under a top row's title.</summary>
+	public static string TopRowLine(StoreTopRow row) => row switch
+	{
+		StoreTopRow.Free => AppResources.StoreHome_FreeLine,
+		StoreTopRow.OnOffer => AppResources.StoreHome_OnOfferLine,
+		_ => AppResources.StoreHome_PaperbacksLine,
+	};
+
+	/// <summary>The AutomationId of a top row's "See all": StoreSeeAllFree, StoreSeeAllOnOffer, StoreSeeAllPaperbacks.</summary>
+	public static string TopSeeAllId(StoreTopRow row) => row switch
+	{
+		StoreTopRow.Free => "StoreSeeAllFree",
+		StoreTopRow.OnOffer => "StoreSeeAllOnOffer",
+		_ => "StoreSeeAllPaperbacks",
+	};
+
+	/// <summary>The AutomationId of a top row itself, for a flow to find it (and for the home to find the one row it redraws).</summary>
+	public static string TopRowId(StoreTopRow row) => "StoreRow" + row;
 }
