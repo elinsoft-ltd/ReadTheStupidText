@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Built 2027-01-01 (items 1-5 in a cloud session on Linux; checked per file on Windows on the PC and reviewed there), not merged.*
+*Built 2027-01-01 (items 1-5 in a cloud session on Linux; checked per file on Windows on the PC and reviewed there), merged as PR #2951 (d64f809fb).*
 
 **Untried:** a test file run with `TEMP`, `TMP` and `TMPDIR` pointed at its own empty folder (no test was run for this plan; the findings below are read from the code)
 
@@ -95,5 +95,4 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s798-medium.md findings 2/2 
 
 #### Small review findings (not fixed)
 
-- .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)
-- .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:24 one locked folder would stop the clean-up of the remaining ones, same loop in all seven files (reviews/s798-medium.md #2)
+- 2 lines, moved to docs/plan/small-findings.md

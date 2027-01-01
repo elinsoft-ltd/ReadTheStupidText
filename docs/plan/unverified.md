@@ -104,7 +104,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [session] On an iPhone simulator: the paperback row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
 - [session] Tapping the paperback row on Windows (the VM test package writes no usage line and has no network).
-- [session] E7 and the live test-link check: the `paperback-links` skill adds a test link, `GET /api/stories` shows it, the app shows the row, the skill removes it.
+- [phone] E7: the four paperback links are live (2027-01-01); the paperback row on these real books, in a build with part E (`dino-v1.152.5`, test tracks), is not looked at on a device yet.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.

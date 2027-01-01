@@ -6,6 +6,11 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 798: Test runs leave no folders in the temp folder
+
+- .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)
+- .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:24 one locked folder would stop the clean-up of the remaining ones, same loop in all seven files (reviews/s798-medium.md #2)
+
 ### Slice 788: Dino on Windows: a book moved in reorder mode never disappears
 
 - tests/Dino/DinoReader.Tests/ReorderCoverGuardTests.cs:12 the "without the guard" test exercises a toy class written in the test file (reviews/788-high.md #6)
