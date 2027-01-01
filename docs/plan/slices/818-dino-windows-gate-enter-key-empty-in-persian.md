@@ -51,3 +51,10 @@ Review 1 (high, `/root/reviews/s818-high.md`): 3 important findings, fixed in th
 - `CaptionHint.FontSize` and `TextColor` have no change handler (XAML sets them before the first caption).
 - `DinoFonts.ApplyBoldTree` runs once in the `GatePage` constructor; the key cap's Label is rebuilt at each `ShowCardStep`, so it may miss the app's bold face. Check in the VM pictures.
 - `CaptionHint.Rebuild` rebuilds its children on each call, also from the `LineHeight` setter before any caption is set.
+
+Review 2 (medium, `/root/reviews/s818-medium.md`): 0 important findings. Small, not fixed:
+
+- A run with one touching piece loses its gap on both sides, so a real space before the key is halved (shows only in Korean, cosmetic).
+- Hangul counts as unspaced, though Korean does use spaces, so a Korean particle can wrap alone after the key.
+- No test for the mixed case (space on one side, touching letter on the other), a Korean particle, or the right-to-left piece order.
+- The Han/kana range misses halfwidth katakana and the supplementary planes; no shipped string reaches it.
