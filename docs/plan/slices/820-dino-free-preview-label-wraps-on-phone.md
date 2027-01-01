@@ -1,7 +1,7 @@
 ### Slice 820 — Dino: the free preview label breaks into two lines on a phone
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
