@@ -26,16 +26,18 @@ internal sealed record ProbeResult(int Total, IReadOnlyList<int> Missing)
 /// </summary>
 internal static class ReaderCompatibility
 {
-    private const int VersionsBack = 2;
+    /// <summary>Slice 800 A3: reader 1 is never in a pack's strict list; every frozen reader from 2 is, newest 10 (what <see cref="BookSchema"/> reads back).</summary>
+    private const int FirstListed = 2;
+    private const int MaxListed = 10;
 
     public static string VersionsFile => Path.Combine(Books.RepoRoot(), "tools", "dino", "reader-schema", "versions.json");
 
     public static IReadOnlyList<ReaderBuild> ReadersIn(string path) =>
         JsonSerializer.Deserialize<ReaderList>(File.ReadAllText(path), Books.JsonOptions)?.Readers ?? [];
 
-    /// <summary>The rows of the two versions before <paramref name="current"/>, oldest first.</summary>
+    /// <summary>The rows of every version from 2 before <paramref name="current"/> (the newest 10), oldest first.</summary>
     public static IReadOnlyList<ReaderBuild> Previous(IReadOnlyList<ReaderBuild> readers, int current = ReaderSchema.Version) =>
-        [.. readers.Where(r => r.Version < current && r.Version >= current - VersionsBack).OrderBy(r => r.Version)];
+        [.. readers.Where(r => r.Version < current && r.Version >= FirstListed).OrderByDescending(r => r.Version).Take(MaxListed).OrderBy(r => r.Version)];
 
     public static BookSchema SchemaFor(IReadOnlyList<ReaderBuild> previous, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         new(current, [.. previous.Where(reader => probe(reader).Missing.Count == 0).Select(reader => reader.Version)]);
