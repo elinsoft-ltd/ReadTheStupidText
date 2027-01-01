@@ -14,6 +14,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 798 | Test runs leave no folders in the temp folder | planned (2027-01-01) | | | [798](docs/plan/slices/798-dino-tests-remove-temp-folders.md) |
 
 ### Dino Reader
 
