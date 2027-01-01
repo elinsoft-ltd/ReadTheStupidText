@@ -3,7 +3,7 @@
 
 *Plan check 2026-12-31: keep open, nothing of parts A, B or C is built (no `authorNames`, search, author page or `author-names` skill on `origin/main`; no open claim). Part A's wait is over: Slice 786 part B is merged (PR #2877; its live checks are still open in that slice). Part C now waits only on Slice 775 part E: part A there is merged (PRs #2825, #2828), part E is not built. The `Starts after` line said "part A: Slice 786 part B" and "part C: Slice 775 parts A and E" before.*
 
-*In progress: part A merged as PR #2946 (974c90661), not released; part B being built (draft PR #2956); part C not started.*
+*In progress: part A merged as PR #2946 (974c90661), not released; part B built, not merged (PR #2956); part C not started.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; search and authors are useful on their own.
 
@@ -82,7 +82,6 @@ Decided by this session (the first two were in the plan the owner answered with 
 
 **B. Author pages**
 
-*In progress (claimed).*
 **Touches, part B:** `src/Dino/DinoReader.Core/StoreAuthors.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/AuthorPages.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/StoreLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Shape.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ShopLanguage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AuthorPagesTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ShopStoryLanguageTests.cs` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Author.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Search.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Panes.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.VisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.Core/StorePaneState.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreFilter.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreSearch*.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.StoreSearch.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreAuthorsTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookPagePlanTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSearchTests.cs` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events/slice-776b.md` (new) (under 20 lines), `.maestro/dino/*store-search*.yaml` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `src/Dino/DinoReader.Core/StoreSearch.cs` (under 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (under 20 lines), `.maestro/dino/store-search.yaml` and `.maestro/dino/ios-store-search.yaml` (under 20 lines each), `tools/desktop-vm/checks/dino-store-author.ps1` (new) (over 20 lines), `tools/desktop-vm/README.md` (under 20 lines)
 **Waits for:** A (uses its author names and result rows)
 
@@ -114,6 +113,41 @@ Decided by this session (the first two were in the plan the owner answered with 
 - iPhone simulator, `ios-store-search.yaml` on a644a9647: PASS (289 s), <https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53100144558>. It does not check that the keyboard is gone.
 - `test-map.mjs run` on a644a9647: exit 0, all groups passed or had already passed on GitHub; Dino Windows and Android heads 0 errors.
 
+*Results, part B (2027-01-01):*
+
+*Built, part B:*
+
+- The author page: `Store/StorePage.Author.cs` draws it; `StoreAuthors` (who is on it and the three sortings) and `AuthorPages` (the stack of open pages and what Back returns to) are in `DinoReader.Core`.
+- It opens from a search result (which now opens this page instead of listing the books inside the search), from a writer's name on the book page and from "See all" of "More by".
+- The header has the story-language button.
+- Events `author_opened` and `author_sorted`; `shop_language_pick` gains the where `author` (`docs/analytics/events/slice-776b.md`).
+
+*Decisions taken while building:*
+
+- Newest sorts by `StoreItem.AddedAt`; a book with no date goes last.
+- Popular: books with the Popular tag first, then newest.
+- A–Z: by the shown title in the story language's culture; in every order the last ties end on the title, then the id.
+- Each writer has an own link on the book page.
+- "More by" names the first original writer who has other books, lists only that writer's other books, and "See all" opens that page; with none the row is hidden.
+- Back and Esc close an open language list before they leave the author page.
+
+*Found by device checks and fixed:*
+
+- The count line said "Author" twice.
+- The writer's name and the "More by" heading lost their bold weight when `FontFamily` was set after `ApplyBoldTree`.
+- The phone flow's `hideKeyboard` closed the search.
+
+Rule to lift later: see *For CLAUDE.md* below.
+
+*Verification results, part B:*
+
+- S21, `store-search.yaml` on aaa6fab8d: PASS (117.9 s), log `D:/ReadTheStupidText-worktrees/reviews/s776b-device-store-search-2.log`.
+- iPhone simulator, `ios-store-search.yaml` on 3b9251da8 (before the header and bold fixes): PASS, <https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53120450308>.
+- Windows VM, `dino-store-search`, the package of 3b9251da8: PASS, all 9 steps.
+- Windows VM, `dino-store-author` (new check), aaa6fab8d: steps 01-04 PASS (author row, page with the count line and bold name, Newest, A–Z). Steps 05-10 (language list, both Esc, More by, See all, Esc back):
+  Rerun on 2027-01-01 with the same package and the check's language step fixed (head d21a3c2bf): PASS, all 10 steps. 05-10: the language list opens, the first Esc closes only the list, the second goes back to the results, "More by", See all opens the author page, Esc goes back to the book page. Pictures in `reviews/s776b-vm-author-3`.
+- Live: the new Worker events and the app change are not live from this merge. The Worker is built by Workers Builds, which a merge with the skip-CI subject does not start, so the events count only after a later merge without it.
+
 ## Review
 
 Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
@@ -123,6 +157,13 @@ Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 - `reviews/776a-device-check.md`: medium, f947ccfbe..37e7cb824. Clean of important findings; 1 small.
 - `reviews/776a-device-check-2.md`: medium, 37e7cb824..528f85c72. No findings.
 - `reviews/776a-device-check-3.md`: medium, 528f85c72..a644a9647. Clean of important findings; 2 small.
+
+Part B. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
+
+- `reviews/776b-high.md`: high, working tree at ea542cca8 against 974c90661. 10 findings, 6 important; 1-6 fixed, 7-10 (small) not fixed.
+- `reviews/776b-check.md`: medium, ea542cca8..e11c62a67. 1 important finding, fixed; 1 small, not fixed.
+- `reviews/776b-device-check.md`: medium, uncommitted changes on 3b9251da8. No important findings, 2 small; #2 fixed in d21a3c2bf, #1 not fixed.
+- `reviews/776b-device-check-2.md`: medium, uncommitted change on aaa6fab8d. No findings.
 
 #### From review
 
@@ -134,6 +175,18 @@ Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 - Skipped #1 (`reviews/776a-device-check-3.md`): "Keyboard users on Windows can no longer Tab to Clear." WinUI's own text box delete button is no tab stop either; select all and Delete empties the field by keyboard.
 - Skipped #2 (`reviews/776a-device-check-3.md`): "The VM check presses Clear only through UIA" (a small finding, left open under the gate's rule that only important findings are fixed).
 - Skipped #2 (`reviews/776b-check.md`): "Going Back to an earlier author page draws its grid from the top, so the scroll position is lost." (a small finding, listed only, not fixed in the PR that found it; only with stacked author pages).
+- Applied #1-#6 of `reviews/776b-high.md` (its Outcome section): a writer opened from a book page always stacks a page, so Back returns to the book; that Back counts no new `book_page_opened` and keeps the two-pane trail; "See all" of "If you like this one" closes the author page and the search first; the page follows the design board (language button, avatar, cover grid, chips); "More by" lists only the named writer's books; the heading takes its direction from the whole sentence.
+- Applied #1 of `reviews/776b-check.md` (its Outcome section): Back and Esc close the open language list before the author page.
+- Applied #2 of `reviews/776b-device-check.md` (d21a3c2bf): the Windows check finds the language button by its id.
+- Skipped #7 (`reviews/776b-high.md`): "the header lines do not line up." (a small finding, left open under the gate's rule that only important findings are fixed).
+- Skipped #8 (`reviews/776b-high.md`): "its last row can lie in the system gesture area." (a small finding, left open under the same gate rule).
+- Skipped #9 (`reviews/776b-high.md`): "the Windows keyboard cannot reach them" (a small finding, left open under the same gate rule).
+- Skipped #10 (`reviews/776b-high.md`): "the open book page is refilled but an open author page is not" (a small finding, left open under the same gate rule).
+- Skipped #1 (`reviews/776b-device-check.md`): "The author header's count line was its only one" (a small finding, left open under the same gate rule).
+- review read: `reviews/776b-high.md` findings 10/10 "the header lines do not line up."
+- review read: `reviews/776b-check.md` findings 2/2 "Back/Esc with the story-language list open on the author page closes the page, not the list."
+- review read: `reviews/776b-device-check.md` findings 2/2 "BookPage_Author has no user left."
+- review read: `reviews/776b-device-check-2.md` findings 0/0 "The click goes to the middle of the found rectangle"
 - review read: `reviews/776a-high.md` findings 13/13 "folding drops marks that change the letter in Hindi, Japanese and Russian."
 - review read: `reviews/776a-check.md` findings 1/1 "Back leaves the search with the story-language list still open."
 - review read: `reviews/776a-device-check.md` findings 1/1 "A wait can throw instead of polling when the element vanishes mid-read."
@@ -146,10 +199,20 @@ Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 - [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
 - [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).
 - [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
+- [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards (the test store's data shows only a price and "On your shelf").
+- [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
+- [phone] Author page: the open story-language list closes when the page is closed by a tab change or the grown-up lock.
 
 #### Small review findings (not fixed)
 
 - 4 lines, moved to docs/plan/small-findings.md
+- src/Dino/DinoReader.App/Store/StorePage.Author.cs:140 A right-to-left name aligns `AuthorName` to the right while `AuthorOriginal` and the count stay at the left (reviews/776b-high.md #7)
+- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:314 `AuthorPage` is missing from `ApplyBottomSafeArea`, so in two panes its last row can lie in the system gesture area (reviews/776b-high.md #8)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:81 The writer links are `Label`s with a tap gesture, not buttons: the Windows keyboard cannot reach them (reviews/776b-high.md #9)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:1230 When the live list replaces the saved one, an open author page is not refilled (reviews/776b-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.Author.cs:119 Going Back to an earlier author page draws its grid from the top, so the scroll position is lost (reviews/776b-check.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:189 Back or Esc from an author page opened with See all shows the book page from its top, not at the "More by" row (seen in the Windows check `dino-store-author`, step 10)
+- src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs:19 `BookPage_Author` has no user left (reviews/776b-device-check.md #1)
 
 #### For CLAUDE.md (lifted 2027-01-01)
 
@@ -159,3 +222,11 @@ Part A. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 #### For README.md (lifted 2027-01-01)
 
 - Dino Reader's store can be searched by story title or author, in every story language the user has.
+
+#### For CLAUDE.md
+
+- `src/Dino/DinoReader.App/CLAUDE.md`: a label whose `FontFamily` is set again after `DinoFonts.ApplyBoldTree` loses its weight: set `FontAttributes` Bold with the family, or call `DinoFonts.ApplyBold` after it (`BookTitle` and `BookAuthorTitle` show the form). (Slice 776: docs/plan/slices/776-dino-store-search-authors-filters.md)
+
+#### For README.md
+
+- Dino Reader's store has a page for each author, with their books sorted by Popular, Newest or A–Z.
