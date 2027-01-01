@@ -194,12 +194,32 @@ public sealed class ReaderSchemaTests : IDisposable
         JsonSerializer.Serialize(new { version = 3, book = "tiny", language = "fa", entries = texts.Select((text, index) => new { index, hash = PremadeAudio.HashOf(text), clip = $"{index}.m4a" }) });
 
     [Fact]
-    public void Builder_OnlyTheTwoVersionsBeforeTheCurrentOneAreProbed()
+    public void Builder_EveryVersionBeforeTheCurrentOneIsProbed_FromOne()
     {
         ReaderBuild[] readers = [new(3, "c"), new(1, "a"), new(2, "b"), new(4, "d")];
 
-        Assert.Equal([2, 3], ReaderCompatibility.Previous(readers, current: 4).Select(r => r.Version));
+        Assert.Equal([1, 2, 3],ReaderCompatibility.Previous(readers, current: 4).Select(r => r.Version));
         Assert.Empty(ReaderCompatibility.Previous(readers, current: 1));
+    }
+
+    [Fact]
+    public void WrittenList_OnlyMissingReaderOne_IsAnUnderClaimAndPasses()
+    {
+        var probed = new BookSchema(4, [1, 2, 3]);
+
+        Assert.True(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [2, 3])));
+        Assert.True(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 2, 3])));
+    }
+
+    [Fact]
+    public void WrittenList_NamingAReaderTheProbeDoesNotFind_OrMissingAnotherOne_OrOtherOwnNumber_Fails()
+    {
+        var probed = new BookSchema(4, [1, 2, 3]);
+
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 2, 3, 5])));
+        Assert.False(ReaderCompatibility.WrittenMatches(new BookSchema(4, [2, 3]), new BookSchema(4, [1, 2, 3])));
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 3])));
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(3, [1, 2, 3])));
     }
 
     [Fact]
@@ -270,15 +290,38 @@ public sealed class ReaderSchemaTests : IDisposable
     }
 
     [Fact]
-    public void Previous_ListsEveryVersionFromTwo_NewestTen_AndNeverDropsOneListedBefore()
+    public void Previous_ListsEveryVersionFromOne_NewestTen_AndNeverDropsOneListedBefore()
     {
         ReaderBuild[] readers = [.. Enumerable.Range(1, 12).Select(v => new ReaderBuild(v, "c" + v))];
 
-        Assert.Equal([2, 3, 4], ReaderCompatibility.Previous(readers, current: 5).Select(r => r.Version));
+        Assert.Equal([1, 2, 3, 4],ReaderCompatibility.Previous(readers, current: 5).Select(r => r.Version));
         Assert.Equal(Enumerable.Range(3, 10), ReaderCompatibility.Previous(readers, current: 13).Select(r => r.Version));
         IEnumerable<int> before = readers.Where(r => r.Version < ReaderSchema.Version && r.Version >= ReaderSchema.Version - 2).Select(r => r.Version);
         Assert.All(before, v => Assert.Contains(v, ReaderCompatibility.Previous(readers).Select(r => r.Version)));
-        Assert.Equal(new BookSchema(5, [2, 3, 4]), ReaderCompatibility.SchemaFor(ReaderCompatibility.Previous(readers, 5), _ => new ProbeResult(1, []), current: 5));
+        Assert.Equal(new BookSchema(5, [1, 2, 3, 4]), ReaderCompatibility.SchemaFor(ReaderCompatibility.Previous(readers, 5), _ => new ProbeResult(1, []), current: 5));
+    }
+
+    // Slice 806 A2: minimum 1.140.4 still allows an app of every schema, so all four are tested, and schema 1 is listed when (and only when) it reads the pack.
+    [Theory]
+    [InlineData(true, new[] { 1, 2, 3, 4 })]
+    [InlineData(false, new[] { 2, 3, 4 })]
+    public void AtSchemaFive_WithMinimum_1_140_4_APackListsSchemaOne_WhenSchemaOneReadsIt(bool oneReadsIt, int[] listed)
+    {
+        ReaderBuild[] readers = [new(1, "a"), new(2, "b"), new(3, "c"), new(4, "d")];
+        IReadOnlyList<ReaderBuild> tested = ReaderCompatibility.Previous(readers, current: 5, allowed: new HashSet<int> { 1, 2, 3, 4 });
+
+        BookSchema schema = ReaderCompatibility.SchemaFor(tested, r => new ProbeResult(3, r.Version == 1 && !oneReadsIt ? [0] : []), current: 5);
+
+        Assert.Equal(new BookSchema(5, listed), schema);
+    }
+
+    [Fact]
+    public void Previous_WithTheAllowedVersions_LeavesOutTheOnesNoMinimumAllows_AndTheCurrentOne()
+    {
+        ReaderBuild[] readers = [new(1, "a"), new(2, "b"), new(3, "c"), new(4, "d"), new(5, "e")];
+
+        Assert.Equal([3, 4], ReaderCompatibility.Previous(readers, current: 5, allowed: new HashSet<int> { 3, 4, 5 }).Select(r => r.Version));
+        Assert.Empty(ReaderCompatibility.Previous(readers, current: 5, allowed: new HashSet<int>()));
     }
 
     [Fact]

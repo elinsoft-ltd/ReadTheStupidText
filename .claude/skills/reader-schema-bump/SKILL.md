@@ -8,7 +8,7 @@ description: Raise ReaderSchema.Version for any change to how a Dino book is rea
 A book's text package and its sound packs download on their own. `ReaderSchema.Version`
 (`src/Dino/DinoReader.Core/ReaderSchema.cs`) is the number that keeps them together: every book language says which
 version made it (`Schema-version`) and which older versions still find every clip (`Compatibility-Schema-Versions`,
-every proven older number from 2, at most 10; Slice 800), and an app takes an update only when its own number is one of them. No fields means version 1
+every proven older number from 1, at most the newest 10; Slice 806), and an app takes an update only when its own number is one of them. No fields means version 1
 with an empty list. (Slice 641)
 
 ## When to bump
@@ -38,6 +38,8 @@ reader-schema-ok: <why reading cannot differ>
    or the reader schema (`tools-selftests.yml`, job `hidden-packs`) fail when a sound language would not be listed for a reader the
    live `app-config` minimum still allows. A language that must stay hidden on purpose goes into
    `tools/dino/reader-schema/hidden-packs.json` with its reason. (Slice 801 part C)
+   The builder tests every row, version 1 included. `node .github/scripts/check-hidden-packs.mjs --print-allowed` (read-only) prints the
+   older numbers the live minimums still allow, e.g. `1,2,3`: each of them must have its row. (Slice 806 A2)
 5. Update the listing fields of the store books, on the PC in the worktree's own copy of the books
    (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books).
    **A pack's version follows its sound only (Slice 800):** a raised number changes a pack's listed reader fields, never its

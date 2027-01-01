@@ -378,6 +378,41 @@ jobs:
       - name: Every live sound pack is published for this reader
         run: node .github/scripts/check-schema-packs.mjs
 
+  # Slice 806 A5: once a release is OUT, the first app version of its reader schema is written to the live file the Worker reads (only a missing entry is added; it never fails a release).
+  record-reader-schema:
+    needs: [shared, release-publish-dino]
+    if: >-
+      !cancelled()
+      && needs.release-publish-dino.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (the script, the schema file and wrangler's package list)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            tools/dino/music/music-lib.mjs
+            src/Dino/DinoReader.Core/ReaderSchema.cs
+            package.json
+            package-lock.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install wrangler
+        run: npm ci --ignore-scripts
+
+      - name: Write the first app of this reader schema
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_VERSION: ${{ needs.shared.outputs.version }}
+        run: node .github/scripts/first-app-schemas.mjs --version "$RELEASE_VERSION"
+
   # Dino Reader's Microsoft Store submission (Slice 67) - only when Dino Reader's MSIX were rebuilt AND
   # the Partner Center listing exists, i.e. the repository variable DINOREADER_STORE_APP_ID (its Store
   # id) is set. With the variable empty the job is skipped cleanly. Same store-submit.yml and the same

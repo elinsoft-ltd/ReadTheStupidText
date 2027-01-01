@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { wranglerCommand } from '../../../.github/scripts/r2-wrangler.mjs';
 
-export const LIST_URL = 'https://dinoreader.sirous.uk/api/stories';
+export const LIST_URL = 'https://dinoreader.sirous.uk/api/stories?schema=latest'; // Slice 806 A3: the newest books
 export const DATABASE = 'dino-stats';
 export const Page = { Open: 'open', Dead: 'dead', Unconfirmed: 'unconfirmed' };
 const ASIN = /^[A-Z0-9]{10}$/;

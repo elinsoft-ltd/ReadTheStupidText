@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUCKET_NAME, wranglerCommand } from './r2-wrangler.mjs';
 
-const DEFAULT_LIST_URL = 'https://dinoreader.sirous.uk/api/stories';
+const DEFAULT_LIST_URL = 'https://dinoreader.sirous.uk/api/stories?schema=latest'; // Slice 806 A3: the newest books
 const PAID = 'paid';
 const INCLUDE_FREE_FLAG = '--include-free'; // Slice 434: the Windows VM is offline, so its full shelf needs the free books' packages too
 const LISTING_FILE = 'shelf-listing.json'; // Slice 434: id -> { min, max, access, productId, unlockedBy } from the live list, next to the package folders; TestStore.ShelfListingOf reads its copy in the guest

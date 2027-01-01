@@ -249,7 +249,7 @@ function verifyOnWorker() {
 // A random suffix per run, so the Worker's 30 s negative cache can never answer a repeat probe without asking Google.
 const MADE_UP_PLAY_PROOF_PREFIX = 'android:uk.sirous.dinoreader.sub:made-up-probe-token-';
 const PROOF_HEADER = 'X-Purchase-Proof';
-export const STORIES_URL = 'https://dinoreader.sirous.uk/api/stories';
+export const STORIES_URL = 'https://dinoreader.sirous.uk/api/stories?schema=latest'; // Slice 806 A3: the newest books
 export const PROBE_FAILED = 'the Worker cannot ask Google';
 
 /** Pure (Slice 603): the first paid book's download url in the live /api/stories list, or null. */

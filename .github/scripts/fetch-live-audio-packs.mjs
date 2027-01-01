@@ -17,7 +17,7 @@ import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 import { isReusable, oneLine } from './fetch-shelf-packages.mjs';
 import { BUCKET_NAME, wranglerCommand } from './r2-wrangler.mjs';
 
-const DEFAULT_LIST_URL = 'https://dinoreader.sirous.uk/api/stories';
+const DEFAULT_LIST_URL = 'https://dinoreader.sirous.uk/api/stories?schema=latest'; // Slice 806 A3: the newest books
 const USER_AGENT = 'curl/8'; // the store's edge refuses an empty or library user agent
 const CACHE_FOLDER = 'dino-live-audio';
 const BOOK_FLAG = '--book';

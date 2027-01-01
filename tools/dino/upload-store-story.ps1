@@ -129,7 +129,7 @@ function Send-Object([string]$Name, [string]$ContentType) {
 # A PAID book copies nothing: Remove-PublicBook (below, run before anything is sent, -MetaOnly included) lists the whole folder through the Cloudflare API, deletes every file (all old versions and audio packs too)
 # and purges the CDN copies, like CI (publish-store-books.mjs deletePublicBook); any failure stops the script before meta.json goes up. Free = access is not 'paid', as the Worker reads it.
 function Sync-PublicCopy([string]$Name, [string]$ContentType, [string]$File) {
-  if ($Name -eq 'meta.json') { return }
+  if ($Name -eq 'meta.json' -or $Name -like 'edition-*') { return } # an edition is private, like meta.json
   if ($meta.access -eq 'paid') { return }
   $key = "$FreeBucket/dinoreader/stories/$Id/$Name"
   & npx wrangler r2 object put $key --file $File --content-type $ContentType --remote
@@ -197,5 +197,15 @@ if (-not $MetaOnly) {
     }
   }
 }
+# Slice 806 A1: the edition (`edition-<UTC time>.json`: the versions of the text, each sound and the preview, with their reader fields) goes up before meta.json, like every other upload path. It only ADDS a file;
+# a failure here is a warning and the book is published without it (the list then follows meta.json as before).
+function Send-Edition {
+  $absoluteRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
+  Push-Location (Join-Path $PSScriptRoot '..' '..')
+  try { $name = (& node .github/scripts/publish-store-books.mjs --write-edition --root $absoluteRoot --id $Id | Select-Object -Last 1) } finally { Pop-Location }
+  if ($LASTEXITCODE -ne 0 -or -not $name) { throw "node exited $LASTEXITCODE" }
+  Send-Object $name 'application/json'
+}
+try { Send-Edition } catch { Write-Warning "The edition of $Id was not written ($($_.Exception.Message)); the book is published without it." }
 Send-Object 'meta.json' 'application/json'
 Write-Host "Uploaded $Id"
