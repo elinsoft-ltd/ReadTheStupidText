@@ -96,13 +96,12 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 ## Outstanding work
 
-- **Small words of a title start a book on Alexa, no slice yet (found by the reviews of two books, 2027-01-01):** "his" alone names The Fisherman and His Wife, "who" and "cried" name The Boy Who Cried Wolf. Fix: add them to `STOP_WORDS` in `tools/dino/alexa-book-names.mjs`, then run it with `--write`.
-- **One slow answer stops a whole store upload, no slice yet (2027-01-01):** `fetchLiveBody` in `.github/scripts/publish-store-books.mjs` reads the live store once with a 30 s limit and no second try; [run 53173501977](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53173501977) stopped there before publishing and its rerun worked. Fix: a few tries, as the remote config read beside it has.
+- **Two findings from shipping books, no slice yet:** Alexa takes small title words as a book; one slow answer stops a store upload. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 - **Slice 804 A (read 2027-01-01):** Worker built from 434d90d84 and 686ae960e, not read live; `dino-store.yml` run 53173501977 is the first proof of the per-book preview step. ([slice](docs/plan/slices/804-dino-preview-keeps-its-sound.md))
 - **Dino on Windows crashed once in 3 probe runs with Narrator on, no slice yet (2027-01-01):** `InvalidOperationException: Window was already deactivated`, cause not known. Board card `readthestupidtext/bug-dino-win-window-deactivated`; evidence `D:/ReadTheStupidText-worktrees/_desktop-vm/crash-evidence/dino-20270101-150725`.
 - **`.maestro/dino/default-view-per-book.yaml` still opens `good-enough`, which is locked without a subscription (not run), no slice yet:** kept on purpose by Slice 794, which moved the two leave-book flows to `gingerbread-man`. ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
 
-- **`play-alpha-catch-up.yml` ends red while Play has a submission in review, no slice yet (read 2026-12-31):** this is on purpose in the code (`FAILED_OUTCOMES`, built by [Slice 621](docs/plan/slices/621-feedback-loop-2026-12-11-1425-leftovers.md) item 22), so changing it reverses that item. Six scheduled runs 2026-12-26 to 12-28 were red (last: 52313430382); the 12-29 and 12-30 runs were green. Check: `gh run list --workflow play-alpha-catch-up.yml -L 10`.
+- **`play-alpha-catch-up.yml` ends red while Play has a submission in review, no slice yet (read 2026-12-31):** on purpose in the code. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 
 - **`ship-targets.mjs --local` says "no release" when one will happen (2026-12-27, not planned yet):** it does not count the pending `dino-store-v` and `dino-ios-v` markers. ([full text](docs/plan/notes/2026-12-29-outstanding-detail.md))
 - **ClaudeSkills tooling problems from Slice 713, no slice yet (read 2026-12-27):** `check-review-skips.mjs` quotes, `device-test-budget-guard.mjs` time limits, and test groups left to skipped GitHub jobs. ([full text](docs/plan/notes/2026-12-29-outstanding-detail.md))
