@@ -6,7 +6,7 @@
   1. A clean dev app, notices allowed, and a pretend confirmed Google Play trial whose day 5 at 10:00 is 2 minutes ahead (Debug hooks fake-purchases and trial-reminder mode=due-in, which saves a made-up time zone).
      The app's real decision sets the alarm; the receiver, the notice, the mark and the later start are the real ones.
   2. Home, then am kill: the app's process is gone, its alarm is not (am force-stop would remove it).
-  3. The notice 7770 comes (inexact alarm, up to 5 minutes), with no screen of the app open; it is pressed in the shade and the grown-up lock shows.
+  3. The notice 7770 comes (inexact alarm, up to 200 seconds after its time), with no screen of the app open; it is pressed in the shade and the grown-up lock shows.
   4. 15 seconds later there is no notice of ours, the log holds no "plan ShowLate", and "count shown" and "count opened" are in it once each. The same after another kill and start.
   The clean-up takes the pretend trial, the reminder and the made-up time zone away.
 #>
@@ -22,7 +22,7 @@ $package = Get-DevPackage $App
 . (Join-Path $PSScriptRoot '_trial-reminder.ps1')
 
 $MinutesAhead = 2
-$NoticeWaitSeconds = 300      # the 2 minutes, plus 3 for an inexact alarm
+$LateAllowedSeconds = 200     # past the time the app holds (due-in rounds it up, to 3 minutes ahead): Android brought this inexact alarm up to 131 s late
 $QuietSeconds = 15            # a second post would come with the start the tap makes
 
 # Sets the pretend trial's reminder by the app's own decision and returns the time the system holds it for (ms since 1970).
@@ -60,7 +60,8 @@ try {
     Stop-AppLikeTheSystem
     if ((Get-PhoneNowMs) -ge $dueMs) { throw 'The app was closed only after the reminder time; the notice was not tried with the app closed.' }
     Write-Host '   the app process is gone; waiting for the notice'
-    $seen = Wait-ReminderNotice $dueMs $NoticeWaitSeconds
+    $waitSeconds = [int][math]::Ceiling(($dueMs - (Get-PhoneNowMs)) / 1000) + $LateAllowedSeconds
+    $seen = Wait-ReminderNotice $dueMs $waitSeconds
     if (Test-AppOnScreen) { throw 'A screen of the app was open when the notice came; the tap on a closed app was not tried.' }
 
     Invoke-NoticeTap

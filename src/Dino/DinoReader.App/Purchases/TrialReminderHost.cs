@@ -93,7 +93,7 @@ internal static class TrialReminderHost
 	/// <summary>The clock the logic reads; the Debug hook moves nothing here, it sets a reminder minutes ahead (<see cref="SetAheadAsync"/>).</summary>
 	internal static Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
 
-	/// <summary>The time zone the reminder is worked out in: the phone's. The Debug hook's <c>due-in</c> saves a made-up one in its place (<see cref="SaveDebugZone"/>).</summary>
+	/// <summary>The time zone the reminder is worked out in: the phone's. The Debug hook's <c>due-in</c> saves a made-up one in its place (<c>SaveDebugZone</c>).</summary>
 	internal static TimeZoneInfo Zone
 	{
 		get
