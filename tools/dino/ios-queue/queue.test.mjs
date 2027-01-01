@@ -1,7 +1,7 @@
 // Slice 728 part A: the queue of iPhone simulator checks. No test reaches GitHub: `gh` is a fake, and git works on a
 // temporary repository with a local bare "origin".
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MAX_FLOWS as FLOW_INPUT_MAX_FLOWS, runAloneReason } from '../../../.github/scripts/ios-sim-flows.mjs';
 import {
     addFlow, batchesOf, entriesOfBranch, flowPathProblem, flowsPerRun, interrupt, judgeRun, main, MAX_FLOWS, openStore, ownBuildReason, parseLog, pickBatch, PLACE,
-    placeOf, primaryOf, QueueError, removeEntry, runQueue, STATE, statusText, WORKFLOW,
+    placeOf, primaryOf, printStop, QueueError, removeEntry, runQueue, STATE, statusText, WORKFLOW,
 } from './queue.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -578,14 +578,43 @@ test('the last line of a run with a long list names the first entries and counts
     assert.ok(last.length < 4000, `${last.length} characters`);
 });
 
-test('a run that stops on an error still names its failed and waiting entries', async () => {
+/** The real command, run from a copy of the script in `repo`: what it prints, stdout before stderr. */
+function runCommandLine(repo, args) {
+    for (const file of ['tools/dino/ios-queue/queue.mjs', 'tools/dino/music/music-lib.mjs', '.github/scripts/rerun-no-runner.mjs']) {
+        mkdirSync(dirname(join(repo.primary, file)), { recursive: true });
+        writeFileSync(join(repo.primary, file), readFileSync(join(REPO, file)));
+    }
+    const script = join(repo.primary, 'tools/dino/ios-queue/queue.mjs');
+    const done = spawnSync(process.execPath, [script, ...args], { cwd: repo.primary, encoding: 'utf8', env: { ...process.env, ...GIT_IDENTITY }, timeout: 60_000 });
+    return { status: done.status, output: `${done.stdout}\n${done.stderr}` };
+}
+
+const lastLineOf = (output) => output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).at(-1);
+
+test('the command ends a run that stopped on an error with one line naming the error and the entries left open', () => {
+    const repo = makeRepo();
+    const deps = session(repo, fakeGitHub(repo));
+    addFlow(deps, flow('a'), { device: 'iPad' });
+    addFlow(deps, flow('b'));
+    deps.store.update((queue) => Object.assign(queue.entries[0], { state: STATE.answered, answer: { result: 'FAIL', detail: null, problem: null, runId: 100, url: null, branches: [], at: new Date(deps.now()).toISOString() } }));
+    rawGit(['remote', 'set-url', 'origin', join(repo.root, 'no-such-origin.git')], repo.primary);
+    const { status, output } = runCommandLine(repo, ['run', '1', '2']);
+    assert.equal(status, 2, output);
+    const last = lastLineOf(output);
+    assert.match(last, /^stopped: .*ls-remote.*no-such-origin/);
+    assert.ok(last.endsWith(`; failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`), last);
+    assert.ok(last.length < 4000, `${last.length} characters`);
+});
+
+test('a dispatch that fails ends with its message and the entries left open on the last printed line', async () => {
     const repo = makeRepo();
     const hub = fakeGitHub(repo, (dispatch) => (dispatch.id === 100 ? { log: logLine(`FLOW FAIL ${flow('a')} (exit 1, 9 s)`) } : { error: 'HTTP 500' }));
     const deps = session(repo, hub);
     addFlow(deps, flow('a'), { device: 'iPad' });
     addFlow(deps, flow('b'));
-    await assert.rejects(runQueue(deps), /the run could not be started/);
-    assert.equal(deps.lines.at(-1), `failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`);
+    const error = await runQueue(deps).then(() => assert.fail('the run did not stop'), (thrown) => thrown);
+    printStop(error, deps.log);
+    assert.equal(deps.lines.at(-1), `stopped: the run could not be started: HTTP 500; failed: #1 ${flow('a')} (main, iPad); still waiting: #2 ${flow('b')} (main)`);
 });
 
 test('a run with a problem names its passed entries as failed on the last line', async () => {

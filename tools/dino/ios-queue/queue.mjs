@@ -55,6 +55,7 @@ const FILE_TRIES = 40;
 const ANSWERED_KEPT = 500;
 const ANSWERED_SHOWN = 20;
 const NAMED_MAX = 15; // entries named in each list of a run's last line
+const STOP_MESSAGE_MAX = 500; // characters of the error on that line, so the line stays inside the 4000 a report keeps
 const WEEK_MS = 7 * 24 * HOUR;
 const FLOWS_PER_RUN_BEFORE = 1.26; // Slice 728: 107 runs, 11 to 22 December 2026
 
@@ -1011,11 +1012,17 @@ async function workAll(deps, mine) {
     }
 }
 
-/** A run that stops on an error still names its failed and waiting entries, before the error is reported. */
-function logLeftOpen(deps, asked) {
+/** The failed and waiting entries of a run that stopped on an error, as `notPassedLine` names them; '' when there are none. */
+function leftOpenLine(deps, asked) {
     let entries;
-    try { entries = deps.store.read().entries.filter((entry) => asked.has(entry.id)); } catch { return; } // no-fallback: the error that stopped the run is the one to report
-    if (exitCodeOf(entries) !== EXIT.ok) deps.log(notPassedLine(entries));
+    try { entries = deps.store.read().entries.filter((entry) => asked.has(entry.id)); } catch { return ''; } // no-fallback: the error that stopped the run is the one to report
+    return exitCodeOf(entries) === EXIT.ok ? '' : notPassedLine(entries);
+}
+
+/** Writes why the command stopped. A wave or night report quotes only the last line, so a run that left entries open ends with one line holding the error and them. */
+export function printStop(error, print = console.error) {
+    print(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+    if (error.leftOpen) print(`stopped: ${error.message.replace(/\s*[\r\n]+\s*/g, ' ').slice(0, STOP_MESSAGE_MAX)}; ${error.leftOpen}`);
 }
 
 /**
@@ -1033,7 +1040,7 @@ export async function runQueue(deps, ids = [], scope = {}) {
     try {
         await workAll(deps, mine);
     } catch (error) {
-        logLeftOpen(deps, asked);
+        error.leftOpen = leftOpenLine(deps, asked);
         throw error;
     }
     cleanUpWhenIdle(deps);
@@ -1165,7 +1172,7 @@ if (isEntryPoint(import.meta.url)) {
     try {
         process.exitCode = await main(process.argv.slice(2));
     } catch (error) {
-        console.error(error instanceof QueueError || error.code?.startsWith('ERR_PARSE_ARGS') ? error.message : error);
+        printStop(error);
         process.exitCode = EXIT.error;
     }
 }
