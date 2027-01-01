@@ -1,7 +1,7 @@
 ### Slice 815 — Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice
 **Product:** Dino
 
-*In progress (claimed).*
+*Built (#3024).*
 
 **Untried:** none
 
@@ -38,11 +38,16 @@ Decided by the planning session, 2027-01-01, from the owner's words above.
 
 #### Work
 
-- [ ] 1. Read every open bug and problem card of this project from the live board into `docs/plan/notes/2027-01-01-board-cards.md`: key, title, the slice it names, the day of its last report.
-- [ ] 2. Verdicts, one read-only agent per group of cards that share a slice: each card checked against `origin/main` (code, flow files, slice notes) and later runs named in the slice files; the verdict and its proof written beside the card in the note. A cause read from code alone is written as "likely".
-- [ ] 3. Every "check did not run" card: its check is on `docs/plan/unverified.md` under its slice with the right tag, added when missing.
-- [ ] 4. Every "real" card: written into a bug slice (`**Type:** bug`, where it was found, the evidence, how to see it, the fix, the check), grouped by cause, each with its row in `plan.md`; or into its running slice's file.
-- [ ] 5. Every card closed on the board with its verdict as the note ("fixed in ...", "same as ...", "check is on the untested list", "planned as Slice N"). The totals per verdict and the numbers of the new slices written here.
+- [x] 1. Read every open bug and problem card of this project from the live board into `docs/plan/notes/2027-01-01-board-cards.md`: key, title, the slice it names, the day of its last report.
+- [x] 2. Verdicts, one read-only agent per group of cards that share a slice: each card checked against `origin/main` (code, flow files, slice notes) and later runs named in the slice files; the verdict and its proof written beside the card in the note. A cause read from code alone is written as "likely".
+- [x] 3. Every "check did not run" card: its check is on `docs/plan/unverified.md` under its slice with the right tag, added when missing.
+- [x] 4. Every "real" card: written into a bug slice (`**Type:** bug`, where it was found, the evidence, how to see it, the fix, the check), grouped by cause, each with its row in `plan.md`; or into its running slice's file.
+- [x] 5. Every card closed on the board with its verdict as the note ("fixed in ...", "same as ...", "check is on the untested list", "planned as Slice N"). The totals per verdict and the numbers of the new slices written here.
+  - Totals, 156 cards, all closed: fixed 118, same as another card 19, real 13, check did not run 6.
+  - New slices for the real ones: 818, 819, 820, 821, 822, 823, 824 and 825 (parts A to D). Two went into running slices: item G3 of Slice 771 and item A7 of Slice 773.
+  - Both verification points below passed on 2027-01-01: the live board listed no open bug or problem card of this project after the closing, and a script found every named slice file and every quoted `unverified.md` line.
+
+**Review.** Docs only, no code review.
 
 **Verification.**
 
