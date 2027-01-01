@@ -1,7 +1,7 @@
 ### Slice 801 — Dino: the audio pack language always matches the language the book opens in
 **Product:** Dino
 
-*In progress (2027-01-01). Part B is built, reviewed and device-tested, PR #2962; one iOS simulator flow (`reading-sound-retry-on-open`) failed twice and is under Not yet verified. Part A published a store listing. Part C is built, PR #2966.*
+*Built (2027-01-01), all parts merged: part A as PR #2959 (ced3ba1d1) and #2965 (992da95ca), its store list live; part C as PR #2966 (d97cf2b7f) and #2969 (72751df76); part B as PR #2962 (c4dcd5ca4). Part B is not released yet (it waits for the driver's next batched release). Open checks are in `docs/plan/unverified.md`.*
 
 **Analytics:** a book kept closed, or opened without sound, with the reading language, the reason (hidden by this app's reader version is its own reason, not `no_pack`), which pack languages the phone holds, and how the wait ended (sound arrived, failed, or the person left).
 
@@ -167,6 +167,7 @@ Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and c
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s801-medium-4.md` findings 3/3 "A retry tap on a failed closed cover shows no wait while another book's sound downloads"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s801-medium-5.md` findings 3/3 "A book asked for while a run is busy is not redrawn at the ask"
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s801-medium-6.md` findings 4/4 "An iOS pass does not prove the hourly retry happened."
+- 18 small lines of parts A and B (review findings, and the two under *Found, not fixed*), moved to `docs/plan/small-findings.md`.
 
 #### Found while testing, fixed here (part B)
 
@@ -176,8 +177,9 @@ Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and c
 
 #### Found, not fixed (part B)
 
-- iOS: on some closed covers (Three Little Pigs, Gingerbread Man) the dark part reaches about 18 pt below the cover picture and pushes the title down. Seen after the badge fix too (`D:/ReadTheStupidText-worktrees/reviews/s801-ios-run5`, offline step-067, newer-app step-047). Cause not found. Not seen on the Android screenshots looked at. Slice 596's arriving books use the same overlay and layout, so it may be older than this slice (not checked). For `docs/plan/small-findings.md` at the index pass.
-- `tools/desktop-vm/checks/dino-store-shots.ps1` `Save-LanguageShots` (line 684) opens the book in `es` and `ja`, and now meets a closed door without those packs. For `docs/plan/small-findings.md` at the index pass.
+- iOS: on some closed covers (Three Little Pigs, Gingerbread Man) the dark part reaches about 18 pt below the cover picture and pushes the title down. Seen after the badge fix too (`D:/ReadTheStupidText-worktrees/reviews/s801-ios-run5`, offline step-067, newer-app step-047). Cause not found. Not seen on the Android screenshots looked at. Slice 596's arriving books use the same overlay and layout, so it may be older than this slice (not checked). In `docs/plan/small-findings.md`.
+- `tools/desktop-vm/checks/dino-store-shots.ps1` `Save-LanguageShots` (line 684) opens the book in `es` and `ja`, and now meets a closed door without those packs. In `docs/plan/small-findings.md`.
+- iOS, no slice yet: on a failed closed cover VoiceOver probably cannot reach "Try again". The cover carries `SemanticProperties.Description` and the retry badge is its child (`src/Dino/DinoReader.App/ArrivingCover.cs`); Microsoft's MAUI accessibility docs say the iOS screen reader cannot reach the children of such a control. Read from the docs, not tried; the iOS flows read the element tree, not VoiceOver.
 
 #### Review (part B)
 
@@ -198,10 +200,10 @@ Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and c
 - [session] iOS simulator: no run was found for `silent-piece-beat-lock`, `read-while-locked`, `read-aloud-card-pause`, the `record-*` flows or the `playlists-*` flows.
 - [session] `dino-animal-sound` on Windows: it failed on the VM, which has no sound device.
 - [session] A closed cover on Windows.
-- [owner] VoiceOver on a dark cover.
+- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (not released yet): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
 - [session] The privacy sentence added in `site/dino/privacy.html` must also go into `src/pages/dino/privacy.astro` of `elinsoft-ltd/elinsoft-site`: "that a book was kept closed because its sound in the language it opens in was not on the phone yet (why: still coming, failed, no internet, only for a newer app, or not offered in that language; where it was met: shown on the shelf, tapped, the update tapped, or how a wait inside the book ended; how many of the family’s languages have that book’s sound on the phone; about the store book and the reading language, from fixed lists);".
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 For `src/Dino/DinoReader.App/Testing/CLAUDE.md`:
 
