@@ -1,7 +1,7 @@
 ### Slice 817 — Dino: old apps' false "price missing" reports stay out of the alarms
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Untried:** whether Ninjalog accepts `NOT (detail="..." version IN (...))` in an alert trigger (probe, item 1)
 
