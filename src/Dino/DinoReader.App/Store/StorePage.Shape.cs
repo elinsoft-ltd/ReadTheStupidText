@@ -35,6 +35,7 @@ public partial class StorePage
 
 			ReshapeOpenSheets(); // a turn or resize can change the window without changing the sizes record (834x1194 to 1194x834), so the open pop-ups follow the window every time
 			SyncRightPane(); // Slice 648 F3: a fold or unfold shows the same open state in the other shape: the first book appears in the right pane, or goes
+			ApplyAuthorGrid(); // Slice 776 B: as the pop-ups, its columns follow the window even when the sizes record did not change
 		}
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Redesign] store content={contentWidth:0} window={windowWidth:0} rows={_allRows.Count} shape={_sizes.Shape.ToString().ToLowerInvariant()} columns={_sizes.AllBooksColumns} themes={_sizes.ThemeColumns} popups={_sizes.PopupSheets}");

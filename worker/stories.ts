@@ -1192,18 +1192,34 @@ function previewAudioFile(id: string, language: string, version: number): Served
 
 // Slice 648 E2: the 2-page preview of a PAID book, with no purchase proof (paidDenial lets these segments pass; the full package, audio and listen routes stay behind it). A free book has no preview (404), and so does
 // a version the folder does not hold. Like the cover and the inside pictures the files carry the short public cache rule, so a rebuilt preview of the same version is seen within the hour.
-function servePreview(request: Request, bucket: R2Bucket, entry: StoryEntry, serve: ObjectServer): Promise<Response> {
-  const version = requestedVersion(new URL(request.url));
-  const wanted = version === "invalid" ? null : (version ?? entry.version);
-  if (entry.meta.access !== "paid" || wanted === null || entry.heldPreview?.includes(wanted) !== true) return Promise.resolve(statusOnly(404));
-  return serve(request, bucket, previewFile(entry.id, wanted), COVER_CACHE);
+// Slice 804 A4: a phone still holding the list from before a publish asks for the preview version that list named, so any version whose file is in the private bucket is served (paid books only; a missing file stays 404),
+// not only the version the list offers now. The key is built from the validated id, a positive whole version and a validated language, so nothing else of the bucket can be named.
+async function previewHeld(bucket: R2Bucket, file: ServedFile, offered: boolean): Promise<boolean | "unreadable"> {
+  if (offered) return true;
+  try {
+    return (await bucket.head(file.key)) !== null;
+  } catch {
+    return "unreadable";
+  }
 }
 
-function servePreviewAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, language: string, serve: ObjectServer): Promise<Response> {
+async function servePreview(request: Request, bucket: R2Bucket, entry: StoryEntry, serve: ObjectServer): Promise<Response> {
   const version = requestedVersion(new URL(request.url));
-  const held = isAudioLanguage(language) ? entry.heldPreviewAudio?.[language] : undefined;
-  if (entry.meta.access !== "paid" || version === null || version === "invalid" || held?.includes(version) !== true) return Promise.resolve(statusOnly(404));
-  return serve(request, bucket, previewAudioFile(entry.id, language, version), COVER_CACHE);
+  const wanted = version === "invalid" ? null : (version ?? entry.version);
+  if (entry.meta.access !== "paid" || wanted === null) return statusOnly(404);
+  const file = previewFile(entry.id, wanted);
+  const held = await previewHeld(bucket, file, entry.heldPreview?.includes(wanted) === true);
+  if (held === "unreadable") return statusOnly(503);
+  return held ? serve(request, bucket, file, COVER_CACHE) : statusOnly(404);
+}
+
+async function servePreviewAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, language: string, serve: ObjectServer): Promise<Response> {
+  const version = requestedVersion(new URL(request.url));
+  if (entry.meta.access !== "paid" || version === null || version === "invalid" || !isAudioLanguage(language)) return statusOnly(404);
+  const file = previewAudioFile(entry.id, language, version);
+  const held = await previewHeld(bucket, file, entry.heldPreviewAudio?.[language]?.includes(version) === true);
+  if (held === "unreadable") return statusOnly(503);
+  return held ? serve(request, bucket, file, COVER_CACHE) : statusOnly(404);
 }
 
 /** Slice 346: while the paid-books switch is on, a paid book's files are never kept by a shared cache (a proof-bearing 200 must not be served to a caller with no proof). With the switch off every response and header is origin/main's. */

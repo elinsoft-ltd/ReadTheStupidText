@@ -1,6 +1,9 @@
 #if ANDROID
 using Android.Widget;
 using DinoReader.Core;
+#if DEBUG
+using Sirous.Reading.Mobile.Shared.Testing;
+#endif
 
 namespace DinoReader;
 
@@ -21,6 +24,8 @@ public sealed class AndroidTextLineSource : ITextLineSource
 			label.InvalidateMeasure();
 		}
 	}
+
+	private const double BoundaryRoomDp = 2;
 
 	public TextLines? Read(Label label)
 	{
@@ -49,7 +54,31 @@ public sealed class AndroidTextLineSource : ITextLineSource
 			starts[line] = layout.GetLineStart(line);
 		}
 
-		return new TextLines(tops, bottoms, starts);
+		// Slice 802: Hindi marks reach a little above their own line's top, into the blank the line spacing leaves under the line before; each boundary moves up into that blank (read from the lines: the view's multiplier says
+		// 1 or less for a label drawn from FormattedText), so a card ending on one does not show their tips. iOS puts the spacing above the letters and needs none.
+		var read = new TextLines(tops, bottoms, starts);
+		TextLines lines = read.WithRoomAbove(BoundaryRoomDp);
+#if DEBUG
+		LogRoomAbove(read.Bottom(0) - lines.Bottom(0), lines.Count);
+#endif
+		return lines;
 	}
+
+#if DEBUG
+	private (string Moved, int Count) _roomLogged;
+
+	// Proof for the device flows that the move happens: once per new value or line count, not once per read.
+	private void LogRoomAbove(double moved, int count)
+	{
+		var room = (Moved: FormattableString.Invariant($"{moved:0.##}"), Count: count);
+		if (moved <= 0 || room == _roomLogged)
+		{
+			return;
+		}
+
+		_roomLogged = room;
+		TestHookLog.Write($"[Reading] text-card room above lines moved={room.Moved}");
+	}
+#endif
 }
 #endif

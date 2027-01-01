@@ -229,7 +229,7 @@ public partial class GalleryPage
 		string? cover = story.CoverImageFile is { } file ? store.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(ShippedTitles.ShownInStore(item, ShelfTitleLanguage()), cover);
 		IReadOnlyList<string> switchable = PreviewCache.SwitchableLanguages(item, StoryLanguages.Current().All);
-		page.MarkPreview(new PreviewReading(item, opened.ReadingLanguage, opened.PageCount, end, choice => ShelfPreviewChosenAsync(item, choice), UsageDetail.PreviewFromShelf, RailChosen: null, switchable, (language, cancel) => store.OpenAsync(item, language, cancel)));
+		page.MarkPreview(new PreviewReading(item, opened.ReadingLanguage, opened.PageCount, opened.HasSound, end, choice => ShelfPreviewChosenAsync(item, choice), UsageDetail.PreviewFromShelf, RailChosen: null, switchable, (language, cancel) => store.OpenAsync(item, language, cancel)));
 		page.Load(story);
 		return page;
 	}

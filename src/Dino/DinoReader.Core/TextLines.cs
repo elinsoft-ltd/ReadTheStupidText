@@ -42,6 +42,61 @@ public sealed class TextLines
         return Math.Clamp(line, 0, Math.Max(0, Count - 1));
     }
 
+    /// <summary>Slice 802: the lines corrected to the height the label really draws (<paramref name="drawnHeight"/>, without its insets). A copy of the layout (iOS TextKit) can come out uneven and shorter than the label for
+    /// Japanese and Chinese, so a card sized from it cuts the last line. The label draws every line equally tall, so the lines are given unchanged only when every line's bottom is within <see cref="AgreeWithin"/> of
+    /// <c>first top + (line + 1) * drawnHeight / Count</c> (an equal total is not enough: uneven lines' errors can cancel). Otherwise they have the same starts and the same first top with every line
+    /// <c>drawnHeight / Count</c> tall. A not positive height gives the lines unchanged.</summary>
+    public TextLines WithDrawnHeight(double drawnHeight)
+    {
+        if (Count == 0 || drawnHeight <= 0 || BottomsAgree(drawnHeight / Count))
+        {
+            return this;
+        }
+
+        double pitch = drawnHeight / Count;
+        double first = _tops[0];
+        var tops = new double[Count];
+        var bottoms = new double[Count];
+        for (int line = 0; line < Count; line++)
+        {
+            tops[line] = first + line * pitch;
+            bottoms[line] = first + (line + 1) * pitch;
+        }
+
+        return new TextLines(tops, bottoms, _starts);
+    }
+
+    /// <summary>How far (dp) a line's bottom in the copy may be from the drawn one before <see cref="WithDrawnHeight"/> corrects the lines.</summary>
+    public const double AgreeWithin = 1;
+
+    private bool BottomsAgree(double pitch) =>
+        _bottoms.Select((bottom, line) => Math.Abs(bottom - (_tops[0] + (line + 1) * pitch))).All(gap => gap <= AgreeWithin);
+
+    /// <summary>Slice 802 (the Android tablet): every boundary between two lines moves up by <paramref name="room"/>, into the blank the line spacing leaves under the line before, so the upper marks of a Hindi line that reach above
+    /// its own top are not cut off by a card that ends on the boundary. The bottom of each line but the last and the top of the line after it move; the first top, the last bottom, the starts and so the total height stay.
+    /// The blank is read from the lines themselves (the spacing leaves it under every line but the last): the height of the line before less the height of the last line. The boundary moves by at most half of it,
+    /// so no letter of that line is hidden; a line no taller than the last one has no blank and its boundary stays.</summary>
+    public TextLines WithRoomAbove(double room)
+    {
+        if (Count < 2 || room <= 0)
+        {
+            return this;
+        }
+
+        double lastHeight = _bottoms[^1] - _tops[^1];
+        double[] tops = [.. _tops];
+        double[] bottoms = [.. _bottoms];
+        for (int line = 0; line < Count - 1; line++)
+        {
+            double blank = _bottoms[line] - _tops[line] - lastHeight;
+            double moved = Math.Clamp(blank / 2, 0, room);
+            bottoms[line] -= moved;
+            tops[line + 1] -= moved;
+        }
+
+        return new TextLines(tops, bottoms, _starts);
+    }
+
     /// <summary>The height of the tallest run of <paramref name="count"/> neighbouring lines.</summary>
     public double TallestRun(int count)
     {

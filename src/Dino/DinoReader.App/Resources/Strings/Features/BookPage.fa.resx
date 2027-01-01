@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>همراه Dino Plus شما</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>از {0} در ماه</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>درون کتاب</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>از همین نویسنده</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>بیشتر از {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>کتاب‌های {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>نویسنده</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>محبوب‌ترین</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>جدیدترین</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>الف–ی</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>مرتب‌سازی بر اساس {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>اگر این کتاب را دوست دارید</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} صفحه</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>در قفسه شما</value></data>

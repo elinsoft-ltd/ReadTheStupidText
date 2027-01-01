@@ -14,6 +14,7 @@ function fakeBucket(folders) {
   const keys = Object.entries(folders).flatMap(([id, { meta, files }]) => [`${PREFIX}${id}/meta.json`, ...files.map((f) => `${PREFIX}${id}/${f}`)]);
   return {
     list: async ({ prefix }) => ({ objects: keys.filter((key) => key.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
+    head: async (key) => (keys.includes(key) ? { key } : null),
     get: async (key) => {
       const id = key.slice(PREFIX.length).split("/")[0];
       return key.endsWith("/meta.json") ? { json: async () => folders[id].meta } : null;
@@ -90,4 +91,34 @@ test("a free book has no preview, and a missing file, other version or bad langu
   assert.equal(await status(`/api/stories/${PAID}/preview-audio/xx?v=1`), 404);
   assert.equal(await status(`/api/stories/${PAID}/preview-audio/fa/extra?v=2`), 404);
   assert.equal(await status(`/api/stories/${PAID}/preview?v=abc`), 404);
+});
+
+// Slice 804 A4: a phone holding the list from before a publish still gets the preview that list named.
+test("an older preview version whose file is in the bucket is served for a paid book, and a missing one stays 404", async () => {
+  const gate = async () => "no-proof";
+  const files = [...PAID_FILES, "preview-v2.dino", "preview-audio-fa-v1.zip"];
+  const pkg = await call(`/api/stories/${PAID}/preview?v=2`, files, gate);
+  assert.equal(pkg.response.status, 200);
+  assert.deepEqual(pkg.served, [{ key: `${PREFIX}${PAID}/preview-v2.dino`, cacheControl: "public, max-age=3600" }]);
+  const sound = await call(`/api/stories/${PAID}/preview-audio/fa?v=1`, files, gate);
+  assert.equal(sound.response.status, 200);
+  assert.deepEqual(sound.served, [{ key: `${PREFIX}${PAID}/preview-audio-fa-v1.zip`, cacheControl: "public, max-age=3600" }]);
+  assert.equal((await call(`/api/stories/${PAID}/preview?v=1`, files, gate)).response.status, 404, "no such file");
+  assert.equal((await call(`/api/stories/${PAID}/preview-audio/de?v=5`, files, gate)).response.status, 404, "no such file");
+});
+
+test("the older-version rule opens nothing else: a free book, an unlisted book, a crafted version, path or language stay 404 and ask the bucket for no other key", async () => {
+  const gate = async () => "no-proof";
+  const files = [...PAID_FILES, "preview-v2.dino"];
+  const heads = [];
+  const bucket = fakeBucket({ ...folders(files), [FREE]: { meta: freeMeta, files: ["story-v2.dino", "preview-v1.dino", "preview-audio-fa-v1.zip"] } });
+  const original = bucket.head;
+  bucket.head = async (key) => { heads.push(key); return original(key); };
+  const ask = async (path) => (await handleStories(new Request(`https://x.test${path}`), { DOWNLOADS: bucket }, "", async () => new Response("x"), gate)).status;
+  assert.equal(await ask(`/api/stories/${FREE}/preview?v=1`), 404, "a free book has no preview, whatever the bucket holds");
+  assert.equal(await ask(`/api/stories/${FREE}/preview-audio/fa?v=1`), 404);
+  assert.equal(await ask("/api/stories/7d0e5a4e000040008000000000000a99/preview?v=1"), 404, "an unlisted book");
+  for (const crafted of ["preview?v=../meta", "preview?v=2.dino", "preview?v=02", "preview?v=0", "preview?v=-1", "preview?v=2%2F..%2Fmeta.json"]) assert.equal(await ask(`/api/stories/${PAID}/${crafted}`), 404, crafted);
+  for (const crafted of ["preview-audio/..?v=1", "preview-audio/FA?v=1", "preview-audio/fa%2F..?v=1", "preview-audio/meta.json?v=1"]) assert.equal(await ask(`/api/stories/${PAID}/${crafted}`), 404, crafted);
+  assert.equal(heads.every((key) => key.startsWith(`${PREFIX}${PAID}/`) && /\/preview(?:-audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?)?-v[1-9]\d*\.(?:dino|zip)$/.test(key)), true, `only preview keys of the paid book were asked: ${heads.join(", ")}`);
 });

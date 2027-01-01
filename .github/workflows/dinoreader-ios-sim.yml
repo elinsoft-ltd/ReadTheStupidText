@@ -1287,6 +1287,11 @@ jobs:
             echo "--- [Shelf] lines in Library/test-hook.log ---"
             grep -F -e '[Shelf]' "$DATA/Library/test-hook.log" || echo "(no '[Shelf]' line in Library/test-hook.log)"
           fi
+          # Slice 802: print every `[Reading] text-card` line too, with the hook lines between them (they say which language a card was in); its label and line heights say why a line is cut.
+          if [ -n "$DATA" ] && [ -f "$DATA/Library/test-hook.log" ]; then
+            echo "--- [Reading] text-card lines in Library/test-hook.log ---"
+            grep -F -e '[Reading] text-card' -e 'HOOK set-language' -e 'HOOK open-book' "$DATA/Library/test-hook.log" || echo "(no '[Reading] text-card' line in Library/test-hook.log)"
+          fi
           # Last, so the dumps above are printed when this step fails.
           if [ "$forbidden" -gt 0 ]; then exit 1; fi
 

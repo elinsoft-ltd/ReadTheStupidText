@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { allowedReaders, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
+import { fileURLToPath } from 'node:url';
 
 const live = JSON.parse(readFileSync(new URL('./check-hidden-packs.live.json', import.meta.url), 'utf8'));
 const trackedExceptions = readFileSync(new URL('../../tools/dino/reader-schema/hidden-packs.json', import.meta.url), 'utf8');
@@ -121,7 +122,7 @@ test('an unreadable config fails', () => {
 
 test('check() stops when the config or the list cannot be read', async () => {
   const failing = async () => ({ ok: false, status: 503, json: async () => ({}) });
-  const args = ['--reader-verdict', new URL('./check-hidden-packs.live.json', import.meta.url).pathname, '--live-file', new URL('./check-hidden-packs.live.json', import.meta.url).pathname];
+  const args = ['--reader-verdict', fileURLToPath(new URL('./check-hidden-packs.live.json', import.meta.url)), '--live-file', fileURLToPath(new URL('./check-hidden-packs.live.json', import.meta.url))];
   await assert.rejects(check(args, { fetchFn: failing, wait: async () => {}, tags: () => [], schema: () => null }), /could not be read after 3 tries|No dino-v|names no pack/);
 });
 
@@ -151,7 +152,7 @@ test('C6: a ReaderSchema.cs with no readable version throws instead of counting 
 
 const ID = live.books[0].id;
 const liveAudio = Object.keys(live.books[0].audio);
-const exceptionsFile = new URL('../../tools/dino/reader-schema/hidden-packs.json', import.meta.url).pathname;
+const exceptionsFile = fileURLToPath(new URL('../../tools/dino/reader-schema/hidden-packs.json', import.meta.url));
 const CHECK_OPTIONS = { tags: () => Object.keys(SCHEMA_AT).map((version) => `dino-v${version}`), schema: (tag) => schemaText(tag), wait: async () => {}, readBooks: () => contentOf([live.books[0]]) };
 const olderOf = (language) => live.books[0].audio[language].slice(1);
 const builtMeta = (languages) => JSON.stringify({ version: 1, audio: Object.fromEntries(languages.map((language) => [language, { version: 1, bytes: 10, 'Schema-version': CURRENT }])) });

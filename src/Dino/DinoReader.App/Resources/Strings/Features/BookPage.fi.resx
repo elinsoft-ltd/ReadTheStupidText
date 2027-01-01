@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Kuuluu Dino Plus -tilaukseesi</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>alkaen {0}/kk</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>Kirjan sisällä</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Samalta kirjailijalta</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>Lisää tekijältä {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>Kirjat: {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Kirjailija</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Suosituimmat</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>Uusimmat</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Ö</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Järjestä: {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Jos pidät tästä</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sivua</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Hyllylläsi</value></data>

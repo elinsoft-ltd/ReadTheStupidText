@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Ingår i ditt Dino Plus</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>från {0}/mån</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>Inne i boken</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Av samma författare</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>Mer av {0}</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>Böcker av {0}</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Författare</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Populära</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>Nyaste</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Ö</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Sortera efter {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Om du gillar den här</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sidor</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>På din hylla</value></data>
