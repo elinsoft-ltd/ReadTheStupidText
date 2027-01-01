@@ -207,6 +207,7 @@ internal sealed class ArrivingCover : Grid
 			IPlatformApplication.Current?.Services.GetService<StoreClient>()?.Background.Retry(bookId);
 			if (IPlatformApplication.Current?.Services.GetService<ShelfAudioPacks>() is { } packs && packs.ClosedCoverOf(bookId) is not null)
 			{
+				_badge!.IsVisible = false; // Slice 801: the tap shows at once; hidden before the ask, so an ask that ends at once (no internet) draws the badge back
 				packs.AskForSound(bookId, packs.OpeningLanguage(bookId)); // Slice 801: the retry badge of a closed shelf book asks for its sound again
 			}
 		}

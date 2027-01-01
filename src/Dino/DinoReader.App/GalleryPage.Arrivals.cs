@@ -18,6 +18,7 @@ public partial class GalleryPage
 
 	private readonly Dictionary<string, Task<string?>> _arrivingCovers = new(StringComparer.OrdinalIgnoreCase); // each dark cover's picture, asked for once
 	private readonly SlowInternetCard _slowInternet = new();
+	private int _soundRedrawPosted; // Slice 801: one redraw of the dark covers waits on the main thread at most, whatever the sound's progress fires meanwhile
 	private Border _queueBanner = null!;
 	private Label _queueLine = null!;
 	private Label _queueRetryText = null!;
@@ -154,6 +155,22 @@ public partial class GalleryPage
 		{
 			BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther);
 		}
+	}
+
+	// Slice 801: the sound's own progress (raised on any thread, up to 100 times a pack) only redraws the dark covers on show: no tile is built, and no disk or server is read.
+	// A door that opened is drawn bright here; its tile turns readable when the run publishes (OnShelfAudioChanged).
+	private void OnShelfSoundProgress()
+	{
+		if (Interlocked.Exchange(ref _soundRedrawPosted, 1) != 0)
+		{
+			return; // the redraw that waits reads the newest state when it runs
+		}
+
+		MainThread.BeginInvokeOnMainThread(() =>
+		{
+			Interlocked.Exchange(ref _soundRedrawPosted, 0);
+			RedrawDarkCovers();
+		});
 	}
 
 	// A book whose pictures landed but whose sound still downloads stays dark: its own tile waits.

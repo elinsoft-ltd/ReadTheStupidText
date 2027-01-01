@@ -103,6 +103,38 @@ public sealed class BookDoorWiringTests
         Assert.Contains("RefreshClosedCovers();", App("GalleryPage.xaml.cs"));
 
     [Fact]
+    public void A_sounds_progress_reaches_the_shelf_and_only_redraws_the_dark_covers()
+    {
+        string page = App("GalleryPage.xaml.cs");
+        Assert.Contains("shelfAudio.Repair.Changed += OnShelfSoundProgress;", page);
+        int gone = page.IndexOf("protected override void OnDisappearing()", StringComparison.Ordinal);
+        Assert.Contains("Repair.Changed -= OnShelfSoundProgress;", page[gone..page.IndexOf("\n\t}\n", gone, StringComparison.Ordinal)]);
+
+        string shelf = App("GalleryPage.Arrivals.cs");
+        int handler = shelf.IndexOf("private void OnShelfSoundProgress()", StringComparison.Ordinal);
+        Assert.True(handler >= 0, "the gallery handles the sound's progress");
+        string body = shelf[handler..shelf.IndexOf("\n\t}\n", handler, StringComparison.Ordinal)];
+        Assert.Contains("Interlocked.Exchange(ref _soundRedrawPosted, 1)", body); // a burst posts one redraw
+        Assert.Contains("RedrawDarkCovers();", body);
+        Assert.DoesNotContain("RefreshClosedCovers", body); // it counts the whole shelf and may build it again: not up to 100 times a pack
+        Assert.DoesNotContain("RequestShelf", body);
+    }
+
+    [Fact]
+    public void A_retry_of_a_closed_cover_shows_at_once_and_a_landed_sound_never_goes_dark_again()
+    {
+        string cover = App("ArrivingCover.cs");
+        int hidden = cover.IndexOf("_badge!.IsVisible = false;", StringComparison.Ordinal);
+        Assert.True(hidden >= 0 && hidden < cover.IndexOf("packs.AskForSound(", StringComparison.Ordinal), "the tap hides the badge before it asks");
+
+        string packs = App("ShelfAudioPacks.cs");
+        Assert.Contains("reason == BookDoorReason.Failed && Repair.IsTrying(id, language) ? BookDoorReason.Coming : reason", packs);
+        int conclude = packs.IndexOf("private async Task<ShelfAudioInstall> ConcludeAsync", StringComparison.Ordinal);
+        int scanned = packs.IndexOf("await RescanAsync();", conclude, StringComparison.Ordinal);
+        Assert.True(scanned > conclude && scanned < packs.IndexOf("Repair.End(id, code, PackOutcome.Ok", conclude, StringComparison.Ordinal), "the snapshot holds the pack before the cover redraws");
+    }
+
+    [Fact]
     public void The_shelf_never_waits_for_the_saved_list_and_a_tap_lifts_a_remembered_cancel()
     {
         string packs = App("ShelfAudioPacks.cs");

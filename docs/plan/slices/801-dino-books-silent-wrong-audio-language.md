@@ -124,3 +124,4 @@ Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and c
 
 - Skipped #9 (`reviews/s801-high-2.md`): "A store book wholly recorded in lines is answered "not whole" on the first ask of each launch, so it is drawn closed for a moment and counted `book_closed` shown then arrived though no sound arrived." - small finding, not promoted: narrow (line recordings of a whole book with no store pack) and it heals by itself.
 - Skipped #10 (`reviews/s801-high-2.md`): "The `book_closed` tap from a language change is not gated by DemoReadCounting, unlike the wait's end event (ReadWaitOverlay.cs:107), so a tap during the intro's demo read, if the list is reachable there, would be counted." - small finding, not promoted: an analytics edge in the intro's demo read only.
+- Skipped #2 (`reviews/s801-medium-2.md`): "Missing space in `Playlist draft =playlist ?? ...`." - small finding, not promoted: spacing only, no behaviour effect.

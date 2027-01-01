@@ -365,7 +365,8 @@ public sealed class ShelfAudioPacks
 		}
 
 		int percent = _store.Packs.PercentOnItsWay(id, BundledTranslations.Key(language)) ?? 0;
-		return (reason, ShelfArrivals.ClosedCover(item, reason, percent));
+		BookDoorReason drawn = reason == BookDoorReason.Failed && Repair.IsTrying(id, language) ? BookDoorReason.Coming : reason; // a try again is drawn as coming: no retry badge, and it brightens
+		return (reason, ShelfArrivals.ClosedCover(item, drawn, percent));
 	}
 
 	private BookDoorAnswer DoorOfBook(string id, Story? book, string language, bool? soundOnPhone)
@@ -1064,9 +1065,9 @@ public sealed class ShelfAudioPacks
 		string id = pick.Item.Id;
 		if (result is PackInstall.Installed or PackInstall.AlreadyInstalled)
 		{
-			Repair.End(id, code, PackOutcome.Ok, pick.Pack.Version);
 			AudioPackLog.Write($"shelf audio {code}: {id} pack in");
 			await RescanAsync(); // the pages read the snapshot, so it is refreshed before the run publishes this book as done
+			Repair.End(id, code, PackOutcome.Ok, pick.Pack.Version); // after the snapshot, so a cover that redraws on this finds the door open, not a closed book back at 0% (Slice 801)
 			return ShelfAudioInstall.Installed;
 		}
 

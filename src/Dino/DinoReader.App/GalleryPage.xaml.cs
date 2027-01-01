@@ -494,6 +494,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ShelfAudioPacks shelfAudio = _services.GetRequiredService<ShelfAudioPacks>();
 		shelfAudio.Changed -= OnShelfAudioChanged;
 		shelfAudio.Changed += OnShelfAudioChanged;
+		shelfAudio.Repair.Changed -= OnShelfSoundProgress; // Slice 801: a closed book's cover brightens with its sound's download
+		shelfAudio.Repair.Changed += OnShelfSoundProgress;
 		_ = BackgroundWork.Run(FallbackArea.Pack, () => shelfAudio.RescanAsync(), FallbackReason.PackSyncFailed); // the gallery is shown: a pack that changed meanwhile shows in the child's list
 		ApplyMode();
 		SyncTabViews();
@@ -571,6 +573,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		NetworkProbe.OverrideChanged -= OnNetworkOverrideChanged;
 #endif
 		_services.GetRequiredService<ShelfAudioPacks>().Changed -= OnShelfAudioChanged;
+		_services.GetRequiredService<ShelfAudioPacks>().Repair.Changed -= OnShelfSoundProgress;
 	}
 
 	// Slice 384: the store said something new (raised on any thread); the shelf is built again so a lapsed subscription's books grey out or leave, and a renewed one's come back.
