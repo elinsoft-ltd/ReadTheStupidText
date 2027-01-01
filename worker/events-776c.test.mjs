@@ -44,3 +44,21 @@ test("Slice 776 C3: filter_applied never takes an author's name or typed text", 
     assert.equal(parseEvent({ ...noBook, detail: bad }), null, bad);
   }
 });
+
+test("Slice 776 C: store_row_shown, author_pick_shown and author_pick_left take their own values, about no book, and are written", async () => {
+  const good = [
+    ...["free", "on_offer", "paperbacks"].map((detail) => ({ name: "store_row_shown", detail })),
+    ...["sheet", "panel"].map((detail) => ({ name: "author_pick_shown", detail })),
+    ...["button", "back", "closed"].map((detail) => ({ name: "author_pick_left", detail })),
+    { name: "shop_language_pick", detail: "author_pick:saved", language: "nb" },
+  ].map((event) => ({ ...noBook, ...event }));
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: good }), env, on)).status, 204);
+  assert.equal(env.points.length, good.length);
+  for (const name of ["store_row_shown", "author_pick_shown", "author_pick_left"]) {
+    for (const bad of ["", "Aesop", "home", "sheet:aesop"]) {
+      assert.equal(parseEvent({ ...noBook, name, detail: bad }), null, `${name} ${bad}`);
+    }
+  }
+  assert.equal(parseEvent({ ...noBook, name: "author_pick_shown", detail: "sheet", book: BOOK, source: "shelf" }), null, "the list names no book");
+});

@@ -149,7 +149,7 @@ public partial class StorePage
 
 	private void CloseFilterSheet()
 	{
-		CloseAuthorPick(); // the writers' list lies over the sheet and goes with it
+		CloseAuthorPick(UsageDetail.AuthorPickLeftByPage);// the writers' list lies over the sheet and goes with it
 		if (!_filterOpen)
 		{
 			return;

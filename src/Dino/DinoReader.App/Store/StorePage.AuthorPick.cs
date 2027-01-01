@@ -1,6 +1,7 @@
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using UsageEventName = DinoReader.Core.UsageEventName;
 
 namespace DinoReader;
 
@@ -19,6 +20,7 @@ public partial class StorePage
 	private VerticalStackLayout? _authorPickList;
 	private View? _authorPickClear;
 	private Label? _authorRowLabel;
+	private Button? _authorRowPress;
 	private bool _authorPickOpen;
 
 	/// <summary>The writer's name in the shop's story language (else the original), as every chip, line and list of the filters shows it.</summary>
@@ -39,8 +41,9 @@ public partial class StorePage
 		line.Add(chevron, 2);
 		var row = new Border { HeightRequest = AuthorRowHeight, Padding = new Thickness(14, 0), BackgroundColor = Colors.White, Stroke = AuthorRowEdge, StrokeThickness = 1.5, StrokeShape = new RoundRectangle { CornerRadius = AuthorRowRadius }, Content = line };
 		var press = new Button { AutomationId = (panel ? "FilterPanel" : "FilterSheet") + "Author", Style = (Style)Resources["CardPressButton"], CornerRadius = (int)AuthorRowRadius };
-		SemanticProperties.SetDescription(press, AppResources.StoreHome_GroupAuthor.ToLower(AppResources.Culture) + ", " + AuthorRowText());
-		press.Clicked += (_, _) => OpenAuthorPick(); // no-tap-count: opening a list is navigation; the pick is counted as filter_applied (author) in ChangeSelection
+		_authorRowPress = press; // only the sheet or the panel is filled at a time
+		SemanticProperties.SetDescription(press, AuthorRowSpoken());
+		press.Clicked += (_, _) => OpenAuthorPick(panel); // no-tap-count: OpenAuthorPick counts author_pick_shown, and the pick is counted as filter_applied (author) in ChangeSelection
 		return new Grid { Children = { row, press } };
 	}
 
@@ -58,16 +61,23 @@ public partial class StorePage
 		InputTransparent = true,
 	};
 
-	// The sheet's row shows the name picked; it follows the selection in place.
+	private string AuthorRowSpoken() => AppResources.StoreHome_GroupAuthor.ToLower(AppResources.Culture) + ", " + AuthorRowText();
+
+	// The sheet's row shows the name picked, and a screen reader says it; both follow the selection in place.
 	private void RefreshAuthorRow()
 	{
 		if (_authorRowLabel is not null)
 		{
 			_authorRowLabel.Text = AuthorRowText();
 		}
+
+		if (_authorRowPress is not null)
+		{
+			SemanticProperties.SetDescription(_authorRowPress, AuthorRowSpoken());
+		}
 	}
 
-	private void OpenAuthorPick()
+	private void OpenAuthorPick(bool panel)
 	{
 		if (_authorPickOpen)
 		{
@@ -79,11 +89,13 @@ public partial class StorePage
 		_authorPickEntry!.Text = string.Empty;
 		_authorPickClear!.IsVisible = false;
 		ShowPage(_authorPick!);
+		SyncCoveredPages(); // the sheet, All books and the home under the list leave the screen readers' and the keyboard's reach
 		RenderAuthorPick();
+		_usage.RecordGeneral(UsageEventName.AuthorPickShown, UsageEvent.NoLanguage, panel ? UsageDetail.AuthorPickFromPanel : UsageDetail.AuthorPickFromSheet);
 	}
 
-	/// <summary>Closes only the list; the filter sheet (or panel) stays as it was.</summary>
-	private void CloseAuthorPick()
+	/// <summary>Closes only the list; the filter sheet (or panel) stays as it was. <paramref name="left"/> says how it was left without a pick (<see cref="UsageDetail.AuthorPickLeft"/>), null after a pick.</summary>
+	private void CloseAuthorPick(string? left)
 	{
 		if (!_authorPickOpen)
 		{
@@ -91,6 +103,7 @@ public partial class StorePage
 		}
 
 		_authorPickOpen = false;
+		StoryLanguageMenu.DismissOpen(StoreRoot);
 		_authorPickEntry?.Unfocus();
 		if (_authorPick is not null)
 		{
@@ -98,6 +111,11 @@ public partial class StorePage
 		}
 
 		_authorPickList?.Children.Clear();
+		SyncCoveredPages();
+		if (left is not null)
+		{
+			_usage.RecordGeneral(UsageEventName.AuthorPickLeft, UsageEvent.NoLanguage, left);
+		}
 	}
 
 	/// <summary>Back and Esc: the list closes first, the sheet under it stays. False when the list is not open.</summary>
@@ -108,7 +126,11 @@ public partial class StorePage
 			return false;
 		}
 
-		CloseAuthorPick();
+		if (!StoryLanguageMenu.DismissOpen(StoreRoot))
+		{
+			CloseAuthorPick(UsageDetail.AuthorPickLeftByBack);
+		}
+
 		return true;
 	}
 
@@ -138,17 +160,21 @@ public partial class StorePage
 
 	private Grid NewAuthorPickHeader()
 	{
-		var header = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)], ColumnSpacing = 6, Padding = new Thickness(8, 14, 18, 0) };
+		var header = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = 6, Padding = new Thickness(8, 14, 18, 0) };
 		var back = new Grid { HeightRequest = TouchTarget, WidthRequest = TouchTarget, VerticalOptions = LayoutOptions.Center };
 		back.Add(NewPickPath("M15 5l-7 7 7 7", Ink, 22, 2.6));
 		var press = new Button { AutomationId = "StoreAuthorPickBack", Style = (Style)Resources["CardPressButton"], CornerRadius = 22 };
 		SemanticProperties.SetDescription(press, AppResources.Common_Back);
-		press.Clicked += (_, _) => CloseAuthorPick(); // no-tap-count: closing the list is navigation
+		press.Clicked += (_, _) => CloseAuthorPick(UsageDetail.AuthorPickLeftByButton); // no-tap-count: CloseAuthorPick counts author_pick_left
 		back.Add(press);
 		header.Add(back, 0);
 		var title = new Label { Text = AppResources.StoreHome_PickAuthor, FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Center, FlowDirection = UiFlow.ForText(AppResources.StoreHome_PickAuthor) };
 		SemanticProperties.SetHeadingLevel(title, SemanticHeadingLevel.Level1);
 		header.Add(title, 1);
+		_authorPickLanguage = NewShopLanguageButton("StoreLanguageAuthorPick", UsageDetail.ShopWhereAuthorPick); // board AuthorPick: the story-language button, as the search and author pages have it
+		_authorPickLanguage.VerticalOptions = LayoutOptions.Center;
+		header.Add(_authorPickLanguage, 2);
+		ApplyShopLanguageButtons();
 		return header;
 	}
 
@@ -226,7 +252,7 @@ public partial class StorePage
 	private void PickAuthor(string? writer)
 	{
 		_authorPickEntry?.Unfocus();
-		CloseAuthorPick();
+		CloseAuthorPick(left: null);
 		ChangeSelection(_selection.WithAuthor(writer)); // counted as filter_applied "author" (never the name) when it switches the filter on
 	}
 }

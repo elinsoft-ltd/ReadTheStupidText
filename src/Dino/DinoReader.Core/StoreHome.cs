@@ -169,6 +169,21 @@ public static class StoreHome
         return rowTop < scrollY ? rowTop : scrollY; // it reached into the view: the view starts where the row began
     }
 
+    /// <summary>
+    /// The same for the rows that changed in one pass. Every top is where the row lay before the pass, so each change counts on its own and those of one column add up. The two columns of two panes share one scroll, where they do not
+    /// add up: the column that moves the view most decides.
+    /// </summary>
+    public static double ScrollAfterChanges(double scrollY, IEnumerable<(int Column, double Top, double Height)> changes)
+    {
+        double move = changes
+            .GroupBy(change => change.Column)
+            .OrderBy(column => column.Key)
+            .Select(column => column.Sum(change => ScrollAfterChange(scrollY, change.Top, change.Height) - scrollY))
+            .DefaultIfEmpty(0)
+            .MaxBy(Math.Abs);
+        return Math.Max(0, scrollY + move);
+    }
+
     private static StoreTag TagOf(StoreHighlightRow row) => row switch
     {
         StoreHighlightRow.JustArrived => StoreTag.New,

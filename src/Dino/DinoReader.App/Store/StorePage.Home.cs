@@ -28,6 +28,7 @@ public partial class StorePage
 	private static readonly Color Quiet = Color.FromArgb("#5a5470");
 	private static readonly Color Link = Color.FromArgb("#5B57E8");
 
+	private const string StaleHomeKey = "stale"; // drawn, but to be drawn again: never equals a real key (HomeKeyOf joins with '|'), and unlike empty it still lets a price read draw (RenderHomeAfterPriceRead)
 	private string _homeKey = string.Empty;
 	private bool _homeDrawnWithoutFree; // Slice 701 part D: the last drawn home had no free row (the plan said so)
 
@@ -43,6 +44,7 @@ public partial class StorePage
 		if (key == _homeKey)
 		{
 			UpdateTopRows(plan); // a late price read or a new list changes only the On offer and Paperbacks rows, each on its own
+			CountTopRowsShown();
 			return;
 		}
 
@@ -50,7 +52,9 @@ public partial class StorePage
 		_tourFreeRow = null;
 		ReleaseHomeCards();
 		_topRows.Clear();
+		_shifts.Clear(); // the whole home is drawn again: no row of the last drawing moves the scroll any more
 		HomeRows.Children.Clear();
+		_tourGrid = null; // the grid the tour put there went with HomeRows' children; a field still holding it would make every later row change rebuild the whole home (TourRowsKey)
 		PlaceHomePanes(false); // the themes and the All books button go back to the one column first, so clearing the right screen never drops them
 		HomeRowsLeft.Children.Clear();
 		HomeRowsRight.Children.Clear();
@@ -78,6 +82,7 @@ public partial class StorePage
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreHome] shown free={plan.Free.Count} highlights={string.Join('+', plan.Highlights.Select(r => r.Kind))} tiles={plan.Tiles.Count} onoffer={plan.OnOffer.Count} paperbacks={plan.Paperbacks.Count}");
 #endif
 		ScheduleDuoLog();
+		CountTopRowsShown();
 	}
 
 	// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.

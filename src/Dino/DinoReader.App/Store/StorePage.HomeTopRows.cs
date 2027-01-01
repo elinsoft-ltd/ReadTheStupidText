@@ -92,10 +92,9 @@ public partial class StorePage
 		TopRowView view = DrawTopRow(row, plan, PaneOf(row));
 		int slot = Math.Min(StoreHome.SlotOf(row, plan.TopRows, PaneIndexOf), view.Host.Children.Count);
 		double top = TopAt(view.Host, slot);
-		double height = HeightOf(view);
 		view.Host.Children.Insert(slot, view.Section);
 		DinoFonts.ApplyBoldTree(view.Section);
-		KeepScroll(top, height);
+		ShiftWhenLaidOut(PaneIndexOf(row), top, view);
 		ScheduleDuoLog();
 	}
 
@@ -106,7 +105,8 @@ public partial class StorePage
 		view.Host.Children.Remove(view.Section);
 		ReleaseCards(view);
 		_topRows.Remove(row);
-		KeepScroll(top, -height);
+		_shifts.Add((PaneIndexOf(row), top, () => -height));
+		Dispatcher.Dispatch(ApplyShifts);
 		ScheduleDuoLog();
 	}
 
@@ -157,22 +157,42 @@ public partial class StorePage
 		return y;
 	}
 
-	private double HeightOf(TopRowView view)
-	{
-		double width = view.Host.Width > 0 ? view.Host.Width : _contentWidth;
-		return view.Section.Measure(width, double.PositiveInfinity).Height + SpacingOf(view.Host);
-	}
-
 	private static double SpacingOf(Layout host) => (host as StackBase)?.Spacing ?? 0;
 
-	// A row that lies above what the person looks at moves that by its height: the scroll moves the same, so nothing on screen moves.
-	private void KeepScroll(double top, double height)
+	// The rows that changed and have not moved the scroll yet: their column, where they lay before the change, and their signed height (null until an added row is laid out).
+	private readonly List<(int Column, double Top, Func<double?> Height)> _shifts = [];
+
+	// A row has no height before it is in the page and laid out (a Measure before that answers zero), so the scroll moves when its size comes.
+	private void ShiftWhenLaidOut(int column, double top, TopRowView view)
 	{
+		_shifts.Add((column, top, () => view.Section.Parent is null ? 0 : view.Section.Height > 0 ? view.Section.Height + SpacingOf(view.Host) : null));
+
+		void LaidOut(object? sender, EventArgs e)
+		{
+			if (view.Section.Height > 0)
+			{
+				view.Section.SizeChanged -= LaidOut;
+				Dispatcher.Dispatch(ApplyShifts); // after this layout pass
+			}
+		}
+
+		view.Section.SizeChanged += LaidOut;
+	}
+
+	// A row that lies above what the person looks at moves that by its height: the scroll moves the same, so nothing on screen moves. The changes of one pass move it once, together.
+	private void ApplyShifts()
+	{
+		if (_shifts.Count == 0 || _shifts.Any(shift => shift.Height() is null))
+		{
+			return;
+		}
+
 		double now = HomeScroll.ScrollY;
-		double target = StoreHome.ScrollAfterChange(now, top, height);
+		double target = StoreHome.ScrollAfterChanges(now, _shifts.Select(shift => (shift.Column, shift.Top, shift.Height() ?? 0)).ToList());
+		_shifts.Clear();
 		if (Math.Abs(target - now) > 0.5)
 		{
-			Dispatcher.Dispatch(() => BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, target, false), FallbackReason.StoreFailed));
+			_ = BackgroundWork.Run(FallbackArea.Store, () => HomeScroll.ScrollToAsync(0, target, false), FallbackReason.StoreFailed);
 		}
 	}
 }

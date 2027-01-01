@@ -148,6 +148,22 @@ public class StoreRowsFilterTests
     public void TheScroll_KeepsWhatIsOnScreenWhereItIs_WhenARowAppearsAboveIt(double scroll, double rowTop, double height, double expected) =>
         Assert.Equal(expected, StoreHome.ScrollAfterChange(scroll, rowTop, height));
 
+    [Fact]
+    public void TwoRowsChangingInOnePass_AddUpInOneColumn()
+    {
+        Assert.Equal(640, StoreHome.ScrollAfterChanges(500, [(0, 100, 60), (0, 300, 80)])); // two rows added above the view
+        Assert.Equal(520, StoreHome.ScrollAfterChanges(500, [(0, 100, -60), (0, 300, 80)])); // one taken away, one added
+        Assert.Equal(560, StoreHome.ScrollAfterChanges(500, [(0, 100, 60), (0, 900, 80)])); // the second one lies below the view
+        Assert.Equal(500, StoreHome.ScrollAfterChanges(500, []));
+    }
+
+    [Fact]
+    public void TheTwoColumnsOfTwoPanes_DoNotAddUp()
+    {
+        Assert.Equal(580, StoreHome.ScrollAfterChanges(500, [(0, 100, 60), (1, 100, 80)]));
+        Assert.Equal(560, StoreHome.ScrollAfterChanges(500, [(0, 100, 60), (1, 900, 80)]));
+    }
+
     // ---- the filters ----
 
     [Fact]

@@ -167,7 +167,7 @@ public class ShopStoryLanguageTests
         string lists = File.ReadAllText(Path.Combine(RepoRoot(), "worker", "events", "lists.ts"));
         string rules = WorkerEventsSource.Read(RepoRoot());
 
-        Assert.Contains($"SHOP_LANGUAGE_WHERE = [\"{UsageDetail.ShopWhereHome}\", \"{UsageDetail.ShopWhereAllBooks}\", \"{UsageDetail.ShopWhereBookPage}\", \"{UsageDetail.ShopWherePreview}\", \"{UsageDetail.ShopWhereSearch}\", \"{UsageDetail.ShopWhereAuthor}\"]", lists);
+        Assert.Contains($"SHOP_LANGUAGE_WHERE = [\"{UsageDetail.ShopWhereHome}\", \"{UsageDetail.ShopWhereAllBooks}\", \"{UsageDetail.ShopWhereBookPage}\", \"{UsageDetail.ShopWherePreview}\", \"{UsageDetail.ShopWhereSearch}\", \"{UsageDetail.ShopWhereAuthor}\", \"{UsageDetail.ShopWhereAuthorPick}\"]", lists);
         Assert.Contains($"SHOP_LANGUAGE_OUTCOMES = [\"{UsageDetail.ShopSaved}\", \"{UsageDetail.ShopCancelled}\", \"{UsageDetail.ShopFailed}\"]", lists);
         Assert.Contains($"  {UsageEventName.ShopLanguagePick}: {{ sources: [NO_BOOK], detail: shopLanguagePickDetail }}", rules);
         Assert.Equal("home:saved", UsageDetail.ShopLanguagePick(UsageDetail.ShopWhereHome, UsageDetail.ShopSaved));

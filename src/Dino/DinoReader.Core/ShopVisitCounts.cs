@@ -93,6 +93,16 @@ public sealed class ShopVisitCounts(Action<string, string> count, Func<TimeSpan>
     private bool _listSent;
     private bool _offerSent;
     private string _offer = ShopUsage.OfferLoading;
+    private readonly HashSet<string> _rowsShown = [];
+
+    /// <summary>Slice 776 part C: a top row of the home is in front of the person (<see cref="StoreHome.RowOpenedDetail"/>): <c>store_row_shown</c>, once per row per visit.</summary>
+    public void RowShown(string row)
+    {
+        if (_open && _rowsShown.Add(row))
+        {
+            count(UsageEventName.StoreRowShown, row);
+        }
+    }
 
     /// <summary>The shop came on screen. Does nothing while a visit is open already.</summary>
     public void Begin()
@@ -103,6 +113,7 @@ public sealed class ShopVisitCounts(Action<string, string> count, Func<TimeSpan>
         }
 
         (_open, _began, _listShown, _listSent, _offerSent, _offer) = (true, now(), false, false, false, ShopUsage.OfferLoading);
+        _rowsShown.Clear();
     }
 
     /// <summary>A list is on screen: <see cref="ShopUsage.ListLive"/> or <see cref="ShopUsage.ListSaved"/>. Only the visit's first one counts.</summary>

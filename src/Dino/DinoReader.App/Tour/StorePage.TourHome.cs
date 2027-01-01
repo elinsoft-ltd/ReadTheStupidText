@@ -154,5 +154,10 @@ public partial class StorePage
 		}
 
 		_tourNarrowed.Clear();
+		if (_tourGrid is not null)
+		{
+			_tourGrid = null;
+			_homeKey = StaleHomeKey; // the rows still stand in the grid: the next RenderHome puts them back where they belong, and from then on On offer and Paperbacks change on their own again
+		}
 	}
 }
