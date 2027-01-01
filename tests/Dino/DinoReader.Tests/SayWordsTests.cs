@@ -90,6 +90,69 @@ public sealed class SayWordsTests
         Assert.Equal(wrong, ofSpoken.Any(p => p.Contains("the title line")));
     }
 
+    private const string KeptVariant = "gemini-tts-1a2b3c4d-kept-9f8e7d6c";
+    private const string AcceptedClip = "a.m4a";
+
+    [Theory]
+    [InlineData(Splash, SplashSaid, "Hali", GeminiVariant, AcceptedClip, false, true)] // the voice said a word that has a kept recording in its voice
+    [InlineData(Splash, null, "Hali", GeminiVariant, AcceptedClip, false, true)]
+    [InlineData("سلام", SplashSaid, "Hali", GeminiVariant, AcceptedClip, false, true)] // what was sent holds it
+    [InlineData(Splash, SplashSaid, "Cleo", GeminiVariant, AcceptedClip, false, false)] // another voice has no recording
+    [InlineData(Splash, SplashSaid, null, GeminiVariant, AcceptedClip, false, false)] // an older manifest names no voice
+    [InlineData(Splash, SplashSaid, "Hali", KeptVariant, AcceptedClip, false, false)] // cut in from the kept recording
+    [InlineData(Splash, SplashSaid, "Hali", GeminiVariant, AcceptedClip, true, false)] // a clip the owner accepted earlier
+    [InlineData(Splash, SplashSaid, "Hali", GeminiVariant, "b.m4a", true, true)] // another clip than the accepted one
+    [InlineData(Splash, SplashSaid, "Hali", SongVariant, AcceptedClip, false, false)]
+    [InlineData("سلام", null, "Hali", GeminiVariant, AcceptedClip, false, false)]
+    [InlineData($"{Bah} {Bah}!", null, "Hali", GeminiVariant, AcceptedClip, false, false)] // a word with no recording at all
+    [InlineData(Plop, PlopSaid, "Hali", GeminiVariant, AcceptedClip, false, true)]
+    public void AClipOfAVoiceWithAKeptRecording_MustBeCutInFromIt_AsAnEntryAndAsASpokenLine(string? text, string? say, string? voice, string variant, string clip, bool accept, bool wrong)
+    {
+        SayWords words = SayWords.For("fa");
+        ManifestEntry[] entries = [new(7, "hash", text, clip, say, variant, voice)];
+        var spoken = new Dictionary<string, ManifestSpoken> { ["title"] = new("title", "hash", clip, say, text, variant, voice) };
+        IReadOnlySet<string> accepted = accept ? new HashSet<string> { AcceptedClip } : new HashSet<string>();
+
+        bool ofEntry = words.Problems(entries, null, new HashSet<string>(), accepted).Any(p => p.Contains("kept recording"));
+        bool ofSpoken = words.Problems([], spoken, new HashSet<string>(), accepted).Any(p => p.Contains("kept recording"));
+
+        Assert.Equal(wrong, ofEntry);
+        Assert.Equal(wrong, ofSpoken);
+    }
+
+    [Fact]
+    public void ABookWhoseClipsTheVoiceRecorded_FailsTheCheck_AndPassesOnceTheyAreCutIn()
+    {
+        using var folder = new TempFolder();
+        Story story = SplashStory();
+
+        WriteManifest(folder.Path, story, Listed, "Hali", GeminiVariant);
+        List<string> problems = AudioAlignment.LanguageProblems("toy", story, "fa", folder.Path).ToList();
+        WriteManifest(folder.Path, story, Listed, "Hali", KeptVariant);
+
+        Assert.Contains(problems, p => p.Contains("kept recording") && p.Contains("position 0"));
+        Assert.Empty(AudioAlignment.LanguageProblems("toy", story, "fa", folder.Path));
+    }
+
+    [Fact]
+    public void TheAcceptedRecord_ListsItsClipsByBookAndLanguage_AndAMissingOrMalformedOneThrows()
+    {
+        using var folder = new TempFolder();
+        string path = Path.Combine(folder.Path, "accepted.json");
+        File.WriteAllText(path, """{"toy/fa":["a.m4a","b.m4a"]}""");
+
+        Assert.Equal(["a.m4a", "b.m4a"], SayWords.AcceptedClips("toy", "fa", path).Order());
+        Assert.Empty(SayWords.AcceptedClips("toy", "ar", path));
+        Assert.Equal(2, SayWords.AcceptedClips("hans-in-luck", "fa").Count); // the shipped record is there and readable
+        foreach (string bad in new[] { "", "[]", """{"toy/fa":"a.m4a"}""", """{"toy/fa":[""]}""" })
+        {
+            File.WriteAllText(path, bad);
+            Assert.ThrowsAny<Exception>(() => SayWords.AcceptedClips("toy", "fa", path));
+        }
+
+        Assert.ThrowsAny<Exception>(() => SayWords.AcceptedClips("toy", "fa", Path.Combine(folder.Path, "none.json")));
+    }
+
     [Fact]
     public void AManifestWithItsSayAndVariant_IsReadWithBoth()
     {
@@ -108,6 +171,9 @@ public sealed class SayWordsTests
     [InlineData("""{"fa":[{"word":"x"}]}""")]
     [InlineData("""{"fa":[{"word":"","say":"y"}]}""")]
     [InlineData("""{"fa":[{"word":"x","say":"y","onlyRepeated":"yes"}]}""")]
+    [InlineData("""{"fa":[{"word":"x","say":"y","recordings":{"Hali":{}}}]}""")]
+    [InlineData("""{"fa":[{"word":"x","say":"y","recordings":{"Hali":null}}]}""")]
+    [InlineData("""{"fa":[{"word":"x","say":"y","recordings":{"Hali":{"one":"a.m4a","many":[""]}}}]}""")]
     public void AMissingOrMalformedList_Throws_SoTheCheckReportsAToolError(string? content)
     {
         using var folder = new TempFolder();
@@ -191,12 +257,17 @@ public sealed class SayWordsTests
     private static string ManifestIn(string folder) => File.ReadAllText(Path.Combine(folder, PremadeAudio.ManifestFile));
 
     /// <summary>The manifest the generator writes for the story: <c>say</c> only where what <paramref name="sent"/> gives for a text is not the text.</summary>
-    private static void WriteManifest(string folder, Story story, Func<string, string> sent)
+    private static void WriteManifest(string folder, Story story, Func<string, string> sent, string? voice = null, string variant = GeminiVariant)
     {
         SentenceListing listing = SentenceDump.Build("toy", story, "fa");
         Dictionary<string, object> Clip(string text)
         {
-            var entry = new Dictionary<string, object> { ["hash"] = PremadeAudio.HashOf(text), ["clip"] = "a.m4a", ["text"] = text, ["variant"] = GeminiVariant };
+            var entry = new Dictionary<string, object> { ["hash"] = PremadeAudio.HashOf(text), ["clip"] = "a.m4a", ["text"] = text, ["variant"] = variant };
+            if (voice is not null)
+            {
+                entry["voice"] = voice;
+            }
+
             if (sent(text) != text)
             {
                 entry["say"] = sent(text);

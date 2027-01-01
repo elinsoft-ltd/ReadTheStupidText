@@ -31,11 +31,11 @@ Owner, 2027-01-01, on page 24 of the Hans in Luck review page («شالاپ، ش
 
 ## Work
 
-1. [ ] The kept recordings, the list's `recordings` field (`say_words.py`, `SayWords.cs`) and `accepted-clips.json`.
-2. [ ] `kept_words.py` and its use in `generate.py`, `batch.py`, `render_all.py`: split, request only the pieces, join, record, report.
-3. [ ] `check-audio` rule (`SayWords.cs`, `AudioAlignment.cs`); CI trigger paths and `test-map.json` include `accepted-clips.json`.
-4. [ ] `create-dino-story/SKILL.md`, `fa-glossary.md` (the «شالاپ» row) and `premade-audio/README.md` say plainly: a sound word the voice gets wrong is fixed with a kept recording of the word, not another spelling; after every Farsi render the coordinator lists each line holding a listed word and says where its sound came from before the page goes to the owner; when the owner accepts a recording of a word, it is added to the kept set the same turn. Docs budgets hold.
-5. [ ] Tests in Python and C# holding the same cases as each other.
+1. [x] The kept recordings, the list's `recordings` field (`say_words.py`, `SayWords.cs`) and `accepted-clips.json`.
+2. [x] `kept_words.py` and its use in `generate.py`, `batch.py`, `render_all.py`: split, request only the pieces, join, record, report.
+3. [x] `check-audio` rule (`SayWords.cs`, `AudioAlignment.cs`); CI trigger paths and `test-map.json` include `accepted-clips.json`.
+4. [x] `create-dino-story/SKILL.md`, `fa-glossary.md` (the «شالاپ» row) and `premade-audio/README.md` say plainly: a sound word the voice gets wrong is fixed with a kept recording of the word, not another spelling; after every Farsi render the coordinator lists each line holding a listed word and says where its sound came from before the page goes to the owner; when the owner accepts a recording of a word, it is added to the kept set the same turn. Docs budgets hold.
+5. [x] Tests in Python and C# holding the same cases as each other.
 
 ## Verification
 

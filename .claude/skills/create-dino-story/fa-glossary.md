@@ -8,7 +8,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
   never the English or Arabic spelling (Sinbad is «سَندباد», Sandbād).
 - **Words** are everyday Farsi, never an Arabic or bookish word a child doesn't say. A word the owner corrects goes
   in the words table with the word it replaces.
-- **A word the voice says wrong while its spelling is right** goes into `tools/dino/premade-audio/say-words.json` the same turn, never into one book's `say`; its book spelling stays (README there).
+- **A word the voice says wrong while its spelling is right** goes into `tools/dino/premade-audio/say-words.json` the same turn, never into one book's `say`; its book spelling stays (README there). **Another spelling never fixes a word the voice keeps getting wrong** (eight spellings of «شالاپ» failed, Slice 809): the word gets a kept recording there and is cut into the line.
 - **A word forbidden in every book** also gets an entry in `fa-forbidden.json` in the same round (the book check reads that file, not this one).
 
 ## Names
@@ -138,7 +138,7 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | hurrying, running back ("davoon davoon") | دَوون‌دَوون | دوون‌دوون | the vowel mark on each «د» gives "davoon"; without it the voice reads it wrong (owner, 2026-12-17) |
 | himself / herself (spoken "khodesh") | خودِش | خودش | without the kasra the voice reads "khodash"; it must be "khodesh" (owner, 2026-12-17) |
 | hidden, secret (a place: a lake, a cave) | پنهان («یه دریاچه‌ی پنهان بود») | «قایمکی» («دریاچه‌ی قایمکی») | "we say ye daryacheye penhan bood" (owner, 2026-12-17, fisherman-and-jinni) |
-| Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17); corrected again on 2026-12-18 in three-little-pigs page 14, gingerbread-man page 9 and billy-goats-gruff page 9 |
+| Splash! (water, a net thrown in, wading) | «شالاپ» ("shaalaap"; doubled «شالاپ‌شالاپ»), in every book, cut in from a kept recording, never the voice's own take (`say-words.json`, Slice 809) | «شَلَپ» / «شلپ» in any spelling | "everywhere instead of saying شَلَپ you should use Shaalaap" (owner, 2026-12-17); corrected again on 2026-12-18 in three-little-pigs page 14, gingerbread-man page 9 and billy-goats-gruff page 9 |
 | swish, swish (waves, a soft swishing sound) | «شششش... شششش» (a sound, not a word) | a made-up word such as «شُرشُر» | owner, 2026-12-17 (fisherman-and-jinni; the same mistake was in goldilocks) |
 | your X / X you after a consonant (spoken "-et": "tooret", "dastet", "āzādet") | the kasra before «ت»: «تورِت»، «دستِت»، «خودِت»، «آزادِت کردم» | «تورت»، «دستت»، «خودت» | without the kasra the voice reads "-at" ("toorat"); it must be "-et" (owner, 2026-12-17). After a vowel («پات») or a silent «ه» («خُمره‌ت») no mark |
 | "I did so!" (answering a doubt, "you never did") | «چرا!» then the plain claim: «چرا! جا شدم! نگاه کن!» | a word-for-word insist such as «جا شدم که شدم!» | not natural; Farsi answers a negative doubt with «چرا» (owner, 2026-12-17) |

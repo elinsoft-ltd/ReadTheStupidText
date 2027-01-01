@@ -15,6 +15,7 @@ on:
       - 'content.lock'
       - 'tools/dino/DinoReader.BookBuilder/**'
       - 'tools/dino/premade-audio/say-words.json'
+      - 'tools/dino/premade-audio/accepted-clips.json'
       - 'src/Dino/DinoReader.Core/**'
       - 'src/Shared/Sirous.Reading.Application/**'
       - 'src/Dino/DinoReader.App/ShippedTitles.cs'
