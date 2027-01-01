@@ -14,6 +14,8 @@ internal static partial class TrialReminderPlatform
 
 	public static partial bool EndIsExact() => false; // StoreKit 1 gives an estimate until the Worker confirms the end (Slice 384)
 
+	public static partial bool SystemTakesDue() => true; // iOS shows the notice itself; a tap may reach the delegate only after the start's refresh has read the mark
+
 	public static partial void Install()
 	{
 		if (Center.Delegate is TrialReminderCenterDelegate)

@@ -667,6 +667,7 @@ $expected = [ordered]@{
     'trial-reminder'              = @{ Apps = 'dino'; Estimate = 420; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 777 part B
     'trial-reminder-reboot'       = @{ Apps = 'dino'; Estimate = 540; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 777 part B
     'trial-reminder-reboot-trial' = @{ Apps = 'dino'; Estimate = 360; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 777 part B
+    'trial-reminder-tap-closed'   = @{ Apps = 'dino'; Estimate = 420; PerRun = $null; Pack = $false; Variant = 'debug' }   # Slice 777 part B
     'voice'                       = @{ Apps = 'rtst'; Estimate = 90; PerRun = $null; Pack = $true; Variant = 'debug' }
 }
 Assert-Equal 'catalogue lists the same checks as before' (($expected.Keys | Sort-Object) -join ',') (($catalogue.Keys | Sort-Object) -join ',')

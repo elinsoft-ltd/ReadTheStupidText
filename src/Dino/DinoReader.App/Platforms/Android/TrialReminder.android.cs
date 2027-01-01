@@ -24,6 +24,8 @@ internal static partial class TrialReminderPlatform
 
 	public static partial bool EndIsExact() => false; // Android has no on-device end date: the Worker's answer confirms it (Slice 384)
 
+	public static partial bool SystemTakesDue() => false; // the alarm only wakes the app; the receiver posts the notice and records it
+
 	public static partial void Install() => EnsureChannel();
 
 	private static void EnsureChannel()
@@ -37,7 +39,9 @@ internal static partial class TrialReminderPlatform
 	private static AlarmManager Alarms => (AlarmManager)Context.GetSystemService(Context.AlarmService)!;
 
 	// AreNotificationsEnabled is false when the person refused the permission (Android 13 and up) or switched the app's notifications off; it never asks (only the new-books page and the Settings switch do).
-	public static partial Task<bool> PhoneAllowsAsync() => Task.FromResult(Manager.AreNotificationsEnabled());
+	public static partial Task<bool> PhoneAllowsAsync() => Task.FromResult(NotificationsOn());
+
+	internal static bool NotificationsOn() => Manager.AreNotificationsEnabled();
 
 	private static PendingIntent? AlarmIntent(PendingIntentFlags extra)
 	{
@@ -139,8 +143,14 @@ internal sealed class TrialReminderReceiver : BroadcastReceiver
 		{
 			try
 			{
-				TrialReminderPlatform.ClearFired();
 				DateTimeOffset? end = TrialReminderHost.SavedFirstPayment();
+				// Saved before the alarm is cleared and the notice shows: a refresh that finds no alarm, and the start a tap makes, then know it was posted.
+				if (end is { } posted && TrialReminderPlatform.NotificationsOn())
+				{
+					TrialReminderHost.SaveNoticePosted(posted);
+				}
+
+				TrialReminderPlatform.ClearFired();
 				if (end is { } payment)
 				{
 					TrialReminderPlatform.Show(context, TrialReminderHost.TextOf(payment));

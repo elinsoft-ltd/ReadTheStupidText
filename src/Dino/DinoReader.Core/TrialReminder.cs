@@ -44,7 +44,9 @@ public enum ReminderWhy
 /// <summary>A reminder the system holds: when it will show and the trial (by its end) it was set for.</summary>
 public sealed record ScheduledReminder(DateTimeOffset At, DateTimeOffset TrialEnd);
 
-/// <summary>What the logic knows. <paramref name="EndIsExact"/>: the platform's own end date is the store's (Windows); otherwise the end counts only once the Worker confirmed the record. <paramref name="AutoRenewOff"/>: the store said the person cancelled while the trial runs (iOS and Android, through the Worker's answer; Windows does not say, see the slice file).</summary>
+/// <summary>What the logic knows. <paramref name="EndIsExact"/>: the platform's own end date is the store's (Windows); otherwise the end counts only once the Worker confirmed the record. <paramref name="AutoRenewOff"/>: the store said the person cancelled while the trial runs (iOS and Android, through the Worker's answer; Windows does not say, see the slice file).
+/// <paramref name="PostedEnd"/>: the trial (by its end) the app itself posted the notice for, the alarm's receiver with the app closed or a late show; a tap takes the notice away, so the system's list alone does not say it was shown.
+/// <paramref name="TakenBySystem"/>: only where the system itself shows a scheduled notice (iOS): the reminder the app had set and the system no longer holds as waiting. Once its time has come it counts as taken by the system, so there is no late show; it is an inference, so it counts no <c>shown</c>.</summary>
 public sealed record ReminderFacts(
     SubscriptionRecord? Record,
     bool NotificationsAllowed,
@@ -54,7 +56,9 @@ public sealed record ReminderFacts(
     TimeZoneInfo Zone,
     ScheduledReminder? Scheduled,
     bool Delivered,
-    ReminderMark Mark);
+    ReminderMark Mark,
+    DateTimeOffset? PostedEnd = null,
+    ScheduledReminder? TakenBySystem = null);
 
 /// <summary>The decision, with the time to set and the first payment's moment for the text.</summary>
 public sealed record ReminderPlan(ReminderAction Action, DateTimeOffset? At, DateTimeOffset? FirstPayment, ReminderWhy Why);
@@ -209,10 +213,12 @@ public static class TrialReminder
         }
 
         ReminderMark mark = facts.Mark.For(end);
+        bool noticeShown = PostedFor(facts, end) || mark.Has(TrialReminderDetail.Shown) || mark.Has(TrialReminderDetail.Opened); // a tapped notice was shown
         if (due > facts.Now)
         {
             return facts.Scheduled switch
             {
+                null when noticeShown => new ReminderPlan(ReminderAction.None, null, end, ReminderWhy.Shown), // the day moved ahead again (a trip west): one notice per trial, nothing is set again
                 null => new ReminderPlan(ReminderAction.Set, due, end, ReminderWhy.New),
                 { } held when held.At == due && SameEnd(held.TrialEnd, end) => new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine),
                 _ => new ReminderPlan(ReminderAction.Move, due, end, ReminderWhy.Moved),
@@ -225,7 +231,7 @@ public static class TrialReminder
             return new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine);
         }
 
-        bool shownAlready = facts.Delivered || mark.Has(TrialReminderDetail.Shown) || mark.Has(TrialReminderDetail.Opened); // a tapped notice was shown: never again
+        bool shownAlready = noticeShown || facts.Delivered || TakenBy(facts, end); // never again
         if (shownAlready || !mark.Armed)
         {
             return new ReminderPlan(ReminderAction.None, null, end, shownAlready ? ReminderWhy.Shown : ReminderWhy.DuePast);
@@ -234,12 +240,18 @@ public static class TrialReminder
         return new ReminderPlan(ReminderAction.ShowLate, facts.Now, end, ReminderWhy.Late);
     }
 
-    /// <summary>Whether the notice was shown while the app was closed, read honestly at a later start: the morning is past, a reminder was set for this trial, and the system no longer holds it as waiting. Counted once (the mark).</summary>
+    /// <summary>Whether the notice was shown while the app was closed, read honestly at a later start: the morning is past, a reminder was set for this trial, the system no longer holds it as waiting, and it is either in the system's list or the app itself posted it
+    /// (so a tap or a swipe does not lose the count). Counted once (the mark).</summary>
     public static bool ShownWhileClosed(ReminderFacts facts, DateTimeOffset trialEnd)
     {
         ReminderMark mark = facts.Mark.For(trialEnd);
-        return mark.Armed && !mark.Has(TrialReminderDetail.Shown) && facts.Scheduled is null && facts.Delivered && DueOf(trialEnd, facts.Zone) <= facts.Now;
+        bool seen = facts.Delivered || PostedFor(facts, trialEnd);
+        return mark.Armed && !mark.Has(TrialReminderDetail.Shown) && facts.Scheduled is null && seen && DueOf(trialEnd, facts.Zone) <= facts.Now;
     }
+
+    private static bool PostedFor(ReminderFacts facts, DateTimeOffset trialEnd) => facts.PostedEnd is { } posted && SameEnd(posted, trialEnd);
+
+    private static bool TakenBy(ReminderFacts facts, DateTimeOffset trialEnd) => facts.TakenBySystem is { } taken && taken.At <= facts.Now && SameEnd(taken.TrialEnd, trialEnd);
 
     private static ReminderPlan Without(ReminderFacts facts, ReminderWhy why) =>
         facts.Scheduled is not null ? new ReminderPlan(ReminderAction.Remove, null, null, why) : new ReminderPlan(ReminderAction.None, null, null, why);

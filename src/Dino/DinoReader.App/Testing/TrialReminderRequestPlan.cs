@@ -1,7 +1,29 @@
 #if DEBUG || DINO_TEST_BOOKS // Debug app builds, the Windows test package and the DinoReader.Tests link (it defines DINO_TEST_BOOKS); never in a Release app
 using System.Globalization;
+using DinoReader.Core;
 
 namespace DinoReader.Testing;
+
+/// <summary>
+/// Slice 777 part B, the pure part of the Debug hook's <c>due-in</c>: a made-up trial and a made-up time zone with a fixed offset, chosen so that day 5 at 10:00 there falls the asked minutes ahead (on a whole minute, never earlier).
+/// The real decision, alarm, receiver and later start then all run as for a real trial.
+/// </summary>
+internal sealed record TrialReminderDueIn(DateTimeOffset Due, DateTimeOffset TrialEnd, TimeSpan Offset)
+{
+    internal static TrialReminderDueIn From(DateTimeOffset now, int minutes)
+    {
+        const long Minute = TimeSpan.TicksPerMinute;
+        DateTimeOffset due = new((now.UtcTicks + minutes * Minute + Minute - 1) / Minute * Minute, TimeSpan.Zero);
+        TimeSpan trialEndAfterDue = TrialReminder.TrialLength - TimeSpan.FromDays(TrialReminder.ReminderDay - 1);
+        return new TrialReminderDueIn(due, due + trialEndAfterDue, TrialReminder.MorningAt - due.UtcDateTime.TimeOfDay);
+    }
+
+    internal static TimeZoneInfo ZoneOf(TimeSpan offset)
+    {
+        string id = $"dino-due-in{(int)offset.TotalMinutes}"; // the offset in the id: the refresh sees a new zone as something new
+        return TimeZoneInfo.CreateCustomTimeZone(id, offset, id, id);
+    }
+}
 
 /// <summary>What a <c>trial-reminder.request</c> file asks for (Slice 777 part B, probe B1).</summary>
 internal enum TrialReminderRequestKind

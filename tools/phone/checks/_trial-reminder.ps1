@@ -1,4 +1,4 @@
-# Slice 777 part B: shared by trial-reminder.ps1, trial-reminder-reboot.ps1 and trial-reminder-reboot-trial.ps1 (the day-5 notice of the Dino Plus trial). Dot-sourced, not run.
+# Slice 777 part B: shared by trial-reminder.ps1, trial-reminder-reboot.ps1, trial-reminder-reboot-trial.ps1 and trial-reminder-tap-closed.ps1 (the day-5 notice of the Dino Plus trial). Dot-sourced, not run.
 # The alarm is inexact (AlarmManager.setAndAllowWhileIdle): Android may bring it late, by up to about three quarters of the time asked ahead. So each check waits well past the time and
 # says how late the notice was; it never fails on lateness alone.
 # The caller has $Phone, $App and $package in scope and has dot-sourced common.ps1, _lib.ps1 and _device.ps1.
@@ -19,6 +19,60 @@ $script:CleanReadsNeeded = 5           # reads in a row without the download ser
 $script:LogReadSeconds = 10              # one read of the log; right after a restart a read can hang, and the next one answers
 $script:AdbSilent = 'Phone not responding over adb'   # how Invoke-Adb's timeout starts (common.ps1)
 $script:LogReadFailed = 'The log read failed:'
+$script:GateText = 'Press and hold for 1 second'   # the grown-up lock a tap on the notice opens
+$script:UiWaitSeconds = 45
+
+# The first node that $Find picks from the screen, within the time; $null when none came.
+function Wait-PhoneNode([scriptblock]$Find, [int]$WaitSeconds) {
+    $deadline = (Get-Date).AddSeconds($WaitSeconds)
+    $screensRead = 0
+    $dumpError = ''
+    $slotFreed = $false
+    while ((Get-Date) -lt $deadline) {
+        Assert-WithinBudget 'looking at the phone screen'
+        try { $nodes = @(Read-UiNodes (Get-PhoneDumpXml $Phone -Quick)); $screensRead++ }
+        catch {
+            if ("$_" -notmatch 'UIDUMP-UNAVAILABLE') { throw }   # a moving screen has no dump: look again
+            $nodes = @(); $dumpError = "$_"
+            if (-not $slotFreed) { Clear-LeftoverDriver; $slotFreed = $true }   # once: a leftover driver is the other reason for no dump
+        }
+        $node = $nodes | Where-Object $Find | Select-Object -First 1
+        if ($node) { return $node }
+        Start-Sleep -Seconds 1
+    }
+    if ($screensRead -eq 0) { throw "The phone screen could not be read once in $WaitSeconds s, so nothing is known about the app: $dumpError" }
+    return $null
+}
+
+# A real press on the reminder in the notification shade.
+function Invoke-NoticeTap {
+    Invoke-Adb $Phone @('shell', 'cmd', 'statusbar', 'expand-notifications') | Out-Null
+    $row = Wait-PhoneNode { $_.Text -eq $script:ReminderTitle } $script:UiWaitSeconds
+    if (-not $row) { throw "The notice is posted but its title '$($script:ReminderTitle)' is not in the notification shade." }
+    $at = Get-NodeCentre $row
+    Invoke-Adb $Phone @('shell', 'input', 'tap', "$($at.X)", "$($at.Y)") | Out-Null
+}
+
+# Whether the tap opened the app: the grown-up lock is on the screen within the time.
+function Wait-ReminderLock {
+    return [bool](Wait-PhoneNode { "$($_.Text)".StartsWith($script:GateText) -or "$($_.Desc)".StartsWith($script:GateText) } $script:UiWaitSeconds)
+}
+
+# Pure: the lines of a 'logcat -v epoch' read written at or after $SinceMs (ms since 1970); the boot's log also holds the lines of earlier checks.
+function Get-LinesSince([string[]]$Lines, [int64]$SinceMs) {
+    return @($Lines | Where-Object { "$_" -match '^\s*(\d+)\.(\d{3})\s' -and ([int64]$Matches[1] * 1000 + [int64]$Matches[2]) -ge $SinceMs })
+}
+
+# Pure: what is wrong in the reminder's log lines of one tapped notice, or '' when it was shown once, counted as shown and as opened once each, and never posted again.
+function Get-TapLogFault([string[]]$Lines) {
+    $late = @($Lines | Where-Object { "$_" -match '\[TrialReminder\] plan ShowLate' })
+    if ($late.Count -gt 0) { return "the app posted the notice again: $($late[0])" }
+    foreach ($detail in 'shown', 'opened') {
+        $counted = @($Lines | Where-Object { "$_" -match "\[TrialReminder\] count $detail\b" }).Count
+        if ($counted -ne 1) { return "'count $detail' is in the log $counted times, expected once" }
+    }
+    return ''
+}
 
 function Get-PhoneNowMs {
     $seconds = "$(Invoke-Adb $Phone @('shell', 'date', '+%s'))".Trim()

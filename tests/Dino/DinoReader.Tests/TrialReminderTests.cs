@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using DinoReader.Core;
+using DinoReader.Testing;
 
 namespace DinoReader.Tests;
 
@@ -127,6 +128,84 @@ public class TrialReminderTests
     {
         ReminderMark tapped = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Opened, End).Mark;
         Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(Facts(Trial(), now: Due.AddHours(5), mark: tapped))));
+    }
+
+    [Fact]
+    public void A_notice_the_app_posted_itself_is_not_posted_again_by_the_start_its_tap_makes()
+    {
+        // The start after the tap: the notice is gone from the shade and the tap is not counted yet, so only the app's own saved post says it was shown.
+        ReminderFacts tapped = Facts(Trial(), now: Due.AddMinutes(1), mark: ReminderMark.Empty.Arm(End)) with { PostedEnd = End };
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(tapped)));
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(tapped with { PostedEnd = End.AddDays(-30) }).Action); // another trial's notice says nothing about this one
+    }
+
+    [Fact]
+    public void A_notice_the_app_posted_itself_is_counted_as_shown_even_when_it_is_gone_from_the_shade()
+    {
+        ReminderFacts posted = Facts(Trial(), now: Due.AddHours(5), mark: ReminderMark.Empty.Arm(End)) with { PostedEnd = End };
+        Assert.True(TrialReminder.ShownWhileClosed(posted, End));
+        Assert.False(TrialReminder.ShownWhileClosed(posted with { PostedEnd = End.AddDays(-30) }, End));
+        Assert.False(TrialReminder.ShownWhileClosed(posted with { Mark = posted.Mark.Take(TrialReminderDetail.Shown, End).Mark }, End)); // once
+    }
+
+    [Fact]
+    public void A_due_reminder_the_system_took_is_not_shown_late_but_is_not_counted_as_shown()
+    {
+        ReminderFacts taken = Facts(Trial(), now: Due.AddMinutes(1), mark: ReminderMark.Empty.Arm(End)) with { TakenBySystem = new ScheduledReminder(Due, End) };
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(taken)));
+        Assert.False(TrialReminder.ShownWhileClosed(taken, End)); // an inference, not a fact
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(taken with { TakenBySystem = null }).Action); // a platform without the inference
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(taken with { TakenBySystem = null, PostedEnd = End }).Action); // and once: the late show saves its own post
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(taken with { TakenBySystem = new ScheduledReminder(Due, End.AddDays(-30)) }).Action); // another trial's reminder
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(taken with { TakenBySystem = new ScheduledReminder(Due.AddDays(1), End) }).Action); // its time had not come
+    }
+
+    [Fact]
+    public void A_shown_notice_is_not_set_again_when_day_5_at_ten_is_ahead_again_further_west()
+    {
+        // 11:00 at UTC+1 on day 5 is 02:00 at UTC-8, where 10:00 has not come yet.
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        ReminderFacts west = Facts(Trial(), now: Due.AddHours(1), zone: Minus8, mark: armed);
+        Assert.Equal(ReminderAction.Set, TrialReminder.Decide(west).Action); // not shown yet: 10:00 there
+        Assert.Equal(ReminderAction.Set, TrialReminder.Decide(west with { Delivered = true }).Action); // a notice in the shade is tied to no trial
+        ReminderFacts[] shown = [west with { PostedEnd = End }, west with { Mark = armed.Take(TrialReminderDetail.Shown, End).Mark }, west with { Mark = armed.Take(TrialReminderDetail.Opened, End).Mark }];
+        Assert.All(shown, facts => Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(facts))));
+    }
+
+    [Fact]
+    public void The_Android_receiver_saves_its_post_before_the_alarm_is_cleared_and_only_with_notifications_on()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Android", "TrialReminder.android.cs"));
+        string receiver = source[source.IndexOf("class TrialReminderReceiver", StringComparison.Ordinal)..];
+        Assert.Matches(@"if \(end is \{ \} posted && TrialReminderPlatform\.NotificationsOn\(\)\)\s*\{\s*TrialReminderHost\.SaveNoticePosted\(posted\);\s*\}\s*TrialReminderPlatform\.ClearFired\(\);[\s\S]*?TrialReminderPlatform\.Show\(", receiver);
+        Assert.Contains("internal static bool NotificationsOn() => Manager.AreNotificationsEnabled();", source);
+    }
+
+    [Fact]
+    public void Only_iOS_infers_that_a_due_reminder_was_shown_and_the_host_keeps_its_own_post()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine([app, .. parts]));
+        Assert.Contains("public static partial bool SystemTakesDue() => true;", Read("Platforms", "iOS", "TrialReminder.ios.cs"));
+        Assert.Contains("public static partial bool SystemTakesDue() => false;", Read("Platforms", "Android", "TrialReminder.android.cs"));
+        Assert.Contains("public static partial bool SystemTakesDue() => false;", Read("Platforms", "Windows", "TrialReminder.windows.cs"));
+        string host = Read("Purchases", "TrialReminderHost.cs");
+        Assert.Contains("!pending && TrialReminderPlatform.SystemTakesDue() ? set : null", host);
+        Assert.Matches(@"case ReminderAction\.ShowLate:[^\r\n]*\r?\n[^\r\n]*ShowNowAsync[^\r\n]*\r?\n\s*SaveNoticePosted\(", host);
+        Assert.Contains("Preferences.Default.Remove(PostedKey);", MethodBody(host, "internal static async Task CancelForTestAsync()"));
+    }
+
+    [Theory]
+    [InlineData("2027-01-01T00:00:10Z", 2)]
+    [InlineData("2027-01-01T09:58:30Z", 2)]
+    [InlineData("2027-01-01T12:34:56Z", 30)]
+    [InlineData("2027-01-01T23:59:30Z", 2)]
+    public void The_debug_zone_puts_day_5_at_ten_the_asked_minutes_ahead(string at, int minutes)
+    {
+        DateTimeOffset now = DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
+        TrialReminderDueIn due = TrialReminderDueIn.From(now, minutes);
+        Assert.Equal(due.Due, TrialReminder.DueOf(due.TrialEnd, TrialReminderDueIn.ZoneOf(due.Offset)));
+        Assert.InRange(due.Due - now, TimeSpan.FromMinutes(minutes), TimeSpan.FromMinutes(minutes + 1));
     }
 
     [Fact]

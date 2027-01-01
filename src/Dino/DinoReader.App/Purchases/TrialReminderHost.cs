@@ -29,6 +29,9 @@ internal static partial class TrialReminderPlatform
 	/// <summary>True when the store's own end date is exact on this platform (Windows reads it locally); elsewhere the end counts after the Worker confirmed it.</summary>
 	public static partial bool EndIsExact();
 
+	/// <summary>True where the system shows a scheduled notice itself, without running the app (iOS): a reminder whose time came and that no longer waits was taken by it. Not on Android (the alarm's receiver posts and records it) or Windows (a toast due while the PC was off is dropped, so the late show stays).</summary>
+	public static partial bool SystemTakesDue();
+
 	/// <summary>True when the phone lets the app show notifications now. Never asks.</summary>
 	public static partial Task<bool> PhoneAllowsAsync();
 
@@ -65,6 +68,7 @@ internal static class TrialReminderHost
 	private const string MarkKey = "dino.trialreminder.mark";
 	private const string SetKey = "dino.trialreminder.set"; // "<at ticks>|<trial end ticks>": what this app asked the system for
 	private const string FailedKey = "dino.trialreminder.failedline"; // the trial end the calm line was shown for
+	private const string PostedKey = "dino.trialreminder.posted"; // the trial end the app itself posted the notice for; apart from the mark, which a run writes over with its own copy and which takes no count without a counter
 	private const char Sep = '|';
 
 	private static readonly SemaphoreSlim Gate = new(1, 1);
@@ -89,6 +93,21 @@ internal static class TrialReminderHost
 
 	/// <summary>The clock the logic reads; the Debug hook moves nothing here, it sets a reminder minutes ahead (<see cref="SetAheadAsync"/>).</summary>
 	internal static Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
+
+	/// <summary>The time zone the reminder is worked out in: the phone's. The Debug hook's <c>due-in</c> saves a made-up one in its place (<see cref="SaveDebugZone"/>).</summary>
+	internal static TimeZoneInfo Zone
+	{
+		get
+		{
+#if DEBUG
+			if (DebugZone() is { } made)
+			{
+				return made;
+			}
+#endif
+			return TimeZoneInfo.Local;
+		}
+	}
 
 	/// <summary>Works the reminder out again. <paramref name="force"/> ignores the "nothing changed" shortcut (a boot, a clock or zone change, a start).</summary>
 	/// <remarks>Always on a worker thread: on Android the restart receiver's switch waits for the disk (<c>SetRestartReceiver</c>), and the callers (the app's start, a store change, a receiver) are on the main one.</remarks>
@@ -119,7 +138,8 @@ internal static class TrialReminderHost
 	{
 		SubscriptionRecord? record = SubscriptionStore.Shared.Record;
 		bool allowed = await TrialReminderPlatform.PhoneAllowsAsync();
-		string signature = $"{record?.State}|{record?.EndsAt?.UtcTicks}|{record?.Confirmed}|{record?.AutoRenewOff}|{allowed}|{TimeZoneInfo.Local.Id}";
+		TimeZoneInfo zone = Zone;
+		string signature = $"{record?.State}|{record?.EndsAt?.UtcTicks}|{record?.Confirmed}|{record?.AutoRenewOff}|{allowed}|{zone.Id}";
 		if (!force && signature == _lastSignature)
 		{
 			return null;
@@ -127,9 +147,8 @@ internal static class TrialReminderHost
 
 		_lastSignature = signature;
 		ReminderMark mark = SavedMark();
-		(DateTimeOffset At, DateTimeOffset End)? held = ReadSet();
+		ScheduledReminder? set = ReadSet() is { } held ? new ScheduledReminder(held.At, held.End) : null;
 		bool pending = await TrialReminderPlatform.IsPendingAsync();
-		ScheduledReminder? scheduled = pending && held is { } h ? new ScheduledReminder(h.At, h.End) : null;
 		bool delivered = await TrialReminderPlatform.IsDeliveredAsync();
 #if DEBUG
 		if (await HoldSetAheadAsync(record, pending, delivered))
@@ -137,7 +156,9 @@ internal static class TrialReminderHost
 			return null;
 		}
 #endif
-		ReminderFacts facts = new(record, allowed, TrialReminderPlatform.EndIsExact(), AutoRenewOff: record?.AutoRenewOff ?? false, Now(), TimeZoneInfo.Local, scheduled, delivered, mark);
+		ScheduledReminder? taken = !pending && TrialReminderPlatform.SystemTakesDue() ? set : null;
+		// The posted fact is read after the waiting list: the Android receiver saves it before it takes the alarm away.
+		ReminderFacts facts = new(record, allowed, TrialReminderPlatform.EndIsExact(), AutoRenewOff: record?.AutoRenewOff ?? false, Now(), zone, pending ? set : null, delivered, mark, PostedEnd(), taken);
 		ReminderPlan plan = TrialReminder.Decide(facts);
 		TrialReminderLog.Write($"plan {plan.Action} why={plan.Why} at={plan.At:O}");
 		mark = await ActAsync(plan, facts, record);
@@ -168,6 +189,7 @@ internal static class TrialReminderHost
 				break;
 			case ReminderAction.ShowLate:
 				await TrialReminderPlatform.ShowNowAsync(TextOf(plan.FirstPayment!.Value));
+				SaveNoticePosted(plan.FirstPayment.Value);
 				mark = Count(mark, TrialReminderDetail.Shown, plan.FirstPayment.Value);
 				break;
 			case ReminderAction.Remove:
@@ -223,10 +245,15 @@ internal static class TrialReminderHost
 
 	/// <summary>The notice's words: the app's strings with the first payment's date in the app language's own culture.</summary>
 	internal static ReminderText TextOf(DateTimeOffset firstPayment) =>
-		new(AppResources.TrialReminder_Title, AppResources.Format(AppResources.TrialReminder_Body, TrialReminder.FirstPaymentDate(firstPayment, TimeZoneInfo.Local, AppResources.Culture)));
+		new(AppResources.TrialReminder_Title, AppResources.Format(AppResources.TrialReminder_Body, TrialReminder.FirstPaymentDate(firstPayment, Zone, AppResources.Culture)));
 
 	/// <summary>The first payment's moment the reminder was set for, for a platform that shows the notice itself (Android's alarm).</summary>
 	internal static DateTimeOffset? SavedFirstPayment() => ReadSet()?.End;
+
+	/// <summary>The app itself posts the notice for the trial that ends at <paramref name="trialEnd"/> (Android's alarm receiver, a late show): kept so that a tap or a swipe never brings it back.</summary>
+	internal static void SaveNoticePosted(DateTimeOffset trialEnd) => Preferences.Default.Set(PostedKey, ReminderMark.Empty.For(trialEnd).Serialize());
+
+	private static DateTimeOffset? PostedEnd() => ReminderMark.Parse(Preferences.Default.Get(PostedKey, string.Empty)).TrialEnd;
 
 	private static (DateTimeOffset At, DateTimeOffset End)? ReadSet() => ReadTimes(SetKey);
 
@@ -294,18 +321,30 @@ internal static class TrialReminderHost
 #endif
 	}
 
-	/// <summary>The hook's <c>cancel</c>: takes the reminder away and forgets the made-up one, so no later start or boot puts it back.</summary>
+	/// <summary>The hook's <c>cancel</c>: takes the reminder away and forgets the made-up one and that a notice was posted, so no later start or boot puts it back.</summary>
 	internal static async Task CancelForTestAsync()
 	{
 		await TrialReminderPlatform.CancelAsync();
 		Preferences.Default.Remove(SetKey);
+		Preferences.Default.Remove(PostedKey);
 #if DEBUG
 		Preferences.Default.Remove(SetAheadKey);
+		Preferences.Default.Remove(DebugZoneKey);
 #endif
 	}
 
 #if DEBUG
 	private const string SetAheadKey = "dino.trialreminder.setahead"; // "<at ticks>|<end ticks>" of the hook's made-up reminder; no such key, no change to a refresh
+	private const string DebugZoneKey = "dino.trialreminder.debugzone"; // the made-up zone of `due-in`, as its offset in minutes; saved so an alarm's own process reads the same one
+
+	internal static bool HasDebugZone => DebugZone() is not null;
+
+	internal static void SaveDebugZone(TimeSpan offset) => Preferences.Default.Set(DebugZoneKey, ((int)offset.TotalMinutes).ToString(CultureInfo.InvariantCulture));
+
+	private static TimeZoneInfo? DebugZone() =>
+		int.TryParse(Preferences.Default.Get(DebugZoneKey, string.Empty), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int minutes)
+			? Testing.TrialReminderDueIn.ZoneOf(TimeSpan.FromMinutes(minutes))
+			: null;
 
 	// True when this refresh was about the hook's made-up reminder and is over: a boot (or the alarm's own wake) starts the app without a trial record, and the real decision would take the reminder away. Put back through the same ScheduleAsync as the real one.
 	private static async Task<bool> HoldSetAheadAsync(SubscriptionRecord? record, bool pending, bool delivered)

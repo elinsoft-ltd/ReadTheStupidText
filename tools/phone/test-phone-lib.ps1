@@ -796,10 +796,17 @@ Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $
     Assert-Equal 'set-phase log: with no reader there is nothing to save' '' "$(Save-SetPhaseLog $null 'x' $keep 6>&1)"
     $trialCheck = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'checks\trial-reminder-reboot-trial.ps1'))
     Assert-Equal 'set-phase log: nothing on the phone runs between the set line and the restart' $true ($trialCheck -match '(?s)\$beforeMs = Get-ReminderAtMs \$set\.Line\s+Restart-PhoneAndWait')
-    foreach ($name in 'trial-reminder', 'trial-reminder-reboot', 'trial-reminder-reboot-trial') {
+    foreach ($name in 'trial-reminder', 'trial-reminder-reboot', 'trial-reminder-reboot-trial', 'trial-reminder-tap-closed') {
         $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "checks\$name.ps1"))
         Assert-Equal "set-phase log: $name saves it before the clean-up" $true ($text -match "finally \{ Save-SetPhaseLog \`$setLog '$name'; Clear-Reminder")
     }
+    $tapped = '  100.000  1 1 I RTST-TEST: [TrialReminder] count shown', '  100.500  1 1 I RTST-TEST: [TrialReminder] shown while closed', '  101.000  1 1 I RTST-TEST: [TrialReminder] count opened'
+    $again = '  102.000  1 1 I RTST-TEST: [TrialReminder] plan ShowLate why=Late at='
+    Assert-Equal 'tap log: lines of earlier checks are left out' 2 @(Get-LinesSince $tapped 100500).Count
+    Assert-Equal 'tap log: shown and opened once each is no fault' '' (Get-TapLogFault (Get-LinesSince $tapped 100000))
+    Assert-Equal 'tap log: a second post is a fault' $true ((Get-TapLogFault ($tapped + $again)) -like 'the app posted the notice again:*')
+    Assert-Equal 'tap log: a notice never counted as shown is a fault' "'count shown' is in the log 0 times, expected once" (Get-TapLogFault (Get-LinesSince $tapped 100500))
+    Assert-Equal 'tap log: a tap counted twice is a fault' "'count opened' is in the log 2 times, expected once" (Get-TapLogFault ($tapped + $tapped[2]))
 }
 
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }

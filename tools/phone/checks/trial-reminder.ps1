@@ -22,42 +22,10 @@ $package = Get-DevPackage $App
 
 $MinutesAhead = 2
 $NoticeWaitSeconds = 300      # the 2 minutes, plus 3 for an inexact alarm
-$GateText = 'Press and hold for 1 second'
 $PlusPageId = 'StorePlusBack'
-$UiWaitSeconds = 45
 $HoldMs = 3600
 $HoldAcross = 0.5             # the hold ring: half way across, 74% down
 $HoldDown = 0.74
-
-# The first node that $Find picks from the screen, within the time; $null when none came.
-function Wait-PhoneNode([scriptblock]$Find, [int]$WaitSeconds) {
-    $deadline = (Get-Date).AddSeconds($WaitSeconds)
-    $screensRead = 0
-    $dumpError = ''
-    $slotFreed = $false
-    while ((Get-Date) -lt $deadline) {
-        Assert-WithinBudget 'looking at the phone screen'
-        try { $nodes = @(Read-UiNodes (Get-PhoneDumpXml $Phone -Quick)); $screensRead++ }
-        catch {
-            if ("$_" -notmatch 'UIDUMP-UNAVAILABLE') { throw }   # a moving screen has no dump: look again
-            $nodes = @(); $dumpError = "$_"
-            if (-not $slotFreed) { Clear-LeftoverDriver; $slotFreed = $true }   # once: a leftover driver is the other reason for no dump
-        }
-        $node = $nodes | Where-Object $Find | Select-Object -First 1
-        if ($node) { return $node }
-        Start-Sleep -Seconds 1
-    }
-    if ($screensRead -eq 0) { throw "The phone screen could not be read once in $WaitSeconds s, so nothing is known about the app: $dumpError" }
-    return $null
-}
-
-function Invoke-NoticeTap {
-    Invoke-Adb $Phone @('shell', 'cmd', 'statusbar', 'expand-notifications') | Out-Null
-    $row = Wait-PhoneNode { $_.Text -eq $script:ReminderTitle } $UiWaitSeconds
-    if (-not $row) { throw "The notice is posted but its title '$($script:ReminderTitle)' is not in the notification shade." }
-    $at = Get-NodeCentre $row
-    Invoke-Adb $Phone @('shell', 'input', 'tap', "$($at.X)", "$($at.Y)") | Out-Null
-}
 
 # The right answer: the Debug hook gate-solve arms it, a real hold on the ring gives it.
 function Open-Gate([string]$AppPid) {
@@ -83,10 +51,10 @@ try {
     $seen = Wait-ReminderNotice $dueMs $NoticeWaitSeconds
 
     Invoke-NoticeTap
-    if (-not (Wait-PhoneNode { "$($_.Text)".StartsWith($GateText) -or "$($_.Desc)".StartsWith($GateText) } $UiWaitSeconds)) { throw "The tap on the notice opened no grown-up lock in $UiWaitSeconds s; $(Format-ReminderLog)" }
+    if (-not (Wait-ReminderLock)) { throw "The tap on the notice opened no grown-up lock in $($script:UiWaitSeconds) s; $(Format-ReminderLog)" }
     $livePid = Get-DevAppPid $Phone $package
     if (-not $livePid) { throw 'The lock shows but the app has no process.' }
     Open-Gate $livePid
-    if (-not (Wait-PhoneNode { "$($_.Id)" -like "*$PlusPageId" } $UiWaitSeconds)) { throw "The right answer did not open the Dino Plus page in $UiWaitSeconds s; $(Format-ReminderLog)" }
+    if (-not (Wait-PhoneNode { "$($_.Id)" -like "*$PlusPageId" } $script:UiWaitSeconds)) { throw "The right answer did not open the Dino Plus page in $($script:UiWaitSeconds) s; $(Format-ReminderLog)" }
     return (New-CheckResult $true "the notice came with the app closed, $($seen.LateSeconds) s after its time ($MinutesAhead min ahead); the tap opened the lock, then the Dino Plus page")
 } finally { Save-SetPhaseLog $setLog 'trial-reminder'; Clear-Reminder }

@@ -17,6 +17,8 @@ internal static partial class TrialReminderPlatform
 
 	public static partial bool EndIsExact() => true; // Windows reads the store's own end date locally (Slice 384)
 
+	public static partial bool SystemTakesDue() => false; // a toast that came due while the PC was off is dropped: the late show stays; a waiting tap is counted before the refresh
+
 	public static partial void Install()
 	{
 		// nothing to set up: no channel, no delegate
