@@ -21,6 +21,8 @@ on:
       - 'tools/dino/upload-store-story.ps1'
       - '.github/scripts/publish-store-books.mjs'
       - '.github/scripts/books-sold-one-by-one.mjs'
+      - '.github/scripts/check-hidden-packs.mjs'
+      - 'tools/dino/reader-schema/**'
       - '.github/scripts/r2-wrangler.mjs'
       - '.github/workflows/dino-store.yml'
   # A daily retry: the publish compares content hashes with the live store, so a run with nothing behind uploads nothing, and a failed or cancelled upload is caught here.
@@ -138,6 +140,15 @@ jobs:
           CLOUDFLARE_PURGE_TOKEN: ''
         # Slice 801: --verdict also says which older readers read the whole story of each pack (only a title or ending line may be missed); the two steps below and the book loop list them.
         run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"
+
+      # Slice 801 part C: a publish must never hide a sound language from a reader the live app-config still allows (2026-12-31: de, fr, it, pl, pt). It fails here, before anything is uploaded
+      # (not continue-on-error), unless the language is in tools/dino/reader-schema/hidden-packs.json with a reason. Reads the live store list and app-config fresh; an unreadable input fails it.
+      - name: Check that no sound language is hidden from an allowed reader
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          CLOUDFLARE_PURGE_TOKEN: ''
+        run: node .github/scripts/check-hidden-packs.mjs --reader-verdict "$RUNNER_TEMP/reader-verdict.json"
 
       # Slice 801: an app with no pack yet gets only a pack that is listed for its reader, so the packs that are live now are listed first, before the hours the book loop can take: meta.json alone, no zip.
       # A failure here must not hold back the books (the loop writes the same lists), so the job goes on and "Fail when the older apps' lists ..." ends it red.

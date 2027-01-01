@@ -48,7 +48,25 @@ The live store list (ways out below) is a separate decision, still with the owne
 
 **Review of part A** (`D:/ReadTheStupidText-worktrees/reviews/s801-high.md`): no important finding. Small, not fixed: a book reader 1 cannot load would stop all publishing; a stale committed record could list readers on an unread live zip; `meta.json` is not read again before the write (only a manual upload could race it); the refresh skips the audio verdict; `upload-store-story.ps1` drops the older-app lists until the next `dino-store` run; the public log prints the title and ending line templates.
 
-**Part C (not built):** a guard that fails a publish which would hide a language from a reader version `app-config` still allows. Without it, the next reader raise can repeat this bug for reader 1.
+#### Part C: a publish can never again hide a sound language from an app still allowed
+
+A guard that fails a publish which would hide a language from a reader version `app-config` still allows. Without it, the next reader raise can repeat this bug for reader 1.
+
+**Touches, part C:** `.github/scripts/check-hidden-packs.mjs` and its test (new), `tools/dino/reader-schema/hidden-packs.json` (new), `.github/scripts/check-hidden-packs.live.json` (new, test data), `.github/scripts/publish-store-books.mjs` (under 20 lines, exports only), `.github/workflows/dino-store.yml` (under 20 lines), `.github/workflows/tools-selftests.yml` (over 20 lines), `.claude/test-map.json` (under 5 lines), `.claude/skills/reader-schema-bump/SKILL.md` (under 10 lines), `.github/scripts/test-map-selftests.test.mjs` (1 line: a cited line number in `tools-selftests.yml` moved)
+
+**Analytics:** none: a publish and pull request check, nothing a user sees changes.
+
+- [x] **C1.** For every book and language about to be published, the check works out which readers the live pack is offered to and which the new listing offers, and fails before anything is uploaded when a reader `app-config` still allows would not get a language. The allowed minimum is the live `app-config` `minVersion` per platform, mapped to readers as in part A (reader 1 up to 1.149.10, 2 from 1.149.11, 3 from 1.152.0, then the current one). An unreadable config, live list or verdict fails the check.
+- [x] **C2.** Languages hidden today because that reader misses story sentences (reader 1: `hi` on 29 books, `ar` and `fa` on 5) are listed in a tracked file with the reason. A new one must be added there on purpose.
+- [x] **C3.** The same check runs on a pull request that changes book content or the reader schema.
+- [x] **C4.** The error names the book, language, reader and app versions in plain words.
+- [x] **C5.** Tests: a replay of the 2026-12-31 change (`de`, `fr`, `it`, `pl`, `pt` listed without older readers) fails; today's live catalogue passes.
+
+- Built (PR #2966): `.github/scripts/check-hidden-packs.mjs`, exceptions in `tools/dino/reader-schema/hidden-packs.json`; runs in `dino-store.yml` right after `check-schema` (before any upload) and in the `hidden-packs` job of `tools-selftests.yml`. Readers of the allowed versions come from the `dino-v*` git tags (2 is 1.149.11 to 1.151.0).
+- Checked 2027-01-01: the `hidden-packs` job passed on the PR (14m57s); on the PC with a real verdict of the committed books it passes, and with `de`, `fr`, `it`, `pl`, `pt` stripped of older readers it fails.
+- Not yet verified: a real `dino-store` run with the new step (the next run after merge does it).
+- *From review:* part C (`D:/ReadTheStupidText-worktrees/reviews/s801c-high.md`): no important finding. Small, not fixed: a failing `git show` on a tag counts as reader 1; only three-part `minVersion` values are read (others stop the run); an empty book or live list is not refused; one test stops before the fetch; the guard works out the new listing itself, not from the built `meta.json` (unconfirmed); stale exceptions are not reported; the error's version range can be wider than Windows's own minimum; `check-schema-packs.mjs` is in no workflow `paths` for this guard; the new job is in none of the job-name tests' lists. The hand upload (`upload-store-story.ps1`) does not run the guard.
+- To lift later: none (the rule is in `.claude/skills/reader-schema-bump/SKILL.md`).
 
 #### Part B: the app keeps a book closed until its sound is on the phone
 
