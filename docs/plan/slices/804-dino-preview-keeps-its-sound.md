@@ -37,13 +37,13 @@
 
 **A. The preview is published with its book**
 *In progress (wave 2027-01-01), draft PR.*
-**Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-preview.test.mjs` (over 20 lines)
+**Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-preview.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** In the book-by-book loop, a paid book's preview files (package at the settled version, sound for every language `meta.json` lists) are built where the bucket lacks them and uploaded to the private bucket before `meta.json`; the clips they need are pulled with the book. The build gets no Cloudflare write token, as today. A file that cannot be built or sent leaves that book unpublished and named. Tests: upload order; a new pack version and a new story version each send their preview first; a failed preview sends no `meta.json` and the next book still goes.
-- [ ] **A2.** `PREVIEW_BOOKS_PER_RUN`, the rotation and the separate preview steps after the loop are removed; a book whose live preview is missing today gets it in the same per-book step, so one run clears the backlog. Test: 13 books behind are all planned.
+- [x] **A1.** In the book-by-book loop, a paid book's preview files (package at the settled version, sound for every language `meta.json` lists) are built where the bucket lacks them and uploaded to the private bucket before `meta.json`; the clips they need are pulled with the book. The build gets no Cloudflare write token, as today. A file that cannot be built or sent leaves that book unpublished and named. Tests: upload order; a new pack version and a new story version each send their preview first; a failed preview sends no `meta.json` and the next book still goes.
+- [x] **A2.** `PREVIEW_BOOKS_PER_RUN`, the rotation and the separate preview steps after the loop are removed; a book whose live preview is missing today gets it in the same per-book step, so one run clears the backlog. Test: 13 books behind are all planned.
 - [ ] **A3.** The hand upload `upload-store-story.ps1` follows the same order, or refuses a paid book whose preview files are not in the folder or the bucket. Test plus a `-CheckOnly` run on the PC.
-- [ ] **A4.** A phone still holding the list from before a publish gets the old preview it names: the two preview routes serve any version whose file is in the private bucket (paid books only; a missing file stays 404), not only the version the list offers now. Test in `stories-preview.test.mjs`.
+- [x] **A4.** A phone still holding the list from before a publish gets the old preview it names: the two preview routes serve any version whose file is in the private bucket (paid books only; a missing file stays 404), not only the version the list offers now. Test in `stories-preview.test.mjs`.
 
 **B. The publish guard checks previews**
 **Touches, part B:** `.github/scripts/check-hidden-packs.mjs` (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines)
@@ -57,6 +57,11 @@
 **Waits for:** none
 
 - [ ] **C1.** The two `fallback` reasons of the Analytics line, in the app and in the Worker's closed list, sent from the preview branch of `ShowAudioStatus` (today it "counts nothing"), on Android, iOS and Windows. Tests: each reason fires once with book and language; a preview with sound sends none; the Worker accepts both.
+
+#### Not yet verified (part A)
+
+- **A3:** `upload-store-story.ps1` is written (`Confirm-Preview`: a paid book's preview files in the folder are sent first, a file in neither folder nor bucket refuses the book, nothing sent) and parses under pwsh, with a text test; the `-CheckOnly` run on the PC and a real send are not done here. `-CheckOnly` itself does not check previews (it returns before the folder checks).
+- **A1/A2:** the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) is written but could not be run here (no .NET build of BookBuilder, no content store, no live bucket); it is covered only by fakes. First proof is the first store run: each preview uploaded before its book's `meta.json`.
 
 #### Verification
 

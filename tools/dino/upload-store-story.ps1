@@ -137,6 +137,34 @@ function Remove-PublicBook {
 }
 if ($meta.access -eq 'paid') { Remove-PublicBook }
 
+# Slice 804 A3: a PAID book's free preview (preview-v<n>.dino at the story version and preview-audio-<lang>-v<n>.zip for every pack version meta.json lists) must be in the private bucket before meta.json lists
+# that version, like the CI publish (publish-store-books.mjs ensurePreview). A file in the folder is sent first (private bucket only, Sync-PublicCopy skips a paid book); a file in neither the folder nor the bucket
+# refuses the book, naming each one, and nothing is sent. Build them with BookBuilder build-preview (preview-needs lists the clips; both are in tools/dino/DinoReader.BookBuilder/PreviewPack.cs).
+function Get-PreviewFiles {
+  $files = @([pscustomobject]@{ Name = "preview-v$version.dino"; ContentType = 'application/octet-stream' })
+  if ($meta.PSObject.Properties['audio'] -and $meta.audio) {
+    foreach ($language in $meta.audio.PSObject.Properties) { $files += [pscustomobject]@{ Name = "preview-audio-$($language.Name)-v$($language.Value.version).zip"; ContentType = 'application/zip' } }
+  }
+  return $files
+}
+function Test-PreviewInBucket([string]$Name) {
+  $probe = Join-Path ([IO.Path]::GetTempPath()) "preview-probe-$PID-$Name"
+  try {
+    & npx wrangler r2 object get "$Bucket/dinoreader/stories/$Id/$Name" --remote --file $probe *> $null
+    return ($LASTEXITCODE -eq 0)
+  } finally { Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue }
+}
+function Confirm-Preview {
+  if ($meta.access -ne 'paid') { return }
+  $inFolder = @(); $missing = @()
+  foreach ($file in (Get-PreviewFiles)) {
+    if (Test-Path (Join-Path $folder $file.Name)) { $inFolder += $file } elseif (-not (Test-PreviewInBucket $file.Name)) { $missing += $file.Name }
+  }
+  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket; nothing was sent. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
+  foreach ($file in $inFolder) { Send-Object $file.Name $file.ContentType }
+}
+Confirm-Preview
+
 if (-not $MetaOnly) {
   if (Test-Path (Join-Path $folder 'cover.jpg')) { Send-Object 'cover.jpg' 'image/jpeg' }
   # Slice 648 A3: the inside pictures (inside-1.jpg .. inside-3.jpg, written by the builder beside the cover) go up with the cover, before meta.json; a book without them behaves as before.

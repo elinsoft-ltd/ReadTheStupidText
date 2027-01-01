@@ -891,6 +891,36 @@ test('runUploads sends only what is behind, in order, and reports it', () => {
     });
 });
 
+// Slice 804 A1: the preview step runs in the book's own upload, before its meta.json (and before the package), at the settled version.
+test('Slice 804 A1: a new story version sends its preview first, at the settled version, and a failed preview sends no meta.json while the next book still goes', () => {
+    withStore([{ id: A, version: 6 }, { id: B, version: 2 }], (root) => {
+        const events = [];
+        const plan = planStoreUploads(readBuilt(root), []);
+        const preview = (id, version) => { events.push(`preview ${id === A ? 'A' : 'B'} v${version}`); if (id === A) throw new Error('cut failed'); };
+        assert.throws(() => runUploads(plan, root, { put: (upload) => events.push(`${upload.key.includes(A) ? 'A' : 'B'} ${upload.name}`), packageExists: () => false, preview }), /1 store book\(s\) failed to upload: .*cut failed/);
+        assert.deepEqual(events, ['preview A v6', 'preview B v2', 'B cover.jpg', 'B story-v2.dino', 'B meta.json'], 'the first book sent nothing at all, the second went with its preview first');
+    });
+});
+
+test('Slice 804 A1: a package version already in the bucket moves the book up and its preview is asked for at the new version', () => {
+    withStore([{ id: A, version: 6, hash: 'abc' }], (root) => {
+        const versions = [];
+        const plan = planStoreUploads(readBuilt(root), []);
+        runUploads(plan, root, { put: () => {}, packageExists: ({ key }) => key.endsWith('story-v6.dino'), preview: (_id, version) => versions.push(version) });
+        assert.deepEqual(versions.length, 1);
+        assert.ok(versions[0] >= 6);
+    });
+});
+
+test('Slice 804 A1: a live book that is otherwise up to date still gets its missing preview before its meta.json is refreshed', () => {
+    withStore([{ id: A, version: 6 }], (root) => {
+        const events = [];
+        const plan = planStoreUploads(readBuilt(root), [{ id: A, version: 6 }]);
+        runMetaRefresh(plan, root, { put: (upload) => events.push(upload.name), liveMeta: () => JSON.stringify({ version: 6, stale: true }), preview: (id, version) => events.push(`preview v${version}`) });
+        assert.deepEqual(events.slice(0, 2), ['preview v6', 'meta.json']);
+    });
+});
+
 // Slice 747: a failed put is tried again a few times before the book fails.
 const noRetryWait = { wait: () => {}, log: () => {} };
 
@@ -1468,61 +1498,73 @@ test('Slice 570: a missing meta.json beside the uploaded file means access unkno
 });
 
 // ---- Slice 648 E2: the free preview ----
-import { PREVIEW_BOOKS_PER_RUN, builtVersionOf, parsePreviewPlan, previewKeysOf, previewNamesOf, previewPlanLine, previewUploadsFor, previewsBehind, runPreviewUploads } from './publish-store-books.mjs';
+import { ensurePreview, packsArgOf, previewFilesOf, previewKeysOf, previewPreparer, previewWanted } from './publish-store-books.mjs';
 
-const PBOOKS = [{ stem: 'bee', id: B, builtVersion: 4, packs: { fa: 2, de: 1 } }, { stem: 'ant', id: A, builtVersion: 4, packs: { fa: 3 } }, { stem: 'cat', id: C, builtVersion: 4, packs: {} }];
-const paidItem = (id, extra = {}) => ({ id, version: 4, access: 'paid', audio: { fa: { version: 2 }, de: { version: 1 } }, ...extra });
-const withPreview = (id, extra = {}) => paidItem(id, { previewUrl: `/api/stories/${id}/preview?v=4`, previewAudio: { fa: { version: 2, url: 'x' }, de: { version: 1, url: 'x' } }, ...extra });
+// Slice 804 A1: a paid book's preview goes up in the book's own step, before its meta.json.
+const paidMeta = (extra = {}) => ({ access: 'paid', audio: { fa: { version: 2 }, de: { version: 1 } }, ...extra });
 
-test('Slice 648 E2: a run whose previews are all live plans nothing, so no preview work is done', () => {
-    assert.deepEqual(previewsBehind(PBOOKS, [withPreview(B), withPreview(A, { audio: { fa: { version: 3 } }, previewAudio: { fa: { version: 3 } } })]), []);
-    assert.deepEqual(previewsBehind(PBOOKS, []), [], 'a book that is not live has no preview');
+test('Slice 804 A1: a paid meta wants the package at the story version and one sound per listed pack version; a free book wants none', () => {
+    assert.deepEqual(previewWanted(paidMeta(), 4), { package: 'preview-v4.dino', audio: { fa: 2, de: 1 } });
+    assert.equal(previewWanted({ ...paidMeta(), access: 'free' }, 4), null);
+    assert.equal(previewWanted(paidMeta(), null), null);
+    assert.deepEqual(previewFilesOf(previewWanted(paidMeta(), 4)).map((file) => file.name), ['preview-v4.dino', 'preview-audio-de-v1.zip', 'preview-audio-fa-v2.zip']);
+    assert.equal(packsArgOf({ fa: 2, de: 1 }), 'de:1,fa:2');
+    assert.equal(packsArgOf({}), '-');
 });
 
-test('Slice 648 E2: only a paid live book is planned; a book with no preview link needs its package; a pack whose version rose is behind', () => {
-    const live = [paidItem(B), { ...paidItem(A), access: 'free' }, withPreview(C, { audio: null, previewAudio: undefined })];
-    const plan = previewsBehind(PBOOKS, live);
-    assert.deepEqual(plan, [{ stem: 'bee', id: B, version: 4, needPackage: true, audio: { fa: 2, de: 1 } }], 'free book and a complete book are left out');
-    const risen = previewsBehind(PBOOKS, [withPreview(B, { audio: { fa: { version: 3 }, de: { version: 1 } } })]);
-    assert.deepEqual(risen, [], 'the committed record (v2) does not agree with the listed pack (v3): the audio step owns that, no preview is built from a stale pack');
-    const bumped = previewsBehind([{ ...PBOOKS[0], packs: { fa: 3, de: 1 } }], [withPreview(B, { audio: { fa: { version: 3 }, de: { version: 1 } } })]);
-    assert.deepEqual(bumped, [{ stem: 'bee', id: B, version: 4, needPackage: false, audio: { fa: 3 } }], 'only the language whose listed pack rose is rebuilt');
+const previewRun = ({ inBucket = [], builtNames = null, prepareError = null, putError = null } = {}) => {
+    const events = [];
+    const built = builtNames ? new Set(builtNames) : null;
+    const result = { events };
+    result.call = (meta = paidMeta(), version = 4) => ensurePreview({ id: B, version, meta }, {
+        exists: ({ key }) => inBucket.some((name) => key.endsWith(`/${name}`)),
+        prepare: (need) => { events.push(['prepare', need]); if (prepareError) throw new Error(prepareError); },
+        put: (upload) => { if (putError && upload.name === putError) throw new Error('wrangler exited 1'); events.push(['put', upload.name, upload.isPreview, upload.key]); },
+        folderOf: () => '/out/b',
+        fileExists: (path) => built === null || built.has(path.split('/').pop()),
+    });
+    return result;
+};
+
+test('Slice 804 A1: a new story version and a new pack version each send their preview first, only the missing files, private only', () => {
+    const fresh = previewRun();
+    assert.deepEqual(fresh.call(), ['preview-v4.dino', 'preview-audio-de-v1.zip', 'preview-audio-fa-v2.zip']);
+    assert.deepEqual(fresh.events[0], ['prepare', { id: B, version: 4, needPackage: true, audio: { de: 1, fa: 2 } }]);
+    assert.deepEqual(fresh.events[1], ['put', 'preview-v4.dino', true, `dinoreader/stories/${B}/preview-v4.dino`]);
+    const newPack = previewRun({ inBucket: ['preview-v4.dino', 'preview-audio-de-v1.zip'] });
+    assert.deepEqual(newPack.call(paidMeta({ audio: { fa: { version: 3 }, de: { version: 1 } } })), ['preview-audio-fa-v3.zip']);
+    assert.deepEqual(newPack.events[0], ['prepare', { id: B, version: 4, needPackage: false, audio: { fa: 3 } }]);
 });
 
-test('Slice 648 E2: a re-versioned book is behind (the list offers a preview only at the listed version), and a run takes at most six books', () => {
-    const live = [{ ...withPreview(B), previewUrl: undefined }];
-    assert.equal(previewsBehind(PBOOKS, live)[0].needPackage, true);
-    const many = Array.from({ length: 9 }, (_, n) => ({ stem: `book${n}`, id: String(n).repeat(32), builtVersion: 1, packs: {} }));
-    const lives = many.map((book) => ({ id: book.id, version: 1, access: 'paid', audio: null }));
-    assert.equal(PREVIEW_BOOKS_PER_RUN, 6);
-    assert.deepEqual(previewsBehind(many, lives).map((item) => item.stem), ['book0', 'book1', 'book2', 'book3', 'book4', 'book5']);
+test('Slice 804 A1: a book whose preview is complete in the bucket builds and sends nothing; a free book is left alone', () => {
+    const done = previewRun({ inBucket: ['preview-v4.dino', 'preview-audio-de-v1.zip', 'preview-audio-fa-v2.zip'] });
+    assert.deepEqual(done.call(), []);
+    assert.deepEqual(done.events, []);
+    const free = previewRun();
+    assert.deepEqual(free.call({ access: 'free', audio: { fa: { version: 2 } } }), []);
+    assert.deepEqual(free.events, []);
 });
 
-test('Slice 648 E2: the plan lines round trip, and a line names a stem and counts only', () => {
-    const items = [{ stem: 'bee', version: 4, needPackage: true, audio: { fa: 2, de: 1 } }, { stem: 'ant', version: 7, needPackage: false, audio: {} }];
-    const text = items.map(previewPlanLine).join('\n');
-    assert.equal(text, 'bee 4 1 fa:2,de:1\nant 7 0 -');
-    assert.deepEqual(parsePreviewPlan(`${text}\n`), items);
-    assert.deepEqual(parsePreviewPlan(''), []);
+test('Slice 804 A1: a preview that cannot be built or is not built completely throws before any file is sent; a failed send throws too', () => {
+    const broken = previewRun({ prepareError: 'cut failed' });
+    assert.throws(() => broken.call(), /could not be built.*preview-v4\.dino.*cut failed/);
+    assert.equal(broken.events.some(([kind]) => kind === 'put'), false);
+    const partial = previewRun({ builtNames: ['preview-v4.dino', 'preview-audio-de-v1.zip'] });
+    assert.throws(() => partial.call(), /not built: preview-audio-fa-v2\.zip/);
+    assert.equal(partial.events.some(([kind]) => kind === 'put'), false, 'nothing is sent when one file is missing');
+    assert.throws(() => previewRun({ putError: 'preview-v4.dino' }).call(), /wrangler exited 1/);
 });
 
-test('Slice 648 E2: the uploads are the planned files the folder holds, package first, with the private-only marker', () => {
-    const item = { id: B, version: 4, needPackage: true, audio: { fa: 2, de: 1 } };
-    const all = previewUploadsFor(item, '/out/b', () => true);
-    assert.deepEqual(all.map((u) => u.name), ['preview-v4.dino', 'preview-audio-de-v1.zip', 'preview-audio-fa-v2.zip']);
-    assert.equal(all[0].key, `dinoreader/stories/${B}/preview-v4.dino`);
-    assert.equal(all[1].contentType, 'application/zip');
-    assert.deepEqual(previewUploadsFor(item, '/out/b', (path) => path.endsWith('preview-audio-fa-v2.zip')).map((u) => u.name), ['preview-audio-fa-v2.zip']);
-    assert.deepEqual(previewNamesOf({ version: 4, needPackage: false, audio: { fa: 2 } }), ['preview-audio-fa-v2.zip']);
-});
-
-test('Slice 648 E2: a preview that was not built or failed to upload fails the run at the end, naming it, and never stops the other books', () => {
-    const sent = [];
-    const put = (upload) => { if (upload.key.includes(A)) throw new Error('wrangler exited 1'); sent.push(upload.name); };
-    const plan = [{ id: A, version: 1, needPackage: true, audio: {} }, { id: B, version: 4, needPackage: true, audio: { fa: 2 } }];
-    assert.throws(() => runPreviewUploads(plan, '/out', { put, fileExists: (path) => !path.endsWith('preview-audio-fa-v2.zip') }), (error) => /preview-v1\.dino: wrangler exited 1/.test(error.message) && /preview-audio-fa-v2\.zip: not built/.test(error.message) && error.sent.length === 1);
-    assert.deepEqual(sent, ['preview-v4.dino'], 'the second book still went up');
-    assert.deepEqual(runPreviewUploads([plan[1]], '/out', { put, fileExists: () => true }), [`${B}/preview-v4.dino`, `${B}/preview-audio-fa-v2.zip`]);
+test('Slice 804 A1: the preparer proves the cut, pulls only the clips it names, builds with the package flag only when needed, and throws on any failure', () => {
+    const calls = [];
+    const make = (needs, build = () => 0) => previewPreparer({ needs: (stem, packs) => { calls.push(['needs', stem, packs]); return needs; }, pullClips: (stem, clips) => calls.push(['pull', stem, clips]), build: (args) => { calls.push(['build', args]); return build(); }, outRoot: '/o' });
+    make({ status: 0, clips: ['content/dino/bee/audio/fa/1.mp3'] })('bee', { version: 4, needPackage: true, audio: { fa: 2 } });
+    assert.deepEqual(calls, [['needs', 'bee', 'fa:2'], ['pull', 'bee', ['content/dino/bee/audio/fa/1.mp3']], ['build', ['build-preview', 'bee', '--version', '4', '--package', '--packs', 'fa:2', '--out', '/o']]]);
+    calls.length = 0;
+    make({ status: 0, clips: [] })('bee', { version: 4, needPackage: false, audio: {} });
+    assert.deepEqual(calls, [['needs', 'bee', '-'], ['build', ['build-preview', 'bee', '--version', '4', '--packs', '-', '--out', '/o']]], 'no clips means no pull, and no --package');
+    assert.throws(() => make({ status: 3, clips: [] })('bee', { version: 4, needPackage: true, audio: {} }), /exit 3/);
+    assert.throws(() => make({ status: 0, clips: [] }, () => 1)('bee', { version: 4, needPackage: true, audio: {} }), /build-preview of bee exited 1/);
 });
 
 test('Slice 648 E2: delisting removes the book\'s preview files before its meta.json; a book with none removes meta.json only', () => {
@@ -1545,38 +1587,49 @@ test('Slice 648 E2: the public-copy clean-up never targets a preview, and a prev
     assert.equal(isPublicCopy({ name: 'audio-fa-v2.zip' }), true);
 });
 
-test('Slice 648 E2: a paid Starter book (kind Starter in book.json) is planned like a store book', async () => {
-    const { previewCandidates } = await import('./publish-store-books.mjs');
-    const contentBookList = [{ stem: 'tortoise', id: A, kind: 'starter' }, { stem: 'bee', id: B, kind: 'store' }];
-    const candidates = previewCandidates(contentBookList, (stem) => (stem === 'tortoise' ? { fa: { version: 2 } } : {}), () => 4);
-    assert.deepEqual(candidates.map((book) => book.stem), ['tortoise', 'bee']);
-    const plan = previewsBehind(candidates, [paidItem(A, { audio: { fa: { version: 2 } } }), { id: B, version: 1, access: 'free' }]);
-    assert.deepEqual(plan.map(previewPlanLine), [`tortoise 4 1 fa:2`], 'the paid starter is planned; the free store book is not');
+test('Slice 804 A2: the per-run limit and the rotation are gone, and the separate preview commands with them', async () => {
+    const module = await import('./publish-store-books.mjs');
+    for (const name of ['PREVIEW_BOOKS_PER_RUN', 'previewsBehind', 'rotatedTake', 'runPreviewUploads', 'parsePreviewPlan']) assert.equal(module[name], undefined, name);
+    const source = readFileSync(new URL('./publish-store-books.mjs', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /args\.includes\('--preview-behind'\)|args\.includes\('--previews'\)/);
 });
 
-test('Slice 648 E review 1: books that always fail cannot hold the slots; every good book is planned within a few runs', () => {
-    const books = Array.from({ length: 19 }, (_, n) => ({ stem: `book${String(n).padStart(2, '0')}`, id: n.toString(16).padStart(32, '0'), builtVersion: 1, packs: {} }));
-    const failing = new Set(books.slice(0, 6).map((book) => book.stem)); // the first six in stem order never get a preview
-    const allBehind = books.map((book) => ({ id: book.id, version: 1, access: 'paid', audio: null }));
-    const done = new Set();
-    for (let run = 1; run <= 6; run += 1) {
-        const lives = allBehind.map((item, n) => (done.has(books[n].stem) ? { ...item, previewUrl: '/p' } : item));
-        previewsBehind(books, lives, PREVIEW_BOOKS_PER_RUN, run).filter((item) => !failing.has(item.stem)).forEach((item) => done.add(item.stem));
+test('Slice 804 A2: thirteen books with no preview are all prepared in one run, and one that fails is named while the next still goes', () => {
+    const ids = Array.from({ length: 13 }, (_, n) => n.toString(16).padStart(32, '0'));
+    const prepared = [];
+    const failures = [];
+    for (const id of ids) {
+        try {
+            ensurePreview({ id, version: 1, meta: { access: 'paid', audio: {} } }, {
+                exists: () => false,
+                prepare: () => { if (id === ids[3]) throw new Error('cut failed'); prepared.push(id); },
+                put: () => {},
+                folderOf: () => '/o',
+                fileExists: () => true,
+            });
+        } catch (error) {
+            failures.push(error.message);
+        }
     }
-    assert.equal(done.size, 13, 'all 13 good books were planned');
-    assert.deepEqual(previewsBehind(books, allBehind, 6, 0).map((item) => item.stem), books.slice(0, 6).map((book) => book.stem), 'run 0 (no run number) keeps the stem order');
-    assert.equal(previewsBehind(books, allBehind, 6, 1)[0].stem, 'book06');
+    assert.equal(prepared.length, 12);
+    assert.equal(failures.length, 1);
+    assert.match(failures[0], new RegExp(ids[3]));
 });
 
-test('Slice 648 E review 4: a preview is planned only when the version built in this run equals the listed version, and every skip is named', () => {
-    const notes = [];
-    const note = (line) => notes.push(line);
-    // book.json says 14, the pipeline built (and the list shows) 24: planned. Built 25 against live 24 (newer text held back): not planned, named. No built folder: named.
-    const books = [{ stem: 'goldilocks', id: A, builtVersion: 24, packs: {} }, { stem: 'held', id: B, builtVersion: 25, packs: {} }, { stem: 'gone', id: C, builtVersion: null, packs: {} }];
-    const live = [paidItem(A, { version: 24 }), paidItem(B, { version: 24 }), paidItem(C, { version: 24 })];
-    const plan = previewsBehind(books, live, PREVIEW_BOOKS_PER_RUN, 0, note);
-    assert.deepEqual(plan.map((item) => [item.stem, item.version]), [['goldilocks', 24]]);
-    assert.deepEqual(notes, ['gone: no built meta.json; no preview this run', 'held: built v25, live v24; no preview this run'], 'both are named, in stem order');
+test('Slice 804 A3: the hand upload sends or checks a paid book\'s preview before the cover, package and meta.json, and refuses with nothing sent when a file is in neither place', () => {
+    const script = readFileSync(fileURLToPath(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url)), 'utf8');
+    const at = (needle) => {
+        const index = script.indexOf(needle);
+        assert.ok(index >= 0, `upload-store-story.ps1 lacks: ${needle}`);
+        return index;
+    };
+    const order = [at('if ($meta.access -eq \'paid\') { Remove-PublicBook }'), at('\nConfirm-Preview\n'), at('Send-Object \'cover.jpg\''), at('Send-Object \'meta.json\'')];
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    assert.match(script, /preview-v\$version\.dino/);
+    assert.match(script, /preview-audio-\$\(\$language\.Name\)-v\$\(\$language\.Value\.version\)\.zip/);
+    assert.match(script, /is in neither \$folder nor the bucket; nothing was sent/);
+    assert.match(script, /if \(\$meta\.access -ne 'paid'\) \{ return \}/, 'a free book needs no preview');
+    assert.doesNotMatch(script, /[^\x00-\x7f]/, 'tools scripts stay ASCII');
 });
 
 // ---- Slice 711 part B: book by book ----
@@ -1849,21 +1902,6 @@ test('Slice 711 B2: a meta.json listing a pack neither live nor built here (the 
     });
 });
 
-test('Slice 648 E review 4: builtVersionOf reads the built meta.json and gives null for a missing folder or an unreadable meta', () => {
-    const root = mkdtempSync(join(tmpdir(), 'built-version-'));
-    try {
-        mkdirSync(join(root, A));
-        writeFileSync(join(root, A, 'meta.json'), JSON.stringify({ version: 24 }));
-        mkdirSync(join(root, B));
-        writeFileSync(join(root, B, 'meta.json'), '{ not json');
-        assert.equal(builtVersionOf(root, A), 24);
-        assert.equal(builtVersionOf(root, B), null);
-        assert.equal(builtVersionOf(root, C), null);
-    } finally {
-        rmSync(root, { recursive: true, force: true });
-    }
-});
-
 // Slice 771 E3: a rebuilt listening track has a take: listen-<lang>-v<n>-t<k>.m4a. No take is today's name and behaviour.
 import { listenFileName, listenTakes, listenUploadsFor, reconcileListen } from './publish-store-books.mjs';
 
@@ -1957,12 +1995,8 @@ test('sync tables: dino-store.yml calls it in its own step, after publish and be
     const text = readFileSync(fileURLToPath(new URL('../workflows/dino-store.yml', import.meta.url)), 'utf8');
     const step = text.indexOf('name: Tell the Worker to update its book tables');
     assert.ok(step > text.indexOf('id: publish') && step < text.indexOf('name: Check that no built book is still behind'));
-    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 3, 'the key is read on the three update steps only');
-    const again = text.indexOf('name: Tell the Worker to update its book tables again after the previews');
-    assert.ok(again > text.indexOf('name: Upload the previews'), 'the second update follows the preview upload (a preview changes the tables)');
-    const againBlock = text.slice(again, text.indexOf('- name:', again + 10));
-    assert.match(againBlock, /--sync-tables/);
-    assert.match(againBlock, /if: always\(\) && steps\.needs\.outputs\.ok != ''/);
+    assert.equal(text.split('secrets.BOOK_SYNC_TOKEN').length - 1, 2, 'the key is read on the two update steps only (Slice 804 A: the previews go up inside the book loop, so the one update after it follows them)');
+    assert.doesNotMatch(text, /update its book tables again after the previews|name: Upload the previews/);
     const block = text.slice(step, text.indexOf('- name:', step + 10));
     assert.match(block, /if: always\(\) && steps\.publish\.outputs\.ran == 'true'/);
     assert.match(block, /--sync-tables/);

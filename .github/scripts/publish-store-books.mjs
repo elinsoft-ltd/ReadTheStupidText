@@ -32,9 +32,9 @@
  *                        builds no pack and uploads nothing, not even its meta.json. The other books go on and the run fails at the end naming it. A --dry-run may leave the flag out.
  *   Package versions are never reused: right before uploading story-v<n>.dino of a hashed (pipeline-managed) book, the bucket is asked whether that exact object exists; if it does the built package
  *   is renamed to n+1 and meta.json rewritten (up to MAX_VERSION_BUMPS, then the book fails and no meta goes up). This makes the probe window's gap harmless. Only after that the package, then meta.json LAST.
- *   --preview-behind     (Slice 648 E2, AFTER the books and meta.json went up) prints `<stem> <story version> <1|0 package> <lang:pack version,...|->` for each paid live book whose free 2-page preview the live list lacks (no `previewUrl`, or a
- *                        language whose listed pack version has no preview sound at that version), at most 6 books a run; nothing when every preview is live, and then the workflow does no preview work. `--previews <plan file>` uploads
- *                        the built `preview-v<n>.dino` and `preview-audio-<lang>-v<n>.zip` from `--root` to the private bucket only (never the public copy), last of all; a failure here never holds back a book and fails the job at the end.
+ *   Previews (Slice 804 A): with --by-book, a paid book's free 2-page preview (`preview-v<n>.dino` at the settled story version and `preview-audio-<lang>-v<n>.zip` for every pack version its meta.json lists) is built where the
+ *                        private bucket lacks it and uploaded there only (never the public copy) BEFORE that book's meta.json, in the same per-book step (also for a live book that is otherwise up to date). A preview that cannot be built or sent
+ *                        leaves that book unpublished and named (the job ends red); the next book still goes. There is no limit of books per run.
  *   --delist             (dino-store.yml passes it on every run; the guards below make that safe) a live story whose content folder is gone loses its listing, i.e. its meta.json only (packages stay for installed copies).
  *                        Only stories this pipeline manages (the live meta.json carries a contentHash) and whose id has no content folder at all (an invalid book is skipped, not delisted) are delisted.
  *                        The ids are logged first (the dry-run line), then deleted; more than MAX_DELETIONS ids, or half the live list, is refused (a broken checkout, not a deletion).
@@ -311,7 +311,7 @@ export function bucketVersionMatches(liveText, builtVersion) {
  * bucket's. `liveMeta(upload)` returns the bucket's meta.json text, or null when there is none. A failing book is skipped, the
  * run then throws listing them (the error carries `done`). Returns the ids refreshed.
  */
-export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = () => true }) {
+export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = () => true, preview = null }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.UpToDate)) {
@@ -323,6 +323,7 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
                 console.warn(`warning: ${book.id} bucket meta.json is not v${book.version}; not refreshing it or its pictures`);
                 continue;
             }
+            preview?.(book.id, book.version, join(root, book.id)); // Slice 804 A1: a live book whose preview (or a new pack's preview sound) is missing gets it here, before its meta.json is refreshed
             const pictureFailure = tryPutMissingInside(book, join(root, book.id), { put, insideExists }); // Slice 693 A3: a failed picture never skips the meta refresh below; it fails the run at the end
             if (pictureFailure) failures.push(`${book.id}: inside pictures: ${pictureFailure}`);
             if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
@@ -814,122 +815,57 @@ export function liveFromApi(body) {
     }));
 }
 
-// ---- Slice 648 E2: the free 2-page preview of a paid book (`preview-v<n>.dino`, `preview-audio-<lang>-v<n>.zip`), built by `BookBuilder build-preview` and uploaded AFTER every book and meta.json ----
+// ---- Slice 648 E2, Slice 804 A: the free 2-page preview of a paid book (`preview-v<n>.dino`, `preview-audio-<lang>-v<n>.zip`), built by `BookBuilder build-preview`.
+// Slice 804 A1: it is built and uploaded in the book's own step, BEFORE that book's meta.json, so the list never offers a new pack or story version without its preview. No limit of books per run. ----
 
-export const PREVIEW_BOOKS_PER_RUN = 6; // keeps the job inside its time limit; the daily run or a hand start does the rest
 export const previewPackageName = (version) => `preview-v${version}.dino`;
 export const previewAudioName = (language, version) => `preview-audio-${language}-v${version}.zip`;
 const PREVIEW_FILE = /^preview(?:-audio-[a-z]{2,3}(?:-[a-z0-9]{2,8})?)?-v\d+\.(?:dino|zip)$/;
 const PREVIEW_LANGUAGE =/^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/;
 
 /**
- * Pure: the books whose preview the live list lacks, `[{ stem, id, version, needPackage, audio: { <language>: <pack version> } }]`, at most `limit`, in stem order.
- * `books` is `[{ stem, id, packs: { <language>: version } }]` (the committed audioPacks records), `live` the list (liveFromApi). Only a PAID live book has a preview. The package is behind when the list has no
- * `previewUrl` (the Worker offers it only for the listed version, so a re-versioned book is behind too). A language is behind when the list's audio has it, the committed record agrees with the listed pack
- * version (a pack that is itself behind is the audio step's business), and the list has no preview sound for that language at that version (so a pack whose version rose counts as behind).
- * A run whose previews are all live gets an empty list, and so does no preview work at all.
- * The version this run built (`builtVersion`, read from the built `artifacts/store/<id>/meta.json`, never from book.json: the pipeline raises a changed book to live + 1) must equal the listed one: a newer text that was held back
- * is never published as a preview under the older number. A book with no readable built meta, or with another version, is not planned and is named through `note(line)` (the caller prints it on stderr), never silently.
- * The start of the list rotates by `run * limit` (the run number, 0 when unknown), so a book that always fails cannot keep a slot: every book is reached within a few runs.
+ * Pure (Slice 804 A1): the preview files a paid book's `meta.json` needs at story version `version`: the package and one sound per language the meta lists at its pack version.
+ * Returns `{ package: <name>, audio: { <language>: <pack version> } }`; a free book (anything but `access: "paid"`) needs none (`null`).
  */
-export function previewsBehind(books, live, limit = PREVIEW_BOOKS_PER_RUN, run = 0, note = () => {}) {
-    const behind = [];
-    for (const book of [...books].sort((a, b) => a.stem.localeCompare(b.stem))) {
-        const item = live.find((story) => story.id === book.id);
-        if (item?.access !== 'paid' || !Number.isInteger(Number(item.version))) continue;
-        if (!Number.isInteger(book.builtVersion)) {
-            note(`${book.stem}: no built meta.json; no preview this run`);
-            continue;
-        }
-        if (book.builtVersion !== Number(item.version)) {
-            note(`${book.stem}: built v${book.builtVersion}, live v${Number(item.version)}; no preview this run`);
-            continue;
-        }
-        const audio = Object.fromEntries(Object.entries(item.audio ?? {})
-            .filter(([language, pack]) => PREVIEW_LANGUAGE.test(language) && Number(book.packs?.[language]) === Number(pack?.version))
-            .filter(([language, pack]) => Number(item.previewAudio?.[language]?.version) !== Number(pack.version))
-            .map(([language, pack]) => [language, Number(pack.version)]));
-        const needPackage = typeof item.previewUrl !== 'string' || item.previewUrl === '';
-        if (needPackage || Object.keys(audio).length > 0) behind.push({ stem: book.stem, id: book.id, version: Number(item.version), needPackage, audio });
-    }
-    return rotatedTake(behind, run, limit);
+export function previewWanted(meta, version) {
+    if (meta?.access !== 'paid' || !Number.isInteger(Number(version)) || Number(version) < 1) return null;
+    const audio = Object.fromEntries(Object.entries(meta.audio ?? {})
+        .filter(([language, pack]) => PREVIEW_LANGUAGE.test(language) && Number.isInteger(Number(pack?.version)) && Number(pack.version) > 0)
+        .map(([language, pack]) => [language, Number(pack.version)]));
+    return { package: previewPackageName(Number(version)), audio };
 }
 
-/** Pure: `limit` items of `list` starting at `(run * limit) % list.length`, wrapping round; the whole list when it is not longer than the limit. */
-export function rotatedTake(list, run, limit) {
-    const count = Math.min(limit, list.length);
-    const start = list.length === 0 ? 0 : ((Number(run) || 0) * limit) % list.length;
-    return Array.from({ length: count }, (_, offset) => list[(start + offset) % list.length]);
+/** Pure: the wanted files as `[{ name, language|null, packVersion|null }]`, package first, then the languages in order. */
+export function previewFilesOf(wanted) {
+    return [{ name: wanted.package, language: null, packVersion: null }, ...Object.keys(wanted.audio).sort().map((language) => ({ name: previewAudioName(language, wanted.audio[language]), language, packVersion: wanted.audio[language] }))];
 }
 
-/** The version in `<root>/<id>/meta.json` as this run built (and, after the upload step's n+1 rename, published) it; null when the folder or the file is missing or unreadable. */
-export function builtVersionOf(root, id) {
-    try {
-        const version = JSON.parse(readFileSync(join(root, id, META_FILE), 'utf8')).version;
-        return Number.isInteger(version) && version > 0 ? version : null;
-    } catch {
-        return null;
-    }
-}
-
-/** Pure: every content book is a preview candidate whatever its book.json kind (a Starter such as tortoise-and-hare or good-enough is paid too); `previewsBehind` keeps only the live paid ones. */
-export function previewCandidates(contentBookList, recordsOfStem, builtVersionOf = () => null) {
-    return contentBookList.map((book) => ({ stem: book.stem, id: book.id, builtVersion: builtVersionOf(book.id), packs: validPackVersions(recordsOfStem(book.stem)) }));
-}
-
-/** Pure: one plan line, `<stem> <version> <1|0 package> <lang:packVersion,...|->`; the workflow reads it with `read stem version package audio`. */
-export function previewPlanLine({ stem, version, needPackage, audio }) {
-    const packs = Object.entries(audio).map(([language, packVersion]) => `${language}:${packVersion}`).join(',');
-    return `${stem} ${version} ${needPackage ? 1 : 0} ${packs === '' ? '-' : packs}`;
-}
-
-/** Pure: the plan lines back as plan items (no id: the builder knows it from book.json; `previewUploadsFor` takes it from the item). */
-export function parsePreviewPlan(text) {
-    return text.split('\n').map((line) => line.trim()).filter((line) => line !== '').map((line) => {
-        const [stem, version, needPackage, packs = '-'] = line.split(/\s+/);
-        const audio = packs === '-' ? {} : Object.fromEntries(packs.split(',').map((pair) => pair.split(':')).map(([language, packVersion]) => [language, Number(packVersion)]));
-        return { stem, version: Number(version), needPackage: needPackage === '1', audio };
-    });
-}
-
-/** Pure: the uploads of one planned preview that the built folder holds, package first, then each language's sound. A file not built is simply left out (the run then names it). */
-export function previewUploadsFor({ id, version, needPackage, audio }, folder, fileExists = existsSync) {
-    const key = (name) => `${KEY_PREFIX}/${id}/${name}`;
-    const wanted = [
-        ...(needPackage ? [{ name: previewPackageName(version), contentType: 'application/octet-stream' }] : []),
-        ...Object.keys(audio).sort().map((language) => ({ name: previewAudioName(language, audio[language]), contentType: 'application/zip' })),
-    ];
-    return wanted.filter(({ name }) => fileExists(join(folder, name))).map(({ name, contentType }) => ({ name, key: key(name), path: join(folder, name), contentType, isPreview: true }));
-}
-
-/** Pure: the preview files a planned book should have had, by name (for naming a missing one). */
-export function previewNamesOf({ version, needPackage, audio }) {
-    return [...(needPackage ? [previewPackageName(version)] : []), ...Object.keys(audio).sort().map((language) => previewAudioName(language, audio[language]))];
-}
+const previewKeyOf = (id, name) => `${KEY_PREFIX}/${id}/${name}`;
 
 /**
- * Uploads the previews of the plan from `<root>/<id>/` into the PRIVATE bucket only (a paid book's preview is never copied to the public bucket, so no "paid files are public" clean-up can touch it).
- * Never before the books and their meta.json (the caller runs it last). One book's failure does not stop the others; the error at the end names each preview (id and file name, no book text).
- * Returns the names sent.
+ * Slice 804 A1: makes sure a paid book's preview files are in the private bucket, in the book's own step and BEFORE its meta.json goes up (the files are named by version, so nothing changes on a phone until meta.json is listed).
+ * `exists({ key })` asks the private bucket; `prepare({ id, version, needPackage, audio })` builds the missing files into `folderOf(id)` (it throws when it cannot); `put(upload)` sends one (private only, `isPreview`).
+ * Files already in the bucket are neither built nor sent. Throws naming each file (id and file name, no book text) that could not be built or sent, so the caller leaves the book unpublished. Returns the names sent.
  */
-export function runPreviewUploads(plan, root, { put, fileExists = existsSync }) {
-    const sent = [];
-    const failures = [];
-    for (const book of plan) {
-        const folder = join(root, book.id);
-        const uploads = previewUploadsFor(book, folder, fileExists);
-        const built = new Set(uploads.map((upload) => upload.name));
-        previewNamesOf(book).filter((name) => !built.has(name)).forEach((name) => failures.push(`${book.id}/${name}: not built`));
-        for (const upload of uploads) {
-            try {
-                put(upload);
-                sent.push(`${book.id}/${upload.name}`);
-            } catch (error) {
-                failures.push(`${book.id}/${upload.name}: ${error instanceof Error ? error.message : String(error)}`);
-            }
-        }
+export function ensurePreview({ id, version, meta }, { exists, prepare, put, folderOf, fileExists = existsSync }) {
+    const wanted = previewWanted(meta, version);
+    if (wanted === null) return [];
+    const missing = previewFilesOf(wanted).filter(({ name }) => !exists({ key: previewKeyOf(id, name) }));
+    if (missing.length === 0) return [];
+    const audio = Object.fromEntries(missing.filter((file) => file.language !== null).map((file) => [file.language, file.packVersion]));
+    try {
+        prepare({ id, version: Number(version), needPackage: missing.some((file) => file.language === null), audio });
+    } catch (error) {
+        throw new Error(`${id}: the preview could not be built (${missing.map((file) => file.name).join(', ')}): ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (failures.length > 0) throw Object.assign(new Error(`${failures.length} preview file(s) not published: ${failures.join('; ')}`), { sent });
+    const folder = folderOf(id);
+    const notBuilt = missing.filter(({ name }) => !fileExists(join(folder, name)));
+    if (notBuilt.length > 0) throw new Error(`${id}: preview file(s) not built: ${notBuilt.map((file) => file.name).join(', ')}`);
+    const sent = [];
+    for (const { name } of missing) {
+        put({ name, key: previewKeyOf(id, name), path: join(folder, name), contentType: name.endsWith('.zip') ? 'application/zip' : 'application/octet-stream', isPreview: true });
+        sent.push(name);
+    }
     return sent;
 }
 
@@ -1114,12 +1050,12 @@ function listBuilt(root) {
  * in the bucket (it is then not sent again). A failing book is skipped and the others still go up; the run then throws once listing every failed book
  * (the error carries `done`). A book without its meta stays unlisted. Returns the ids and versions uploaded.
  */
-export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null, now = () => new Date().toISOString() }) {
+export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null, now = () => new Date().toISOString(), preview = null }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.Upload)) {
         try {
-            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize, now }) });
+            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize, now, preview }) });
         } catch (error) {
             failures.push(`${book.id}: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -1163,11 +1099,12 @@ function stampGoLive(folder, now) {
     if (next !== text) writeFileSync(metaPath, next);
 }
 
-function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null, now = () => new Date().toISOString() }) {
+function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null, now = () => new Date().toISOString(), preview = null }) {
     const folder = join(root, book.id);
     if (!existsSync(join(folder, packageName(book.version)))) throw new Error(`${book.id}: meta.json says v${book.version} but ${packageName(book.version)} is missing.`);
     putAudioPacks(book, folder, { put, packageExists: audioExists }); // Slice 265: the packs go up before the cover, package and meta.json (meta last, so a listed pack is always there)
     const { version, packageThere } = settleVersion(book, folder, packageExists);
+    preview?.(book.id, version, folder); // Slice 804 A1: a paid book's preview (package at the settled version, a sound per listed pack) is in the private bucket before anything that lists the new version; a failure leaves the book unpublished
     const hasHd = existsSync(join(folder, hdPackageName(version)));
     const hasQuick = existsSync(join(folder, quickPackageName(version)));
     for (const upload of uploadsFor({ id: book.id, version }, folder, hasCover(folder), hasHd, hasQuick, insideFilesIn(folder))) {
@@ -1704,27 +1641,6 @@ async function printAudioBehind(args) {
     audioBehindLines(onlyCompleteBooks(readAudioRecords(), complete), await fetchLive(args, process.env), bucketAudioOf(args)).forEach((line) => console.log(line));
 }
 
-/** `--preview-behind` (Slice 648 E2, AFTER the books went up): one plan line per paid book whose preview the live list lacks (at most PREVIEW_BOOKS_PER_RUN), none when every preview is live. */
-async function printPreviewBehind(args) {
-    // E2: every paid book on the live list, whatever its book.json kind (a starter such as tortoise-and-hare or good-enough is paid too); previewsBehind plans only the live paid ones.
-    const rootFlag = args.indexOf('--root');
-    const root = resolve(rootFlag === -1 ? 'artifacts/store' : args[rootFlag + 1]);
-    const books = previewCandidates(readContentBooks(), (stem) => recordsOf(join(CONTENT_ROOT, stem, AUDIO_CAST_FILE), stem), (id) => builtVersionOf(root, id));
-    previewsBehind(books, await fetchLive(args, process.env), PREVIEW_BOOKS_PER_RUN, Number(process.env.GITHUB_RUN_NUMBER) || 0, (line) => console.error(line)).forEach((item) => console.log(previewPlanLine(item)));
-}
-
-/** `--previews <plan file> [--root <folder>]`: uploads the built previews of the plan to the private bucket, after everything else. An empty plan does nothing (no token needed). */
-function uploadPreviews(args, root) {
-    const plan = parsePreviewPlan(readFileSync(args[args.indexOf('--previews') + 1], 'utf8'));
-    if (plan.length === 0) return console.log('every preview is live; nothing to upload');
-    const idOf = new Map(readContentBooks().map((book) => [book.stem, book.id]));
-    const items = plan.map((item) => ({ ...item, id: idOf.get(item.stem) })).filter((item) => STORY_ID_PATTERN.test(item.id ?? ''));
-    if (args.includes('--dry-run')) return items.forEach((item) => console.log(`preview: ${item.id} ${previewNamesOf(item).join(' ')}`));
-    if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required to upload previews.');
-    const sent = runPreviewUploads(items, root, { put: putToBucket });
-    writeSummary(`Previews uploaded: ${sent.length} file(s) of ${items.length} book(s).`);
-}
-
 /** Slice 786 A4: the address that asks the Worker to update its book tables (next to the list; STORE_API_URL overrides the host). */
 export function syncUrlOf(env = process.env) {
     return `${env.STORE_API_URL ?? STORE_API_URL}/sync`;
@@ -1753,10 +1669,8 @@ async function main() {
     if (args.includes('--refresh-readers')) return runReaderRefresh(args);
     if (args.includes('--live-state')) return writeLiveState(args);
     if (args.includes('--audio-behind')) return printAudioBehind(args);
-    if (args.includes('--preview-behind')) return printPreviewBehind(args);
     const rootFlag = args.indexOf('--root');
     const root = resolve(rootFlag === -1 ? 'artifacts/store' : args[rootFlag + 1]);
-    if (args.includes('--previews')) return uploadPreviews(args, root);
     if (args.includes('--verify')) return verify(args, root);
     if (args.includes('--by-book')) return publishByBook(args, root);
     const dryRun = args.includes('--dry-run');
@@ -1836,9 +1750,9 @@ export async function uploadGated(root, built, gated, { live, bucketAudio, clean
     const audioExists = (upload) => audioUploadExists(live, upload, bucketAudio); // Slice 265: the live list says which zips are in the bucket (none is downloaded to ask); Slice 281: a track is live only when the bucket's meta.json lists it (no request)
     const insideExists = await io.insideChecker(plan);
     if (insideExists.error) errors.push(insideExists.error);
-    const { put, packageExists, packageSize, liveMeta } = io;
-    const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize }), errors);
-    const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists }), errors);
+    const { put, packageExists, packageSize, liveMeta, preview } = io;
+    const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize, preview }), errors);
+    const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists, preview }), errors);
     return { plan, uploaded, refreshed, errors };
 }
 
@@ -2361,6 +2275,58 @@ function bookSteps(root, ctx, { readKeys, io, published }) {
     };
 }
 
+/** Pure: the `--packs` value of BookBuilder, `<language>:<pack version>,...`, or `-` for none. */
+export function packsArgOf(audio) {
+    const pairs = Object.keys(audio).sort().map((language) => `${language}:${audio[language]}`);
+    return pairs.length === 0 ? '-' : pairs.join(',');
+}
+
+/**
+ * Slice 804 A1: builds the missing preview files of one book. `needs(stem, packs)` runs `preview-needs` (the cut's proof and the clip files it needs: `{ status, clips }`), `pullClips(stem, clips)` fetches
+ * only those clips, `build(args)` runs `build-preview ... --out <outRoot>` (files land in `<outRoot>/<id>/`). Any failure throws, so the caller leaves the book unpublished. No step here holds a Cloudflare key.
+ */
+export function previewPreparer({ needs, pullClips, build, outRoot }) {
+    return (stem, { version, needPackage, audio }) => {
+        const packs = packsArgOf(audio);
+        const found = needs(stem, packs);
+        if (found.status !== 0) throw new Error(`the cut of ${stem} failed its proof, or a language could not be cut (exit ${found.status})`);
+        if (found.clips.length > 0) pullClips(stem, found.clips);
+        const status = build(['build-preview', stem, '--version', String(version), ...(needPackage ? ['--package'] : []), '--packs', packs, '--out', outRoot]);
+        if (status !== 0) throw new Error(`build-preview of ${stem} exited ${status}`);
+    };
+}
+
+/** `preview-needs` of the built project with no secret in its environment: its stderr is shown with the book sentences hidden, its stdout is the clip list (paths only). */
+function runPreviewNeeds(stem, packs) {
+    const result = spawnSync('dotnet', ['run', '--no-build', '--project', BOOK_BUILDER, '--configuration', 'Release', '--', 'preview-needs', stem, '--packs', packs],
+        { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: toolEnv(process.env), maxBuffer: 64 * 1024 * 1024 });
+    if (result.error) throw result.error;
+    process.stderr.write(hideBuilderText(result.stderr));
+    return { status: result.status ?? 1, clips: result.stdout.split('\n').map((line) => line.trim()).filter((line) => line !== '') };
+}
+
+/** Pulls exactly the clip files named (the content store read key goes to the pull alone). */
+function clipPuller(readKeys) {
+    return (stem, clips) => {
+        const result = spawnSync(process.execPath, [CONTENT_TOOL, 'pull', '--from-bucket', '--overwrite', '--dir', CONTENT_ROOT, ...clips.flatMap((clip) => ['--include', clip])],
+            { stdio: 'inherit', env: { ...toolEnv(process.env), ...readKeys } });
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`the content store pull of the preview clips of ${stem} failed (exit ${result.status})`);
+    };
+}
+
+/** The hook `uploadBook` and `runMetaRefresh` call as `preview(id, version, folder)` before a book's meta.json: see `ensurePreview`. */
+function previewStepFor(books, io, { bookBuilder, readKeys }) {
+    const outRoot = mkdtempSync(join(tmpdir(), 'preview-out-'));
+    const stemOf = new Map(books.map((book) => [String(book.id).toLowerCase(), book.stem]));
+    const prepare = previewPreparer({ needs: runPreviewNeeds, pullClips: clipPuller(readKeys), build: bookBuilder, outRoot });
+    return (id, version, folder) => {
+        const meta = JSON.parse(readFileSync(join(folder, META_FILE), 'utf8'));
+        const sent = ensurePreview({ id, version, meta }, { exists: io.packageExists, prepare: (need) => prepare(stemOf.get(id), need), put: io.put, folderOf: (bookId) => join(outRoot, bookId) });
+        if (sent.length > 0) console.log(`preview of ${id}: sent ${sent.join(', ')}`);
+    };
+}
+
 /** The paid books (starters too) whose public files are cleaned every run although this run did not upload them. */
 async function cleanUnpublishedPaid(root, contentById, published, live, io) {
     const rest = new Map([...contentById].filter(([id]) => !published.has(id)));
@@ -2385,6 +2351,7 @@ async function publishByBook(args, root) {
     const storeSafe = await storeSafeOf(args, process.env);
     const ctx = { args, live, writerNames: writerNamesFromApi(body), bucketAudio, contentById, storeSafe, state: readBucketState(args), complete: completeIdsOf(args, true), readers: readerVerdictOf(args, true) };
     const io = bucketIo(root);
+    io.preview = previewStepFor(books, io, { bookBuilder: bookBuilderRunner(valueOf(args, '--build-errors')), readKeys }); // Slice 804 A1
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);
     mkdirSync(root, { recursive: true });
