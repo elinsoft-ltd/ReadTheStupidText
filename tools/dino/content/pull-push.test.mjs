@@ -709,3 +709,54 @@ test('(b) a book whose other files were never pulled is left alone; a deleted pu
     assert.equal(git(store.remote, 'show', 'content/test:b1/files.json'), listBefore);
     assert.ok(git(store.remote, 'show', 'content/test:b2/files.json').includes('pictures/x.jpg'));
 });
+
+// Slice 799: the default cache folder comes from the repo that holds the script, not from the folder a pull is started in.
+const TOOL_FILES = () => readdirSync(new URL('.', import.meta.url)).filter((name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs'));
+const CACHE_NAME = 'dino-content-cache';
+
+/** The store package is git-ignored, so each checkout (a worktree too) gets a stand-in folder; the asserts only look that it resolves. */
+function addStubStorePackage(repo) {
+    const folder = join(repo, 'node_modules', '@aws-sdk', 'client-s3');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'package.json'), '{"name":"@aws-sdk/client-s3","version":"0.0.0","main":"index.js"}\n');
+    writeFileSync(join(folder, 'index.js'), 'module.exports = {};\n');
+}
+
+/** A temporary repo holding its own copy of the tool, a stand-in store package (no install needed) and a cache that already holds the files. */
+function makeToolRepo(store) {
+    const repo = fresh('toolrepo');
+    const tool = join(repo, 'tools', 'dino', 'content');
+    addStubStorePackage(repo);
+    mkdirSync(tool, { recursive: true });
+    for (const name of [...TOOL_FILES(), 'package.json']) writeFileSync(join(tool, name), readFileSync(new URL(name, import.meta.url)));
+    writeFileSync(join(repo, '.gitignore'), 'node_modules\n');
+    git(root, 'init', '-q', '-b', 'main', repo);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'tool');
+    const cache = join(repo, '.git', CACHE_NAME);
+    for (const body of Object.values(store.files)) {
+        const file = cacheFileOf(cache, sha256Hex(body));
+        mkdirSync(join(file, '..'), { recursive: true });
+        writeFileSync(file, body);
+    }
+    return repo;
+}
+
+test('Slice 799: a pull started from an unrelated repo takes the files from the tool repo\'s cache, from the main copy and from a worktree', () => {
+    const store = makeStore();
+    const toolRepo = makeToolRepo(store);
+    const worktree = fresh('toolwt');
+    git(toolRepo, 'worktree', 'add', '-q', '--detach', worktree);
+    addStubStorePackage(worktree);
+    const other = fresh('other');
+    git(root, 'init', '-q', '-b', 'main', other);
+    for (const copy of [toolRepo, worktree]) {
+        const dir = fresh('target');
+        const out = execFileSync(process.execPath, [join(copy, 'tools', 'dino', 'content', 'content.mjs'), 'pull', '--own', '--dir', dir, '--repo-url', store.remote, '--commit', store.commit],
+            { cwd: other, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DINO_CONTENT_SECRETS_FILE: join(root, 'no-such-secrets.env') } });
+        assert.match(out, /3 from the cache, 0 downloaded/, out);
+        assert.equal(readFileSync(join(dir, 'b1', 'pictures', 'p1.jpg'), 'utf8'), 'picture one');
+    }
+    const found = existsSync(join(other, '.git', CACHE_NAME)) ? readdirSync(join(other, '.git', CACHE_NAME), { recursive: true }).length : 0;
+    assert.equal(existsSync(join(other, '.git', CACHE_NAME)), false, `the unrelated repo's .git got a ${CACHE_NAME} with ${found} entries`);
+});

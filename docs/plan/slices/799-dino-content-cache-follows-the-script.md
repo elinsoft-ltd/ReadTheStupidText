@@ -37,9 +37,9 @@ Decided by this session:
 
 ## Work
 
-1. [ ] Probe (the smallest run that shows it): the test of item 3, run before the fix. Write here that it fails and what it found in the other repo.
-2. [ ] `pull.mjs`: the default cache folder is worked out from the script's own folder, not from `process.cwd()`.
-3. [ ] Test: a copy of the tool sits in a temporary repo whose cache already holds the files, and a worktree of that repo holds a second copy of the tool. The real command line `pull` is started with an unrelated repo as the current folder, once with each copy. Both runs take the files from the first repo's cache, and the unrelated repo's `.git` gets no `dino-content-cache`. No `deps.cacheDir`, no bucket, no real credentials, and nothing is written to this checkout's cache.
+1. [x] Probe (the smallest run that shows it): the test of item 3, run before the fix. Result: it fails. The pull started in the unrelated repo looked for the files in that repo's `.git/dino-content-cache` (not there), found nothing, and went to the bucket (`missing environment variables: DINO_CONTENT_R2_READ_ACCESS_KEY_ID ...`, no credentials in the test), instead of the tool repo's cache that already held all 3 files. The unrelated repo's `.git` held no `dino-content-cache` yet only because the run died before its first download; with credentials it would have written one there.
+2. [x] `pull.mjs`: the default cache folder is worked out from the script's own folder, not from `process.cwd()`.
+3. [x] Test: a copy of the tool sits in a temporary repo whose cache already holds the files, and a worktree of that repo holds a second copy of the tool. The real command line `pull` is started with an unrelated repo as the current folder, once with each copy. Both runs take the files from the first repo's cache, and the unrelated repo's `.git` gets no `dino-content-cache`. No `deps.cacheDir`, no bucket, no real credentials, and nothing is written to this checkout's cache.
 
 ## Verification
 
