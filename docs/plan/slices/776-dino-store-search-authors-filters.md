@@ -55,6 +55,8 @@ Decided by this session (the first two were in the plan the owner answered with 
 ## Work
 
 **A. Author names per language, and search**
+
+*In progress (claimed).*
 **Touches, part A:** `.claude/skills/author-names/SKILL.md` (new) (over 20 lines), `tools/dino/authors/author-names.mjs` (new) (over 20 lines), `tools/dino/authors/author-names.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `worker/author-names.ts` (new) (over 20 lines), `worker/author-names.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.github/scripts/publish-store-books.mjs` (under 20 lines), `.github/scripts/publish-store-books.test.mjs` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreSearch.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/SearchText.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Search.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreSearch*.resx` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/StoreSearchTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.maestro/dino/store-search.yaml` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
