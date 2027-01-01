@@ -67,7 +67,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 	{
 		_preview = preview;
 		MarkDemoRead();
-		_previewChipLabel = new Label { FontSize = ChipTextSize, FontAttributes = FontAttributes.Bold, TextColor = ChipText, VerticalOptions = LayoutOptions.Center };
+		_previewChipLabel = new Label { FontSize = ChipTextSize, FontAttributes = FontAttributes.Bold, TextColor = ChipText, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.NoWrap, MaxLines = 1 }; // Slice 820: one line, whatever the room
 		_previewChip = new Border
 		{
 			HeightRequest = ChipHeight,
@@ -82,7 +82,8 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		};
 		Grid.SetColumn(_previewChip, 1);
 		Header.Children.Add(_previewChip);
-		_endSheet = new PreviewEndSheet(preview.End, _services.GetService<IPixelImageLoader>()) { PageSize = DesktopTips.IsWindows ? null : () => new Size(Width, Height) };
+		WatchPreviewChipRoom();
+		_endSheet =new PreviewEndSheet(preview.End, _services.GetService<IPixelImageLoader>()) { PageSize = DesktopTips.IsWindows ? null : () => new Size(Width, Height) };
 		_endSheet.Chosen += OnPreviewChosen;
 		_endSheet.Dismissed += CloseEndSheet;
 		_endSheet.PageChanged += OnEndPageChanged;
@@ -240,6 +241,57 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		_previewChipLabel.Text = AppResources.Format(AppResources.Preview_Chip, progress.Page, progress.Count);
 		SemanticProperties.SetDescription(_previewChip, _previewChipLabel.Text);
 		DinoFonts.ApplyBold(_previewChipLabel);
+		MeasurePreviewChipWords();
+		FitPreviewChip();
+	}
+
+	private double _previewChipWords; // Slice 820: the words' width at the full size, measured when the text or its font changes (0 = not measured yet)
+
+	// The words' natural one-line width at the full size. The text size is put back to the full size first, so a page turn, a language switch or a bigger system text size start from the words as they are (the fit follows in the same pass: no frame shows between).
+	private void MeasurePreviewChipWords()
+	{
+		Label label = _previewChipLabel!;
+		label.FontSize = ChipTextSize;
+		_previewChipWords = label.Handler is null ? 0 : label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+	}
+
+	// The text is worked out again when the header's or the controls' size changes, when the chip moves (header, trailing row, back) and when the page is sized. The room never depends on the chip's own width (the floating header's width follows the chip), so it settles at once.
+	private void WatchPreviewChipRoom()
+	{
+		_previewChipLabel!.HandlerChanged += (_, _) => RenderPreviewChip();
+		_previewChip!.ParentChanged += (_, _) => FitPreviewChip();
+		Header.SizeChanged += (_, _) => FitPreviewChip();
+		HeaderControls.SizeChanged += (_, _) => FitPreviewChip();
+		Root.SizeChanged += (_, _) => FitPreviewChip();
+	}
+
+	private void FitPreviewChip()
+	{
+		if (_previewChip is null || _previewChipLabel is null || _previewChip.Parent is null || Root.Width <= 0)
+		{
+			return;
+		}
+
+		if (_previewChipWords <= 0)
+		{
+			MeasurePreviewChipWords();
+		}
+
+		double room = PreviewChipFit.RoomFor(Root.Width, PreviewChipOtherParts(), _previewChip.Padding.HorizontalThickness);
+		double size = PreviewChipFit.SizeFor(ChipTextSize, _previewChipWords, room);
+		if (Math.Abs(_previewChipLabel.FontSize - size) > 0.05)
+		{
+			_previewChipLabel.FontSize = size;
+		}
+	}
+
+	// Everything else in the header's row: its padding, the back button, the gaps between the three columns and the controls (the view switch and the story-language button) or, in the split and two-pane previews, the story-language button beside the chip.
+	private double PreviewChipOtherParts()
+	{
+		double controls = _previewChip!.Parent == _previewTrailing
+			? (_languageButton.IsVisible ? Math.Max(_languageButton.Width, 0) + PreviewTrailingSpacing : 0)
+			: Math.Max(HeaderControls.Width, 0);
+		return Header.Padding.HorizontalThickness + BackButton.WidthRequest + (Header.ColumnSpacing * 2) + controls;
 	}
 
 	// A preview reads in the language the store settled for it (Slice 693 B2). Its language button shows when two or more of the user's languages have preview sound (B3); Slice 698 B4: a pick there is remembered, but only after the new language's sound has loaded.

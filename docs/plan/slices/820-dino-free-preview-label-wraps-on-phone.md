@@ -28,7 +28,13 @@ On a phone held upright, open the free preview of a book that is not owned and l
 
 #### Work
 
-- [ ] **1.** The label stays on one line inside its chip: the chip gets the width it needs, and the text gets smaller when there is no more room. The page number and the count are never cut.
+- [x] **1.** The label stays on one line inside its chip: the chip gets the width it needs, and the text gets smaller when there is no more room. The page number and the count are never cut.
 - [ ] **2.** Check it in the languages with the longest wording of `Preview_Chip` and in Persian.
+
+#### Built, item 1
+
+- `DinoReader.Core/PreviewChipFit.cs`: the pure sizing rule (`SizeFor`, `RoomFor`); tests in `PreviewChipFitTests.cs`.
+- `ReadingPage.Preview.cs`: the chip's label is `NoWrap`, `MaxLines` 1. `RenderPreviewChip` puts the size back to 13, measures the words once and fits them; `FitPreviewChip` runs again when Header, HeaderControls or Root change size and when the chip changes parent (header, trailing row, back). The room is the page's width (`Root.Width`) less the header padding, back button, gaps, controls and chip padding, never the chip's or the floating header's own width, so there is no loop. A bigger system text size measures wider and shrinks the same way.
+- Not built here (no MAUI heads on Linux): the Android, iOS and Windows heads. Item 2 is the phone check on the PC; not ticked.
 
 **Verification:** S21 upright, screenshots of a preview in English, Persian and the longest language: one line, the page and the count whole, nothing over the other buttons.
