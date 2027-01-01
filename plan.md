@@ -19,6 +19,9 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 828 | Dino: a one-time message for people who already have the app (your books stay yours) | planned (2027-01-01), starts after Slice 826 part C. It takes its place in that queue; built only after the owner has seen the slices and says go | | | [828](docs/plan/slices/828-dino-changes-message.md) |
+| 827 | Dino: a "Rate Dino" row at the end of Settings | planned (2027-01-01); built only after the owner has seen the slices and says go | | | [827](docs/plan/slices/827-dino-rate-dino-row.md) |
+| 826 | Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum) | planned (2027-01-01); built only after the owner has seen the slices and says go | | | [826](docs/plan/slices/826-dino-lock-ways.md) |
 | 817 | Dino: old apps' false "price missing" reports stay out of the alarms | planned (2027-01-01) | | | [817](docs/plan/slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md) |
 | 816 | Dino: the server-error alarm ignores Sonos's expected answers | planned (2027-01-01) | | | [816](docs/plan/slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md) |
 | 815 | Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice | planned (2027-01-01) | | | [815](docs/plan/slices/815-dino-open-board-cards-closed-or-planned.md) |
