@@ -107,6 +107,8 @@ By the planning session:
 - [ ] **B6.** The routes get their own names in `api_requests`.
 
 **C. The app reads everything from the database**
+
+*In progress (claimed).*
 **Touches, part C:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs` (over 20 lines), `src/Dino/DinoReader.Core/ShelfListIndex.cs` (over 20 lines), `src/Dino/DinoReader.Core/SavedListMemory.cs` (over 20 lines), `src/Dino/DinoReader.Core/KnownListing.cs` (over 20 lines), `src/Dino/DinoReader.Core/FirstLayoutGate.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.*.cs` (over 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/KnownListingTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/SavedListMemoryTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfListIndexTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ShelfIndexSourceTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/FirstLayoutGateTests.cs` (over 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** A (stores the list in its tables)
 
