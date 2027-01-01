@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
+- [phone] The lock on a real Android phone.
+- [phone] What TalkBack says aloud for the sum.
+- [session] What Narrator says for the sum: the spoken text was read from the accessibility tree only.
+- [session] The lock on iOS (simulator).
+- [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 807, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
+
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part B) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards.
 - [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
