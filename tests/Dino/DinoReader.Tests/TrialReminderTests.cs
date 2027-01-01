@@ -161,6 +161,45 @@ public class TrialReminderTests
     }
 
     [Fact]
+    public void A_notice_iOS_showed_at_ten_in_a_zone_further_east_is_not_shown_late()
+    {
+        // Set in UTC+1 (10:00 there is 09:00Z), flown to UTC+3: iOS shows it at 10:00 there, 07:00Z, before the saved instant.
+        TimeZoneInfo plus3 = TimeZoneInfo.CreateCustomTimeZone("t+3", TimeSpan.FromHours(3), "t+3", "t+3");
+        var afterShow = new DateTimeOffset(2027, 1, 14, 10, 5, 0, TimeSpan.FromHours(3));
+        ReminderFacts east = Facts(Trial(), now: afterShow, zone: plus3, mark: ReminderMark.Empty.Arm(End)) with { TakenBySystem = new ScheduledReminder(Due, End) };
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(east)));
+    }
+
+    [Fact]
+    public void A_notice_iOS_showed_is_not_set_again_further_west_and_one_lost_before_its_time_is()
+    {
+        var taken = new ScheduledReminder(Due, End);
+        // 11:00 at UTC+1 on day 5 is 02:00 at UTC-8, where 10:00 has not come yet; the system no longer holds the reminder.
+        ReminderFacts west = Facts(Trial(), now: Due.AddHours(1), zone: Minus8, mark: ReminderMark.Empty.Arm(End)) with { TakenBySystem = taken };
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(west)));
+        // Missing before both its instant and its wall clock (a phone restored from a backup): set again.
+        ReminderFacts lost = Facts(Trial(), now: Due.AddDays(-1), mark: ReminderMark.Empty.Arm(End)) with { TakenBySystem = taken };
+        Assert.Equal((ReminderAction.Set, ReminderWhy.New), Pair(TrialReminder.Decide(lost)));
+    }
+
+    [Fact]
+    public void The_saved_reminder_keeps_the_offset_it_was_set_with_and_a_damaged_one_is_null()
+    {
+        var set = new ScheduledReminder(Due, End);
+        ScheduledReminder back = ScheduledReminder.Parse(set.Serialize())!;
+        Assert.Equal((Due.DateTime, Due.Offset, End), (back.At.DateTime, back.At.Offset, back.TrialEnd));
+        var west = new ScheduledReminder(TimeZoneInfo.ConvertTime(Due, Minus8), End);
+        Assert.Equal(west.At.Offset, ScheduledReminder.Parse(west.Serialize())!.At.Offset);
+        foreach (string damaged in new[] { "", "x", "1|2", "1|x|2", "-1|0|2", "1|900|2", "1|-60|2", "99999999999999999999|0|2" })
+        {
+            Assert.Null(ScheduledReminder.Parse(damaged));
+        }
+
+        string host = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Purchases", "TrialReminderHost.cs"));
+        Assert.Contains("new ScheduledReminder(TimeZoneInfo.ConvertTime(at, Zone), end).Serialize()", host); // the Debug set-ahead one is saved with the zone's offset too
+    }
+
+    [Fact]
     public void A_shown_notice_is_not_set_again_when_day_5_at_ten_is_ahead_again_further_west()
     {
         // 11:00 at UTC+1 on day 5 is 02:00 at UTC-8, where 10:00 has not come yet.

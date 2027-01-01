@@ -66,10 +66,9 @@ internal static partial class TrialReminderPlatform
 internal static class TrialReminderHost
 {
 	private const string MarkKey = "dino.trialreminder.mark";
-	private const string SetKey = "dino.trialreminder.set"; // "<at ticks>|<trial end ticks>": what this app asked the system for
+	private const string SetKey = "dino.trialreminder.set"; // what this app asked the system for (ScheduledReminder.Serialize)
 	private const string FailedKey = "dino.trialreminder.failedline"; // the trial end the calm line was shown for
 	private const string PostedKey = "dino.trialreminder.posted"; // the trial end the app itself posted the notice for; apart from the mark, which a run writes over with its own copy and which takes no count without a counter
-	private const char Sep = '|';
 
 	private static readonly SemaphoreSlim Gate = new(1, 1);
 	private static readonly Lock MarkWrites = new(); // a tap is counted on the main thread while a run works on its own copy of the mark
@@ -147,7 +146,7 @@ internal static class TrialReminderHost
 
 		_lastSignature = signature;
 		ReminderMark mark = SavedMark();
-		ScheduledReminder? set = ReadSet() is { } held ? new ScheduledReminder(held.At, held.End) : null;
+		ScheduledReminder? set = ReadSet();
 		bool pending = await TrialReminderPlatform.IsPendingAsync();
 		bool delivered = await TrialReminderPlatform.IsDeliveredAsync();
 #if DEBUG
@@ -227,7 +226,7 @@ internal static class TrialReminderHost
 			return mark;
 		}
 
-		Preferences.Default.Set(SetKey, TimesText(plan.At.Value, end));
+		Preferences.Default.Set(SetKey, new ScheduledReminder(plan.At.Value, end).Serialize()); // plan.At has the offset of the zone it was worked out in
 		return Count(mark.Arm(end), TrialReminderDetail.Set, end);
 	}
 
@@ -248,25 +247,16 @@ internal static class TrialReminderHost
 		new(AppResources.TrialReminder_Title, AppResources.Format(AppResources.TrialReminder_Body, TrialReminder.FirstPaymentDate(firstPayment, Zone, AppResources.Culture)));
 
 	/// <summary>The first payment's moment the reminder was set for, for a platform that shows the notice itself (Android's alarm).</summary>
-	internal static DateTimeOffset? SavedFirstPayment() => ReadSet()?.End;
+	internal static DateTimeOffset? SavedFirstPayment() => ReadSet()?.TrialEnd;
 
 	/// <summary>The app itself posts the notice for the trial that ends at <paramref name="trialEnd"/> (Android's alarm receiver, a late show): kept so that a tap or a swipe never brings it back.</summary>
 	internal static void SaveNoticePosted(DateTimeOffset trialEnd) => Preferences.Default.Set(PostedKey, ReminderMark.Empty.For(trialEnd).Serialize());
 
 	private static DateTimeOffset? PostedEnd() => ReminderMark.Parse(Preferences.Default.Get(PostedKey, string.Empty)).TrialEnd;
 
-	private static (DateTimeOffset At, DateTimeOffset End)? ReadSet() => ReadTimes(SetKey);
+	private static ScheduledReminder? ReadSet() => ReadReminder(SetKey);
 
-	private static string TimesText(DateTimeOffset at, DateTimeOffset end) =>
-		string.Join(Sep, at.UtcTicks.ToString(CultureInfo.InvariantCulture), end.UtcTicks.ToString(CultureInfo.InvariantCulture));
-
-	private static (DateTimeOffset At, DateTimeOffset End)? ReadTimes(string key)
-	{
-		string[] parts = Preferences.Default.Get(key, string.Empty).Split(Sep);
-		return parts.Length == 2 && long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out long at) && long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out long end)
-			? (new DateTimeOffset(at, TimeSpan.Zero), new DateTimeOffset(end, TimeSpan.Zero))
-			: null;
-	}
+	private static ScheduledReminder? ReadReminder(string key) => ScheduledReminder.Parse(Preferences.Default.Get(key, string.Empty));
 
 	// Each count once per trial: the mark says which were sent; production-only filtering is the counter's own.
 	private static ReminderMark Count(ReminderMark mark, string detail, DateTimeOffset trialEnd)
@@ -315,9 +305,10 @@ internal static class TrialReminderHost
 	private static async Task PutSetAheadAsync(DateTimeOffset at, DateTimeOffset end)
 	{
 		await TrialReminderPlatform.ScheduleAsync(at, TextOf(end));
-		Preferences.Default.Set(SetKey, TimesText(at, end));
+		string saved = new ScheduledReminder(TimeZoneInfo.ConvertTime(at, Zone), end).Serialize(); // the zone's own offset, as the real one is saved with
+		Preferences.Default.Set(SetKey, saved);
 #if DEBUG
-		Preferences.Default.Set(SetAheadKey, TimesText(at, end));
+		Preferences.Default.Set(SetAheadKey, saved);
 #endif
 	}
 
@@ -334,7 +325,7 @@ internal static class TrialReminderHost
 	}
 
 #if DEBUG
-	private const string SetAheadKey = "dino.trialreminder.setahead"; // "<at ticks>|<end ticks>" of the hook's made-up reminder; no such key, no change to a refresh
+	private const string SetAheadKey = "dino.trialreminder.setahead"; // the hook's made-up reminder (ScheduledReminder.Serialize); no such key, no change to a refresh
 	private const string DebugZoneKey = "dino.trialreminder.debugzone"; // the made-up zone of `due-in`, as its offset in minutes; saved so an alarm's own process reads the same one
 
 	internal static bool HasDebugZone => DebugZone() is not null;
@@ -349,7 +340,7 @@ internal static class TrialReminderHost
 	// True when this refresh was about the hook's made-up reminder and is over: a boot (or the alarm's own wake) starts the app without a trial record, and the real decision would take the reminder away. Put back through the same ScheduleAsync as the real one.
 	private static async Task<bool> HoldSetAheadAsync(SubscriptionRecord? record, bool pending, bool delivered)
 	{
-		if (ReadTimes(SetAheadKey) is not { } ahead)
+		if (ReadReminder(SetAheadKey) is not { } ahead)
 		{
 			return false;
 		}
@@ -364,7 +355,7 @@ internal static class TrialReminderHost
 
 		if (step == Testing.TrialReminderSetAheadStep.PutBack)
 		{
-			await PutSetAheadAsync(ahead.At, ahead.End);
+			await PutSetAheadAsync(ahead.At, ahead.TrialEnd);
 		}
 
 		return true;
@@ -374,10 +365,10 @@ internal static class TrialReminderHost
 	/// <summary>What the app believes is scheduled, for the Debug hook's report.</summary>
 	internal static async Task<string> StateAsync()
 	{
-		(DateTimeOffset At, DateTimeOffset End)? held = ReadSet();
+		ScheduledReminder? held = ReadSet();
 		bool pending = await TrialReminderPlatform.IsPendingAsync();
 		bool delivered = await TrialReminderPlatform.IsDeliveredAsync();
-		return $"pending={pending} delivered={delivered} at={(held is { } h ? h.At.ToString("O", CultureInfo.InvariantCulture) : "none")} canPromise={TrialReminderPlatform.CanPromise()}";
+		return $"pending={pending} delivered={delivered} at={(held is { } h ? h.At.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) : "none")} canPromise={TrialReminderPlatform.CanPromise()}";
 	}
 
 	/// <summary>Whether the page's "In 5 days" row shows now (<see cref="TrialReminder.RowShown"/>).</summary>

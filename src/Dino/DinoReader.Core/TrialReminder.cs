@@ -41,12 +41,38 @@ public enum ReminderWhy
     Gone,
 }
 
-/// <summary>A reminder the system holds: when it will show and the trial (by its end) it was set for.</summary>
-public sealed record ScheduledReminder(DateTimeOffset At, DateTimeOffset TrialEnd);
+/// <summary>A reminder the system holds: when it will show and the trial (by its end) it was set for. <paramref name="At"/> keeps the offset it was set with, so its wall clock is known (iOS holds a reminder by wall clock, not by instant).</summary>
+public sealed record ScheduledReminder(DateTimeOffset At, DateTimeOffset TrialEnd)
+{
+    private const char Sep = '|';
+    private const int MaxOffsetMinutes = 14 * 60;
+
+    /// <summary>"&lt;at UTC ticks&gt;|&lt;at offset in minutes&gt;|&lt;trial end UTC ticks&gt;".</summary>
+    public string Serialize() => string.Join(Sep, Text(At.UtcTicks), Text((long)At.Offset.TotalMinutes), Text(TrialEnd.UtcTicks));
+
+    /// <summary>The saved reminder, or null for a text that is not one.</summary>
+    public static ScheduledReminder? Parse(string? text)
+    {
+        string[] parts = (text ?? string.Empty).Split(Sep);
+        if (parts.Length != 3 || !TryTicks(parts[0], out long at) || !TryTicks(parts[2], out long end)
+            || !int.TryParse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int minutes) || minutes is < -MaxOffsetMinutes or > MaxOffsetMinutes)
+        {
+            return null;
+        }
+
+        TimeSpan offset = TimeSpan.FromMinutes(minutes);
+        long local = at + offset.Ticks;
+        return local >= 0 && local <= DateTime.MaxValue.Ticks ? new ScheduledReminder(new DateTimeOffset(local, offset), new DateTimeOffset(end, TimeSpan.Zero)) : null;
+    }
+
+    private static string Text(long number) => number.ToString(CultureInfo.InvariantCulture);
+
+    private static bool TryTicks(string text, out long ticks) => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out ticks) && ticks <= DateTime.MaxValue.Ticks;
+}
 
 /// <summary>What the logic knows. <paramref name="EndIsExact"/>: the platform's own end date is the store's (Windows); otherwise the end counts only once the Worker confirmed the record. <paramref name="AutoRenewOff"/>: the store said the person cancelled while the trial runs (iOS and Android, through the Worker's answer; Windows does not say, see the slice file).
 /// <paramref name="PostedEnd"/>: the trial (by its end) the app itself posted the notice for, the alarm's receiver with the app closed or a late show; a tap takes the notice away, so the system's list alone does not say it was shown.
-/// <paramref name="TakenBySystem"/>: only where the system itself shows a scheduled notice (iOS): the reminder the app had set and the system no longer holds as waiting. Once its time has come it counts as taken by the system, so there is no late show; it is an inference, so it counts no <c>shown</c>.</summary>
+/// <paramref name="TakenBySystem"/>: only where the system itself shows a scheduled notice (iOS): the reminder the app had set and the system no longer holds as waiting. Once its time has come (its instant, or its wall clock in <paramref name="Zone"/>) it counts as taken by the system, so there is no late show and nothing is set again; it is an inference, so it counts no <c>shown</c>.</summary>
 public sealed record ReminderFacts(
     SubscriptionRecord? Record,
     bool NotificationsAllowed,
@@ -218,7 +244,7 @@ public static class TrialReminder
         {
             return facts.Scheduled switch
             {
-                null when noticeShown => new ReminderPlan(ReminderAction.None, null, end, ReminderWhy.Shown), // the day moved ahead again (a trip west): one notice per trial, nothing is set again
+                null when noticeShown || TakenBy(facts, end) => new ReminderPlan(ReminderAction.None, null, end, ReminderWhy.Shown), // the day moved ahead again (a trip west): one notice per trial, nothing is set again
                 null => new ReminderPlan(ReminderAction.Set, due, end, ReminderWhy.New),
                 { } held when held.At == due && SameEnd(held.TrialEnd, end) => new ReminderPlan(ReminderAction.Keep, due, end, ReminderWhy.Fine),
                 _ => new ReminderPlan(ReminderAction.Move, due, end, ReminderWhy.Moved),
@@ -251,7 +277,10 @@ public static class TrialReminder
 
     private static bool PostedFor(ReminderFacts facts, DateTimeOffset trialEnd) => facts.PostedEnd is { } posted && SameEnd(posted, trialEnd);
 
-    private static bool TakenBy(ReminderFacts facts, DateTimeOffset trialEnd) => facts.TakenBySystem is { } taken && taken.At <= facts.Now && SameEnd(taken.TrialEnd, trialEnd);
+    private static bool TakenBy(ReminderFacts facts, DateTimeOffset trialEnd) => facts.TakenBySystem is { } taken && SameEnd(taken.TrialEnd, trialEnd) && TimeCame(taken.At, facts);
+
+    // The system holds the reminder by wall clock, so after a trip it comes at 10:00 of the new zone, another instant than the saved one: either of the two counts.
+    private static bool TimeCame(DateTimeOffset at, ReminderFacts facts) => at <= facts.Now || at.DateTime <= TimeZoneInfo.ConvertTime(facts.Now, facts.Zone).DateTime;
 
     private static ReminderPlan Without(ReminderFacts facts, ReminderWhy why) =>
         facts.Scheduled is not null ? new ReminderPlan(ReminderAction.Remove, null, null, why) : new ReminderPlan(ReminderAction.None, null, null, why);
