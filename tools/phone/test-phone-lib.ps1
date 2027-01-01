@@ -805,8 +805,10 @@ Assert-Equal 'themed: the restore gets its own deadline, and the old one back' $
     Assert-Equal 'tap log: lines of earlier checks are left out' 2 @(Get-LinesSince $tapped 100500).Count
     Assert-Equal 'tap log: shown and opened once each is no fault' '' (Get-TapLogFault (Get-LinesSince $tapped 100000))
     Assert-Equal 'tap log: a second post is a fault' $true ((Get-TapLogFault ($tapped + $again)) -like 'the app posted the notice again:*')
-    Assert-Equal 'tap log: a notice never counted as shown is a fault' "'count shown' is in the log 0 times, expected once" (Get-TapLogFault (Get-LinesSince $tapped 100500))
-    Assert-Equal 'tap log: a tap counted twice is a fault' "'count opened' is in the log 2 times, expected once" (Get-TapLogFault ($tapped + $tapped[2]))
+    Assert-Equal 'tap log: a notice never counted as shown is a fault' "'count shown' is in the log 0 times, expected 1" (Get-TapLogFault (Get-LinesSince $tapped 100500))
+    Assert-Equal 'tap log: a tap counted twice is a fault' "'count opened' is in the log 2 times, expected 1" (Get-TapLogFault ($tapped + $tapped[2]))
+    Assert-Equal 'tap log: a later start that counts nothing is no fault' '' (Get-TapLogFault @() 0)
+    Assert-Equal 'tap log: a later start that counts the notice again is a fault' "'count shown' is in the log 1 times, expected 0" (Get-TapLogFault $tapped 0)
 }
 
 if ($failed) { Write-Host "$failed phone-lib checks failed (PowerShell $($PSVersionTable.PSVersion))."; exit 1 }

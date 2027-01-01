@@ -7,7 +7,7 @@
      The app's real decision sets the alarm; the receiver, the notice, the mark and the later start are the real ones.
   2. Home, then am kill: the app's process is gone, its alarm is not (am force-stop would remove it).
   3. The notice 7770 comes (inexact alarm, up to 200 seconds after its time), with no screen of the app open; it is pressed in the shade and the grown-up lock shows.
-  4. 15 seconds later there is no notice of ours, the log holds no "plan ShowLate", and "count shown" and "count opened" are in it once each. The same after another kill and start.
+  4. 15 seconds later there is no notice of ours, the log holds no "plan ShowLate", and "count shown" and "count opened" are in it once each. After another kill and start there is no notice and nothing is posted or counted again.
   The clean-up takes the pretend trial, the reminder and the made-up time zone away.
 #>
 param([Parameter(Mandatory)][string]$Phone, [Parameter(Mandatory)][ValidateSet('rtst', 'dino')][string]$App)
@@ -42,11 +42,11 @@ function Test-AppOnScreen {
     return ($resumed -match [regex]::Escape($package))
 }
 
-# After $When: no notice of ours, and the log since $SinceMs says it was shown and opened once and never posted again.
-function Assert-NoSecondNotice([int64]$SinceMs, [string]$When) {
+# After $When: no notice of ours, and the log since $SinceMs says it was never posted again and was counted shown and opened $Counts times each.
+function Assert-NoSecondNotice([int64]$SinceMs, [string]$When, [int]$Counts) {
     Start-Sleep -Seconds $QuietSeconds
     if (Get-ReminderNotice) { throw "A notice of the reminder is there $QuietSeconds s after $When; $(Format-ReminderLog)" }
-    $fault = Get-TapLogFault (Get-LinesSince (Get-ReminderLog) $SinceMs)
+    $fault = Get-TapLogFault (Get-LinesSince (Get-ReminderLog) $SinceMs) $Counts
     if ($fault) { throw "After ${When}: $fault" }
 }
 
@@ -66,10 +66,10 @@ try {
 
     Invoke-NoticeTap
     if (-not (Wait-ReminderLock)) { throw "The tap on the notice opened no grown-up lock in $($script:UiWaitSeconds) s; $(Format-ReminderLog)" }
-    Assert-NoSecondNotice $sinceMs 'the tap'
+    Assert-NoSecondNotice $sinceMs 'the tap' 1
 
     Stop-AppLikeTheSystem
     Start-ReminderApp | Out-Null
-    Assert-NoSecondNotice $sinceMs 'the next start'
+    Assert-NoSecondNotice $sinceMs 'the next start' 0     # this start emptied the log, so nothing may be counted in it
     return (New-CheckResult $true "the notice came with the app closed, $($seen.LateSeconds) s after its time; after the tap and after another start there is no second notice, and it was counted shown and opened once each")
 } finally { Save-SetPhaseLog $setLog 'trial-reminder-tap-closed'; Clear-Reminder -PretendTrial }

@@ -64,12 +64,13 @@ function Get-LinesSince([string[]]$Lines, [int64]$SinceMs) {
 }
 
 # Pure: what is wrong in the reminder's log lines of one tapped notice, or '' when it was shown once, counted as shown and as opened once each, and never posted again.
-function Get-TapLogFault([string[]]$Lines) {
+# $Counts is how often each is expected: 1 from the setting on, 0 in the log of a later start (a start by Start-ReminderApp empties the log first, so a count in it is a second one).
+function Get-TapLogFault([string[]]$Lines, [int]$Counts = 1) {
     $late = @($Lines | Where-Object { "$_" -match '\[TrialReminder\] plan ShowLate' })
     if ($late.Count -gt 0) { return "the app posted the notice again: $($late[0])" }
     foreach ($detail in 'shown', 'opened') {
         $counted = @($Lines | Where-Object { "$_" -match "\[TrialReminder\] count $detail\b" }).Count
-        if ($counted -ne 1) { return "'count $detail' is in the log $counted times, expected once" }
+        if ($counted -ne $Counts) { return "'count $detail' is in the log $counted times, expected $Counts" }
     }
     return ''
 }
