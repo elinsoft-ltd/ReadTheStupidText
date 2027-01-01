@@ -27,8 +27,31 @@ $pointers = Get-ChildItem -Path (Join-Path $bookDir 'audio') -Recurse -Filter 'm
 if ($pointers) { throw "The audio manifests of $stem are pointers, not the files; run: node tools/dino/content/content.mjs pull --dir content/dino --include `"content/dino/$stem/audio/*/manifest.json`" and try again." }
 & dotnet run --project (Join-Path $PSScriptRoot 'DinoReader.BookBuilder') --configuration Release -- check-audio $stem
 if ($LASTEXITCODE -ne 0) { throw "The audio of $stem is incomplete (see the lines above); nothing was uploaded." }
-if ($CheckOnly) { Write-Host "Audio of $stem is complete; -CheckOnly, nothing uploaded."; return }
+# Slice 801 C7: the same hidden-language guard as the CI publish. check-schema writes the reader verdict, then check-hidden-packs writes the verdict's older readers into the meta.json given
+# and judges that file (the one about to be sent) against the live list and app-config. A non-zero exit of either stops the script before anything is sent or deleted.
+function Invoke-HiddenPackGuard([string]$MetaPath) {
+  $repoRoot = Join-Path $PSScriptRoot '..' '..'
+  $verdict = Join-Path ([IO.Path]::GetTempPath()) "reader-verdict-$Id-$PID.json"
+  try {
+    & dotnet run --project (Join-Path $PSScriptRoot 'DinoReader.BookBuilder') --configuration Release -- check-schema $stem --verdict $verdict
+    if ($LASTEXITCODE -ne 0) { throw "The reader check of $stem failed (see the lines above); nothing was uploaded." }
+    Push-Location $repoRoot
+    try { & node .github/scripts/check-hidden-packs.mjs --reader-verdict $verdict --meta $MetaPath --id $Id } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "The hidden-language check of $stem failed (see the lines above); nothing was uploaded." }
+  } finally { Remove-Item -LiteralPath $verdict -Force -ErrorAction SilentlyContinue }
+}
 $folder = Join-Path $Root $Id
+if ($CheckOnly) {
+  Write-Host "Audio of $stem is complete."
+  if (Test-Path (Join-Path $folder 'meta.json')) {
+    # A dry run changes nothing: the guard writes the older readers into a temporary copy of meta.json.
+    $copy = Join-Path ([IO.Path]::GetTempPath()) "meta-check-$Id-$PID.json"
+    Copy-Item -LiteralPath (Join-Path $folder 'meta.json') -Destination $copy
+    try { Invoke-HiddenPackGuard $copy } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
+    Write-Host "Hidden-language guard passed; -CheckOnly, nothing uploaded."
+  } else { Write-Host "No built folder $folder: the hidden-language guard did not run; -CheckOnly, nothing uploaded." }
+  return
+}
 if (-not (Test-Path (Join-Path $folder 'meta.json'))) { throw "No meta.json in $folder; build the store folder first." }
 $packages = Get-ChildItem -Path $folder -Filter 'story-v*.dino'
 if (-not $packages) { throw "No story-v<n>.dino in $folder." }
@@ -53,6 +76,8 @@ if ($recorded) {
   }
 }
 if (-not ($packages | Where-Object { $_.Name -eq "story-v$version.dino" })) { throw "meta.json says version $version but $folder has no story-v$version.dino; the story would drop out of the list." }
+Invoke-HiddenPackGuard (Join-Path $folder 'meta.json')
+$meta = Get-Content -Raw (Join-Path $folder 'meta.json') | ConvertFrom-Json
 
 function Send-Object([string]$Name, [string]$ContentType) {
   $file = Join-Path $folder $Name
