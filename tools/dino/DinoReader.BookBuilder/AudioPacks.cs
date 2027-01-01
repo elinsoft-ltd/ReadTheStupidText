@@ -38,6 +38,10 @@ internal static class AudioPacks
     public const string CastFile = "audio-cast.json";
     public const string ManifestFile = "manifest.json";
     public const string RecordsKey = "audioPacks";
+    public const string SchemaKey = "schema";
+
+    /// <summary>Slice 800: the record key of the fields the zip carries; its value is written as a schema object, and version 0 (<see cref="NoFields"/>) means the zip has none. Never read it with <c>BookSchema.Read</c>, which clamps 0 to 1.</summary>
+    public const string ZipSchemaKey = "zipSchema";
     public const int ManifestVersion = 3;
     public const string EntriesKey = "entries";
     public const string IndexKey = "index";
@@ -343,12 +347,12 @@ internal static class AudioPacks
 
         if (record.Schema is { } schema)
         {
-            entry["schema"] = schema;
+            entry[SchemaKey] = schema;
         }
 
         if (record.ZipSchema is { } zipSchema)
         {
-            entry["zipSchema"] = zipSchema;
+            entry[ZipSchemaKey] = zipSchema;
         }
 
         packs[language] = JsonSerializer.SerializeToNode(entry);

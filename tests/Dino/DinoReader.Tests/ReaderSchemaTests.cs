@@ -282,6 +282,52 @@ public sealed class ReaderSchemaTests : IDisposable
     }
 
     [Fact]
+    public void ReaderFields_ListsTheAcceptedLanguage_RefusesTheOtherByName_AndChangesNoVersionHashSizeOrTake()
+    {
+        (BookFolder book, _, string store) = Arrange();
+        foreach (string language in new[] { "en", "fa" })
+        {
+            string folder = AudioPacks.ClipsFolderOf(book, language);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "0.m4a"), "clip");
+            File.WriteAllText(Path.Combine(folder, AudioPacks.ManifestFile), Manifest(["one"]).Replace("\"fa\"", $"\"{language}\""));
+            AudioPacks.Build(book, language, folder, store, new BookSchema(3, [2]));
+        }
+
+        AudioPackRecord withTake = AudioPacks.RecordsIn(book.Dir)["en"] with { ListenSeconds = 7, ListenTake = 2 };
+        AudioPacks.SaveRecord(book.Dir, "en", withTake);
+        File.WriteAllText(Path.Combine(book.Dir, BookFolder.StoryFile), "one");
+        Dictionary<string, string> credits = UiLanguage.Supported.Where(code => code != UiLanguage.English).ToDictionary(code => code, _ => "Mine");
+        Books.WriteInfo(book.Dir, book.Info with { StoryBy = "traditional", Retold = true, CreditsByLanguage = credits,
+            NamesByLanguage = credits.Keys.ToDictionary(code => code, code => new Dictionary<string, string> { [DinoReader.Core.BackCover.Maker] = code is "ar" or "fa" ? "اشکان" : code is "zh" or "ja" ? "阿什坎" : "Ашкан Сирус" }) });
+        Dictionary<string, AudioPackRecord> before = AudioPacks.RecordsIn(book.Dir).ToDictionary(r => r.Key, r => r.Value);
+        var checks = new ReaderFields.Checks((_, language, _) => language == "fa" ? "1 gap(s)" : null, (_, _, _) => new BookSchema(4, [2, 3]));
+        var error = new StringWriter();
+        TextWriter original = Console.Error;
+        Console.SetError(error);
+        int refused;
+        try
+        {
+            refused = ReaderFields.UpdateBook(book, checks);
+        }
+        finally
+        {
+            Console.SetError(original);
+        }
+
+        IReadOnlyDictionary<string, AudioPackRecord> after = AudioPacks.RecordsIn(book.Dir);
+        Assert.Equal(1, refused);
+        Assert.Contains("tiny fa: refused", error.ToString());
+        Assert.Equal(before["fa"], after["fa"]);
+        Assert.Equal(new BookSchema(4, [2, 3]), after["en"].Schema);
+        Assert.Equal((withTake.Version, withTake.Hash, withTake.Bytes, withTake.ListenSeconds, withTake.ListenTake), (after["en"].Version, after["en"].Hash, after["en"].Bytes, after["en"].ListenSeconds, after["en"].ListenTake));
+        Assert.Equal(new BookSchema(3, [2]), after["en"].ZipFields);
+        BookInfo written = Books.ReadInfo(book.Dir);
+        Assert.Equal(new BookSchema(4, [2, 3]), written.Schema!["en"]);
+        Assert.False(written.Schema.ContainsKey("fa"));
+    }
+
+    [Fact]
     public void ZipSize_EqualsAReallyWrittenZip_AndSoundProblem_ReadsRealClipsAndPointers()
     {
         (BookFolder book, string clips, string store) = Arrange();

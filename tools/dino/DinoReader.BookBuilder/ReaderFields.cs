@@ -22,14 +22,20 @@ internal static class ReaderFields
         return refused == 0 ? 0 : 1;
     }
 
-    private static int UpdateBook(BookFolder book)
+    /// <summary>The two checks that need the real books and the frozen readers, so a test can stand in for them.</summary>
+    internal sealed record Checks(Func<BookFolder, string, string, string?> Coverage, Func<BookFolder, string, string, BookSchema> SchemaOf)
+    {
+        public static Checks Real { get; } = new(CoverageProblems, ReaderCompatibility.SchemaOf);
+    }
+
+    internal static int UpdateBook(BookFolder book, Checks? checks = null)
     {
         IReadOnlyDictionary<string, AudioPackRecord> records = AudioPacks.RecordsIn(book.Dir);
         var accepted = new SortedDictionary<string, BookSchema>(StringComparer.Ordinal);
         int refused = 0;
-        foreach ((string language, AudioPackRecord record) in records.OrderBy(r => r.Key, StringComparer.Ordinal))
+        foreach ((string language, AudioPackRecord record) in records.OrderBy(r => r.Key, StringComparer.Ordinal)) // decide every language first: nothing is written until all are known
         {
-            (BookSchema? fields, string? reason) = Decide(book, language, record);
+            (BookSchema? fields, string? reason) = Decide(book, language, record, checks ?? Checks.Real);
             if (fields is null)
             {
                 Console.Error.WriteLine($"{book.Stem} {language}: refused, {reason}");
@@ -38,19 +44,23 @@ internal static class ReaderFields
             }
 
             accepted[language] = fields;
-            AudioPackRecord listed = record.Listed(fields);
-            if (!listed.Equals(record))
+        }
+
+        foreach ((string language, BookSchema fields) in accepted)
+        {
+            AudioPackRecord listed = records[language].Listed(fields);
+            if (!listed.Equals(records[language]))
             {
                 AudioPacks.SaveRecord(book.Dir, language, listed);
             }
         }
 
-        WriteBookFields(book, accepted);
+        WriteBookFields(book, records.Keys, accepted);
         return refused;
     }
 
     /// <summary>The fields of one language, or the reason it is refused.</summary>
-    internal static (BookSchema? Fields, string? Reason) Decide(BookFolder book, string language, AudioPackRecord record)
+    internal static (BookSchema? Fields, string? Reason) Decide(BookFolder book, string language, AudioPackRecord record, Checks checks)
     {
         string clips = AudioPacks.ClipsFolderOf(book, language);
         string manifest = Path.Combine(clips, AudioPacks.ManifestFile);
@@ -61,7 +71,7 @@ internal static class ReaderFields
 
         try
         {
-            if (CoverageProblems(book, language, clips) is { } gaps)
+            if (checks.Coverage(book, language, clips) is { } gaps)
             {
                 return (null, gaps);
             }
@@ -71,16 +81,16 @@ internal static class ReaderFields
                 return (null, moved);
             }
 
-            return (ReaderCompatibility.SchemaOf(book, language, clips), null);
+            return (checks.SchemaOf(book, language, clips), null);
         }
-        catch (Exception e) when (e is InvalidOperationException or IOException or System.Text.Json.JsonException or KeyNotFoundException)
+        catch (Exception e) when (e is not OperationCanceledException) // the frozen readers run by reflection and can fail in other ways: name the language, never stop the run
         {
             return (null, $"could not be checked ({e.GetType().Name})"); // never e.Message: it may quote the book
         }
     }
 
     // Numbers only: a problem line can quote a sentence.
-    private static string? CoverageProblems(BookFolder book, string language, string clips)
+    internal static string? CoverageProblems(BookFolder book, string language, string clips)
     {
         int gaps = AudioAlignment.LanguageProblems(book.Stem, SentenceDump.StoryOf(book.Stem), language, clips).Count();
         return gaps == 0 ? null : $"{gaps} gap(s) between the sound and today's text: run check-audio";
@@ -101,7 +111,8 @@ internal static class ReaderFields
         return size == record.Bytes ? null : "the sound's size differs from the pack record: run build-audio";
     }
 
-    private static void WriteBookFields(BookFolder book, SortedDictionary<string, BookSchema> accepted)
+    // Like ReaderCompatibility.WriteBookFields the map holds the languages that have a pack record; a refused language keeps what book.json said (or nothing).
+    private static void WriteBookFields(BookFolder book, IEnumerable<string> packed, SortedDictionary<string, BookSchema> accepted)
     {
         if (accepted.Count == 0)
         {
@@ -109,10 +120,13 @@ internal static class ReaderFields
         }
 
         BookInfo info = Books.ReadInfo(book.Dir);
-        var merged = new Dictionary<string, BookSchema>(info.Schema ?? []);
-        foreach ((string language, BookSchema fields) in accepted)
+        var merged = new Dictionary<string, BookSchema>();
+        foreach (string language in packed)
         {
-            merged[language] = fields;
+            if (accepted.TryGetValue(language, out BookSchema? fields) || info.Schema?.TryGetValue(language, out fields) == true)
+            {
+                merged[language] = fields!;
+            }
         }
 
         bool same = info.Schema is not null && info.Schema.Count == merged.Count && merged.All(m => info.Schema.TryGetValue(m.Key, out BookSchema? old) && old.Equals(m.Value));
