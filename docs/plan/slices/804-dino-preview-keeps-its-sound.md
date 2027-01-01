@@ -1,7 +1,7 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
-*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B claimed (draft PR, built in a cloud run). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B is built (PR #2992). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -93,7 +93,7 @@
 #### Not yet verified (part A)
 
 - **A3:** a real send with `upload-store-story.ps1` was not done. Checked 2027-01-01 on the PC: `-CheckOnly` for The Tortoise and the Hare (paid) found its package and 22 preview sounds in the bucket and exited 0; with a raised `fa` pack version it named the missing file and exited 1.
-- **A1/A2:** the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) is written but could not be run here (no .NET build of BookBuilder, no content store, no live bucket); it is covered only by fakes. First proof is the first store run: each preview uploaded before its book's `meta.json`.
+- **A1/A2:** the real `preview-needs` / `build-preview` / clip pull inside the book loop (`previewStepFor`) could not be run on the PC. `dino-store.yml` run 53173501977 (commit 686ae960e, holds part A, success) sent one `meta.json`, for fisherman-and-his-wife (story 0642a1608ff048a48cdba0e38ebe14ec), and its `preview-v1.dino` plus 22 preview sounds were uploaded before that `meta.json`. No other book was sent in that run, so the order for an already-live paid book with new sound is still unproven.
 
 #### From review (part A)
 
@@ -107,6 +107,31 @@
 #### Small review findings (not fixed) (part A)
 
 - 3 lines, moved to docs/plan/small-findings.md
+
+#### From review (part B)
+
+*From review:* level high found 1 important (the read-back could turn a good run red on the Worker's list, up to 5 minutes old), fixed (6 reads, 60 s apart, with a test); the check pass (medium) found 0 important.
+
+- review read: reviews/s804b-high.md findings 4/4 "The read-back reads the live list right after publish and can turn a good run red."
+- review read: reviews/s804b-medium.md findings 0/0 "loop stops on the first read with no gaps, fails only after the 6th read"
+- Applied #1 (`reviews/s804b-high.md`), fix commit d8eff2e7f, checked by `reviews/s804b-medium.md`.
+- Skipped #2 (`reviews/s804b-high.md`): "The read-back passes silently when the list has no paid book" - small finding; only important findings go to the fixer.
+- Skipped #3 (`reviews/s804b-high.md`): "Every preview file is now probed twice per paid book per run" - small finding; only important findings go to the fixer.
+- Skipped #4 (`reviews/s804b-high.md`): "so neither runs the order of steps" - small finding; only important findings go to the fixer.
+
+#### Small review findings (not fixed) (part B)
+
+- .github/scripts/check-hidden-packs.mjs:204 the read-back passes when the list holds no paid book or its entries carry no `access` field; no shipped input does this (reviews/s804b-high.md #2)
+- .github/scripts/publish-store-books.mjs:2355 every preview file is asked of the bucket twice per paid book per run (`ensurePreview`, then `assertPreviewInBucket`); costs run time, not correctness (reviews/s804b-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:309 the B1 wiring test and the B2 workflow test match source text, so neither runs the order of steps (reviews/s804b-high.md #4)
+
+#### Not yet verified (part B)
+
+- [session] B1's real bucket probe and B2's workflow step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them. Checked 2027-01-01 about 18:25Z on the PC: `node .github/scripts/check-hidden-packs.mjs --read-back` against the live list passed (exit 0, every paid book).
+
+#### For CLAUDE.md (part B)
+
+- `.github/CLAUDE.md`: Before a paid book's `meta.json` goes up, every preview file is asked of the bucket (`assertPreviewInBucket`), and after the publish `check-hidden-packs.mjs --read-back` (read-only, also run by hand) reads the live list and fails the job when a paid book lacks `previewUrl` or a preview sound for a language in `audio`. (Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
 
 #### For CLAUDE.md (lifted 2027-01-01)
 
