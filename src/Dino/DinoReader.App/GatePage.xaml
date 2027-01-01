@@ -10,7 +10,7 @@
     SafeAreaEdges="None">
 
     <!-- Grown-up gate (Slice 774 part B, mock docs/design/dino-reader/2026-12-30-store-plus-lock: Lock 4a and Question 4b): a cream bottom sheet over a dimmed page. Step 1 is
-         a 1 second hold (a plain button when a screen reader or switch control is on); step 2 is a multiplication in words, answered on a number pad. -->
+         a 1 second hold (a plain button when a screen reader or switch control is on); step 2 is an addition in digits (Slice 803), left to right in every language, answered on a number pad. -->
     <Grid x:Name="ScrimLayer" BackgroundColor="{StaticResource Scrim}" SafeAreaEdges="None">
         <!-- Slice 363 (mock Missing States G1-G3): from 600 wide the gate is one centred cream card over the dimmed page instead of the sheet. Its own views (the ring, the question, the field, the pad) share the
              step, the question and the hold with the sheet's: ShowQuestionStep, ShowQuestion and ResetHold update both, and only one of the two is ever shown. -->
@@ -37,7 +37,7 @@
                                    SemanticProperties.Description="{x:Static res:AppResources.Gallery_ForGrownUps}" />
                             <Label x:Name="CardTitle" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
                                    SemanticProperties.HeadingLevel="Level1" />
-                            <Label x:Name="CardQuestion" AutomationId="GateQuestion" IsVisible="False" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
+                            <Label x:Name="CardQuestion" AutomationId="GateQuestion" FlowDirection="LeftToRight" IsVisible="False" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
                                    SemanticProperties.HeadingLevel="Level1" />
                             <Label x:Name="CardMessage" IsVisible="False" MinimumHeightRequest="22" FontSize="16" TextColor="#8A5A00" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
@@ -117,7 +117,7 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout x:Name="QuestionStep" Spacing="14" IsVisible="False">
-                        <Label x:Name="SheetQuestion" AutomationId="GateQuestion" Margin="0,-8,0,0" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
+                        <Label x:Name="SheetQuestion" AutomationId="GateQuestion" FlowDirection="LeftToRight" Margin="0,-8,0,0" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource Ink}" HorizontalTextAlignment="Center"
                                SemanticProperties.HeadingLevel="Level1" />
                         <Label x:Name="SheetMessage" Margin="0,-4,0,0" MinimumHeightRequest="22" FontSize="16" TextColor="#8A5A00" HorizontalTextAlignment="Center" />
                         <Border x:Name="SheetField" HorizontalOptions="Center" MinimumWidthRequest="150" MinimumHeightRequest="62" Padding="12,3"

@@ -1040,7 +1040,7 @@ export function contentBooks(stems, readBook) {
     });
 }
 
-function readContentBooks() {
+export function readContentBooks() {
     const stems = readdirSync(CONTENT_ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(CONTENT_ROOT, entry.name, BOOK_FILE))).map((entry) => entry.name);
     return contentBooks(stems, (stem) => JSON.parse(readFileSync(join(CONTENT_ROOT, stem, BOOK_FILE), 'utf8')));
 }

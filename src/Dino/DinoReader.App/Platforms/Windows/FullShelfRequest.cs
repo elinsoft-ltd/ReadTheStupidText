@@ -33,7 +33,11 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the lost-drag-end hook (Slice 788): <c>on</c> makes the reorder view ignore both end events of a drag, <c>off</c> puts them back.</summary>
 	internal const string ReorderLostEndFileName = "reorder-lost-end.request";
 
+	/// <summary>The request file of the day-5 reminder's probe (Slice 777 part B): <c>set-ahead &lt;minutes&gt;</c>, <c>state</c> or <c>cancel</c>, through the same platform calls as the real reminder.</summary>
+	internal const string TrialReminderFileName = "trial-reminder.request";
+
 	private const string FullScreenHookName = "fullscreen";
+	private const string TrialReminderHookName = "trial-reminder";
 
 	private const int PollMilliseconds = 500;
 
@@ -99,6 +103,11 @@ internal static class FullShelfRequest
 				WindowTrace.Write($"HOOK {ReorderLostEndHook.Name} {ReorderLostEndHook.Apply(lostEnd)}"); // a flag only, no UI thread needed
 			}
 
+			if (TakeRequest(TrialReminderFileName) is { } reminder)
+			{
+				WindowTrace.Write($"HOOK {TrialReminderHookName} {await TrialReminderAsync(TrialReminderRequestPlan.Parse(reminder))}"); // the toast notifier needs no UI thread
+			}
+
 			if (TakeRequest(OpenBookFileName) is { } bookId)
 			{
 				string outcome = await MainThread.InvokeOnMainThreadAsync(() => OpenBookRequestHook.OpenAsync(bookId.Trim(), WindowTrace.Write)); // the navigation stack belongs to the UI thread
@@ -109,6 +118,32 @@ internal static class FullShelfRequest
 		{
 			// no-fallback: test-only watcher; the fault is written to the trace and the next poll goes on
 			WindowTrace.Write($"HOOK request fault {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}");
+		}
+	}
+
+	// Slice 777 part B: one request of the reminder's probe. Returns "ok ..." or "failed ...", the same words as the Debug hook; a system that refused the toast is the finding, so its fault is the outcome.
+	private static async Task<string> TrialReminderAsync(TrialReminderRequestPlan plan)
+	{
+		try
+		{
+			switch (plan.Kind)
+			{
+				case TrialReminderRequestKind.SetAhead:
+					await TrialReminderHost.SetAheadAsync(plan.Minutes);
+					return $"ok set-ahead {plan.Minutes} min";
+				case TrialReminderRequestKind.State:
+					return $"ok {await TrialReminderHost.StateAsync()}";
+				case TrialReminderRequestKind.Cancel:
+					await TrialReminderHost.CancelForTestAsync();
+					return "ok cancelled";
+				default:
+					return "failed bad request (use set-ahead <minutes>, state or cancel)";
+			}
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: test-package-only probe; the fault is the probe's answer and goes to the trace
+			return $"failed {ex.GetType().Name} 0x{ex.HResult:X8}: {ex.Message.ReplaceLineEndings(" ")}";
 		}
 	}
 

@@ -1,0 +1,250 @@
+#!/usr/bin/env node
+// Slice 801 part C: a publish (and a pull request that changes books or the reader schema) must never hide a sound language from a reader that the live
+// `app-config` still allows (2026-12-31: `de`, `fr`, `it`, `pl`, `pt` were listed with no older reader, so every app of reader 2 got no sound for them).
+//
+// Inputs: the reader verdict of `BookBuilder check-schema --verdict`, the live store list, the live `app-config` (read fresh, fail closed), the tracked exceptions
+// (tools/dino/reader-schema/hidden-packs.json, each with a reason), ReaderSchema.Version from source, the store books of content/dino and the `dino-v*` git tags.
+// What the guard calls "the new listing" is what the publisher writes: `withReaders({ 'Schema-version': current }, judged.readers)`.
+//
+// Usage: node .github/scripts/check-hidden-packs.mjs --reader-verdict <file> [--live-file <file>] [--config-file <file>] [--exceptions <file>] [--source <ReaderSchema.cs>]
+//        ... --meta <built meta.json> --id <story id>   one book (the hand upload, Slice 801 C7): writes the verdict's older readers into that file, then checks the file that will be sent.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { SCHEMA_FILE, supports, versionIn } from './check-schema-packs.mjs';
+import { APP_CONFIG_URL, STORE_API_URL, liveFromApi, readContentBooks, readerVerdictFrom, withReaders, withVerdictReaders } from './publish-store-books.mjs';
+
+export const EXCEPTIONS_FILE = 'tools/dino/reader-schema/hidden-packs.json';
+export const PLATFORMS = [
+  { key: 'android', name: 'Android' },
+  { key: 'ios', name: 'iOS' },
+  { key: 'windows', name: 'Windows' },
+];
+const TAG_PATTERN = /^dino-v(\d+)\.(\d+)\.(\d+)$/;
+const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
+const SCHEMA_FIELD = 'Schema-version';
+const FIRST_READER = 1;
+const FETCH_TRIES = 3;
+const FETCH_TIMEOUT_MS = 30_000;
+const RETRY_WAIT_MS = 5_000;
+const TAIL = 'Rebuild the pack so it is listed for that reader, raise the app minimum in app-config, or add it to tools/dino/reader-schema/hidden-packs.json with a reason, on purpose.';
+
+const partsOf = (text) => {
+  const found = VERSION_PATTERN.exec(String(text));
+  return found ? [Number(found[1]), Number(found[2]), Number(found[3])] : null;
+};
+const compare = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const textOf = (parts) => parts.join('.');
+
+// ---- tags: which reader each app version is ----
+
+function readerAt(tag, source) {
+  if (source === null) return FIRST_READER;
+  const version = versionIn(source);
+  if (version === null) throw new Error(`${SCHEMA_FILE} at ${tag} exists but holds no readable version, so the reader of that app is unknown and the publish stops.`);
+  return version;
+}
+
+/** Pure: `[{ version: [a,b,c], reader }]` oldest first, from the `dino-v*` tag names; `readSchema(tag)` gives ReaderSchema.cs at the tag, or null when the tag really has no such file (reader 1). A file with no readable version throws. */
+export function readersByTag(tags, readSchema) {
+  const table = tags.map((tag) => ({ tag, match: TAG_PATTERN.exec(tag) })).filter(({ match }) => match)
+    .map(({ tag, match }) => ({ version: [Number(match[1]), Number(match[2]), Number(match[3])], reader: readerAt(tag, readSchema(tag)) }));
+  if (table.length === 0) throw new Error('No dino-v<x.y.z> git tag was found, so the apps the minimum versions allow cannot be mapped to readers (a shallow clone has no tags: fetch them).');
+  return table.sort((a, b) => compare(a.version, b.version));
+}
+
+export function gitTags() {
+  return execFileSync('git', ['tag', '--list', 'dino-v*'], { encoding: 'utf8' }).split('\n').map((line) => line.trim()).filter(Boolean);
+}
+
+/** ReaderSchema.cs at a tag; null only when `git ls-tree` says the tag holds no such file (reader 1). Any failing git command throws and the publish stops. `run` is git's runner (injectable for tests). */
+export function schemaAtTag(tag, run = execFileSync) {
+  const git = (...args) => run('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    if (String(git('ls-tree', '--full-tree', '--name-only', tag, '--', SCHEMA_FILE)).trim() === '') return null;
+    return String(git('show', `${tag}:${SCHEMA_FILE}`));
+  } catch (error) {
+    throw new Error(`Reading ${SCHEMA_FILE} at tag ${tag} failed (${error instanceof Error ? error.message : String(error)}), so the reader of that app is unknown and the publish stops.`);
+  }
+}
+
+// ---- app-config ----
+
+/** Pure: `{ android, ios, windows }` minimum versions (as parts) from the /api/app-config body. Throws on anything not readable: a guess could let a hidden language through. */
+export function minimumsFromConfig(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new Error('The live app-config is not a JSON object, so the allowed app versions are unknown.');
+  return Object.fromEntries(PLATFORMS.map(({ key }) => {
+    const parts = partsOf(body[key]?.minVersion);
+    if (!parts) throw new Error(`The live app-config has no readable minVersion for ${key}, so the allowed app versions are unknown.`);
+    return [key, parts];
+  }));
+}
+
+/**
+ * Pure: the readers an app can still have, oldest first: `[{ reader, from, to, platforms }]`. A reader is allowed on a platform when a tag of that reader is at or above that platform's minimum;
+ * `from` is clipped to the lowest minimum. The current reader is always in the list (its apps are the ones about to be published for).
+ */
+export function allowedReaders(table, minimums, current) {
+  const found = new Map();
+  for (const { key, name } of PLATFORMS) {
+    for (const { version, reader } of table.filter((row) => compare(row.version, minimums[key]) >= 0)) {
+      const entry = found.get(reader) ?? { reader, platforms: [], tags: [] };
+      if (!entry.platforms.includes(name)) entry.platforms.push(name);
+      entry.tags.push(version);
+      found.set(reader, entry);
+    }
+  }
+  const lowest = Object.values(minimums).sort(compare)[0];
+  const entry = found.get(current) ?? { reader: current, platforms: PLATFORMS.map(({ name }) => name), tags: [] };
+  found.set(current, entry);
+  return [...found.values()].filter((one) => one.reader <= current).sort((a, b) => a.reader - b.reader).map(({ reader, platforms, tags }) => {
+    const ordered = tags.sort(compare);
+    const from = ordered.length === 0 ? null : (compare(ordered[0], lowest) < 0 ? lowest : ordered[0]);
+    return { reader, platforms, from: from && textOf(from), to: ordered.length === 0 ? null : textOf(ordered[ordered.length - 1]) };
+  });
+}
+
+function versionsText({ from, to }) {
+  if (!from) return 'the newest app';
+  return from === to ? `app ${from}` : `apps ${from} to ${to}`;
+}
+
+// ---- exceptions ----
+
+const exceptionKey = (reader, language, stem) => `${reader}/${language}/${stem}`;
+
+/** Pure: the tracked exceptions as a Set of `<reader>/<language>/<stem>`. An exception with no reason, reader, language or book list is an error. */
+export function exceptionsFrom(text) {
+  const list = JSON.parse(text)?.exceptions;
+  if (!Array.isArray(list)) throw new Error('hidden-packs.json has no "exceptions" list.');
+  const keys = new Set();
+  list.forEach((entry, index) => {
+    const label = `exception ${index + 1} of hidden-packs.json`;
+    if (typeof entry?.reason !== 'string' || entry.reason.trim() === '') throw new Error(`${label} has no reason: a hidden language is added there on purpose, with the reason why.`);
+    if (!Number.isInteger(entry.reader) || typeof entry.language !== 'string' || !Array.isArray(entry.books)) throw new Error(`${label} needs a reader number, a language and a list of books.`);
+    entry.books.forEach((stem) => keys.add(exceptionKey(entry.reader, entry.language, stem)));
+  });
+  return keys;
+}
+
+// ---- the check ----
+
+const languageName = (code) => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code; // no-fallback: a name is only wording
+  }
+};
+
+function line({ stem, language, allowed, what }) {
+  const platforms = allowed.platforms.join(', ');
+  return `${stem}: ${languageName(language)} (${language}) ${what} reader ${allowed.reader} (${versionsText(allowed)}), which the app minimum still allows on ${platforms}. ${TAIL}`;
+}
+
+/** Pure: every verdict pack of a store book that the new listing would not offer to an allowed reader (and is not excepted). */
+function notListed({ verdict, stems, allowed, excepted, current }) {
+  return [...verdict.values()].filter((pack) => stems.has(pack.stem)).flatMap((pack) => {
+    const listing = withReaders({ [SCHEMA_FIELD]: current }, pack.readers);
+    return allowed.filter((one) => !supports(listing, one.reader) && !excepted.has(exceptionKey(one.reader, pack.language, pack.stem)))
+      .map((one) => line({ stem: pack.stem, language: pack.language, allowed: one, what: 'would not be listed for' }));
+  });
+}
+
+/** Pure: every language the live list offers an allowed reader for a book still in content that the verdict no longer holds at all (and is not excepted). */
+function dropped({ verdict, books, live, allowed, excepted }) {
+  const held = new Set([...verdict.values()].map((pack) => `${String(pack.id).toLowerCase()}/${pack.language}`));
+  const liveById = new Map(live.map((story) => [String(story.id).toLowerCase(), story]));
+  return books.flatMap(({ stem, id }) => Object.entries(liveById.get(String(id).toLowerCase())?.audio ?? {})
+    .filter(([language]) => !held.has(`${String(id).toLowerCase()}/${language}`))
+    .flatMap(([language, info]) => allowed.filter((one) => supports(info, one.reader) && !excepted.has(exceptionKey(one.reader, language, stem)))
+      .map((one) => line({ stem, language, allowed: one, what: 'is live for, and the reader verdict no longer holds it, so it would be dropped for' }))));
+}
+
+/** Pure: the lines of every language a publish would hide from an allowed reader; an empty array means the publish may go on. */
+export function hiddenProblems({ verdict, live, books, minimums, table, exceptions, current }) {
+  const allowed = allowedReaders(table, minimums, current);
+  const stems = new Set(books.map((book) => book.stem));
+  const context = { verdict, stems, books, live, allowed, excepted: exceptions, current };
+  return [...notListed(context), ...dropped(context)];
+}
+
+/** Pure: the languages of the built meta.json (the file that will be sent) an allowed reader would not be offered, and the languages the live list offers that the file no longer holds. */
+export function metaProblems({ meta, stem, live, allowed, excepted }) {
+  const audio = meta?.audio ?? {};
+  const free = (language, keep) => allowed.filter((one) => keep(one) && !excepted.has(exceptionKey(one.reader, language, stem)));
+  const kept = Object.entries(audio).flatMap(([language, info]) => free(language, (one) => !supports(info, one.reader))
+    .map((one) => line({ stem, language, allowed: one, what: 'would not be listed in the meta.json to be sent for' })));
+  const liveStory = live.find((story) => String(story.id).toLowerCase() === String(meta?.id ?? '').toLowerCase());
+  const gone = Object.entries(liveStory?.audio ?? {}).filter(([language]) => !(language in audio))
+    .flatMap(([language, info]) => free(language, (one) => supports(info, one.reader))
+      .map((one) => line({ stem, language, allowed: one, what: 'is live for, and the meta.json to be sent no longer holds it, so it would be dropped for' })));
+  return [...kept, ...gone];
+}
+
+/** The one-book check of a built meta.json: writes the verdict's older readers into the file (as the publisher does), then judges it. */
+function checkMetaFile({ metaPath, id, verdict, live, books, minimums, table, exceptions, current }) {
+  if (!/^[0-9a-f]{32}$/.test(id)) throw new Error('--meta needs --id <story id> (32 hex characters).');
+  const book = books.find((one) => String(one.id).toLowerCase() === id);
+  if (!book) throw new Error(`No content/dino book has the id ${id}, so its meta.json cannot be checked.`);
+  const text = withVerdictReaders(readFileSync(metaPath, 'utf8'), id, verdict);
+  writeFileSync(metaPath, text);
+  return metaProblems({ meta: { ...JSON.parse(text), id }, stem: book.stem, live, allowed: allowedReaders(table, minimums, current), excepted: exceptions });
+}
+
+// ---- reading the inputs ----
+
+async function fetchJson(url, fetchFn, wait) {
+  let last;
+  for (let attempt = 1; attempt <= FETCH_TRIES; attempt++) {
+    try {
+      const response = await fetchFn(`${url}?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!response.ok) throw new Error(`answered ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      last = error;
+      if (attempt < FETCH_TRIES) await wait(RETRY_WAIT_MS);
+    }
+  }
+  throw new Error(`${url} could not be read after ${FETCH_TRIES} tries (${last.message}), so the check stops rather than guess.`);
+}
+
+const valueOf = (args, flag, fallback = null) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback);
+const readJsonFile = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+async function readInputs(args, env, fetchFn, wait, readBooks) {
+  const verdictPath = valueOf(args, '--reader-verdict');
+  if (!verdictPath) throw new Error('--reader-verdict <file> is required: BookBuilder check-schema --verdict says which older apps each sound pack is listed for.');
+  const liveFile = valueOf(args, '--live-file');
+  const configFile = valueOf(args, '--config-file');
+  const current = versionIn(readFileSync(valueOf(args, '--source', SCHEMA_FILE), 'utf8'));
+  if (current === null) throw new Error('ReaderSchema.Version could not be read from the source.');
+  return {
+    current,
+    verdict: readerVerdictFrom(readFileSync(verdictPath, 'utf8')),
+    live: liveFromApi(liveFile ? readJsonFile(liveFile) : await fetchJson(env.STORE_API_URL || STORE_API_URL, fetchFn, wait)),
+    minimums: minimumsFromConfig(configFile ? readJsonFile(configFile) : await fetchJson(env.APP_CONFIG_URL || APP_CONFIG_URL, fetchFn, wait)),
+    exceptions: exceptionsFrom(readFileSync(valueOf(args, '--exceptions', EXCEPTIONS_FILE), 'utf8')),
+    books: readBooks(),
+  };
+}
+
+/** The whole check: the problem lines (an empty array: the publish may go on). Anything unreadable throws. */
+export async function check(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag, readBooks = readContentBooks } = {}) {
+  const inputs = await readInputs(args, env, fetchFn, wait, readBooks);
+  const table = readersByTag(tags(), schema);
+  const metaPath = valueOf(args, '--meta');
+  return metaPath ? checkMetaFile({ ...inputs, table, metaPath, id: String(valueOf(args, '--id', '')).toLowerCase() }) : hiddenProblems({ ...inputs, table });
+}
+
+if (isEntryPoint(import.meta.url)) {
+  try {
+    const found = await check(process.argv.slice(2));
+    for (const text of found) console.error(`::error::${text}`);
+    if (found.length === 0) console.log('check-hidden-packs passed: no sound language is hidden from a reader the app minimum still allows, except the tracked exceptions.');
+    process.exitCode = found.length === 0 ? 0 : 1;
+  } catch (error) {
+    console.error(`::error::${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+}

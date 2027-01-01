@@ -1,0 +1,63 @@
+# Slice 777 part B: the "In 5 days" line of the Dino Plus page, which promises the day-5 notice of the free trial, in English and Farsi,
+# one picture each. Android only: the hooks arrive as intent extras.
+# The line shows only with the free trial (`trial: ok`) and with notices allowed, so the start allows every permission.
+# `set-language` rebuilds the pages, so the Plus page is opened again from the Settings Subscription row for Farsi.
+# For a phone: `above: GallerySettings` means above the tab bar, which stands at the side on a tablet. "In 7 days" is the line under the reminder,
+# so once it is above the tab bar the three lines are on one picture.
+# expect-log: HOOK test-store ok rich
+# expect-log: HOOK fake-purchases ok on paid=
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK set-language ok fa
+# expect-log: [DinoPlus] page yearly=Ready monthly=Ready selected=Yearly loadingShown=False failed=False trial=True
+appId: uk.sirous.dinoreader.dbg
+name: The Dino Plus page promises a reminder before the trial ends, in English and Farsi
+# Runs after the flow pass or fail, so a failure never leaves the app in another language or with the pretend store for the flows after it.
+onFlowComplete:
+  - launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "off"}}
+  - launchApp: {stopApp: false, arguments: {cmd: set-language, lang: en, voice: "0"}}
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, the kept subscription); fine here: the flow uses the Debug test store and the pretend store only, and needs a fresh install so no subscription is kept.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: test-store
+      mode: rich
+- extendedWaitUntil: {visible: {id: FirstRunLanguage}, timeout: 180000}
+- launchApp: {stopApp: false, arguments: {cmd: fake-purchases, mode: "on", paid: "gingerbread-man,three-little-pigs", price: "19.99", buy: ok, trial: ok}}
+- launchApp: {stopApp: false, arguments: {cmd: skip-first-run, lang: en}}
+- extendedWaitUntil: {visible: {id: StoryTile}, timeout: 60000}
+
+# English.
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- scrollUntilVisible: {element: {id: StorePlusReminderText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText, above: {id: GallerySettings}}, direction: DOWN, timeout: 20000}
+- waitForAnimationToEnd: {timeout: 3000}
+- assertVisible: {id: StorePlusTodayText}
+- assertVisible: {id: StorePlusReminderText}
+- assertVisible: {id: StorePlusLaterText}
+- takeScreenshot: shot-plus-reminder-en
+
+# Farsi.
+- launchApp: {stopApp: false, arguments: {cmd: set-language, lang: fa, voice: "0"}}
+- extendedWaitUntil: {notVisible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: GallerySettings}, timeout: 30000}
+- launchApp: {stopApp: false, arguments: {cmd: enter-grown-up, tab: settings}}
+- extendedWaitUntil: {visible: {id: SettingsBooksAndBuying}, timeout: 30000}
+- scrollUntilVisible: {element: {id: SettingsSubscriptionRow}, direction: DOWN, timeout: 20000}
+- tapOn: {id: SettingsSubscriptionRow, waitToSettleTimeoutMs: 500}
+- extendedWaitUntil: {visible: {id: StorePlusPage}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: StorePlusHeadline}, timeout: 10000}
+- scrollUntilVisible: {element: {id: StorePlusReminderText}, direction: DOWN, timeout: 20000}
+- scrollUntilVisible: {element: {id: StorePlusLaterText, above: {id: GallerySettings}}, direction: DOWN, timeout: 20000}
+- waitForAnimationToEnd: {timeout: 3000}
+- assertVisible: {id: StorePlusTodayText}
+- assertVisible: {id: StorePlusReminderText}
+- assertVisible: {id: StorePlusLaterText}
+- takeScreenshot: shot-plus-reminder-fa

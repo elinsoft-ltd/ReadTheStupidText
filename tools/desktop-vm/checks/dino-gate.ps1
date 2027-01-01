@@ -1,6 +1,6 @@
 # after: dino-launch
-# The grown-ups' gate as one centred cream card (Slice 363; the question in words is Slice 774 part B, mock 2026-12-30-store-plus-lock Lock 4a and Question 4b): the card is 440 dp wide and centred in the window on
-# the hold and the question step, the hold ring fills while the Space bar is held and empties on letting go, the question ("What is fourteen times six?") has a number pad with OK off until a digit is typed, a wrong
+# The grown-ups' gate as one centred cream card (Slice 363; the number pad is Slice 774 part B, the addition in digits Slice 803, mock 2026-12-30-store-plus-lock Lock 4a and Question 4b): the card is 440 dp wide and centred in the window on
+# the hold and the question step, the hold ring fills while the Space bar is held and empties on letting go, the question ("27 + 48 = ?", named "What is 27 plus 48?") has a number pad with OK off until a digit is typed, a wrong
 # typed answer then Enter says "Not quite. Try this one." and asks another question, the right answer clicked on the pad opens the grown-ups' corner, and Esc on the gate goes back to the child's shelf. "Back to my books"
 # is on both steps. Keys are real key events (keybd_event) sent to the focused window; screenshots of both steps
 # are saved next to the result file for the comparison with the mock. The VM runs at 100% scaling, so UIA's pixels are the app's dp.

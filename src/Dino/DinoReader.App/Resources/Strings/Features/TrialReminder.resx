@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TrialReminder_Title" xml:space="preserve"><value>Your Dino Plus trial</value></data>
+  <data name="TrialReminder_Body" xml:space="preserve"><value>Your free trial ends soon. The first payment is on {0}. To cancel, open your store account before then.</value></data>
+  <data name="TrialReminder_InFiveDays" xml:space="preserve"><value>In 5 days</value></data>
+  <data name="TrialReminder_RowText" xml:space="preserve"><value>Dino reminds you before the first payment.</value></data>
+  <data name="TrialReminder_SetFailed" xml:space="preserve"><value>We couldn't set your reminder. Your trial still works; its end date is in your store account.</value></data>
+  <data name="TrialReminder_ChannelName" xml:space="preserve"><value>Trial reminder</value></data>
+</root>

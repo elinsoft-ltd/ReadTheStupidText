@@ -59,6 +59,10 @@ export interface SubscriptionStatus {
   readonly expiresAt: string | null;
   /** Slice 502: true when the store says this subscription purchase is a test one (Play `testPurchase`); absent otherwise. */
   readonly test?: boolean;
+  /** Slice 777 part B: on a running subscription, whether its period is the free trial; absent when the store did not say. */
+  readonly trial?: boolean;
+  /** Slice 777 part B: on a running subscription, whether it will renew (false once the person cancelled); absent when the store did not say. */
+  readonly autoRenew?: boolean;
 }
 
 /** `checked` carries the status; `cannot-verify` carries none. */
