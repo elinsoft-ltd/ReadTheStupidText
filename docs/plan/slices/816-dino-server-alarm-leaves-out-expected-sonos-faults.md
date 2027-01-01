@@ -48,6 +48,8 @@ Review 1 (medium, `s816-medium.md`): Important findings 0. Small, not fixed:
 
 *From review:* medium pass (`s816-medium.md`), 0 important findings, 2 small, no findings skipped: #1 (the source-text regexes) is noted above and left as it is, #2 (results not recorded) is fixed by the list above.
 
+Check pass (medium, `s816-check.md`) over the merge with main, where `worker/api-timing.ts` was resolved by hand (`fault` beside main's `schema`, `book`, `language` and `copy`): 0 findings, both sides kept, no test lost. After it `npm run typecheck` passed and `worker/api-timing.test.mjs` passed (24).
+
 *resume:* item 3 and the live checks wait until the Worker with item 2 is live. The pull request of this slice merges with `[skip ci]` in its merge subject, because a night run has its batched release open, so the merge itself does not deploy the Worker. Before item 3, read a live `api_requests` row of a Sonos fault from after the deploy and see `fault` on it; saving the alert earlier changes nothing, since rows without `fault` still count.
 
 **Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.
