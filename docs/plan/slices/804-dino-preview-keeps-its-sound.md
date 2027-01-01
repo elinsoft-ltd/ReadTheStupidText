@@ -58,10 +58,35 @@
 - [ ] **B2.** After the run, the live list is read back: every paid book has `previewUrl`, and `previewAudio` for every app language it has in `audio`; anything missing is named and the job ends red. Test: a replay of the list of 2027-01-01 (six books without sound, Tortoise without a preview) names all seven. The reader rule is inherited: a preview sound carries its full pack's reader fields, which the guard already checks.
 
 **C. A silent preview is counted**
-**Touches, part C:** `worker/events/lists.ts` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (over 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FreePreviewTests.cs` (over 20 lines)
+
+*Built (2027-01-01, PR #2980); parts A and B are separate.*
+**Touches, part C:** `worker/events/lists.ts` (under 20 lines), `src/Shared/Sirous.Reading.Application/Usage/FallbackKind.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs` (over 20 lines), `src/Dino/DinoReader.Core/FreePreview.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FreePreviewTests.cs` (over 20 lines), `worker/events.test.mjs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **C1.** The two `fallback` reasons of the Analytics line, in the app and in the Worker's closed list, sent from the preview branch of `ShowAudioStatus` (today it "counts nothing"), on Android, iOS and Windows. Tests: each reason fires once with book and language; a preview with sound sends none; the Worker accepts both.
+- [x] **C1.** The two `fallback` reasons of the Analytics line, in the app and in the Worker's closed list, sent from the preview branch of `ShowAudioStatus` (today it "counts nothing"), on Android, iOS and Windows. Tests: each reason fires once with book and language; a preview with sound sends none; the Worker accepts both.
+
+*Built, part C:*
+- `PreviewSilenceLog` (`src/Dino/DinoReader.Core/FreePreview.cs`) picks the reason and counts each language once per open of a preview. `SoundPackStatus.cs` sends it from the preview branch through `UsageCounter.RecordFallback`. It is shared code, so Android, iOS and Windows work alike.
+- Nothing is counted while a language switch is still fetching its sound, nor when the preview's sound is on the phone (`PreviewReading.HasSound`, set by both openers and by a saved switch): a single silent piece of an installed sound is not a silent preview.
+- Checked: the `store-preview` flow passed on the Android emulator, with the English preview sound installed and no `preview_no_sound` line in the app log.
+
+*From review:* level high found 1 important (a preview with its sound on the phone was counted as a failed download), fixed with tests; the check pass (medium) found 0 important.
+- review read: reviews/804c-high.md findings 3/3 "A preview that has its sound is counted as `preview_no_sound_failed` as soon as one piece is silent."
+- review read: reviews/804c-check.md findings 1/1 "`HasSound` means an installed version folder with a manifest file exists, not that its clips play"
+- Applied #1 and #3 (`reviews/804c-high.md`, its Outcome section).
+- Skipped #2 (`reviews/804c-high.md`): "a silent preview is counted under the book's own language" - small finding; only important findings go to the fixer.
+- Skipped #1 (`reviews/804c-check.md`): "a preview with a damaged pack is silent and no longer counted" - small finding; only important findings go to the fixer.
+
+#### Not yet verified
+
+- [session] Part C: the two counts appear in `dino_usage` from a production build, in the first Dino release that carries this; until the Worker with the two new reasons is deployed they are not stored.
+- [phone] Part C: a really silent preview sends its row on a device; only unit tests cover that, the emulator run had sound.
+- [session] Part C: the iOS head was not built on this PC.
+
+#### Small review findings (not fixed)
+
+- Part C, `src/Dino/DinoReader.App/Reading/SoundPackStatus.cs`: if a book had no complete text table for the app language, a silent preview would be counted as `failed` under the book's own language, whose sound was never asked for. Books ship with every language translated, so no shipped case is known (reviews/804c-high.md, finding 2).
+- Part C, `src/Dino/DinoReader.App/Store/PreviewStore.cs`: an installed preview sound that is damaged on the phone reads as having sound, so its silence is not counted; no shipped path to it is known (reviews/804c-check.md, finding 1).
 
 #### Not yet verified (part A)
 

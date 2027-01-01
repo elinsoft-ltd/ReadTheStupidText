@@ -44,7 +44,7 @@ $manifest = Get-Content (Join-Path $PSScriptRoot 'screenshot-frames.json') -Raw 
 foreach ($entry in $manifest) {
     $flowFile = Join-Path $repoRoot ".maestro\dino\$($entry.flow).yaml"
     $flowText = if (Test-Path $flowFile) { Get-Content $flowFile -Raw } else { '' }
-    Assert-Equal "flow $($entry.flow) takes $($entry.shot)" $true ($flowText -match ('(?m)^\s*- takeScreenshot:\s*' + [regex]::Escape($entry.shot) + '\s*$'))
+    Assert-Equal "flow $($entry.flow) takes $($entry.shot)" $true ($flowText -match ('(?m)^\s*- takeScreenshot:\s*"?' + [regex]::Escape($entry.shot) + '"?\s*$'))   # quoted when the name holds an env value (Slice 802)
 }
 # A store-shot-* flow (Slice 291: iOS store screenshots, taken by CI and never committed) has no mock frame, so it is not in the manifest.
 $taken = foreach ($file in Get-ChildItem (Join-Path $repoRoot '.maestro\dino') -Filter '*.yaml' -File | Where-Object { $_.BaseName -notlike 'store-shot-*' }) {

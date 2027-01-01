@@ -1,0 +1,32 @@
+# Slice 802, simulator: the same look as ios-text-card-languages.yaml in Hindi, Arabic, Farsi and English (two files, so each stays well under the 900 s limit of a flow).
+# The pictures are the proof, a person looks at them: a green run is NOT a pass.
+# expect-log: HOOK set-language ok hi
+# expect-log: [Reading] text-card lines read
+appId: uk.sirous.dinoreader.dbg
+name: iOS caption card in Hindi, Arabic, Farsi and English
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: hi
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: ar
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: fa
+# English last: it also leaves the app in English for the next flow of a batch.
+- runFlow:
+    file: helpers/ios-text-card-language.yaml
+    env:
+      LANG_CODE: en

@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part B) ([slice](slices/776-dino-store-search-authors-filters.md))
+- [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards.
+- [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
+- [phone] Author page: the open story-language list closes when the page is closed by a tab change or the grown-up lock.
+
 ### Slice 803: Dino: the grown-up lock asks an addition written in digits ([slice](slices/803-dino-lock-addition-in-digits.md))
 - [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
 - [phone] What TalkBack actually says aloud for the sum.
