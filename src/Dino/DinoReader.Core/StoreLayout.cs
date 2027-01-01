@@ -601,13 +601,15 @@ public static class StoreLayout
     public static double SheetScrollMax(double windowHeight, double share, double floor) => Math.Max(floor, windowHeight * share);
 }
 
-/// <summary>Which pane a row of the home draws in on the Duo (board D1/D3): the left screen holds "Free books" and "Just arrived", the right screen "Kids' favourites" and "Popular".</summary>
+/// <summary>Which pane a row of the home draws in on the Duo (board D1/D3): the left screen holds "Free books", "On offer" and "Just arrived", the right screen "Paperbacks", "Kids' favourites" and "Popular".</summary>
 public enum DuoHomeRow
 {
     Free,
     JustArrived,
     KidsFavourites,
     Popular,
+    OnOffer,
+    Paperbacks,
 }
 
 /// <summary>The two panes' side of a Duo page.</summary>
@@ -624,7 +626,7 @@ public enum DuoPane
 public static class DuoShopRules
 {
     /// <summary>The pane a home row is drawn in. Themes and the other rows come after the drawn rows, on the right.</summary>
-    public static DuoPane HomePaneOf(DuoHomeRow row) => row is DuoHomeRow.Free or DuoHomeRow.JustArrived ? DuoPane.Left : DuoPane.Right;
+    public static DuoPane HomePaneOf(DuoHomeRow row) => row is DuoHomeRow.Free or DuoHomeRow.OnOffer or DuoHomeRow.JustArrived ? DuoPane.Left : DuoPane.Right; // Slice 776 part C: On offer under Free books at the left, Paperbacks at the top of the right screen
 
     /// <summary>The cover width of a home row in its pane (92 at the left, 88 at the right) and how many stand across it.</summary>
     public static double HomeCoverOf(DuoPane pane) => pane == DuoPane.Left ? StoreLayout.DuoLeftCover : StoreLayout.DuoRightCover;

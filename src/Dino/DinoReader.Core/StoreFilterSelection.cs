@@ -39,6 +39,47 @@ public sealed class StoreFilterSelection
     /// <summary>A chip tap in the sheet or the panel: off becomes on, on becomes off.</summary>
     public StoreFilterSelection Toggle(StoreChoice choice) => IsOn(choice) ? Without(choice) : With(choice);
 
+    /// <summary>The selection with the Author filter set to <paramref name="writer"/> (one writer at a time: a pick replaces the one before), or with no Author filter when it is null.</summary>
+    public StoreFilterSelection WithAuthor(string? writer)
+    {
+        StoreFilterSelection without = new([.. Choices.Where(c => c.Group != StoreFilterGroup.Author)]);
+        return string.IsNullOrWhiteSpace(writer) ? without : without.With(StoreChoice.Author(writer));
+    }
+
+    /// <summary>The writer the Author filter is on for, else null.</summary>
+    public string? Writer => In(StoreFilterGroup.Author).Select(c => c.AsAuthor).FirstOrDefault();
+
+    /// <summary>
+    /// The selection a saved or linked list of choices means today (Slice 776 part C): an old age key ("3-5", "6-8", "8-10") becomes the new age filter or filters its range overlaps, a choice the app no longer knows is left out,
+    /// a choice twice is on once. Nothing saves a selection today (it belongs to the visit), so this is the one door every restored or linked choice goes through.
+    /// </summary>
+    public static StoreFilterSelection Restore(IEnumerable<StoreChoice> saved)
+    {
+        StoreFilterSelection selection = None;
+        foreach (StoreChoice choice in saved.SelectMany(Current))
+        {
+            selection = selection.With(choice);
+        }
+
+        return selection;
+    }
+
+    /// <summary>The choice or choices of today an older choice maps to: an age range to every age filter it overlaps (none when it overlaps none), any other choice to itself.</summary>
+    public static IReadOnlyList<StoreChoice> Current(StoreChoice saved)
+    {
+        if (saved.Group != StoreFilterGroup.Age)
+        {
+            return saved.Group == StoreFilterGroup.Author && string.IsNullOrWhiteSpace(saved.Key) ? [] : [saved];
+        }
+
+        if (saved.AsAge is not { } range)
+        {
+            return [];
+        }
+
+        return [.. StoreFilter.AgeBands.Where(band => band.Min <= range.Max && band.Max >= range.Min).Select(band => StoreChoice.Age(band.Min, band.Max))];
+    }
+
     /// <summary>"Clear all".</summary>
     public StoreFilterSelection Cleared() => IsEmpty ? this : None;
 

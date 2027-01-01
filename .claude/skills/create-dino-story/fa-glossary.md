@@ -105,6 +105,10 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | the Old Man (of the village) | پیرمرد | Pir-mard | boy-who-cried-wolf |
 | the villagers | مَردُمِ روستا | Mardom-e rustā | boy-who-cried-wolf |
 | the little lamb | بَرّه کوچولو | Barre kuchulu | boy-who-cried-wolf |
+| the Girl (with the magic pot) | دُختَر کوچولو | Dokhtar kuchulu | magic-porridge-pot (no ezafe between the two words; "a little girl" is «یه دُختَر کوچولوی مهربون») |
+| Mother (the Girl's mum) | مامان | Māmān | magic-porridge-pot («مامانِش» "her mother"; no short vowel to mark in «مامان») |
+| the Old Woman (in the forest) | پیرزَن | Pir-zan | magic-porridge-pot (first «یه پیرزَن») |
+| the little pot | دیگ کوچولو | Dig kuchulu | magic-porridge-pot (no ezafe, as a name; "a magic pot" is «یه دیگِ جادویی», which is also the book's title) |
 ## Words
 
 | English | Use | Never | Why |
@@ -221,3 +225,9 @@ The `dino-story-writer` uses this list for every Farsi translation, and adds to 
 | Aoooo! (a wolf's howl) | «عووووو!» | «زوزه!» | the sound itself; the tag is «زوزه کشید» (writer, boy-who-cried-wolf, 2026-12-30; not yet heard) |
 | lonely, "I was lonely", "I'm lonely!" (the feeling) | «احساسِ تنهایی کردن»: «احساسِ تنهایی می‌کردم»، «من احساسِ تنهایی می‌کنم!» | «تنها بودم»، «من این‌جا تنهام!» | owner, boy-who-cried-wolf pages 15 and 18, 2026-12-31: "wrong translation"; «تنها» only says nobody is there |
 | "Who wants to come and sit with me?" | «کی میاد پیشِ من؟» | «کی میاد پیشِ من بشینه؟» | owner, boy-who-cried-wolf page 18, 2026-12-31 |
+| "Cook, little pot, cook!" / "Stop, little pot!" (the magic words) | «بِپَز، دیگ کوچولو، بِپَز!» / «بَسّه، دیگ کوچولو، بَسّه!», the same on every page | an unmarked «بپز» or «بسه»; «بَسّه» anywhere else in that book | "enough" is what people say to make something stop, and the two lines sound like a pair; marked so the voice says bepaz, bas-se (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| porridge (sweet) | فرنی | شوربا، حلیم | the word of goldilocks, spelled the same way (writer, magic-porridge-pot, 2026-12-31) |
+| bubble, bubble, plop! (something cooking in a pot) | «قُل، قُل، تالاپ!» | an unmarked «قل» | marked so the voice says ghol, not ghel (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| "My tummy is rumbling!" | «شِکَمَم داره قار و قور می‌کنه!» | a word-for-word copy | what people say of a hungry tummy; marked so the voice says shekamam (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| as quiet as a mouse | «ساکتِ ساکت، جیکِشم درنمی‌اومد» | «ساکت مثلِ موش» | the Farsi idiom (writer, magic-porridge-pot, 2026-12-31; not yet heard) |
+| "what trouble they were all in!" | «چه دَردِسَری!» | «چه بِریز و بِپاشی!» | «بِریز و بِپاش» is lavish spending; marked so the voice says dardesar (review, magic-porridge-pot page 14, 2026-12-31; not yet heard) |

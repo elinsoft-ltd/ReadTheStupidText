@@ -640,6 +640,11 @@ public partial class StorePage : ContentView, ICornerTabView
 			RenderSearch(); // Slice 776: the results, their names and the languages line follow the picked language
 		}
 
+		if (_authorPickOpen)
+		{
+			RenderAuthorPick(); // Slice 776 part C: so do the writers' names and their order
+		}
+
 		if (_bookOpen && _bookRow is { } row)
 		{
 			FillBookHeader(row);
@@ -685,6 +690,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
 		ApplyPricesNotice();
+		RenderHomeAfterPriceRead(); // Slice 776 part C: a late offer brings (or takes away) the On offer row without drawing the other rows again
 		RenderAllBooksIfOpen(); // a shelf or price change can move a book in or out of "Not on my shelf" and changes the strips
 		if (_onScreen)
 		{
@@ -1510,7 +1516,9 @@ public partial class StorePage : ContentView, ICornerTabView
 			filterSheet: FilterSheetView.IsVisible,
 			bookPage: BookPage.IsVisible, // in two panes too: it spans all three columns
 			search: SearchPage.IsVisible,
+			authorPick: _authorPickOpen, // Slice 776 part C: the writers' list lies over the filter sheet (or the panel in All books)
 			plus: PlusPage.IsVisible || MemberSheetView.IsVisible || ThankYouShown); // Slice 775 D4 (review 2 #1): "Thank you!" is a full page over everything, like the Plus page: every sync keeps what lies under it out of reach
+		CoveredView.SetHidden(FilterSheetView, covered.FilterSheet);
 		CoveredView.SetHidden(SearchPage, covered.Search); // Slice 776: under a book or the Plus page
 		CoveredView.SetHidden(ListPanel, covered.Home);
 		CoveredView.SetHidden(TwoPaneTitle, covered.Home); // Slice 769 B1: the home's own title and member badge row (with the language button) lie under the same pages as the list
@@ -1520,6 +1528,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		SyncPaneLine();
 		ReportSubPage();
 		LogPanes();
+		CountTopRowsShown(); // Slice 776 part C: a home drawn under another page is counted when it is uncovered
 	}
 
 	/// <summary>Slice 648 D item 1: true while All books, a book page or the Dino Plus page covers the home (the filter sheet and the member sheet are bottom sheets, not sub pages). The gallery hides the bar's header row meanwhile.</summary>
@@ -1988,9 +1997,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task GetAsync(StoreRow row, bool settleFirst = true)
 	{
 		row.SetState(StoreRowState.Downloading);
-		// The filters in use when Get was tapped, not when the download ends. The author picker is gone (Slice 648 D), so the author value is always false; the event keeps its two values (Slice 134).
+		// The filters in use when Get was tapped, not when the download ends (Slice 134). Slice 776 part C: the Author filter is back, so the author value is real; the age value reads the new 1-5 and 6-9 filters through the same Age group.
 		bool ageFilterSet = _selection.Has(StoreFilterGroup.Age);
-		const bool authorFilterSet = false;
+		bool authorFilterSet = _selection.Has(StoreFilterGroup.Author);
 		DownloadOutcome outcome = DownloadOutcome.Failed;
 		CancellationToken cancel = row.BeginDownload();
 		int run = row.Run;

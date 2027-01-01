@@ -1,7 +1,7 @@
 ### Slice 800 — Dino: rewording a shared spoken line uploads only the sound packs whose clips changed
 **Product:** Dino
 
-*In progress (2027-01-01): part A merged as PR #2982 (ed3cd9bb5), part B to build. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*In progress (2027-01-01): part A merged as PR #2982 (ed3cd9bb5), part B built in PR #2998. Approved work: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -50,9 +50,9 @@ Rejected:
 **Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `.github/scripts/check-schema-packs.mjs` (over 20 lines), `.github/scripts/check-schema-packs.test.mjs` (over 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (over 20 lines), `tests/CLAUDE.md` (under 5 lines)
 **Waits for:** A (uses its two record fields and `reader-fields`)
 
-- [ ] **B1.** A publisher mode `--refresh-readers`, run by `dino-store.yml` after `check-audio` and `check-schema` and before any book is built or uploaded: for each live book with a passing verdict it takes the live `meta.json`, changes only the two reader fields of each pack whose live version and size equal the committed record's, sends it if it differs, then updates the Worker's tables. It never touches a changed, unpublished or failing pack, never uploads a zip or track and never lowers a version. Tests for each of those, and that a later full run leaves the refreshed listing as it is.
-- [ ] **B2.** `schema-packs-gate` asks the live list again once a minute for up to 30 minutes (job limit raised to fit) before it fails, so the few minutes of B1 never fail a release. It still fails while a pack whose sound changed is not up, and names those. Tests with a list that becomes complete and one that never does.
-- [ ] **B3.** Rewrite `reader-schema-bump/SKILL.md`: steps 3 and 4 (keep every row); steps 5 and 6 (re-record, `build-audio --lang` and `build-listen` only for languages whose clips changed, `reader-fields` for all the others, no `--force` over the whole library, no new pack version expected for them); the paragraph "every store book must be rebuilt and published" and the gate paragraph. One line in `tests/CLAUDE.md` if what the release gate does changes there.
+- [x] **B1.** A publisher mode `--refresh-readers`, run by `dino-store.yml` after `check-audio` and `check-schema` and before any book is built or uploaded: for each live book with a passing verdict it takes the live `meta.json`, changes only the two reader fields of each pack whose live version and size equal the committed record's, sends it if it differs, then updates the Worker's tables. It never touches a changed, unpublished or failing pack, never uploads a zip or track and never lowers a version. Tests for each of those, and that a later full run leaves the refreshed listing as it is.
+- [x] **B2.** `schema-packs-gate` asks the live list again once a minute for up to 30 minutes (job limit raised to fit) before it fails, so the few minutes of B1 never fail a release. It still fails while a pack whose sound changed is not up, and names those. Tests with a list that becomes complete and one that never does.
+- [x] **B3.** (`tests/CLAUDE.md` unchanged: the gate is not described there.) Rewrite `reader-schema-bump/SKILL.md`: steps 3 and 4 (keep every row); steps 5 and 6 (re-record, `build-audio --lang` and `build-listen` only for languages whose clips changed, `reader-fields` for all the others, no `--force` over the whole library, no new pack version expected for them); the paragraph "every store book must be rebuilt and published" and the gate paragraph. One line in `tests/CLAUDE.md` if what the release gate does changes there.
 
 **The 240 minute limit.** Unchanged packs no longer use the book loop's upload time. The loop already stops starting books at 180 minutes and the next run goes on, so a change to every language's clips still needs more than one run, as today.
 
@@ -63,6 +63,13 @@ Rejected:
 - Proof on the real books with the number raised to 5 locally (not committed): `reader-fields` changed 0 of 660 packs' version, hash, size, listening length or track, only `schema` and `zipSchema`; 390 packs list 4, 3, 2, 150 list 4, 3 and 120 list 4; `check-schema`, `check-hidden-packs`, `check-audio` passed; `publish-store-books.mjs --audio-behind` against the live bucket printed nothing.
 - Not verified: where a checkout holds only the LFS pointer of a zip, "the sound is unchanged" is proven by the stored zip size alone, so a same-size regeneration would pass. The real raise against the live `/api/stories` is still open (Verification, last line); the `--refresh-readers` dry run belongs to part B.
 
+**Part B built (PR #2998, 2027-01-01).** `--refresh-readers` (there since Slice 801) now also raises the two reader fields of packs whose live version and size equal the committed record, only in books with a complete audio verdict; `schema-packs-gate` asks once a minute, up to 31 asks, job limit 40 minutes; the `reader-schema-bump` skill is rewritten; `tests/CLAUDE.md` is unchanged (the gate is not described there).
+
+- Review: one high (cloud), 0 important, 4 small, not fixed (listed below). No second review.
+- Proof (on the PC, read-only against the live list, number raised to 5 locally, not committed): `reader-fields` refused 0 of 682 packs, `check-audio` (682 manifests) and `check-schema` (682 languages) passed; `--refresh-readers --dry-run` names 31 `meta.json` and no pack; the same function over the live list raised 682 packs to 5 (lists [2,3,4] or [1,2,3,4]), changed 0 version, size or listening track and took away 0 older readers. At today's number 4 (records as before the raise) it would send 0 `meta.json`. `publish-store-books.mjs --audio-behind` was not rerun.
+- Known limit: `dino-store` runs share one queue, so when a long publish is already running at a raise, the release gate can still fail after 30 minutes and the failed jobs are rerun.
+- Not verified: a real raise against the live `/api/stories` (Verification, last line), and the next `dino-store` run with this code.
+
 **Not in this slice:** the Slice 795 upload now running. A pack it has already published stays as it is.
 
 **Verification:**
@@ -70,3 +77,12 @@ Rejected:
 - In a worktree with the books pulled (`content.mjs pull --own`): with the number raised by one locally and nothing else changed, `reader-fields` changes no pack version, size or track, and `check-schema` passes; then `publish-store-books.mjs --audio-behind` prints nothing. The local raise is not committed.
 - `--refresh-readers --dry-run` against the live list names only `meta.json` files and no pack.
 - At the next real raise, read `https://dinoreader.sirous.uk/api/stories`: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time here.
+
+#### Small review findings (not fixed)
+- `.github/scripts/check-schema-packs.mjs:74` the retry also repeats failures that cannot heal (reviews/s800b-high.md #1)
+- `.github/workflows/release-dino.yml:363` worst case 61 minutes against a 40 minute job limit when the list endpoint hangs (reviews/s800b-high.md #2)
+- `.github/scripts/publish-store-books.mjs:1934` the merged older-reader list is not capped at 10 and its order can flip (reviews/s800b-high.md #3)
+- `.github/scripts/publish-store-books.mjs:2028` `audio-cast.json` is parsed once per pack (reviews/s800b-high.md #4)
+
+#### From review
+- review read: D:/ReadTheStupidText-worktrees/reviews/s800b-high.md findings 4/4 "the retry loop also retries failures that cannot fix themselves"

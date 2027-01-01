@@ -242,7 +242,7 @@ public static class BookPageRows
 }
 
 /// <summary>
-/// Slice 775 part D: how a paid book's price is drawn, by the one view the book page and the store's rows share (<c>BookPriceView</c>): the price the buyer pays, and, only for a real offer, the normal price to cross out (in red) with the "Offer" tag.
+/// Slice 775 part D: how a paid book's price is drawn on the book page (<c>BookPriceView</c>) and on the store's cards: the price the buyer pays, and, only for a real offer, the normal price to cross out (in red); the book page adds the "Offer" tag.
 /// An offer shows only when the normal price is higher than the current one and is known in the buyer's currency; if it is not known, only the current price shows.
 /// </summary>
 public sealed record BookPriceLook(string Current, string? CrossedOut)

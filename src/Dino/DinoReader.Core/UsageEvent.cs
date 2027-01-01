@@ -180,6 +180,15 @@ public static class UsageEventName
     public const string AuthorOpened = "author_opened";
     public const string AuthorSorted = "author_sorted";
 
+    // Slice 776 part C: "See all" on one of the three top rows of the store home. store_row_opened (detail StoreHome.RowOpenedDetail: free, on_offer or paperbacks). About no book.
+    public const string StoreRowOpened = "store_row_opened";
+
+    // store_row_shown: a top row drawn on the home in front of the person, once per row per shop visit (the base of store_row_opened; detail as there). author_pick_shown: the filter's list of writers opened (detail sheet or panel);
+    // author_pick_left: it was closed with no pick (detail UsageDetail.AuthorPickLeft). Never a writer's name or typed text.
+    public const string StoreRowShown = "store_row_shown";
+    public const string AuthorPickShown = "author_pick_shown";
+    public const string AuthorPickLeft = "author_pick_left";
+
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
 }
@@ -384,6 +393,19 @@ public static class UsageDetail
     public const string ShopWherePreview = "preview";
     public const string ShopWhereSearch = "search";
     public const string ShopWhereAuthor = "author";
+    public const string ShopWhereAuthorPick = "author_pick";
+
+    // Slice 776 part C: the closed words of the counts of the filter's list of writers (never a writer's name or typed text).
+    public const string AuthorPickFromSheet = "sheet";
+    public const string AuthorPickFromPanel = "panel";
+    public const string AuthorPickLeftByButton = "button";
+    public const string AuthorPickLeftByBack = "back";
+    public const string AuthorPickLeftByPage = "closed"; // the sheet or All books under it closed
+
+    public static IReadOnlyList<string> AuthorPickOpenedFrom { get; } = [AuthorPickFromSheet, AuthorPickFromPanel];
+
+    public static IReadOnlyList<string> AuthorPickLeft { get; } = [AuthorPickLeftByButton, AuthorPickLeftByBack, AuthorPickLeftByPage];
+
     public const string ShopSaved = "saved";
     public const string ShopCancelled = "cancelled";
     public const string ShopFailed = "failed";
