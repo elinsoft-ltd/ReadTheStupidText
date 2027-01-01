@@ -3,6 +3,8 @@
 
 *Plan-cleanup check 2026-12-31 (run 20261231-1207, origin/main 4c07268b8, items 1 to 7 read, stores read about 12:20Z): keep open. Play: public production 1.150.18 and 24 listings saying 22 are live (public page in en-GB, it, hi), so the review is over; left there is the what's new, since the production release has no release notes. App Store: public 1.150.6 still says FIFTEEN LANGUAGES; version 1.152.3 now exists (`PREPARE_FOR_SUBMISSION`, made by Slice 444 B7c), no review is open, the send tool's dry run says "ready to apply". Microsoft: published submission 1152921505702899738; Arabic says 22, `en-us` and `de` say 15; it, pl, uk, ko, tr, ro and hi were refused again at 02:35Z (release run 52885498773, names not reserved). Each write left needs the owner's own message in that turn; the price line in the Play texts is moved out (not this slice's work).*
 
+*Before the App Store send (noted 2027-01-01, Slice 817):* version 1.152.3 does not have Slice 793 B1, so it would still show "This book can't be bought right now" on the Dino Plus only books; `dino-v1.152.5` and later have the fix.
+
 *Owner's answer, 2026-12-31:* yes to all stores (Play sent; App Store: build item 4's send tool, then ask before the send).
 
 *Note 2026-12-29 (feedback loop): row moved from parked to planned. It was parked because item 6 waits for the owner's go per store; that still holds.*

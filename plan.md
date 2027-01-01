@@ -19,6 +19,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 817 | Dino: old apps' false "price missing" reports stay out of the alarms | planned (2027-01-01) | | | [817](docs/plan/slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md) |
+| 816 | Dino: the server-error alarm ignores Sonos's expected answers | planned (2027-01-01) | | | [816](docs/plan/slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md) |
 | 815 | Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice | planned (2027-01-01) | | | [815](docs/plan/slices/815-dino-open-board-cards-closed-or-planned.md) |
 | 814 | Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover | planned (2027-01-01); merged only after the owner has seen the cover screenshots and says go | | | [814](docs/plan/slices/814-dino-cover-whole-pages-back-cover.md) |
 | 813 | Dino: an alarm when people get no sound, a fallback or a crash | planned (2027-01-01) | | | [813](docs/plan/slices/813-dino-alarms-on-app-failures.md) |
