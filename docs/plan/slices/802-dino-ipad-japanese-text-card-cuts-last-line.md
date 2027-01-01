@@ -53,9 +53,20 @@ Korean, Hindi, Arabic, Farsi and English: copy and label agree within 0.5 pt on 
 - `IosTextLineSource.Read` asks the `UILabel` itself for its height at the label's width (`SizeThatFits`, less the top and bottom insets) and passes it to that method. Never `label.Height`, which can be from an older layout.
 - Tests: the method with the Japanese page 6 numbers above, and `WholeLinesHeightInPaddedCard` with the corrected lines, which must be no less than the drawn 508. The cut check of `ios-text-card-sideways.yaml` covers Japanese page 6, and its cut must be judged against the label's drawn height, not the copy's.
 
+### A second cut, on the Android tablet (seen 2027-01-01, emulator, Hindi, page 16 upright)
+
+The card shows whole lines and more text follows below (scroll 389.5 of 679 dp). Under the last line shown, the tips of the next line's upper marks are drawn, about 1 dp high. The edge is exactly on the line boundary Android reports (`cut=none`): Hindi marks reach a little above their own line's top, into the blank that the line spacing leaves under the line before.
+
+**Fix (Android reader only):** each boundary between two lines moves up by 2 dp, into that blank.
+
+- `TextLines` (Core) gets a second pure method: every line's bottom except the last, and the top of the line after it, move up by the given room; the first top, the last bottom, the starts and so the total height stay.
+- The room is never more than half the blank the line spacing adds (line height less line height / multiplier), so no letter of the line before is hidden; no extra spacing means no room.
+- `AndroidTextLineSource.Read` applies it with 2 dp. iOS does not: it puts the line spacing above the letters.
+- Test: the Hindi page 16 heights (79.5, seven of 77.5, 57): the shown height ends 2 dp above the reported boundary, the total stays 679, and `CutLine` finds no cut at the new edge.
+
 ## Work items
 
-- [ ] 1. Reproduce (probe): iPad 13-inch simulator, Japanese, sideways, The Three Little Pigs page 6, a Debug build of `origin/main`. Keep a picture and the Debug log's `[Reading] text-card` lines (how the height was found, the measured line tops and bottoms, the label's and the scroll's heights). Write the cause here before any fix; if it is not the one above, change items 3 and 4 to match.
+- [x] 1. Reproduce (probe): iPad 13-inch simulator, Japanese, sideways, The Three Little Pigs page 6, a Debug build of `origin/main`. Keep a picture and the Debug log's `[Reading] text-card` lines (how the height was found, the measured line tops and bottoms, the label's and the scroll's heights). Write the cause here before any fix; if it is not the one above, change items 3 and 4 to match.
 - [ ] 2. Look for the same cut elsewhere and write a table here of what was seen: Japanese, Chinese, Korean, Hindi, Arabic, Farsi and English at least; the longest pages of a book; the upright, stacked and sideways cards; iPhone, iPad, Android phone and tablet, and Windows (which has no line measurement, so it sizes from the estimate).
 - [ ] 3. Fix it at the cause found, on every platform where item 2 saw it: the card shows no line cut, and a text that fits the card is never shortened by the measurement.
 - [ ] 4. A test that fails before the fix and passes after: in `PictureTextBookTests.cs` for the height rule with measured lines shorter than the drawn label, and, if the fix is in the iOS reader, the cut check of `ios-text-card-sideways.yaml` on Japanese page 6.
