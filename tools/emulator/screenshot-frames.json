@@ -218,5 +218,7 @@
   { "shot": "shot-plus-de-top", "flow": "dino-plus-languages", "label": "Dino Plus page in German, top (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "shot-plus-de-bottom", "flow": "dino-plus-languages", "label": "Dino Plus page in German, bottom (Slice 777)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "store-search-results", "flow": "store-search", "label": "Store search with a story result (Slice 776 part A)", "mock": "Search.dc.html (2026-12-30 shop search authors)", "frame": "Search" },
-  { "shot": "store-author-page", "flow": "store-search", "label": "Author page with the writer's books (Slice 776 part B)", "mock": "Author.dc.html (2026-12-30 shop search authors)", "frame": "Author" }
+  { "shot": "store-author-page", "flow": "store-search", "label": "Author page with the writer's books (Slice 776 part B)", "mock": "Author.dc.html (2026-12-30 shop search authors)", "frame": "Author" },
+  { "shot": "shot-plus-reminder-en", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, English (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]

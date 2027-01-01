@@ -149,7 +149,7 @@ const READERS = {
         scan: SCAN,
     },
     'tools/phone/fixtures/*.txt': { phone: 'tools/phone/test-timing.ps1:14', phonerun: 'tools/phone/test-run-checks.ps1:304' },
-    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:692' },
+    'src/Dino/DinoReader.App/Resources/Raw/testbooks/*.dino': { phonerun: 'tools/phone/test-run-checks.ps1:696' },
     'tools/rtst/**': { scan: SCAN },
     'tools/crashes/*.ps1': { scan: SCAN },
     'tools/crashes/stub-server.mjs': { 'emulator-rest': 'tools/emulator/test-need-stubs.ps1:42' },

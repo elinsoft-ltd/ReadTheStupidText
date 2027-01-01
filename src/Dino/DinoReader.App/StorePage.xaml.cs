@@ -492,6 +492,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		ListPanel.SizeChanged += OnListPanelSizeChanged; // Slice 648 F3: the home's list is cut at the bar's top, worked out from where the list really is
 		BookHeaderGrid.SizeChanged += OnBookHeaderSizeChanged; // Slice 648 F1 (review 1 item 7): the Windows buttons column is capped at 420 from the details column's left edge
 		DinoFonts.ApplyBoldTree(this); // Slice 648 D item 3: the XAML's bold Fredoka words take the SemiBold face; the dynamic ones are covered where they are set
+		TrialReminderHost.ScheduleFailed += ShowReminderFailedLine; // Slice 777 part B: the Store tab lives as long as the app
 		DeferHiddenPages(); // Slice 672 item 2: the pages hidden at first opening get their platform handlers only when first shown
 		_external = external;
 		_client = client;

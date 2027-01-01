@@ -186,6 +186,7 @@ try {
     Assert-Equal 'an after loop throws' $true $threw
 } finally { Remove-Item $afterWork -Recurse -Force -ErrorAction SilentlyContinue }
 Assert-Equal 'dino-reorder runs the whole first-run chain before it' 'dino-onboarding-keys,dino-onboarding,dino-launch' (@(Get-CheckAfter (Join-Path $checksDir 'dino-reorder.ps1') $checksDir) -join ',')
+Assert-Equal 'the trial notice restart check sets the notice first' 'dino-onboarding-keys,dino-onboarding,dino-launch,dino-trial-reminder-set' (@(Get-CheckAfter (Join-Path $checksDir 'dino-trial-reminder-restart.ps1') $checksDir) -join ',')
 
 if ($script:failed -gt 0) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-check-dryrun: all passed.'
