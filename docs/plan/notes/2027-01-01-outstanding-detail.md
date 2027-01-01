@@ -13,3 +13,4 @@ Full text behind lines of `plan.md`'s *Outstanding work*.
 
 - `privacy-in-step.yml` run 53098141621 succeeded (2027-01-01). The fix line for the failed run 53040209649 (2026-12-31, "paragraph 3 differs") is dropped from `plan.md`; the cause of that failure was not established.
 - `public-name` run 53098144758 succeeded (2027-01-01).
+- **Slice 480, Microsoft Store trailer (main chat):** you said yes on 2026-12-31; not sent. Read 2026-12-31 12:14 UTC (`partner-center-read.yml` run 52962649839): published 1152921505702899738, nothing pending, no trailer. A later Dino release (run 52961676290) has finished and its Microsoft Store submit step succeeded, so a submission may be pending; read again, then stage, dry run, apply. Google Play is done; take down YouTube `j7EsKF6VTSU`. ([Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview), [slice](../../../docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md))

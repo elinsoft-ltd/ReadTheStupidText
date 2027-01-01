@@ -214,10 +214,10 @@ third review: new Android code (the restart receiver switched on and off) was wr
 
 #### Not yet verified
 
-- The reminder and the Dino Plus page on a real iPhone.
+- The reminder and the Dino Plus page on a real iPhone. (Read 2027-01-01 14:40Z: the newest release, dino-v1.152.6, holds part A, PR #2935, but not part B, PR #2940.)
 - A real Google Play trial on the test track, once the new Worker is live: the reminder is set after buying and gone after cancelling in Play and opening the app again. Only a signed-in Play test account can show it; the phone check uses the pretend store.
 - A Windows toast due while the PC is off: Microsoft's docs say one more than about 5 minutes late is dropped (not tried); the app then shows it once at its next start while the first payment is ahead.
-- The "In 5 days" line for a real Windows store account: `WindowsPurchases.cs:41` leaves `TrialAvailable` empty until part A's A1 reading, so only the pretend store shows the line on Windows today.
+- The "In 5 days" line for a real Windows Store account: `WindowsPurchases.cs:41` leaves `TrialAvailable` empty until part A's A1 reading, so only the pretend store shows the line on Windows today. Narrowed 2027-01-01: the owner only answers A1 (whether the Microsoft Store account on the PC ever had the Dino Plus trial); an agent then settles whether Windows can show the trial text, and reads the line once a release holds PR #2940.
 - S21 `subscription-renew` (stopped twice by its time budget, no step failed).
 - S21 `dino-plus-languages` (not run).
 
