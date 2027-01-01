@@ -10,6 +10,12 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 
 - `tools/desktop-vm/checks/_lib.ps1:458` comments still use "27 + 48" as the gate's example, a sum the lock can no longer ask; also `tools/desktop-vm/checks/dino-gate.ps1:3`, both `hold-grown-up-gate` helpers (line 2), `AppResources.Gate.cs:16` and `:19`, `src/Dino/DinoReader.App/Testing/CLAUDE.md:28` (reviews/s807-medium.md #1)
 
+### Slice 804: Dino: a free preview never loses its sound when a book gets new sound (part A)
+
+- tools/dino/upload-store-story.ps1:142 the "nothing was sent" message is wrong once preview files went up (reviews/s804a-medium.md #1)
+- .github/scripts/publish-store-books.mjs:2331 preview files the live list names are not probed, so a list lagging behind the bucket is not re-checked (reviews/s804a-medium.md #2)
+- .github/scripts/publish-store-books.mjs:2331 that skip of listed preview files has no test (reviews/s804a-medium.md #3)
+
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder
 
 - `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:219` Windows plan prices carry no amount, so the badge, the per-month line and the comparison never show there (reviews/s777a-high.md #5)
