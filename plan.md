@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 802 | Dino: on an iPad the Japanese text card cuts its last line, with room left in the card | planned (2027-01-01) | | | [802](docs/plan/slices/802-dino-ipad-japanese-text-card-cuts-last-line.md) |
 | 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | in progress (2027-01-01), claimed by its draft PR; investigation, the fix waits for the owner's answers | | | [801](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md) |
 | 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | planned (2027-01-01), starts on "build it" | #2958 | | [800](docs/plan/slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
 | 799 | The book content cache stays in this repo, whatever folder a pull is started from | planned (2027-01-01) | | | [799](docs/plan/slices/799-dino-content-cache-follows-the-script.md) |

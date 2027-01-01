@@ -1,7 +1,7 @@
 {
   "_about": "Slice 732 item 4: what asc-listing.mjs sends to the App Store. Texts are docs/store-listings/dino/<language>.md (appstore.md for English); pictures are git blobs of the private marketing repo at the commit below.",
   "marketing": "D:/DinoMarketing",
-  "commit": "f92ffbd6b34cc9c4efe5d4a581763dfccf20de90",
+  "commit": "5ce6b3fb15d8acfc750c33c4d88e779d0b65b43a",
   "listingsDir": "docs/store-listings/dino",
   "supportUrl": "https://elinsoft.co.uk/dino",
   "marketingUrl": "https://elinsoft.co.uk/dino",

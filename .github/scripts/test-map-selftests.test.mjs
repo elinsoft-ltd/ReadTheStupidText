@@ -202,7 +202,7 @@ const READERS = {
         scan: 'tools/emulator/test-build-key.ps1:250',
     },
     'tools/emulator/lint-flows.ps1': {
-        'emulator-lint': '.github/workflows/tools-selftests.yml:544',
+        'emulator-lint': '.github/workflows/tools-selftests.yml:632',
         'emulator-lintselftest': 'tools/emulator/test-lint-flows.ps1:8',
         'emulator-nobuild': 'tools/emulator/run-flows.ps1:101',
         scan: SCAN,

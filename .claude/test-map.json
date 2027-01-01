@@ -185,6 +185,8 @@
     { "path": ".github/scripts/changed-since-pass*.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "changed-since-pass.test.mjs runs it; the three Dino app builds call it (Slice 734 B)" },
     { "path": ".github/scripts/mac-preflight*.mjs", "run": ["scripts-node", "scripts-node-owner"], "why": "mac-preflight.test.mjs runs it with a fake fetch; the preflight job of every Mac workflow calls it (Slice 733 D1)" },
     { "path": ".github/scripts/check-reader-schema*.mjs", "run": ["scripts-node", "scripts-node-owner"] },
+    { "path": ".github/scripts/check-hidden-packs*", "run": ["scripts-node", "scripts-node-owner"], "why": "check-hidden-packs.test.mjs runs it and reads its live-list fixture; dino-store.yml and tools-selftests.yml call it (Slice 801 part C)" },
+    { "path": "tools/dino/reader-schema/hidden-packs.json", "run": ["scripts-node", "scripts-node-owner"], "why": "check-hidden-packs.test.mjs reads the tracked exceptions and expects today's catalogue to pass with them (Slice 801 part C)" },
     { "path": ".github/actions/dino-content/**", "run": ["scripts-node", "scripts-node-owner"] },
 
     { "path": ".claude/**", "none": true, "why": "Claude config (agents, settings, merge gate) reaches no test; site-checks ignores .claude" },
