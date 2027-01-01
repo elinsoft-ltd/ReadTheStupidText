@@ -177,7 +177,11 @@ A count is a name plus a few values from fixed lists:
   a book's better pictures arrived (from which picture quality to which; all from fixed lists; no speed, no book and no
   text).
 
-- `install_source` (Dino, Android only): once per install, where the install came from. The app asks the Google
+- `install_source` (Dino, Android and iPhone/iPad): once per install, where the install came from. On iPhone and
+  iPad the app gets a one-day code from Apple (AdServices), sends it only to our server, and our server asks Apple
+  with it whether the install came from an Apple ad. Only "yes" (Apple ad) or "no" (no ad or link) is kept, as
+  below; the code and Apple's reply are not kept, logged or sent to anyone else, and the app does not ask to track
+  you, does not read the advertising identifier and has no advertising software. On Android the app asks the Google
   Play app on the device for it, through Google Play's own Install Referrer (once; if Google Play does not answer,
   again the next times the app starts, three times at most). It keeps only one value on the device, sends it as
   this count and puts it on every later count as `installCampaign`: a name in the format of our own links and ads,

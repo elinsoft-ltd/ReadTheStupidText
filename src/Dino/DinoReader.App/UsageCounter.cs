@@ -100,11 +100,13 @@ public sealed class UsageCounter
 	private bool SendInstallSource(string campaign) =>
 		RecordGeneral(UsageEventName.InstallSource, UsageEvent.NoLanguage, campaign) || InstallCampaignRun.NotPicked(Enabled && _config.HasCopy, _config.Current.Telemetry, _session.Roll);
 
-	// Slice 756: Android asks Google Play; the other platforms have no source yet (part B adds iOS), so their counts carry no installCampaign.
+	// Slice 756: Android asks Google Play, iPhone asks Apple (AdServices, through our own server); Windows has no source, so its counts carry no installCampaign.
 	private static IInstallSource? PlatformInstallSource()
 	{
 #if ANDROID
 		return new InstallReferrerSource();
+#elif IOS
+		return new AppleAdsSource();
 #else
 		return null;
 #endif
