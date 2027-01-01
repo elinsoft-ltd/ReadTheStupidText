@@ -1503,7 +1503,7 @@ test('Slice 570: a missing meta.json beside the uploaded file means access unkno
 });
 
 // ---- Slice 648 E2: the free preview ----
-import { clipLinesOf, ensurePreview, packsArgOf, previewFilesOf, previewKeysOf, previewPreparer, previewWanted } from './publish-store-books.mjs';
+import { checkedNeedsOf, clipLinesOf, ensurePreview, packsArgOf, PREVIEW_PACKAGE_MIN_BYTES, previewFilesOf, previewKeysOf, previewPreparer, previewSizeOfLive, previewWanted } from './publish-store-books.mjs';
 
 // Slice 804 A1: a paid book's preview goes up in the book's own step, before its meta.json.
 const paidMeta = (extra = {}) => ({ access: 'paid', audio: { fa: { version: 2 }, de: { version: 1 } }, ...extra });
@@ -2213,4 +2213,74 @@ test('Slice 776: gatePlan holds back a new book whose writer has no names', () =
 
 test('Slice 776: the publish check and the author-names tool name the same 22 languages', () => {
     assert.deepEqual(AUTHOR_NAME_LANGUAGES, AUTHOR_TOOL_LANGUAGES);
+});
+
+// ---- Slice 808: a free preview always has its pictures ----
+const GOOD_PACKAGE_BYTES = 457_002; // the smallest live good preview package
+const BROKEN_PACKAGE_BYTES = 7_788; // the live one whose pictures were pointer texts
+
+test('Slice 808 A: the page pictures and the cover the builder names reach the pull, and nothing else outside the book\'s own folders does', () => {
+    const out = ['content/dino/bee/pictures/page-1.jpg', 'content/dino/bee/pictures/page-2.jpg', 'content/dino/bee/cover.jpg', 'content/dino/bee/audio/fa/1.mp3', 'preview bee: 2 pages'].join('\n');
+    assert.deepEqual(clipLinesOf('bee', out), ['content/dino/bee/pictures/page-1.jpg', 'content/dino/bee/pictures/page-2.jpg', 'content/dino/bee/cover.jpg', 'content/dino/bee/audio/fa/1.mp3']);
+    assert.deepEqual(clipLinesOf('bee', ['content/dino/other/pictures/page-1.jpg', 'content/dino/bee/pictures/a/b.jpg', 'content/dino/bee/pictures/../x.jpg', 'content/dino/bee/cover.jpg.bak', 'content/dino/bee/book.json'].join('\n')), []);
+});
+
+test('Slice 808 A: a path the builder names that the pull would not take fails the step, so a needed picture can never become a stub', () => {
+    assert.deepEqual(checkedNeedsOf('bee', 'content/dino/bee/pictures/page-1.jpg\nstray message\n'), ['content/dino/bee/pictures/page-1.jpg']);
+    assert.throws(() => checkedNeedsOf('bee', 'content/dino/bee/pictures/page-1.jpg\ncontent/dino/bee/pictures/*.jpg\n'), /named 1 path\(s\) the pull would not take/);
+    assert.throws(() => checkedNeedsOf('bee', 'content/dino/bee/inside/1.jpg\n'), /named 1 path/);
+});
+
+test('Slice 808 A: the preparer pulls the pictures together with the clips, in one pull, before the build', () => {
+    const calls = [];
+    const needs = { status: 0, clips: ['content/dino/bee/pictures/page-1.jpg', 'content/dino/bee/cover.jpg', 'content/dino/bee/audio/fa/1.mp3'] };
+    previewPreparer({ needs: () => needs, pullClips: (stem, files) => calls.push(['pull', files]), build: () => { calls.push(['build']); return 0; }, outRoot: '/o' })('bee', { version: 4, needPackage: true, audio: { fa: 2 } });
+    assert.deepEqual(calls, [['pull', needs.clips], ['build']]);
+});
+
+test('Slice 808 C: a preview package under the minimum is built again under the same name; a good one and every sound zip are left alone', () => {
+    const allThere = ['preview-v4.dino', 'preview-audio-de-v1.zip', 'preview-audio-fa-v2.zip'];
+    const broken = previewRun({ inBucket: allThere });
+    const asked = [];
+    const sizeOf = (bytes) => (upload) => { asked.push(upload.name); return bytes; };
+    const run = (result, bytes) => ensurePreview({ id: B, version: 4, meta: paidMeta() }, {
+        exists: ({ key }) => allThere.some((name) => key.endsWith(`/${name}`)), prepare: (need) => result.events.push(['prepare', need]),
+        put: (upload) => result.events.push(['put', upload.name, upload.isPreview]), folderOf: () => '/out/b', fileExists: () => true, size: sizeOf(bytes),
+    });
+    assert.deepEqual(run(broken, BROKEN_PACKAGE_BYTES), ['preview-v4.dino']);
+    assert.deepEqual(broken.events, [['prepare', { id: B, version: 4, needPackage: true, audio: {} }], ['put', 'preview-v4.dino', true]]);
+    assert.deepEqual(asked, ['preview-v4.dino'], 'only the package is measured, never a sound zip');
+    const good = previewRun();
+    assert.deepEqual(run(good, GOOD_PACKAGE_BYTES), []);
+    assert.deepEqual(good.events, []);
+    assert.ok(GOOD_PACKAGE_BYTES > 4 * PREVIEW_PACKAGE_MIN_BYTES && BROKEN_PACKAGE_BYTES < PREVIEW_PACKAGE_MIN_BYTES / 10, 'the minimum sits far from both the good and the broken size');
+});
+
+test('Slice 808 C: a size that cannot be read never rebuilds anything', () => {
+    for (const bytes of [null, undefined, Number.NaN, -1, '7788']) {
+        const events = [];
+        const sent = ensurePreview({ id: B, version: 4, meta: paidMeta() }, { exists: () => true, prepare: () => events.push('prepare'), put: () => events.push('put'), folderOf: () => '/o', size: () => bytes });
+        assert.deepEqual([sent, events], [[], []], String(bytes));
+    }
+    const events = [];
+    ensurePreview({ id: B, version: 4, meta: paidMeta() }, { exists: () => true, prepare: () => events.push('prepare'), put: () => events.push('put'), folderOf: () => '/o', size: () => { throw new Error('offline'); } });
+    assert.deepEqual(events, []);
+    assert.deepEqual(ensurePreview({ id: B, version: 4, meta: paidMeta() }, { exists: () => true, prepare: () => events.push('prepare'), put: () => events.push('put'), folderOf: () => '/o' }), [], 'no size function: as before');
+});
+
+test('Slice 808 C: a broken package whose rebuild fails leaves the book as it is (throws before any send)', () => {
+    const events = [];
+    assert.throws(() => ensurePreview({ id: B, version: 4, meta: paidMeta() }, { exists: () => true, prepare: () => { throw new Error('stub picture'); }, put: () => events.push('put'), folderOf: () => '/o', size: () => BROKEN_PACKAGE_BYTES }), /could not be built.*preview-v4\.dino.*stub picture/);
+    assert.deepEqual(events, []);
+});
+
+test('Slice 808 C: the live size is one HEAD request to the public route, and anything unreadable is null', () => {
+    const fake = (stdout, status = 0) => { const seen = []; return { seen, run: (...args) => { seen.push(args); return { status, stdout }; } }; };
+    const good = fake('7788\n');
+    assert.equal(previewSizeOfLive({ id: B, version: 4 }, { run: good.run, base: 'https://x.test/api/stories' }), 7788);
+    assert.ok(good.seen[0][1].includes(`https://x.test/api/stories/${B}/preview?v=4`));
+    assert.equal(previewSizeOfLive({ id: B, version: 4 }, { run: fake('').run }), null);
+    assert.equal(previewSizeOfLive({ id: B, version: 4 }, { run: fake('12', 1).run }), null);
+    assert.equal(previewSizeOfLive({ id: B, version: 4 }, { run: fake('abc').run }), null);
+    assert.equal(previewSizeOfLive({ id: B, version: Number.NaN }, { run: fake('5').run }), null);
 });
