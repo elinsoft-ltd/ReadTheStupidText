@@ -577,6 +577,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 802 | Dino: on an iPad the Japanese text card cuts its last line, with room left in the card | built, merged #2984 (c43324558, 2027-01-01); checks in unverified.md, small review findings in small-findings.md | #2984 | | [802](../slices/802-dino-ipad-japanese-text-card-cuts-last-line.md) |
 | 808 | Dino: a free preview always has its pictures | built, merged #2996 (494306d01, 2027-01-01); proven live 2027-01-01 (store run 53187874278); small review findings in small-findings.md | #2996 | | [808](../slices/808-dino-preview-keeps-its-pictures.md) |
 | 776 | Dino store: search in every story language, author pages, new rows and filters | built, all parts merged: A #2946 (974c90661), B #2956 (3be061c65), C #2979 (01a84d8c4), 2027-01-01; C is in no release tag yet (read 2027-01-01); checks in unverified.md (with the owner's read of the Farsi author names), small review findings in small-findings.md | #2946, #2956, #2979 | | [776](../slices/776-dino-store-search-authors-filters.md) |
+| 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | built, all parts merged: A #2982 (ed3cd9bb5), B #2998 (c3846ece6), 2027-01-01; checks in unverified.md, small review findings in small-findings.md | #2982, #2998 | | [800](../slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
 
 ## Shared
 

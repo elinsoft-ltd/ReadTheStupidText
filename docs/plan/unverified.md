@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
+- [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.
+- [session] The next `dino-store.yml` run with part B's code (its `--refresh-readers` step).
+
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part C) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [phone] Part C: On offer appears after a late price read without moving the covers in view, and each row keeps its sideways position.
 - [session] Part C, iPhone: On offer fills only from the checked offers.
