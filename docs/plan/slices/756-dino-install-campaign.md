@@ -65,6 +65,8 @@ Decided by this planning session, from the owner's request and standing rules:
 These five are also in `docs/plan/small-findings.md`.
 
 **B. iOS: installs from Apple Ads**
+
+*In progress (claimed).*
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** A (uses its field, its stored value and its Worker check)
 
