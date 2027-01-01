@@ -31,6 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw "The audio of $stem is incomplete (see the line
 # and judges that file (the one about to be sent) against the live list and app-config. A non-zero exit of either stops the script before anything is sent or deleted.
 function Invoke-HiddenPackGuard([string]$MetaPath) {
   $repoRoot = Join-Path $PSScriptRoot '..' '..'
+  $MetaPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($MetaPath) # absolute before Push-Location: -Root may be relative to the caller's folder
   $verdict = Join-Path ([IO.Path]::GetTempPath()) "reader-verdict-$Id-$PID.json"
   try {
     & dotnet run --project (Join-Path $PSScriptRoot 'DinoReader.BookBuilder') --configuration Release -- check-schema $stem --verdict $verdict

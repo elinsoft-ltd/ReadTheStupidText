@@ -212,6 +212,7 @@ test('upload-store-story.ps1 runs the guard before its first send or delete, -Ch
   assert.ok(guardCall > 0);
   for (const later of ["\nif ($meta.access -eq 'paid') { Remove-PublicBook }", '\nif (-not $MetaOnly) {', "\nSend-Object 'meta.json'"]) assert.ok(guardCall < script.indexOf(later), later);
   assert.ok(script.includes('Invoke-HiddenPackGuard $copy'), 'the dry run checks a temporary copy');
+  assert.ok(script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') > 0 && script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') < script.indexOf('Push-Location $repoRoot'), 'the meta path is made absolute before the folder changes');
   assert.match(script, /check-schema \$stem --verdict \$verdict/);
   assert.match(script, /check-hidden-packs\.mjs --reader-verdict \$verdict --meta \$MetaPath --id \$Id/);
   assert.match(script, /the hidden-language guard did not run/);
