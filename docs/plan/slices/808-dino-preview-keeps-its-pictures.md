@@ -29,9 +29,14 @@ So every new book, and every new story version, gets an empty preview from now o
 
 - [x] **1. The preview is built from real pictures.** The pull before `build-preview` keeps every file the package needs (the cut's page pictures, the cover, and anything else `WritePackageAsync` reads) as well as the clips. `preview-needs` names them, or the pull is done another way that cannot turn them into stubs; the build's own list of needed files decides, not a second hand-kept list. Later steps of the same book, and of the next book, still find what they need.
 - [x] **2. The builder refuses a stub.** `build-preview --package` fails with a clear line naming the file when a picture it packs is a Git LFS pointer or not a picture, so the book is not published with an empty preview.
-- [x] **3. A broken preview already in the bucket is replaced, with no hand step.** `ensurePreview` skips a file that exists, so the Fisherman would keep its empty preview for good. The publisher recognises a preview package that is too small to hold pictures (or holds stubs) and builds it again under the same name, also for a live book that is otherwise up to date. Normal previews are never rebuilt. The Worker serves the preview with `max-age=3600` and an ETag, so phones pick the new file up within the hour.
+- [x] **3. A broken preview already in the bucket is replaced, with no hand step.** `ensurePreview` skips a file that exists, so the Fisherman would keep its empty preview for good. The publisher recognises a preview package that is too small to hold pictures (or holds stubs) and builds it again under the same name, also for a live book that is otherwise up to date. Normal previews are never rebuilt. A phone that has not opened the broken preview gets the new file at its next open. A phone that has opened it keeps the empty copy (the app compares book and story version only, `FreePreview.cs` `HoldsStoryOf`) until it opens another book's preview (only one is kept), its cache is cleared, or the book gets a new version.
 - [x] **4. Tests:** a pull plan that would stub a needed picture fails; a stub picture is refused; a broken package is rebuilt and a good one is left alone.
 - [ ] **5. Live proof:** after the merge the store run replaces the Fisherman's preview; read the live file (pictures, not pointers) and open it in the app.
+
+#### Review (2027-01-01, high, `reviews/s808-high.md`): 1 important, 3 small
+
+- Important, no code change: a phone that already opened the broken preview keeps the empty copy. Accepted: the broken file was live for a short time, for one book, and the copy goes as soon as another preview is opened; a new book version would make everyone download the whole book again. Item 3's sentence is corrected. Items 1 and 2 stop new cases.
+- Small, not fixed: no test runs `PictureNeeds` itself; the list and the build differ for Good Enough, harmless today; two comments still say "only clips".
 
 #### Found in the same check, not part of this slice
 
