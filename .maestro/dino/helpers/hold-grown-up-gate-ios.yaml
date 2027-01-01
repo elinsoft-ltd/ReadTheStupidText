@@ -22,7 +22,7 @@ name: Pass the grown-up gate on iOS from the open sheet (helper)
     condition: ${output.gateNumbers.length == 2}
     label: The grown-up gate question must hold exactly two numbers
 - evalScript: ${output.gateAnswer = String(output.gateNumbers[0] + output.gateNumbers[1])}
-# The answer has two or three digits (30 to 178).
+# The answer has two digits (21 to 50, Slice 807); the third tap below only serves an older release build, whose answers went up to 178.
 - tapOn:
     id: ${'GateKey' + output.gateAnswer.charAt(0)}
     waitToSettleTimeoutMs: 200
