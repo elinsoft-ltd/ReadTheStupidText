@@ -128,12 +128,17 @@ All judged on pictures; evidence under `D:\ReadTheStupidText-worktrees\reviews\s
 - review read: `D:\ReadTheStupidText-worktrees\reviews\802-high.md` findings 6/6 "so uneven Japanese/Chinese lines stay uncorrected when their errors cancel"
 - review read: `D:\ReadTheStupidText-worktrees\reviews\802-check.md` findings 0/0 "No findings."
 - review read: `D:\ReadTheStupidText-worktrees\reviews\802-check-2.md` findings 3/3 "proof is read from line 0 only"
+- Skipped #1 (`reviews/802-check-3.md`): "the new reader `test-contact-sheet.ps1:50` never reads `helpers/`; line 45 does" - small; `.github/scripts/test-map-selftests.test.mjs`, `.claude/test-map.json`: only the cited line is wrong, the test groups picked are right.
+- Skipped #2 (`reviews/802-check-3.md`): "the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet" - small; `tools/emulator/screenshot-frames.json`: seen only by a developer who runs `contact-sheet.ps1`.
+- Skipped #3 (`reviews/802-check-3.md`): the `ios-back-cover-en` row lost a space - small; `tools/emulator/screenshot-frames.json`: spacing only.
+- review read: `D:\ReadTheStupidText-worktrees\reviews\802-check-3.md` findings 3/3 "the four `${LANG_CODE}` rows always show NO SHOT on the contact sheet"
 
 ## Review
 
 - `D:\ReadTheStupidText-worktrees\reviews\802-high.md`: 1 important, 5 small.
 - `D:\ReadTheStupidText-worktrees\reviews\802-check.md`: clean.
 - `D:\ReadTheStupidText-worktrees\reviews\802-check-2.md`: 0 important, 3 small.
+- `D:\ReadTheStupidText-worktrees\reviews\802-check-3.md` (three files, on the newer main): 0 important, 3 small.
 
 ## Verification
 
