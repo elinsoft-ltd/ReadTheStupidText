@@ -1,9 +1,9 @@
 ### Slice 816 — Dino: the server-error alarm ignores Sonos's expected answers
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
-**Untried:** whether the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field at all (probe, item 1)
+**Untried:** none left (the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field: probed, item 1)
 
 **Analytics:** none: no app screen or event changes; one field is added to the server's own request row, for the alarm.
 
@@ -32,7 +32,8 @@
 
 #### Work
 
-- [ ] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
+- [x] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
+  Result (live, 2027-01-01 23:23Z, last 7 days): it works. The new trigger query counts all 150 rows, which have no `fault` (`test_alert`: 1 episode, peak 150). `NOT client=speak*` in its place counts 0 (no episode). On a field only some rows have: of 8226 `api_requests` rows 2026 have `source`; `source=data*` matches 462 and `NOT source=data*` keeps 7764, which is every other row, the 6200 without `source` included.
 - [ ] **2.** `worker/sonos.ts`, `worker/index.ts`, `worker/api-timing.ts`: the fault code reaches the request row. Tests: a retry row has `fault=Client.NOT_LINKED_RETRY`; an unexpected error has `fault=Server.ServiceUnavailable`; a good answer and another route have no `fault`.
 - [ ] **3.** After the Worker with item 2 is live (the merge must not carry `[skip ci]`), save `api-server-5xx-24h` as `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`, with the same filter in its display query (the whole definition is sent, as `save_alert` needs).
 - [ ] **4.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: the field, the query, what still fires.
