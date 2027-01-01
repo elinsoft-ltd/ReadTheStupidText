@@ -153,13 +153,13 @@ jobs:
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
-      # The tests that read content/dino and need no other pack: the clip folders against their manifests, the forbidden Farsi words in every book's translation, and each translation's voices against the English audio (Slice 750 T1).
+      # The tests that read content/dino and need no other pack: the clip folders against their manifests, the forbidden Farsi words in every book's translation, each translation's voices against the English audio (Slice 750 T1), and the harm words in every story text (The Boy Who Cried Wolf merged without that test and broke it on main, 2027-01-01).
       - name: Run the Dino tests that read the pulled books
         env:
           DINO_CONTENT_R2_ACCOUNT_ID: ${{ secrets.DINO_CONTENT_R2_ACCOUNT_ID }}
           DINO_CONTENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
-        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests" --filter-class "DinoReader.Tests.TranslationOnlyLanguageTests"
+        run: dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --configuration Release --filter-class "DinoReader.Tests.AudioClipManifestTests" --filter-class "DinoReader.Tests.FarsiGlossaryTests" --filter-class "DinoReader.Tests.TranslationOnlyLanguageTests" --filter-class "DinoReader.Tests.GentleTextTests"
 
   # The shared engine's tests (Domain, Application, Documents, Infrastructure's engines, Mobile.Shared's pure logic):
   # both products ship this code, so release-shared.yml gates the RTST and the Dino Reader builds on it.

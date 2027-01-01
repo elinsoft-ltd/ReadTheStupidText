@@ -22,6 +22,8 @@ public sealed class GentleTextTests
         ["The Fisherman and the Jinni"] = ["knife"],
         // Page text: "I'd rather sit by the fire and purr than chase mice" (the old Cat by the hearth in the original tale).
         ["The Bremen Town Musicians"] = ["fire"],
+        // Page text: "And now my bread is burnt!" and "Now the Boy was really frightened" (nobody is hurt; the owner accepted the text on 2026-12-31 and the book on 2027-01-01, art.md "Accepted by the user").
+        ["The Boy Who Cried Wolf"] = ["burnt", "frightened"],
     };
 
     private static readonly Regex BannedPattern = new(
