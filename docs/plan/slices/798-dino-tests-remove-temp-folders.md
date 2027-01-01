@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*In progress (claimed).*
+*Built 2027-01-01 (items 1-5 in a cloud session on Linux; checked per file on Windows on the PC and reviewed there), not merged.*
 
 **Untried:** a test file run with `TEMP`, `TMP` and `TMPDIR` pointed at its own empty folder (no test was run for this plan; the findings below are read from the code)
 
@@ -63,9 +63,37 @@ The script that last test runs, `.github/scripts/ios-sim-replace.sh`, also makes
 
 Each file run with `node --test <file>`, TEMP, TMP and TMPDIR at its own new empty folder, after the change: `save-guard-and-lineup` 24 pass / 11 fail / 1 skipped (same as the probe), `picture-log` 18 / 0, `picture-files` 22 / 1 fail (same as the probe), `illustrator-usage` 10 / 0, `collect` 24 / 0, `build-preview` 18 / 0, `ios-sim-replace` 14 / 0. Every folder was empty afterwards, except `picture-files`: 4 entries, all named `CoreFxPipe_PSHost...`, `clr-debug-pipe-...`, `dotnet-diagnostic-...` (pipes and sockets of the `pwsh` process the test starts, not folders the test made; none is a `mkdtemp` folder). No test was skipped for a missing tool except the one Windows-only skip in `save-guard-and-lineup` (`log row (Slice 694 part E): a failed small copy removes the page's stale small copy`, read-only attribute needs Windows); `pwsh` and Pillow were present.
 
-The Windows run of the same check is still to be done on the PC; it is not claimed here.
+## Verification results (Windows, PC)
+
+Run on 2027-01-01: each of the seven files alone through `node .github/scripts/test-map.mjs files <file>`, with TEMP, TMP and TMPDIR at its own new empty folder. All passed, 0 failed, 0 skipped, and 0 entries were left in every folder. So the 11 `save-guard-and-lineup` failures and the 1 `picture-files` failure seen on Linux do not happen on Windows.
+
+| File | Tests passed | Entries left |
+| --- | --- | --- |
+| `collect` | 24 | 0 |
+| `picture-log` | 18 | 0 |
+| `illustrator-usage` | 10 | 0 |
+| `ios-sim-replace` | 14 | 0 |
+| `picture-files` | 23 | 0 |
+| `build-preview` | 18 | 0 |
+| `save-guard-and-lineup` | 36 | 0 |
 
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`.
 - Each of the seven files run with `node --test <file>` and `TEMP`, `TMP` and `TMPDIR` pointed at its own new empty folder: the tests pass and that folder is empty afterwards. A test skipped for a missing tool (`pwsh`, Pillow) is named, since it made no folder in that run.
+
+*Changed while building:* the cloud session could not start its review agent, so the review and the Windows runs were done on the PC. No device checks: no app code changed.
+
+#### From review
+
+One medium review (75 changed code lines): 0 important, 2 small, neither fixed.
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s798-medium.md findings 2/2 "On macOS the TMPDIR override may not reach the script's `mktemp` files."
+
+- Skipped #1 (`reviews/s798-medium.md`): "On macOS the TMPDIR override may not reach" - small, so recorded and not fixed under the review triage rule; it is unconfirmed, and CI runs this test on ubuntu.
+- Skipped #2 (`reviews/s798-medium.md`): "One folder that cannot be removed leaves every later one behind" - small, so recorded and not fixed under the review triage rule.
+
+#### Small review findings (not fixed)
+
+- .github/scripts/ios-sim-replace.test.mjs:54 macOS `mktemp` may ignore TMPDIR, so the script's temp files would not be removed (unconfirmed; CI runs this test on ubuntu) (reviews/s798-medium.md #1)
+- .claude/skills/create-dino-story/save-guard-and-lineup.test.mjs:24 one locked folder would stop the clean-up of the remaining ones, same loop in all seven files (reviews/s798-medium.md #2)
