@@ -1,13 +1,24 @@
 ### Slice 801 — Dino: the audio pack language always matches the language the book opens in
 **Product:** Dino
 
-*In progress (2027-01-01): investigation first; no app change until the cause is confirmed here and the owner's scope answers are written below.*
+*In progress (2027-01-01). The app part may be built once the emulator reproduction is recorded below. Nothing live (store list, packs, workflows) changes in this slice.*
 
-**Analytics:** to be decided with the fix (the present events may not show which pack was wanted and why).
+**Analytics:** a book kept closed, or opened without sound, with the reading language, the reason (hidden by this app's reader version is its own reason, not `no_pack`), which pack languages the phone holds, and how the wait ended (sound arrived, failed, or the person left).
 
-**Untried:** an app of reader 2 playing a reader 3 pack that the store list names as readable by it (way out 1).
+**Untried:** none
 
-**Touches:** `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (under 20 lines); the store side depends on the owner's choice among the ways out.
+**Touches:** `src/Dino/DinoReader.Core/ShelfArrivals.cs` (over 20 lines), `src/Dino/DinoReader.Core/PackExpectation.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/StoryTile.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), every other way into a read found below, `worker/events.ts` (under 20 lines), Dino tests and strings.
+
+**Owner's answers (2027-01-01), to four scope questions:** "1-ok 2- what do you mean? it should not open it should be disabled if the full download is not finished for it. we even have a fucking design for it. why it was not the fucking case? 3 and 4 ok"
+
+**Decisions from those answers** (the session's wording):
+
+1. The pack language always matches the language the book opens in: every book, Android, iOS and Windows, also after a language change.
+2. A store book whose sound in the reading language is not on the phone stays closed, whatever the reason: still coming, failed, offline, or hidden from this app version. The proposal to open it and wait inside was rejected. The existing design rules: Slice 596 ("A book is ready when its pictures and its main-language sound are in"; dark cover; a tap only shakes). Every other way into a read follows the same rule. A book already on the phone with an older working pack stays open; an own book with no store pack is not affected. When the sound exists only for a newer app, the cover says so and leads to the update (the nearest drawn state if the design has none, noted here).
+3. Phones already in this state repair themselves at the next start or shelf show.
+4. Analytics as in the line above.
+
+The live store list (ways out below) is a separate decision, still with the owner.
 
 **Owner's words (2027-01-01):** "Bug: Dino, Android. A German user's books open in German but play silently, because the app downloads the English audio pack." ... "State the confirmed cause, with file and line, before changing anything. If you cannot reproduce it, say so and stop. Do not ship a guess." Done when: "The audio pack language always matches the" (the message was cut off here; read as: the language the book opens in).
 
@@ -20,8 +31,8 @@
 
 - [ ] Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open).
 - [ ] Cause with file:line, written below.
-- [ ] Fix (waits for the owner's scope answers), covering Android, iOS and Windows, recovering phones already in this state.
-- [ ] Tests that fail before the fix; device flow before and after; analytics for a wrong or missing pack.
+- [ ] Fix per the four decisions, on Android, iOS and Windows, with every way into a read listed here (`PackWait.ReadWithoutPack`, playlists, continue reading, deep links, a language change with the book already on the shelf, and any other).
+- [ ] Tests that fail before the fix; analytics; device flows on Android, the iOS simulator and the Windows VM; before and after.
 
 #### Cause
 
