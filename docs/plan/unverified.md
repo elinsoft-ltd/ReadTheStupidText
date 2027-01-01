@@ -38,6 +38,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 803: Dino: the grown-up lock asks an addition written in digits ([slice](slices/803-dino-lock-addition-in-digits.md))
+- [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
+- [phone] What TalkBack actually says aloud for the sum.
+- [owner] What VoiceOver and Narrator actually say aloud for the sum.
+
 ### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part B) ([slice](slices/777-dino-plus-growing-library.md))
 - [owner] **You:** the day-5 reminder and the Dino Plus page on a real iPhone. | Once a Dino release holds PR 2940, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build with notifications allowed and say if the "In 5 days" line or the reminder is wrong.
 - [phone] A real Google Play trial on the test track, once the new Worker is live: the reminder is set after buying, and gone after cancelling in Play and opening the app again (needs a signed-in Play test account; the phone check uses the pretend store).

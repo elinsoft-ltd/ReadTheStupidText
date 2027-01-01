@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2027-01-01 (PR #2970, commit 290c3b351), not merged; open checks are under Not yet verified.*
+*Built 2027-01-01, merged as PR #2970 (db60f4141); not yet in a release; open checks are under Not yet verified.*
 
 **Placement:** local
 
