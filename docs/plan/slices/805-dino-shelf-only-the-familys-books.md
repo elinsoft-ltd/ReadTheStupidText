@@ -1,7 +1,7 @@
 ### Slice 805 — Dino: the shelf holds only the books the family got, every other book lives in the Store
 **Product:** Dino
 
-*In progress (claimed 2027-01-01, side request), draft PR. Priority 9 (owner). Merges after Slice 801 part B (PR #2962).*
+*Built 2027-01-01, draft PR #2977, not merged: merges after Slice 801 part B (PR #2962). Priority 9 (owner).*
 
 **Untried:** none
 
@@ -38,6 +38,44 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - An update over an install of 1.152.x: the extra covers are gone at the first start and the family's books and their order are unchanged.
 - The start with 23 store books is not slower than before (the first-layout and shelf-drawn marks of Slice 775 C1b).
 
-**Built (cloud batch 1, 2027-01-01):** Core `ShelfBooks.Own` replaces `Build`/`ShelfCover`/`ShelfTap`/`ShelfEver`; `ShelfListIndex` and `ShelfFirstPart` (Core) and `GalleryPage.ShelfFirstPart.cs` are deleted; `GalleryPage.ShelfPreview.cs` keeps only `ChildShelfBooks`; `StoryTile` lost `Cover`, "New" and the lock mark (XAML badges gone); `StoreClient.ShelfIndex.cs` keeps only the list moment and deletes `store-shelf.json` once at the first start (`DeleteLegacyShelfIndex`); `CoverFilesOnDisk`/`CoverOnDisk` removed; `shelf-new-books.yaml` rewritten and `ios-shelf-new-books.yaml` written (closes the plan.md line "The iPhone twin of `shelf-new-books.yaml` is not written": the index pass removes it); `paid-shelf-locked.ps1` needed no change (it reads the parents' shelf banners). Rules added to `src/Dino/DinoReader.App/CLAUDE.md` and `docs/analytics/events.md`. Not built here: all of `src/Dino/DinoReader.App` (MAUI) and the Windows head; the flows were not run.
+**Built (cloud batch 1, 2027-01-01):** Core `ShelfBooks.Own` replaces `Build`/`ShelfCover`/`ShelfTap`/`ShelfEver`; `ShelfListIndex` and `ShelfFirstPart` (Core) and `GalleryPage.ShelfFirstPart.cs` are deleted; `GalleryPage.ShelfPreview.cs` keeps only `ChildShelfBooks`; `StoryTile` lost `Cover`, "New" and the lock mark (XAML badges gone); `StoreClient.ShelfIndex.cs` keeps only the list moment and deletes `store-shelf.json` once at the first start (`DeleteLegacyShelfIndex`); `CoverFilesOnDisk`/`CoverOnDisk` removed; `shelf-new-books.yaml` rewritten and `ios-shelf-new-books.yaml` written (closes the plan.md line "The iPhone twin of `shelf-new-books.yaml` is not written": the index pass removes it); `paid-shelf-locked.ps1` needed no change (it reads the parents' shelf banners). Rules added to `src/Dino/DinoReader.App/CLAUDE.md` and `docs/analytics/events.md`. The cloud batch did not build `src/Dino/DinoReader.App` (MAUI) or the Windows head and did not run the flows; the device checks below came after.
 
 **Overlap:** Slice 801's app part (PR #2962) also changes `GalleryPage.ShelfPreview.cs`, `GalleryPage.xaml.cs`, `StoreClient.cs` and `StoryTile.cs`; whichever merges second brings in `main` first.
+
+#### Device checks (2027-01-01)
+
+- Android S21: `shelf-new-books.yaml` passed, including the restart with the store unreachable; `paid-shelf-locked`, `store-locked-shelf-buy` and `store-thank-you` passed.
+- Android S21, update: an install of 1.152.0 showed no extra covers, so the update ran over `dino-v1.152.7`. The extra covers and `store-shelf.json` were gone at the first start, and the order of all 4 copies was unchanged.
+- Android S21, start time with 29 test store books: not slower. Median first layout 2178 -> 2194 ms, shelf log 3006 -> 3019 ms, 6 cold starts each.
+- Windows VM: the shelf listed only the family's 2 books with 4 in the test store, also after an app restart with no network adapter. An unowned book previewed from its book page; the preview said it had no sound (not checked why).
+- iPhone simulator: the shelf rule and the preview from the Store passed once (run 53170847658, up to the preview).
+
+#### Changed while building
+
+- `ios-shelf-new-books.yaml` has no restart step (its header says why): on the simulator the family's test books sometimes show only on the parents' shelf, as "Locked". `main`'s app did the same in probe runs 53179352901 and 53174958089; cause not known.
+- `tools/phone/checks/paid-shelf-locked.ps1` needed no change.
+
+#### Merge order
+
+- After Slice 801 part B (PR #2962).
+- At that join: drop `tile.Cover is null &&` from `MarkClosed`; keep `IsClosed`/`IsDarkCover` in `StoryTile` without the removed `Cover` members; delete the `BookDoorWiringTests` line asserting `MarkClosed(tile)` in `GalleryPage.ShelfPreview.cs`.
+- Then a medium review covering the join and what came after the high review, then an Android check of closed books on the shelf.
+
+*From review:* not recorded as per-finding lines: there is no findings file under `reviews/`. The cloud review (high, on `ce8a1117a`: 2 important, 6 small) and its triage are comments on PR #2977. Both important findings (#1 `MarkClosed` reads the removed `Cover`, #2 the `BookDoorWiringTests` line) exist only in the join with PR #2962 and are still open: they are the *Merge order* edits above.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs:28 dead code `ListIsHiddenOrTest`, also `ShelfTileSync.Append`/`ReplaceAt` and `SavedListMemory.RunIfCurrent` (PR #2977 cloud review #4)
+- src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs:261 stale comments here (`JustBoughtBooks`), in `StoreClient.cs:129` (sweep) and in `SavedListMemory.cs:88` (PR #2977 cloud review #5)
+- src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:13 the preference `dino.shelf.ever` is never removed from phones that ran 1.152.x (PR #2977 cloud review #6)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:957 the child's shelf shows one copy of a store id (PR #2977 cloud review #7)
+- tests/Dino/DinoReader.Tests/ShelfBooksTests.cs no new test for a dark cover with the new shelf list (PR #2977 cloud review #6)
+- .maestro/dino/shelf-new-books.yaml:57 the shelf assertion accepts either title, so it never proves a locked sold book stays hidden; the iOS twin too (PR #2977 cloud review #8)
+
+#### Not yet verified
+
+- [cloud] iPhone simulator: the shelf rule after a restart and offline.
+- [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked".
+- [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
+- [phone] Windows VM: why the preview opened from the book page said it had no sound.
+- [session] A green `node .github/scripts/test-map.mjs run` on the final commit: not recorded; PR #2977's checks were still pending on `cde3a55e4` when this was written.
