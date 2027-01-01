@@ -7,7 +7,9 @@
 
 **Analytics:** none: the same screen, buttons and events (`screen` `gate`, `gate_passed`, `gate_wrong_answer`, `gate_left`); only the numbers asked change
 
-**Touches:** `src/Dino/DinoReader.Core/GateChallenge.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateQuestionTests.cs`, `tests/Dino/DinoReader.Tests/GateKeypadTests.cs`, `.maestro/dino/helpers/hold-grown-up-gate-ios.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (check), `docs/store-listings/dino/app-review-notes.md`, `docs/design/dino-reader/2026-12-30-store-plus-lock/`
+**Touches:** `src/Dino/DinoReader.Core/GateChallenge.cs` (under 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/GateQuestionTests.cs`, `tests/Dino/DinoReader.Tests/GateKeypadTests.cs`, `tests/Dino/DinoReader.Tests/GalleryTests.cs`, `.maestro/dino/helpers/hold-grown-up-gate-ios.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (check), `docs/store-listings/dino/app-review-notes.md`, `docs/store-listings/dino/appstore.md`, `docs/design/dino-reader/2026-12-30-store-plus-lock/README.md`, `docs/design/dino-reader/2026-12-30-store-plus-lock/project/Lock.dc.html`, `docs/design/dino-reader/2026-12-30-store-plus-lock/project/Question.dc.html`, `docs/design/dino-reader/2026-12-30-store-plus-lock/project/canvas.json`
+
+**Untried:** none
 
 Follows up [Slice 803](803-dino-lock-addition-in-digits.md) (merged, PR #2970), which asks numbers from 12 to 89 and answers up to 178. Built on the PC because it is urgent.
 
