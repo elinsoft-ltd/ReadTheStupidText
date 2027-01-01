@@ -1,0 +1,173 @@
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+// Slice 776 A2, A5: the comparing form, where a match sits in the shown text, and what the store's search finds in the user's own story languages.
+public class StoreSearchTests
+{
+    private const string Ashkan = "Ashkan Sirous";
+    private const string AshkanFa = "اشکان سیروس";
+
+    private static StoreItem Item(string id, string title, string language = "en", string? author = null, Dictionary<string, string>? titles = null, Dictionary<string, Dictionary<string, string>>? names = null, bool readable = true) =>
+        new(id.PadLeft(32, '0'), title, language, readable ? 1 : 999, 1, 10, 5, null, "/d", null, 3, 5, author, titles, Authors: author is null ? null : [author], AuthorTranslations: names?.ToDictionary(entry => entry.Key, entry => (IReadOnlyDictionary<string, string>)entry.Value));
+
+    private static readonly Dictionary<string, Dictionary<string, string>> AshkanNames = new() { [Ashkan] = new() { ["en"] = Ashkan, ["fa"] = AshkanFa } };
+
+    private static readonly StoreItem[] Books =
+    [
+        Item("1", "The Ant and the Grasshopper", author: "Aesop"),
+        Item("2", "Giant Peaches", author: "Anthony Example"),
+        Item("3", "Anthony's Picnic", author: "Anthony Example"),
+        Item("4", "Moon Fox", titles: new() { ["fa"] = "روباه ماه", ["de"] = "Mondfuchs" }, author: Ashkan, names: AshkanNames),
+        Item("5", "Old Story", author: "Traditional"),
+    ];
+
+    private static string Shown(string text, SearchText.Mark? mark) => mark is { } m ? text.Substring(m.Start, m.Length) : string.Empty;
+
+    [Fact]
+    public void Ash_and_the_Farsi_letters_both_find_the_writer_with_English_and_Farsi()
+    {
+        foreach (string typed in new[] { "ash", "اش" })
+        {
+            StoreSearch.Result result = StoreSearch.Run(Books, typed, ["en", "fa"]);
+            StoreSearch.AuthorHit hit = Assert.Single(result.Authors);
+            Assert.Equal(Ashkan, hit.Writer);
+            Assert.Equal(1, hit.BookCount);
+        }
+    }
+
+    [Fact]
+    public void A_match_in_the_other_language_name_still_finds_the_writer_and_the_shown_name_follows_the_first_language()
+    {
+        StoreSearch.AuthorHit hit = Assert.Single(StoreSearch.Run(Books, "اش", ["fa", "en"]).Authors);
+        Assert.Equal(AshkanFa, hit.Shown);
+        Assert.Equal(Ashkan, hit.Original);
+        Assert.Equal("اش", Shown(hit.Shown, hit.ShownMark));
+        Assert.Null(hit.OriginalMark);
+    }
+
+    [Fact]
+    public void Ant_finds_The_Ant_and_Anthony_but_not_Giant()
+    {
+        StoreSearch.Result result = StoreSearch.Run(Books, "ant", ["en"]);
+        Assert.Equal(["Anthony's Picnic", "The Ant and the Grasshopper"], result.Stories.Select(hit => hit.Title)); // a title that starts with the words first
+        Assert.Equal("Ant", Shown("The Ant and the Grasshopper", result.Stories[1].Mark));
+        Assert.Equal("Anthony Example", Assert.Single(result.Authors).Writer);
+        Assert.Equal(2, result.Authors[0].BookCount);
+    }
+
+    [Fact]
+    public void A_language_the_user_does_not_have_is_not_searched()
+    {
+        Assert.True(StoreSearch.Run(Books, "Mondfuchs", ["en", "fa"]).IsEmpty);
+        Assert.Single(StoreSearch.Run(Books, "Mondfuchs", ["en", "de"]).Stories);
+        Assert.True(StoreSearch.Run(Books, "روباه", ["en"]).IsEmpty);
+        StoreSearch.StoryHit found = Assert.Single(StoreSearch.Run(Books, "روباه", ["en", "fa"]).Stories);
+        Assert.Equal("fa", found.Language);
+        Assert.Equal("روباه", Shown(found.Title, found.Mark));
+    }
+
+    [Fact]
+    public void Traditional_is_not_a_writer_and_a_book_that_cannot_be_read_is_never_found()
+    {
+        Assert.Empty(StoreSearch.Run(Books, "trad", ["en"]).Authors);
+        Assert.True(StoreSearch.Run([Item("9", "Future Tale", readable: false)], "future", ["en"]).IsEmpty);
+    }
+
+    [Fact]
+    public void Nothing_typed_or_only_marks_finds_nothing()
+    {
+        foreach (string typed in new[] { "", "  ", "\u064E\u064F", null! })
+        {
+            Assert.True(StoreSearch.Run(Books, typed, ["en"]).IsEmpty);
+        }
+    }
+
+    [Fact]
+    public void A_writer_without_names_is_found_by_the_one_name()
+    {
+        StoreSearch.AuthorHit hit = Assert.Single(StoreSearch.Run(Books, "aes", ["en", "fa"]).Authors);
+        Assert.Equal("Aesop", hit.Shown);
+        Assert.Null(hit.Original);
+    }
+
+    [Theory]
+    [InlineData("كي", "کی")]
+    [InlineData("ك", "ک")]
+    [InlineData("آب", "اب")]
+    [InlineData("مدرسة", "مدرسه")]
+    [InlineData("Café", "cafe")]
+    [InlineData("İstanbul", "istanbul")]
+    [InlineData("ISPARTA", "ısparta")]
+    public void Forms_of_one_letter_are_the_same_for_comparing(string one, string other)
+    {
+        Assert.Equal(SearchText.Fold(other).Text, SearchText.Fold(one).Text);
+        Assert.NotNull(SearchText.Find($"x {one}", other, false));
+    }
+
+    [Fact]
+    public void An_accent_typed_or_left_out_finds_the_same()
+    {
+        Assert.NotNull(SearchText.Find("Crème brûlée", "creme", false));
+        Assert.NotNull(SearchText.Find("Creme brulee", "crème", false));
+        Assert.NotNull(SearchText.Find("Crème brûlée", "brûl", false));
+    }
+
+    [Fact]
+    public void Persian_and_Arabic_spellings_find_the_same_book()
+    {
+        StoreItem[] fa = [Item("7", "Fox", "fa", titles: new() { ["fa"] = "کیک شکلاتی" })];
+        Assert.Single(StoreSearch.Run(fa, "كي", ["fa"]).Stories);
+        Assert.Single(StoreSearch.Run(fa, "کی", ["fa"]).Stories);
+    }
+
+    [Fact]
+    public void A_half_space_starts_a_word()
+    {
+        Assert.NotNull(SearchText.Find("کتاب\u200Cخانه", "خانه", false));
+        Assert.Null(SearchText.Find("کتابخانه", "خانه", false));
+    }
+
+    [Fact]
+    public void Chinese_and_Japanese_match_anywhere_and_other_languages_only_at_word_starts()
+    {
+        Assert.NotNull(SearchText.Find("小兔子的月亮", "兔子", SearchText.SearchesAnywhere("zh")));
+        Assert.Null(SearchText.Find("Giant", "ant", SearchText.SearchesAnywhere("en")));
+        StoreItem[] zh = [Item("8", "Moon", titles: new() { ["zh"] = "小兔子的月亮" })];
+        Assert.Equal("兔子", Shown("小兔子的月亮", Assert.Single(StoreSearch.Run(zh, "兔子", ["en", "zh"]).Stories).Mark));
+    }
+
+    [Theory]
+    [InlineData("Crème brûlée", "brule", "brûlé")] // accents are not typed
+    [InlineData("Crème brûlée", "BRUL", "brûl")]
+    [InlineData("Cre\u0300me brûlée", "creme", "Cre\u0300me")] // a decomposed accent stays inside the mark
+    [InlineData("Straße", "strass", "Straß")] // one letter folds to two
+    [InlineData("İstanbul ışık", "isik", "ışık")] // dotted and dotless i
+    [InlineData("مدرسة کوچک", "مدرسه", "مدرسة")] // te marbuta
+    [InlineData("سَلام دوست", "سلام", "سَلام")] // vowel marks inside the text
+    [InlineData("Ørsted og Ærø", "aer", "Ær")] // one letter for two
+    public void The_mark_points_at_the_right_letters_of_the_shown_text(string shown, string typed, string expected)
+    {
+        SearchText.Mark? mark = SearchText.Find(shown, typed, false);
+        Assert.NotNull(mark);
+        Assert.Equal(expected, Shown(shown, mark));
+    }
+
+    [Fact]
+    public void The_list_s_author_names_are_read_and_a_bad_one_is_dropped_alone()
+    {
+        const string json = """
+            {"stories":[{"id":"0123456789abcdef0123456789abcdef","title":"T","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d","author":"Ann Writer","authors":["Ann Writer"],
+            "authorNames":{"Ann Writer":{"fa":"آن","xx":"no","de":"  ","en":7}}},
+            {"id":"fedcba9876543210fedcba9876543210","title":"U","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d","authorNames":"nonsense"},
+            {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title":"V","language":"en","schemaVersion":1,"version":1,"downloadUrl":"/d"}]}
+            """;
+        IReadOnlyList<StoreItem> items = StoreCatalog.Parse(json);
+        Assert.Equal(3, items.Count);
+        Assert.Equal("آن", items[0].AuthorNameIn("ann writer", "fa"));
+        Assert.Null(items[0].AuthorNameIn("Ann Writer", "de"));
+        Assert.Null(items[0].AuthorNameIn("Ann Writer", "en"));
+        Assert.Null(items[1].AuthorTranslations);
+        Assert.Null(items[2].AuthorTranslations);
+    }
+}
