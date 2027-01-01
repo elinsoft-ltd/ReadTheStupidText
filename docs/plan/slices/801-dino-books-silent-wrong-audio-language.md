@@ -27,7 +27,26 @@ The live store list (ways out below) is a separate decision, still with the owne
 - One phone, inferred: Android 17, country DE, `uiLang=de`, 1.150.18, fresh install; `intro_step story_languages:skipped`.
 - 10 opens of the four free books, each `language=de` and `premade_audio:no_pack`; every `audio_pack_download` is `language=en` and `done`; no German pack at later launches either.
 
-#### Work
+#### Part A: the store list offers the new packs to older apps (goes first)
+
+**Owner (2027-01-01).** Question: "mark the new sound files as fine for the older app versions, and publish that to the live book store once the tests pass." Answer, verbatim: "yes". Covered: that listing change and one `dino-store.yml` run to publish it. Not covered: any app store submission, a forced update, cancelling a publish run that is going.
+
+**Touches, part A:** `tools/dino/DinoReader.BookBuilder/FrozenReader.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderCompatibility.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/CheckSchema.cs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/Program.cs` (under 20 lines), `tools/dino/reader-schema/versions.json` (under 5 lines), `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `tests/Dino/DinoReader.Tests/` reader schema tests
+
+- [x] **A1.** Readers 1 (up to 1.149.10; the app minimum is 1.140.4 Android and iOS, 1.149.0 Windows), 2 (1.149.11 to 1.150.18) and 3 (1.152.0 to 1.152.5) are each probed with their frozen reader. A reader is listed for a pack when it finds the clip of every **story sentence**; only the spoken title and ending lines may be missed. A reader that misses a story sentence is not listed for that pack. `check-schema` holds the same rule.
+- [x] **A2.** The listing change goes out by re-sending `meta.json` only: no zip, track or package is uploaded again for it, no pack version changes, no committed pack record is rewritten. A full publish run writes the same lists, so it never reverts them.
+- [x] **A3.** The refresh covers every book and language whose live pack lacks a reader it may have, including books not yet republished for reader 4, and runs before the book loop so it does not wait behind hours of zips. A live pack whose version is not the committed record's is listed only when the manifest inside the live zip holds the same clips as the committed one.
+- [x] **A4.** Read at tags `dino-v1.149.10`, `dino-v1.150.18` and `dino-v1.152.5` and written here: the app takes the two fields from the store listing, not from inside the zip; a missing spoken line is skipped silently and the book reads on; a phone with the older pack can take the new one (it then no longer has the two spoken lines).
+  - **The fields come from the listing** (`src/Dino/DinoReader.Core/StoreCatalog.cs:265-271` at 1.149.10, `:296-302` at 1.150.18, `:313-319` at 1.152.5); the download is refused on that same listed value (`src/Dino/DinoReader.App/AudioPackStore.cs:688` at 1.149.10, `:751` at the other two). The manifest inside the zip is read only by `PremadeAudio.Parse` (`AudioPackStore.cs:412` and `:1079` at 1.149.10; `:445`, `:1204` and `:1391` at the other two), which reads version, language, entries and spoken lines and no reader field.
+  - **A missing spoken line is left out:** `SpokenClipAt` gives null when the words differ (`PremadeAudio.cs:54`, all three), `SegmentOf` then gives no segment (`src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs:34-39` at 1.149.10, `:38-43` at the other two) and `Surround` leaves the line out of the read (`:49`, `:70`). The line has its own log ("missing, skipped") and is not counted as a silent piece (`StoryVoicing.cs:81-82`, `:120-121`). When page 1 or the last page is a family recording the same null ends that step (`Reading/ReadingSession.Lines.cs:59-63`, `:73-77`, from 1.150.18).
+  - **A fresh install is not refused by the text check:** `PackFit.Fits` compares story pieces only, never the spoken section (`src/Dino/DinoReader.Core/PackFit.cs:39-48` at 1.150.18 and 1.152.5; 1.149.10 has no such check).
+  - **A phone with the older pack takes the new one:** a listed pack with a higher version is fetched (`src/Dino/DinoReader.Core/ShelfAudioPlan.cs:88` at 1.149.10, `:99` at the other two) once the book's text is not behind; the two spoken lines are then silent there.
+  - **Probed (2027-01-01, `check-schema --verdict`, 29 books, 638 committed packs):** readers 2 and 3 find every story sentence of all 638; reader 1 of 599. Reader 1 misses whole stories in Hindi (all 29 books) and in Arabic and Farsi of `red-riding-hood`, `jack-and-the-beanstalk`, `freddy-and-the-slipper`, `fox-and-crow` and `emperors-new-clothes`; those 39 packs are not listed for it.
+- [ ] **A5.** After the run: the live list read back per reader and language, and 1.150.18 on the emulator (fresh install, German, Continue with no pick, a free book) plays German.
+
+A guard that fails a publish which would hide a language from a reader version `app-config` still allows is its own part (C) if it would delay part A.
+
+#### Part B: the app keeps a book closed until its sound is on the phone
 
 - [ ] Reproduce on an Android emulator (1.150.18, German, Continue with no pick, free book, open).
 - [ ] Cause with file:line, written below.
@@ -67,6 +86,6 @@ The iOS Polish `no_pack` session (1.149.13) is the same rule.
 
 **For the app whatever is chosen:** a pack hidden because it is too new should log its own reason (not `no_pack`) and tell the parent to update.
 
-#### Reproduction
+#### Reproduction (2027-01-01, reproduced)
 
-Pending.
+Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and crashed under translation on the emulator), AVD API 36, `de-DE`. Fresh install, story languages: Continue with no pick (`dino.story.sides` empty, language `de`), "Die drei kleinen Schweinchen": German text, "Dieser Teil hat keinen Ton", `premade_audio no_pack`; the only pack installed is `en`, also after force-stop, relaunch and reopen (`shelf audio de: nothing to fetch`). The live list's 29 `de` packs were all reader 3 with no older reader listed. No analytics sent (Debug).

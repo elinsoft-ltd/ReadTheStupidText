@@ -32,7 +32,8 @@ reader-schema-ok: <why reading cannot differ>
    (`git rev-parse origin/main`).
 2. Raise `ReaderSchema.Version` by one.
 3. Add `{ "version": <the old number>, "commit": "<that sha>" }` to `tools/dino/reader-schema/versions.json`.
-4. Drop the rows older than two versions back.
+4. Keep every older row: the publisher lists a reader that finds every story sentence (only the spoken title and
+   ending lines may be missed), however old, so apps still allowed by `app-config` keep getting sound. (Slice 801)
 5. Rebuild the compatibility lists of the store books, on the PC in the worktree's own copy of the books
    (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books): run
    `dotnet run --project tools/dino/DinoReader.BookBuilder -c Release -- build-audio <stem> --lang <language>` for
