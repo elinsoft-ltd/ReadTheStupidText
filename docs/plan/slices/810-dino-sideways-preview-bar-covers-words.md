@@ -61,6 +61,8 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 - `tests/Dino/DinoReader.Tests/ReadingLayoutCardRoomTests.cs:109` three tests assert nothing about the rule, and `ButtonRoom`'s own logic is untested (`reviews/s810-high.md` #6)
 - `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:162` the "Text only" inset uses the fixed 44 dp height, never the control's measured one (`reviews/s810-medium.md` #1)
 - `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:254` in "Text only" the chip's real bottom is not measured; only the fixed 40 dp top inset clears it (`reviews/s810-medium.md` #2)
+- `.maestro/dino/ios-preview-sideways.yaml:74` the Farsi screenshot does not wait for the language switch to finish (`reviews/s810-flow.md` #1)
+- `.maestro/dino/ios-preview-sideways.yaml:10` leaves Farsi state on the simulator for later flows in the same batch, with no run-alone mark (`reviews/s810-flow.md` #2)
 
 #### From review
 
@@ -73,6 +75,9 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 - Skipped #6 (`reviews/s810-high.md`): "Three tests assert nothing" - small finding, not promoted: only important findings went to the fix pass.
 - Skipped #1 (`reviews/s810-medium.md`): "The text-only inset uses the fixed 44 dp fallback" - small finding, not promoted: only important findings went to the fix pass.
 - Skipped #2 (`reviews/s810-medium.md`): "the chip's real bottom is no longer measured there" - small finding, not promoted: only important findings went to the fix pass.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s810-flow.md findings 2/2 "Farsi screenshot does not wait for the language switch to finish"
+- Skipped #1 (`reviews/s810-flow.md`): "Farsi screenshot does not wait for the language switch to finish" - small finding, not promoted: the pictures of the run show the Farsi words.
+- Skipped #2 (`reviews/s810-flow.md`): "leaves Farsi state on the simulator for later flows" - small finding, not promoted: only important findings went to the fix pass.
 
 #### For CLAUDE.md
 
@@ -82,3 +87,4 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 
 - `D:\ReadTheStupidText-worktrees\reviews\s810-high.md`: 2 important (both fixed), 5 small (#3 fixed in the same pass, #7 closed since, 3 left).
 - `D:\ReadTheStupidText-worktrees\reviews\s810-medium.md`: check pass on the fixes, 0 important, 2 small.
+- `D:\ReadTheStupidText-worktrees\reviews\s810-flow.md`: check pass on the iPhone flow and its screenshot rows, 0 important, 2 small.
