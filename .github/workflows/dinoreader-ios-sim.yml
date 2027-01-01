@@ -1301,8 +1301,8 @@ jobs:
           # Last, so the dumps above are printed when this step fails.
           if [ "$forbidden" -gt 0 ]; then exit 1; fi
 
-      # Slice 789 A1: the probe runs once, 5 s after each start, and writes only to the process's output, so the app is started again with its output in a file.
       - name: Book database probe
+        # Slice 789 A1: the probe runs once, 5 s after each start, and writes only to the process output, so the app is started again with its output in a file.
         if: ${{ always() && inputs.book_database_probe && env.BUNDLE_ID != '' }}
         timeout-minutes: 5
         run: |
