@@ -305,6 +305,26 @@ public class StoreSearchUsageTests
     }
 
     [Fact]
+    public void Back_closes_an_open_language_list_and_stays_in_the_search()
+    {
+        string back = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs"), "HandleSearchBack");
+
+        Assert.Matches(@"if \(!StoryLanguageMenu\.DismissOpen\(StoreRoot\)\)\s*\{\s*LeaveSearch\(\);\s*\}\s*return true;", back);
+    }
+
+    [Theory]
+    [InlineData("OnSearchBackClicked")]
+    [InlineData("OpenWriter")]
+    [InlineData("OpenSearchedStory")]
+    [InlineData("CloseSearch")]
+    public void Leaving_the_search_another_way_closes_the_language_list(string method)
+    {
+        string page = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Search.cs");
+
+        Assert.Contains("StoryLanguageMenu.DismissOpen(StoreRoot);", SourceText.BodyOf(page, method));
+    }
+
+    [Fact]
     public void Two_panes_hide_the_line_under_search_and_place_the_search_page_and_field()
     {
         string panes = SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Panes.cs");

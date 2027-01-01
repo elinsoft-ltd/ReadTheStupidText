@@ -25,7 +25,11 @@ public partial class StorePage
 
 	private void OnSearchOpenClicked(object? sender, EventArgs e) => OpenSearch(ReferenceEquals(sender, StoreSearchAllPress) ? StoreUsage.SearchFromAllBooks : StoreUsage.SearchFromHome);
 
-	private void OnSearchBackClicked(object? sender, EventArgs e) => LeaveSearch();
+	private void OnSearchBackClicked(object? sender, EventArgs e)
+	{
+		StoryLanguageMenu.DismissOpen(StoreRoot);
+		LeaveSearch();
+	}
 
 	private void OnSearchClearClicked(object? sender, EventArgs e)
 	{
@@ -88,13 +92,14 @@ public partial class StorePage
 		_searchTimer?.Stop();
 		_searchOpen = false;
 		_searchWriter = null;
+		StoryLanguageMenu.DismissOpen(StoreRoot);
 		SearchEntry.Unfocus();
 		SearchPage.IsVisible = false;
 		SearchResults.Children.Clear();
 		SyncCoveredPages();
 	}
 
-	/// <summary>Back and Esc: one step up (an author's books to the results) or out of the search, before anything under it; false while a book page or the Plus page is over it, so those close first.</summary>
+	/// <summary>Back and Esc: closes an open story-language list, else goes one step up (an author's books to the results) or out of the search, before anything under it; false while a book page or the Plus page is over it, so those close first.</summary>
 	public bool HandleSearchBack()
 	{
 		if (!_searchOpen || _bookOpen || _plusOpen || ThankYouShown || MemberSheetView.IsVisible)
@@ -102,7 +107,11 @@ public partial class StorePage
 			return false;
 		}
 
-		LeaveSearch();
+		if (!StoryLanguageMenu.DismissOpen(StoreRoot))
+		{
+			LeaveSearch();
+		}
+
 		return true;
 	}
 
@@ -308,6 +317,7 @@ public partial class StorePage
 	{
 		_usage.RecordGeneral(UsageEventName.StoreSearchTapped, UsageEvent.NoLanguage, StoreUsage.SearchTapAuthor);
 		_searchWriter = writer;
+		StoryLanguageMenu.DismissOpen(StoreRoot);
 		HideSearchKeyboard();
 		RenderSearch();
 	}
@@ -315,6 +325,7 @@ public partial class StorePage
 	private void OpenSearchedStory(StoreSearch.StoryHit hit, StoreRow row)
 	{
 		_usage.RecordShelfBook(UsageEventName.StoreSearchTapped, hit.Item.Id, hit.Item.Language, StoreUsage.SearchTapStory);
+		StoryLanguageMenu.DismissOpen(StoreRoot);
 		HideSearchKeyboard();
 		OpenBookPage(row);
 	}
