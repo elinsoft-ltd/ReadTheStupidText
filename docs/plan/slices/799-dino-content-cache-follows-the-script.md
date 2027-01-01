@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2027-01-01. Follow-up of ClaudeSkills Slice 625a, item A6.*
+*In progress (claimed).*
 
 **Untried:** a pull started from another repo's folder (no pull was run for this plan; the cause below is read from the code)
 
