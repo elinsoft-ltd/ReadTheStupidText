@@ -38,6 +38,19 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 803: Dino: the grown-up lock asks an addition written in digits ([slice](slices/803-dino-lock-addition-in-digits.md))
+- [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
+- [phone] What TalkBack actually says aloud for the sum.
+- [owner] What VoiceOver and Narrator actually say aloud for the sum.
+
+### Slice 777: Dino Plus: "The growing library" page, with real savings and a day-5 reminder (part B) ([slice](slices/777-dino-plus-growing-library.md))
+- [owner] **You:** the day-5 reminder and the Dino Plus page on a real iPhone. | Once a Dino release holds PR 2940, open Dino Plus in the [TestFlight](https://testflight.apple.com/v1/app/6825053435) build with notifications allowed and say if the "In 5 days" line or the reminder is wrong.
+- [phone] A real Google Play trial on the test track, once the new Worker is live: the reminder is set after buying, and gone after cancelling in Play and opening the app again (needs a signed-in Play test account; the phone check uses the pretend store).
+- [session] A Windows toast due while the PC is off: Microsoft's docs say one more than about 5 minutes late is dropped (not tried); the app then shows it once at its next start while the first payment is ahead.
+- [owner] **You:** the "In 5 days" line for a real Windows store account (`WindowsPurchases.cs:41` leaves `TrialAvailable` empty until the A1 reading below). | Nothing to do beyond the A1 step in the part A lines; an agent then reads the line.
+- [phone] S21 `subscription-renew` (stopped twice by its time budget, no step failed).
+- [phone] S21 `dino-plus-languages` (not run on part B's code).
+
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part A) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
 - [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).

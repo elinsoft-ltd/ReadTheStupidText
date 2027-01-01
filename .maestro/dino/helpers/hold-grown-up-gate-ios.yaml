@@ -1,5 +1,5 @@
 # Slice 775 part C: the second half of pass-grown-up-gate-ios.yaml, from the wait for the hold line on: the gate sheet is ALREADY OPEN (a caller whose own tap opened it, like the preview's "For grown-ups", runs this file alone; pass-grown-up-gate-ios.yaml taps the shelf lock and then runs this one). A helper, run only through `runFlow: file: helpers/hold-grown-up-gate-ios.yaml` (a nested runFlow path is relative to the file that names it); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
-# Slice 774 part B: unlike the Android helper this one READS the question ("What is fourteen times six?", Gate_Question in Gate.resx) and presses the pad: ios-release-stall-spans.yaml runs it on a RELEASE build, which has no gate-solve hook. The 15 English number words are looked up by their place in one list, and the pad is pressed by id (GateKey0 to GateKey9, GateKeyOk), so the typed answer above the pad never matches.
+# Slices 774 part B and 803: unlike the Android helper this one READS the question and presses the pad: ios-release-stall-spans.yaml runs it on a RELEASE build, which has no gate-solve hook. The label shows "27 + 48 = ?" and its accessibility text is "What is 27 plus 48?" (Gate_Question in Gate.resx); both forms are matched and the two numbers are read from either. The pad is pressed by id (GateKey0 to GateKey9, GateKeyOk), so the typed answer above the pad never matches.
 # English only, on purpose: the only callers (ios-onboarding-tour.yaml, ios-release-stall-spans.yaml) start on a fresh simulator whose first-run page they wait for in English ("Choose your language"), so the app language is English there.
 appId: uk.sirous.dinoreader.dbg
 name: Pass the grown-up gate on iOS from the open sheet (helper)
@@ -12,19 +12,17 @@ name: Pass the grown-up gate on iOS from the open sheet (helper)
     start: 50%, 74%
     end: 50%, 74%
     duration: 3600
-# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question.
+# Maestro matches a text regex against the WHOLE text of an element, so the pattern spans the whole question. The dots stand for the shown sum's no-break spaces, and its ends for the marks that force it left to right.
 - extendedWaitUntil:
-    visible: 'What is [a-z]+ times [a-z]+[?]'
+    visible: 'What is [0-9]+ plus [0-9]+[?]|.?[0-9]+.[+].[0-9]+.=.[?].?'
     timeout: 15000
-- copyTextFrom: 'What is [a-z]+ times [a-z]+[?]'
-# A word's number is its place in the list; "what", "is" and "times" are not in it.
-- evalScript: ${output.gateWords = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')}
-- evalScript: ${output.gateNumbers = maestro.copiedText.toLowerCase().replace('?', '').split(' ').map(word => output.gateWords.indexOf(word)).filter(number => number > 0)}
+- copyTextFrom: 'What is [0-9]+ plus [0-9]+[?]|.?[0-9]+.[+].[0-9]+.=.[?].?'
+- evalScript: ${output.gateNumbers = (maestro.copiedText.match(/[0-9]+/g) || []).map(Number)}
 - assertTrue:
     condition: ${output.gateNumbers.length == 2}
-    label: The grown-up gate question must hold exactly two number words
-- evalScript: ${output.gateAnswer = String(output.gateNumbers[0] * output.gateNumbers[1])}
-# The answer has two or three digits (36 to 171).
+    label: The grown-up gate question must hold exactly two numbers
+- evalScript: ${output.gateAnswer = String(output.gateNumbers[0] + output.gateNumbers[1])}
+# The answer has two or three digits (30 to 178).
 - tapOn:
     id: ${'GateKey' + output.gateAnswer.charAt(0)}
     waitToSettleTimeoutMs: 200

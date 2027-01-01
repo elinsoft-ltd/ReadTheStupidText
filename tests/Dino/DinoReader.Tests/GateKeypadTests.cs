@@ -17,11 +17,11 @@ public class GateKeypadTests
         Assert.Equal("471", answer);
     }
 
-    // Slice 774b: the answers go up to 171, so two digits would lock a grown-up out of the larger ones.
+    // Slice 803: the answers go up to 178, so two digits would lock a grown-up out of the larger ones.
     [Fact]
     public void The_largest_answer_fits_the_pad_and_uses_every_digit_it_allows()
     {
-        string largest = (GateChallenge.MaxLeft * GateChallenge.MaxRight).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string largest = (GateChallenge.MaxNumber + GateChallenge.MaxNumber).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.Equal(GateKeypad.MaxAnswerDigits, largest.Length);
         Assert.Equal(largest, largest.Aggregate(string.Empty, (typed, digit) => GateKeypad.Press(typed, digit.ToString())));

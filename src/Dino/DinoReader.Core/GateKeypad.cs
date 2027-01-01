@@ -5,7 +5,7 @@ namespace DinoReader.Core;
 /// <summary>The grown-up gate's number pad (Slice 164): what a key press does to the typed answer.</summary>
 public static class GateKeypad
 {
-    /// <summary>The largest right answer, 19 times 9, has three digits.</summary>
+    /// <summary>The largest right answer, 89 plus 89, has three digits.</summary>
     public const int MaxAnswerDigits = 3;
     public const string BackspaceKey = "⌫";
     public const string OkKey = "OK";

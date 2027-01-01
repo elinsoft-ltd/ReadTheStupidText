@@ -3,7 +3,7 @@
 
 2026-12-31 plan cleanup: keep open, nothing built at that point (A1-A6, B1-B4); part A has been built since (PR #2935), part B has not. Part A's need is met: Slice 775 part A (prices as numbers) is merged, PR #2825; the picker holds part A only for queue order, part B for part A. No open claim PR. One claim corrected under **Untried**.
 
-*In progress: part A built 2026-12-31 (PR #2935), part B built 2027-01-01 (PR #2940), not yet verified on a real iPhone.*
+*Built 2027-01-01: part A merged as PR #2935 (45c8ae98e), part B merged as PR #2940 (fc5d0d7cd), not released, not yet verified on a real iPhone.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the Dino Plus page is useful on its own.
 
@@ -99,12 +99,7 @@ Decided by this session:
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/Platforms/Windows/Purchases/WindowsPurchases.cs:219` Windows plan prices carry no amount, so the badge, the per-month line and the comparison never show there (reviews/s777a-high.md #5)
-- `.maestro/dino/dino-plus-page.yaml:122` the total check accepts either platform's total on both, and the book count check accepts any count (reviews/s777a-high.md #6)
-- `.maestro/dino/subscription-renew.yaml:265` the check that no trial words show sees only what is on screen (reviews/s777a-high.md #8)
-- `src/Dino/DinoReader.Core/PlusOffer.cs:170` a price with no decimals gets "." as the decimal mark unless it groups with "." (reviews/s777a-medium.md #1)
-- `src/Dino/DinoReader.Core/SubscriptionCard.cs:218` an Ended card with a trial-eligible answer says "You pay today", and iOS would start the trial (reviews/s777a-medium.md #2)
-- `src/Dino/DinoReader.Core/PlusOffer.cs:184` with more than 8 books the tiles can show other books than the first 8 in shop order (reviews/s777a-medium-3.md #1)
+- 6 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
@@ -112,7 +107,7 @@ Decided by this session:
 - A1: a Windows store account that never had the trial and one that had it (until then Windows shows no trial text).
 - The page on real Windows, where plan prices carry no amount, so the badge, the per-month line and the comparison do not show there.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: In a wrapping `FlexLayout` the gap between items is padding, never a margin, with `FlexLayout.Shrink="0"`: a margin is left out when the line breaks and the words are then squeezed (cut words on the S21). (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
 - `worker/CLAUDE.md`, in the "store redesign's counts" bullet after the `dino_plus_opened` words: `dino_plus_plan` and `dino_plus_left` (no book; detail `yearly` or `monthly`: the plan picked by hand, or the plan selected when the Dino Plus page closed without buying). (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
@@ -215,31 +210,7 @@ third review: new Android code (the restart receiver switched on and off) was wr
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:246` a tap during a refresh can lose the `opened` mark, so a later tap counts again (reviews/s777b-high.md #6)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:209` the Android alarm's notice takes the phone's language, not the app language the person chose (reviews/s777b-high.md #7)
-- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:131` the exported boot receiver lets another app force a refresh, which only works the reminder out again (reviews/s777b-high.md #8)
-- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:113` a reschedule that lands while the alarm's receiver starts is cancelled by `ClearFired`; the next app start sets it again (reviews/s777b-medium.md #1)
-- `src/Dino/DinoReader.App/App.xaml.cs:213` a tap on the reminder while a grown-up already has the Store tab open does not open the Dino Plus page (reviews/s777b-full-high.md #2)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:242` the calm "could not be set" line is marked as told before it shows, so it can be lost when the Store page is not there yet (reviews/s777b-full-high.md #3)
-- `src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.it.resx:8` the Italian notice does not say by when to cancel (reviews/s777b-full-high.md #4)
-- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:498` the test for the order of the pretend Worker answer cannot fail (reviews/s777b-full-high.md #5)
-- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:96` the clock-change test never has the change between the trial's start and day 5 (reviews/s777b-full-high.md #6)
-- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:291` the tests cover the once-per-trial rule of each `trial_reminder` detail, not the sending itself (reviews/s777b-full-high.md #7)
-- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:107` the "due time not before the first payment" test never reaches that branch (reviews/s777b-full-high.md #8)
-- `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:359` the "no English left" check looks only at the body's opening words (reviews/s777b-full-high.md #9)
-- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:148` with only the reminder's own channel switched off, the post is saved and later counted as `shown` though no notice appeared (reviews/s777b-full-fix-medium.md #2)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:219` on iOS, if the phone moved west and iOS refuses the moved reminder, the old saved one stays and a start between the old time and 10:00 in the new zone takes it as shown, so no reminder comes; possible fix: remove `SetKey` in that catch (reviews/s777b-zone-fix-medium.md #1)
-- `tools/phone/checks/trial-reminder-tap-closed.ps1:73` the "another start" step passes on an empty log; possible fix: wait for that start's plan line first (reviews/s777b-zone-fix-medium.md #2)
-- `tools/phone/checks/_trial-reminder.ps1:186` a phone check out of its time budget cannot run its clean-up (reviews/s777b-device-high.md #1)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:123` the set-ahead hold is DEBUG only, so a VM check on the Release test package can fail falsely (reviews/s777b-device-high.md #2)
-- `tools/desktop-vm/checks/_trial-reminder.ps1:137` the VM checks pass when the reminder shows before its time (reviews/s777b-device-high.md #3)
-- `tools/desktop-vm/checks/_trial-reminder.ps1:32` trace lines are compared by time of day, so a run across midnight fails (reviews/s777b-device-high.md #4)
-- `tools/desktop-vm/checks/_trial-reminder.ps1:216` the Plus page check may pass with a line out of view (reviews/s777b-device-fix-medium.md #1)
-- `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:40` with only the reminder's own notification channel switched off on Android, the alarm is still set and no notice appears (reviews/s777b-privacy-medium.md #2)
-- `PRIVACY.md:255` (and `site/dino/privacy.html:223`) while a reminder waits, a clock or time-zone change also starts the app in the background; the texts name only the phone restart (reviews/s777b-boot-medium.md #1)
-- `tools/phone/checks/trial-reminder-reboot-trial.ps1:42` the check passes on the plan's log line, before the alarm is set or removed; the alarm itself was read by hand in the last run and was right (reviews/s777b-trial-fix-medium.md #2)
-- `tools/phone/test-phone-lib.ps1:787` a fixed 4 s wait in the set-phase log test can fail on a busy PC (reviews/s777b-trial-fix-medium.md #3)
-- The member sheet and the iOS trial line still read as renewing after a cancel, as before this part: they do not use `AutoRenewOff` (named in reviews/s777b-trial-fix-medium.md, outside its diff)
+- 25 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
@@ -250,7 +221,7 @@ third review: new Android code (the restart receiver switched on and off) was wr
 - S21 `subscription-renew` (stopped twice by its time budget, no step failed).
 - S21 `dino-plus-languages` (not run).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: A notification tap that opens a grown-ups page calls `GrownUpMode.Enter()` after the lock, before it selects the tab. (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
 - `src/Dino/DinoReader.App/CLAUDE.md`, with the text rules: A Farsi or Arabic string never starts with a Latin word, since it then runs left to right; `TrialReminderTests` holds this for the trial reminder's strings. (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
