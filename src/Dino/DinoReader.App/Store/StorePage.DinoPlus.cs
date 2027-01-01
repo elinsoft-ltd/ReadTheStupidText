@@ -163,6 +163,7 @@ public partial class StorePage
 		SyncCoveredPages();
 		SyncRightPane(); // Slice 648 F3: the Plus page covers both panes, the right pane's first book gives way
 		RefreshPlusPage();
+		ReadPlusReminderAllowed(); // Slice 777 part B
 		_ = BackgroundWork.Run(FallbackArea.Store, () => ReadPlusPricesAsync(visit), FallbackReason.StoreFailed); // joins a read that is running; a price already there makes it quick
 	}
 
@@ -284,6 +285,25 @@ public partial class StorePage
 #endif
 	}
 
+	// Slice 777 part B: read from the phone (never asked for) when the page opens; false until read.
+	private bool PlusReminderAllowed { get; set; }
+
+	private void ReadPlusReminderAllowed()
+	{
+		_ = BackgroundWork.Run(FallbackArea.Store, async () =>
+		{
+			bool shown = await TrialReminderHost.RowShownAsync();
+			if (shown != PlusReminderAllowed)
+			{
+				PlusReminderAllowed = shown;
+				await MainThread.InvokeOnMainThreadAsync(RefreshPlusPage);
+			}
+		}, FallbackReason.StoreFailed);
+	}
+
+	// Slice 777 part B: if setting the reminder failed after buying, one calm line says so (notifications were allowed, so the promise was made).
+	private void ShowReminderFailedLine() => MainThread.BeginInvokeOnMainThread(() => ShowRestoreMessage(AppResources.TrialReminder_SetFailed, RestoreMessageKind.Notice));
+
 	// Slice 777 part A: every worked-out line comes from the store's own prices (PlusOffer); a line hides when the numbers are missing. With no clear yes from the store about a trial there is no word about one here, and with no answer at all no line says when the first payment is (page.TrialForLines).
 	private void DrawPlusWords(DinoPlusPagePlan page, IReadOnlyDictionary<string, string> prices)
 	{
@@ -302,7 +322,10 @@ public partial class StorePage
 		PlusTimeline.IsVisible = timeline;
 		PlusTodayTitle.Text = AppResources.DinoPlus_Today;
 		PlusTodayText.Text = timeline ? TextOf(lines.Contains(PlusLine.TodayEveryBookFree) ? PlusLine.TodayEveryBookFree : PlusLine.TodayFirstPayment) : string.Empty;
-		PlusLaterRow.IsVisible = lines.Contains(PlusLine.InSevenDaysFirstPayment); // part B's reminder row goes between the two rows
+		PlusReminderRow.IsVisible = PlusReminderAllowed && lines.Contains(PlusLine.InSevenDaysFirstPayment); // Slice 777 part B: the day-5 row between the two; only with notifications allowed and a platform that can promise
+		PlusReminderTitle.Text = AppResources.TrialReminder_InFiveDays;
+		PlusReminderText.Text = AppResources.TrialReminder_RowText;
+		PlusLaterRow.IsVisible = lines.Contains(PlusLine.InSevenDaysFirstPayment);
 		PlusLaterTitle.Text = AppResources.DinoPlus_InSevenDays;
 		PlusLaterText.Text = PlusLaterRow.IsVisible ? TextOf(PlusLine.InSevenDaysFirstPayment) : string.Empty;
 		PlusTerms.IsVisible = page.ShowTerms;

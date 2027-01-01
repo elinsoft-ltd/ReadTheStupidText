@@ -57,7 +57,28 @@ internal static class SingleInstanceHost
 	private static void Own(AppInstance owner)
 	{
 		_owned = owner;
-		owner.Activated += (_, _) => TakeOverSecondStart(); // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
+		RouteToast(AppInstance.GetCurrent().GetActivatedEventArgs()); // Slice 777 part B: a start by a tap on the reminder toast
+		owner.Activated += (_, e) =>
+		{
+			RouteToast(e); // a tap on the reminder toast that a second start handed over
+			TakeOverSecondStart();
+		}; // subscribed before Application.Start; the event's thread is not documented, so RequestShow moves to the UI queue
+	}
+
+	// Slice 777 part B: the reminder toast's launch text comes as a toast activation; it goes to the router, which waits for the window and the lock.
+	private static void RouteToast(AppActivationArguments arguments)
+	{
+		try
+		{
+			if (arguments.Kind == ExtendedActivationKind.ToastNotification && arguments.Data is Windows.ApplicationModel.Activation.IToastNotificationActivatedEventArgs toast && toast.Argument == TrialReminderPlatform.TapKey)
+			{
+				TrialReminderRouter.Receive();
+			}
+		}
+		catch (Exception)
+		{
+			// no-fallback: an activation that cannot be read is just a start of the app; the reminder's tap is then not followed
+		}
 	}
 
 	// Activated is raised for a redirected start only, never for this process's own.

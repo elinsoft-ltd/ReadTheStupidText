@@ -1,0 +1,280 @@
+using System.Text.RegularExpressions;
+using DinoReader.Core;
+
+namespace DinoReader.Tests;
+
+/// <summary>Slice 777 part B: the day-5 reminder's one decision (<see cref="TrialReminder"/>), its counts and the rules the platform files must keep.</summary>
+public class TrialReminderTests
+{
+    private static readonly TimeZoneInfo Plus1 = TimeZoneInfo.CreateCustomTimeZone("t+1", TimeSpan.FromHours(1), "t+1", "t+1");
+    private static readonly TimeZoneInfo Minus8 = TimeZoneInfo.CreateCustomTimeZone("t-8", TimeSpan.FromHours(-8), "t-8", "t-8");
+
+    // A trial that started on 2027-01-10 at 15:30 (UTC+1) and ends 7 days later: the reminder is the morning of the 5th day, 2027-01-14 at 10:00 UTC+1.
+    private static readonly DateTimeOffset Start = new(2027, 1, 10, 15, 30, 0, TimeSpan.FromHours(1));
+    private static readonly DateTimeOffset End = Start + TrialReminder.TrialLength;
+    private static readonly DateTimeOffset Due = new(2027, 1, 14, 10, 0, 0, TimeSpan.FromHours(1));
+
+    private static SubscriptionRecord Trial(DateTimeOffset? end = null, bool confirmed = true) =>
+        new(SubscriptionState.Trial, end ?? End, Start, SubscriptionProducts.Yearly, confirmed);
+
+    private static ReminderFacts Facts(SubscriptionRecord? record, DateTimeOffset? now = null, bool allowed = true, ScheduledReminder? scheduled = null, TimeZoneInfo? zone = null, bool delivered = false, ReminderMark? mark = null, bool exact = false, bool renewOff = false) =>
+        new(record, allowed, exact, renewOff, now ?? Start.AddHours(1), zone ?? Plus1, scheduled, delivered, mark ?? ReminderMark.Empty);
+
+    [Fact]
+    public void Day5_is_ten_in_the_morning_local_time_counted_from_the_trials_start()
+    {
+        Assert.Equal(Due, TrialReminder.DueOf(End, Plus1));
+        Assert.Equal(new DateTimeOffset(2027, 1, 14, 10, 0, 0, TimeSpan.FromHours(-8)), TrialReminder.DueOf(End, Minus8)); // the same trial in another zone: 10:00 there (the trial's start is on the 10th there too)
+    }
+
+    [Fact]
+    public void A_confirmed_trial_with_notifications_allowed_is_set_once_for_day_5()
+    {
+        ReminderPlan plan = TrialReminder.Decide(Facts(Trial()));
+        Assert.Equal((ReminderAction.Set, Due, End), (plan.Action, plan.At, plan.FirstPayment));
+    }
+
+    [Theory]
+    [InlineData(SubscriptionState.Active)]
+    [InlineData(SubscriptionState.InGrace)]
+    [InlineData(SubscriptionState.Expired)]
+    [InlineData(SubscriptionState.Unknown)]
+    public void Nothing_is_set_unless_the_record_says_trial(SubscriptionState state)
+    {
+        var record = new SubscriptionRecord(state, End, Start, SubscriptionProducts.Yearly, true);
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(record)).Action);
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(null)).Action);
+    }
+
+    [Fact]
+    public void An_unconfirmed_trial_sets_nothing_except_where_the_platforms_own_end_is_exact()
+    {
+        Assert.Equal((ReminderAction.None, ReminderWhy.NotConfirmed), Pair(TrialReminder.Decide(Facts(Trial(confirmed: false)))));
+        Assert.Equal(ReminderAction.Set, TrialReminder.Decide(Facts(Trial(confirmed: false), exact: true)).Action); // Windows reads the store's end locally
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(new SubscriptionRecord(SubscriptionState.Trial, null, Start, null, true))).Action); // a trial with no end has no day 5
+    }
+
+    [Fact]
+    public void Notifications_off_sets_nothing_and_takes_a_held_reminder_away()
+    {
+        Assert.Equal((ReminderAction.None, ReminderWhy.NotAllowed), Pair(TrialReminder.Decide(Facts(Trial(), allowed: false))));
+        Assert.Equal(ReminderAction.Remove, TrialReminder.Decide(Facts(Trial(), allowed: false, scheduled: new ScheduledReminder(Due, End))).Action);
+    }
+
+    [Fact]
+    public void A_held_reminder_is_removed_when_the_trial_is_cancelled_ended_or_no_longer_a_trial()
+    {
+        var held = new ScheduledReminder(Due, End);
+        Assert.Equal((ReminderAction.Remove, ReminderWhy.Cancelled), Pair(TrialReminder.Decide(Facts(Trial(), scheduled: held, renewOff: true))));
+        Assert.Equal(ReminderAction.Remove, TrialReminder.Decide(Facts(new SubscriptionRecord(SubscriptionState.Expired, End, Start, null, true), scheduled: held)).Action);
+        Assert.Equal(ReminderAction.Remove, TrialReminder.Decide(Facts(new SubscriptionRecord(SubscriptionState.Active, End.AddYears(1), Start, null, true), scheduled: held)).Action);
+        Assert.Equal(ReminderAction.Remove, TrialReminder.Decide(Facts(Trial(), now: End.AddHours(1), scheduled: held)).Action); // the trial's end has passed
+    }
+
+    [Fact]
+    public void The_same_reminder_is_kept_never_set_twice()
+    {
+        ReminderPlan plan = TrialReminder.Decide(Facts(Trial(), scheduled: new ScheduledReminder(Due, End)));
+        Assert.Equal(ReminderAction.Keep, plan.Action);
+        ReminderPlan again = TrialReminder.Decide(Facts(Trial(), scheduled: new ScheduledReminder(plan.At!.Value, End)));
+        Assert.Equal(ReminderAction.Keep, again.Action);
+    }
+
+    [Fact]
+    public void A_clock_or_zone_change_moves_the_reminder_to_the_right_day_and_never_doubles_it()
+    {
+        var held = new ScheduledReminder(Due, End);
+        ReminderPlan zone = TrialReminder.Decide(Facts(Trial(), scheduled: held, zone: Minus8));
+        Assert.Equal((ReminderAction.Move, new DateTimeOffset(2027, 1, 14, 10, 0, 0, TimeSpan.FromHours(-8))), (zone.Action, zone.At));
+        ReminderPlan endMoved = TrialReminder.Decide(Facts(Trial(End.AddDays(1)), scheduled: held)); // the store moved the end (a restored or changed plan)
+        Assert.Equal((ReminderAction.Move, Due.AddDays(1)), (endMoved.Action, endMoved.At));
+        Assert.Equal(ReminderAction.Keep, TrialReminder.Decide(Facts(Trial(), scheduled: held, zone: Plus1)).Action);
+    }
+
+    [Fact]
+    public void The_day_follows_a_clock_change_in_a_zone_with_daylight_saving()
+    {
+        TimeZoneInfo london = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        var end = new DateTimeOffset(2027, 3, 30, 12, 0, 0, TimeSpan.FromHours(1)); // after the clocks went forward on 2027-03-28; the trial began on 03-23 (still UTC+0)
+        DateTimeOffset due = TrialReminder.DueOf(end, london);
+        Assert.Equal(new DateTimeOffset(2027, 3, 27, 10, 0, 0, TimeSpan.Zero), due); // 5th day counted from the 23rd is the 27th, still winter time
+        var late = new DateTimeOffset(2027, 4, 5, 12, 0, 0, TimeSpan.FromHours(1));
+        Assert.Equal(new DateTimeOffset(2027, 4, 2, 10, 0, 0, TimeSpan.FromHours(1)), TrialReminder.DueOf(late, london));
+    }
+
+    [Fact]
+    public void A_due_time_that_is_not_before_the_first_payment_sets_nothing()
+    {
+        // a trial shorter than day 5 cannot exist with the 7-day length, so the rule is tested through a record whose end is before its own day 5: now is after the end
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(), now: End.AddMinutes(1))).Action);
+    }
+
+    [Fact]
+    public void After_the_due_time_a_missing_reminder_is_shown_late_once_when_it_was_set_and_not_shown()
+    {
+        DateTimeOffset afterDue = Due.AddHours(5);
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        Assert.Equal(ReminderAction.ShowLate, TrialReminder.Decide(Facts(Trial(), now: afterDue, mark: armed)).Action);
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(), now: afterDue)).Action); // never set: nothing promised, nothing shown late
+        Assert.Equal((ReminderAction.None, ReminderWhy.Shown), Pair(TrialReminder.Decide(Facts(Trial(), now: afterDue, mark: armed, delivered: true)))); // the system showed it
+        ReminderMark shown = armed.Take(TrialReminderDetail.Shown, End).Mark;
+        Assert.Equal(ReminderAction.None, TrialReminder.Decide(Facts(Trial(), now: afterDue, mark: shown)).Action); // once
+        Assert.Equal(ReminderAction.Keep, TrialReminder.Decide(Facts(Trial(), now: afterDue, mark: armed, scheduled: new ScheduledReminder(Due, End))).Action); // the system still holds it
+    }
+
+    [Fact]
+    public void A_shown_notice_is_read_at_a_later_start_only_when_it_was_set_and_is_gone_from_the_waiting_list()
+    {
+        DateTimeOffset afterDue = Due.AddHours(5);
+        ReminderMark armed = ReminderMark.Empty.Arm(End);
+        Assert.True(TrialReminder.ShownWhileClosed(Facts(Trial(), now: afterDue, mark: armed, delivered: true), End));
+        Assert.False(TrialReminder.ShownWhileClosed(Facts(Trial(), now: afterDue, mark: armed, delivered: false), End)); // dropped or swiped: not claimed
+        Assert.False(TrialReminder.ShownWhileClosed(Facts(Trial(), now: Due.AddHours(-1), mark: armed, delivered: true), End)); // not due yet
+        Assert.False(TrialReminder.ShownWhileClosed(Facts(Trial(), now: afterDue, mark: ReminderMark.Empty, delivered: true), End)); // never set
+        Assert.False(TrialReminder.ShownWhileClosed(Facts(Trial(), now: afterDue, mark: armed.Take(TrialReminderDetail.Shown, End).Mark, delivered: true), End)); // already counted
+    }
+
+    [Fact]
+    public void The_row_shows_only_with_notifications_allowed_and_a_platform_that_can_promise()
+    {
+        Assert.True(TrialReminder.RowShown(true, true));
+        Assert.False(TrialReminder.RowShown(false, true));
+        Assert.False(TrialReminder.RowShown(true, false));
+        Assert.False(TrialReminder.RowShown(false, false));
+    }
+
+    [Fact]
+    public void The_text_names_the_first_payments_date_in_the_cultures_own_way()
+    {
+        Assert.Equal("17/01/2027", TrialReminder.FirstPaymentDate(End, Plus1, new System.Globalization.CultureInfo("fr-FR")));
+        Assert.Equal("17.01.2027", TrialReminder.FirstPaymentDate(End, Plus1, new System.Globalization.CultureInfo("de-DE")));
+    }
+
+    [Fact]
+    public void Each_count_is_taken_once_per_trial_and_a_new_trial_starts_clean()
+    {
+        ReminderMark mark = ReminderMark.Empty;
+        foreach (string detail in TrialReminderDetail.All)
+        {
+            (mark, bool first) = mark.Take(detail, End);
+            Assert.True(first, detail);
+            Assert.False(mark.Take(detail, End).Count, detail);
+        }
+
+        Assert.True(mark.Take(TrialReminderDetail.Set, End.AddDays(30)).Count); // another trial
+    }
+
+    [Fact]
+    public void The_mark_survives_being_saved_and_a_damaged_one_is_empty()
+    {
+        ReminderMark mark = ReminderMark.Empty.Arm(End).Take(TrialReminderDetail.Set, End).Mark.Take(TrialReminderDetail.Opened, End).Mark;
+        ReminderMark back = ReminderMark.Parse(mark.Serialize());
+        Assert.Equal(mark.TrialEnd, back.TrialEnd);
+        Assert.True(back.Armed);
+        Assert.Equal(mark.Counted.Order(), back.Counted.Order());
+        foreach (string damaged in new[] { "", "x", "1|2", "-5|1|set", "99999999999999999999|1|set" })
+        {
+            Assert.Null(ReminderMark.Parse(damaged).TrialEnd);
+        }
+
+        Assert.DoesNotContain("bogus", ReminderMark.Parse($"{End.UtcTicks}|1|set,bogus").Counted);
+    }
+
+    [Fact]
+    public void The_Worker_accepts_trial_reminder_with_exactly_the_five_details_the_app_sends()
+    {
+        string source = WorkerEventsSource.Read(RepoRoot());
+        Match list = Regex.Match(source, @"export const TRIAL_REMINDER_DETAILS = \[(?<names>[^\]]*)\]");
+        Assert.True(list.Success);
+        string[] worker = [.. Regex.Matches(list.Groups["names"].Value, "\"([a-z_]+)\"").Select(m => m.Groups[1].Value)];
+        Assert.Equal(TrialReminderDetail.All.Order(), worker.Order());
+        Assert.Equal("trial_reminder", UsageEventName.TrialReminder);
+        Assert.Matches(@"\n  trial_reminder: \{ sources: \[NO_BOOK\], detail: detailIn\(TRIAL_REMINDER_DETAILS\) \}", source);
+    }
+
+    [Fact]
+    public void Nothing_in_the_reminder_asks_for_the_notification_permission_and_no_text_holds_a_price()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string[] files =
+        [
+            Path.Combine(app, "Purchases", "TrialReminderHost.cs"),
+            Path.Combine(app, "Platforms", "Android", "TrialReminder.android.cs"),
+            Path.Combine(app, "Platforms", "iOS", "TrialReminder.ios.cs"),
+            Path.Combine(app, "Platforms", "Windows", "TrialReminder.windows.cs"),
+        ];
+        foreach (string file in files)
+        {
+            string text = File.ReadAllText(file);
+            Assert.DoesNotContain("RequestAuthorization", text);
+            Assert.DoesNotContain("RequestAsync<", text);
+            Assert.DoesNotContain("RequestPermission", text);
+            Assert.DoesNotContain("SetExact", text); // an inexact alarm: no exact-alarm permission
+        }
+
+        foreach (string resx in Directory.GetFiles(Path.Combine(app, "Resources", "Strings", "Features"), "TrialReminder*.resx"))
+        {
+            Assert.DoesNotMatch(@"[£$€¥]|\{1\}", File.ReadAllText(resx)); // the body has one placeholder, the date; never a price
+        }
+    }
+
+    [Fact]
+    public void The_Android_alarm_is_inexact_immutable_and_set_again_after_a_boot_a_clock_or_a_zone_change()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Android", "TrialReminder.android.cs"));
+        Assert.Contains("SetAndAllowWhileIdle", source);
+        Assert.Contains("PendingIntentFlags.Immutable", source);
+        Assert.Contains("Intent.ActionBootCompleted, Intent.ActionTimeChanged, Intent.ActionTimezoneChanged", source);
+        string manifest = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Android", "AndroidManifest.xml"));
+        Assert.Contains("android.permission.RECEIVE_BOOT_COMPLETED", manifest);
+        Assert.DoesNotContain("SCHEDULE_EXACT_ALARM", manifest);
+    }
+
+    [Fact]
+    public void The_iOS_delegate_forwards_every_other_notice_to_the_one_before_it_and_the_push_one_is_not_replaced()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "iOS", "TrialReminder.ios.cs"));
+        Assert.Contains("new TrialReminderCenterDelegate(Center.Delegate)", source);
+        Assert.Contains("inner.DidReceiveNotificationResponse(center, response, completionHandler)", source);
+        Assert.Contains("inner.WillPresentNotification(center, notification, completionHandler)", source);
+        Assert.Contains("UNCalendarNotificationTrigger.CreateTrigger(parts, false)", source); // not repeating
+        string appDelegate = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "iOS", "AppDelegate.cs"));
+        Assert.True(appDelegate.IndexOf("NewBooksPushPlatform.Install()", StringComparison.Ordinal) < appDelegate.IndexOf("TrialReminderPlatform.Install()", StringComparison.Ordinal), "wraps the push delegate, so it runs after it");
+    }
+
+    [Fact]
+    public void Windows_does_not_promise_until_probe_B1_and_its_tap_goes_through_the_router()
+    {
+        string windows = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Windows", "TrialReminder.windows.cs"));
+        Assert.Contains("public static partial bool CanPromise() => false;", windows);
+        Assert.Contains("AddToSchedule", windows);
+        Assert.Contains("RemoveFromSchedule", windows);
+        string host = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Platforms", "Windows", "SingleInstanceHost.cs"));
+        Assert.Contains("TrialReminderRouter.Receive()", host);
+    }
+
+    [Fact]
+    public void A_tap_goes_through_the_grown_up_gate_before_the_plus_page()
+    {
+        string app = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "App.xaml.cs"));
+        int method = app.IndexOf("private async Task OpenTrialReminderAsync()", StringComparison.Ordinal);
+        Assert.True(method > 0);
+        string body = app[method..];
+        int gate = body.IndexOf("GrownUpGate>().RequestAsync", StringComparison.Ordinal);
+        int plans = body.IndexOf("StorePage.RequestPlans()", StringComparison.Ordinal);
+        Assert.True(gate > 0 && plans > gate, "the lock comes first, then the page");
+    }
+
+    private static (ReminderAction, ReminderWhy) Pair(ReminderPlan plan) => (plan.Action, plan.Why);
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ReadTheStupidText.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Repo root (ReadTheStupidText.slnx) not found.");
+    }
+}

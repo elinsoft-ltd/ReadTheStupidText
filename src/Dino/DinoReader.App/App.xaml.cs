@@ -52,6 +52,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		BackgroundWork.UseSink(new DinoFallbackSink(services.GetRequiredService<UsageCounter>())); // Slice 554: a failed background task is counted as a fallback with its area
 		_ = services.GetRequiredService<ShelfAudioPacks>(); // Slice 313: its constructor subscribes to StagedBookUpdates.Swapped, so it must exist before the cold-start apply (GalleryPage) can swap a text
 		StoreClient downloads = services.GetRequiredService<StoreClient>();
+		StartTrialReminder(services.GetRequiredService<UsageCounter>(), downloads.Sales.Purchases); // Slice 777 part B: the day-5 reminder follows the subscription record
 		_ = BackgroundWork.Run(FallbackArea.Store, () => Task.Run(downloads.SweepDownloadPartsAfterFirstLayoutAsync), FallbackReason.StoreFailed); // Slice 739b review 2: old book download parts go at app start, as the audio folder's do; Slice 775 C1d: after the first layout
 		services.StartMusicDownloads(); // Slice 656c: the music tracks download from the first launch, below the books, never waiting for the music page
 		services.GetRequiredService<StagedBookUpdates>().DiscardPartialFiles(); // Slice 375 D: once, here, before anything can stage: a later call would delete a staging in flight
@@ -118,6 +119,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		Func<DateTimeOffset, Task> openNewBooks = OpenNewBooksFromPushAsync;
 		window.Created += (_, _) => NewBooksPushRouter.Attach(openNewBooks); // Slice 470 P3, P4: a notification tap that started the app waits for the window
 		window.Destroying += (_, _) => NewBooksPushRouter.Detach(openNewBooks);
+		Func<Task> openReminder = OpenTrialReminderAsync;
+		window.Created += (_, _) => TrialReminderRouter.Attach(openReminder); // Slice 777 part B: a tap on the reminder that started the app waits for the window
+		window.Destroying += (_, _) => TrialReminderRouter.Detach(openReminder);
+		window.Activated += (_, _) => TrialReminderRouter.Attach(openReminder);
 		window.Activated += (_, _) => MakeLive(window, openLink, openNewBooks);
 		_ = BackgroundWork.Run(FallbackArea.Store, NewBooksPushController.RefreshAtStartAsync, FallbackReason.StoreFailed); // Slice 470 P6a: the topic follows the language and the UTC offset at every start
 		StoreClient store = _services.GetRequiredService<StoreClient>();
@@ -175,6 +180,47 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		_navigation = navigation;
 		SonosLinkRouter.Attach(openLink);
 		NewBooksPushRouter.Attach(openNewBooks);
+	}
+
+	// Slice 777 part B: the reminder is worked out at every start and whenever a store read changes what the phone holds; the platform decides nothing (TrialReminder.Decide, Core).
+	private void StartTrialReminder(UsageCounter usage, BookPurchases purchases)
+	{
+		TrialReminderHost.Attach(usage);
+		TrialReminderPlatform.Install();
+		purchases.Changed += (_, _) => _ = BackgroundWork.Run(FallbackArea.Store, () => TrialReminderHost.RefreshAsync(force: false), FallbackReason.StoreFailed);
+		_ = BackgroundWork.Run(FallbackArea.Store, () => TrialReminderHost.RefreshAsync(force: true), FallbackReason.StoreFailed);
+	}
+
+	private const int ReminderTapShelfSeconds = 300; // how long a tap waits for the shelf (a first-run page can sit for a while)
+
+	// Slice 777 part B: a tap on the reminder goes through the grown-up lock (never around it), then opens the Dino Plus page through the Store tab, as "See plans" does.
+	private async Task OpenTrialReminderAsync()
+	{
+		for (int second = 0; second < ReminderTapShelfSeconds; second++)
+		{
+			bool done = await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				if (!NewBooksFlow.OnShelf(_navigation))
+				{
+					return false;
+				}
+
+				if (await _services.GetRequiredService<GrownUpGate>().RequestAsync(_navigation, GateOrigin.Other))
+				{
+					StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
+					_services.GetRequiredService<GrownUpMode>().SelectTab(CornerTab.Store);
+				}
+
+				return true; // a wrong answer or a closed gate ends the tap: nothing opens
+			});
+			TrialReminderLog.Write($"tap second={second} done={done}");
+			if (done)
+			{
+				return;
+			}
+
+			await Task.Delay(TimeSpan.FromSeconds(1));
+		}
 	}
 
 	private bool _rateOpenCounted;

@@ -1,0 +1,144 @@
+using Android.App;
+using Android.Content;
+using Android.OS;
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+
+namespace DinoReader;
+
+// Slice 777 part B, Android: an inexact AlarmManager alarm (SetAndAllowWhileIdle, no exact-alarm permission) with an immutable broadcast PendingIntent. An alarm does not survive a reboot, so BOOT_COMPLETED, TIME_SET and
+// TIMEZONE_CHANGED wake TrialReminderBootReceiver, which works the reminder out again, and so does every app start. Notifications are never asked for here; the switch and the new-books page own the permission.
+internal static partial class TrialReminderPlatform
+{
+	private const string ChannelId = "trial_reminder";
+	private const int NoticeId = 7770;
+	private const int RequestCode = 7771;
+
+	private static Context Context => global::Android.App.Application.Context;
+
+	public static partial bool CanPromise() => true;
+
+	public static partial bool EndIsExact() => false; // Android has no on-device end date: the Worker's answer confirms it (Slice 384)
+
+	public static partial void Install() => EnsureChannel();
+
+	private static void EnsureChannel()
+	{
+		var channel = new NotificationChannel(ChannelId, AppResources.TrialReminder_ChannelName, NotificationImportance.Default);
+		Manager.CreateNotificationChannel(channel);
+	}
+
+	private static NotificationManager Manager => (NotificationManager)Context.GetSystemService(Context.NotificationService)!;
+
+	private static AlarmManager Alarms => (AlarmManager)Context.GetSystemService(Context.AlarmService)!;
+
+	public static partial async Task<bool> PhoneAllowsAsync() =>
+		await Permissions.CheckStatusAsync<Permissions.PostNotifications>() == PermissionStatus.Granted && Manager.AreNotificationsEnabled();
+
+	private static PendingIntent? AlarmIntent(PendingIntentFlags extra)
+	{
+		var intent = new Intent(Context, typeof(TrialReminderReceiver)).SetAction(Id);
+		return PendingIntent.GetBroadcast(Context, RequestCode, intent, PendingIntentFlags.Immutable | extra);
+	}
+
+	public static partial Task<bool> IsPendingAsync() => Task.FromResult(AlarmIntent(PendingIntentFlags.NoCreate) is not null);
+
+	public static partial Task<bool> IsDeliveredAsync() => Task.FromResult(Manager.GetActiveNotifications()?.Any(n => n.Id == NoticeId) == true);
+
+	public static partial Task ScheduleAsync(DateTimeOffset at, ReminderText text)
+	{
+		EnsureChannel();
+		PendingIntent pending = AlarmIntent(PendingIntentFlags.UpdateCurrent)!;
+		Alarms.SetAndAllowWhileIdle(AlarmType.RtcWakeup, at.ToUnixTimeMilliseconds(), pending); // replaces the one with the same intent: never two
+		return Task.CompletedTask;
+	}
+
+	public static partial Task CancelAsync()
+	{
+		if (AlarmIntent(PendingIntentFlags.NoCreate) is { } pending)
+		{
+			Alarms.Cancel(pending);
+			pending.Cancel();
+		}
+
+		Manager.Cancel(NoticeId);
+		return Task.CompletedTask;
+	}
+
+	public static partial Task ShowNowAsync(ReminderText text)
+	{
+		Show(Context, text);
+		return Task.CompletedTask;
+	}
+
+	/// <summary>Builds and posts the notice; the tap starts MainActivity with <see cref="TapKey"/> set (immutable content intent).</summary>
+	internal static void Show(Context context, ReminderText text)
+	{
+		EnsureChannel();
+		Intent open = context.PackageManager!.GetLaunchIntentForPackage(context.PackageName!)!.PutExtra(TapKey, true).SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop);
+		PendingIntent tap = PendingIntent.GetActivity(context, RequestCode, open, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+		Notification notice = new Notification.Builder(context, ChannelId)
+			.SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)!
+			.SetContentTitle(text.Title)!
+			.SetContentText(text.Body)!
+			.SetStyle(new Notification.BigTextStyle().BigText(text.Body))!
+			.SetContentIntent(tap)!
+			.SetAutoCancel(true)!
+			.Build()!;
+		Manager.Notify(NoticeId, notice);
+	}
+}
+
+/// <summary>The alarm fired: shows the reminder with the words of the saved first-payment date.</summary>
+[BroadcastReceiver(Enabled = true, Exported = false)]
+internal sealed class TrialReminderReceiver : BroadcastReceiver
+{
+	public override void OnReceive(Context? context, Intent? intent)
+	{
+		if (context is null)
+		{
+			return;
+		}
+
+		PendingResult? pending = GoAsync();
+		_ = Task.Run(async () =>
+		{
+			try
+			{
+				DateTimeOffset? end = TrialReminderHost.SavedFirstPayment();
+				if (end is { } payment)
+				{
+					TrialReminderPlatform.Show(context, TrialReminderHost.TextOf(payment));
+				}
+			}
+			finally
+			{
+				pending?.Finish();
+			}
+
+			await Task.CompletedTask;
+		});
+	}
+}
+
+/// <summary>After a reboot, a clock change or a time-zone change: the alarm is gone or wrong, so the reminder is worked out again.</summary>
+[BroadcastReceiver(Enabled = true, Exported = true)]
+[IntentFilter([Intent.ActionBootCompleted, Intent.ActionTimeChanged, Intent.ActionTimezoneChanged])]
+internal sealed class TrialReminderBootReceiver : BroadcastReceiver
+{
+	public override void OnReceive(Context? context, Intent? intent)
+	{
+		PendingResult? pending = GoAsync();
+		_ = Task.Run(async () =>
+		{
+			try
+			{
+				await TrialReminderHost.RefreshAsync(force: true);
+			}
+			finally
+			{
+				pending?.Finish();
+			}
+		});
+	}
+}
