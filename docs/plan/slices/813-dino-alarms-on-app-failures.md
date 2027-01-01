@@ -75,4 +75,15 @@ Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no 
 
 `handleCrash` takes an optional last argument `ctx` (`{ waitUntil }`); after a report is kept it calls `sendCrashRow` (`worker/crashes.ts`), which posts one row to the Ninjalog index `app_crashes` (constant `NINJALOG_CRASH_INDEX`) through `postDocumentToIndex`, with `app`, `platform`, `version`, `kind` and the receive time only. Only for app `dino`, channel `store`, kind not `user_report`; dropped reports, refused reports and failed keeps return before it; switch off, no token or no `ctx` send nothing; it never throws. `serveCrash` in `worker/index.ts` passes `ctx`. `CrashesEnv` now extends `NinjalogEnv`. Tests in `worker/crashes.test.mjs` (37 pass; `npm run typecheck` clean). `worker/ninjalog.ts` needed no change.
 
+## Review
+
+Item 2, review 1 (high, `/root/reviews/s813-high.md`): Important findings: 0. Small findings, not fixed:
+
+1. `unclean_followup` (iOS) also gets a row, so `dino-crashes-24h` ("every kind but `unclean_exit`") would count one iOS death twice; item 3's query leaves `unclean_followup` out too, or the wording changes.
+2. "`app_crashes` rows are production only by how they are written" (item 1 results) is too strong: the only version gate is `isUnstampedVersion`, so a test build with another version (for example 1.199.0) sending channel `store` would get a row. Item 3's query adds the same `version!=1.199.0` filter as the other alerts.
+3. Nothing authenticates a sender, so a made-up report can add a row (up to 10 a minute per IP). Item 3's limits stay above what one sender can reach, or this is documented.
+4. A report retried after a lost 204 makes a second row (already true of R2). Accepted; to document in item 5.
+5. The Touches line still names `worker/ninjalog.ts`, which item 2 did not change; `worker/CLAUDE.md` does not yet describe the `app_crashes` index (item 5).
+6. No test for `unclean_followup`, a throwing `waitUntil`, or a send that never answers.
+
 **Verification:** a read of the live dashboard lists the new alerts; one test alert arrives on the phone; the numbers of Slice 801's days (from item 1b) are run through the no-sound alert's query and shown to pass its limit.
