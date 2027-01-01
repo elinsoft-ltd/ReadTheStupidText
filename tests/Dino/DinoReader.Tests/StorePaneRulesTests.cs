@@ -610,6 +610,15 @@ public class StorePaneRulesTests
     public void A_page_under_another_one_is_covered(bool allBooks, bool sheet, bool book, bool plus, bool home, bool grid, bool bookPage) =>
         Assert.Equal(new StoreCovered(home, grid, bookPage), StorePaneRules.Covered(allBooks, sheet, book, plus));
 
+    // Slice 776: TalkBack and VoiceOver never reach the home or All books under the search page, and never the search page under a book or the Plus page.
+    [Theory]
+    [InlineData(false, false, false, true, true, false, false)]
+    [InlineData(true, false, false, true, true, false, false)]
+    [InlineData(false, true, false, true, true, false, true)]
+    [InlineData(true, false, true, true, true, true, true)]
+    public void The_search_page_covers_the_pages_under_it_and_is_covered_by_the_ones_over_it(bool allBooks, bool book, bool plus, bool home, bool grid, bool bookPage, bool search) =>
+        Assert.Equal(new StoreCovered(home, grid, bookPage, search), StorePaneRules.Covered(allBooks, filterSheet: false, book, plus, search: true));
+
     [Fact]
     public void The_preview_controls_close_button_and_content_fit_their_panes()
     {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 776 part A: the store search. {0} in Languages is the story languages' own names; {0} in BooksMany the number of books. -->
+  <data name="StoreSearch_Field" xml:space="preserve"><value>Szukaj opowieści i autorów</value></data>
+  <data name="StoreSearch_Title" xml:space="preserve"><value>Szukaj</value></data>
+  <data name="StoreSearch_Clear" xml:space="preserve"><value>Wyczyść</value></data>
+  <data name="StoreSearch_Authors" xml:space="preserve"><value>Autorzy</value></data>
+  <data name="StoreSearch_Stories" xml:space="preserve"><value>Opowieści</value></data>
+  <data name="StoreSearch_BooksOne" xml:space="preserve"><value>Autor · 1 książka</value></data>
+  <data name="StoreSearch_BooksMany" xml:space="preserve"><value>Autor · książek: {0}</value></data>
+  <data name="StoreSearch_Nothing" xml:space="preserve"><value>Nic nie znaleziono. Spróbuj innego słowa.</value></data>
+  <data name="StoreSearch_Hint" xml:space="preserve"><value>Wpisz tytuł opowieści lub imię autora.</value></data>
+  <data name="StoreSearch_Languages" xml:space="preserve"><value>Szukam w tytułach i nazwiskach: {0}.</value></data>
+</root>

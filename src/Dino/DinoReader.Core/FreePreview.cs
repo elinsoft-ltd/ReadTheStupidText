@@ -248,6 +248,21 @@ public static class StoreUsage
 
     public static IReadOnlyList<string> PlusOpenedFrom { get; } = [FromBookPage, FromPreviewEnd, FromMemberBadge, FromStoreHome, FromPlansLink];
 
+    // Slice 776 part A: the closed words of the store search counts.
+    public const string SearchFromHome = "home";
+    public const string SearchFromAllBooks = "all_books";
+
+    public static IReadOnlyList<string> SearchOpenedFrom { get; } = [SearchFromHome, SearchFromAllBooks];
+
+    public const string SearchFound = "found";
+    public const string SearchNothing = "nothing";
+    public const string SearchTapAuthor = "author";
+    public const string SearchTapStory = "story";
+
+    public static IReadOnlyList<string> SearchResults { get; } = [SearchFound, SearchNothing];
+
+    public static IReadOnlyList<string> SearchTaps { get; } = [SearchTapAuthor, SearchTapStory];
+
     public const string PlanYearly = "yearly";
     public const string PlanMonthly = "monthly";
 

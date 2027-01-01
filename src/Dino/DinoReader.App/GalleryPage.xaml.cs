@@ -2951,7 +2951,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return true;
 		}
 
-		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Store && _store?.HandleBack() == true)
+		if (_mode.IsGrownUp && _mode.Tab == CornerTab.Store && (_store?.HandleSearchBack() == true || _store?.HandleBack() == true)) // Slice 776 A3: Back and Esc leave the search before the store
 		{
 			return true; // Slice 648 part B: Back closes the Dino Plus page or the member sheet first and stays in the Store
 		}

@@ -50,8 +50,9 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { ReadFrom, SHARED_SCHEMA_VERSION, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile } from "./book-list.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
+import type { AuthorNames } from "./author-names.ts";
 import { ListSource } from "./api-timing.ts";
 import type { ListSourceName } from "./api-timing.ts";
 import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
@@ -93,7 +94,7 @@ const META_READ_CONCURRENCY = 24; // meta.json reads in flight at once, for ever
 const REBUILD_BACKOFF_MS = 30_000; // after a failed rebuild the held list is served this long before R2 is tried again
 const REBUILD_NOTE_MS = 10_000; // how long one request's running rebuild keeps the others from starting theirs (the slowest list seen took 10 s)
 /** Bump when a StoryEntry field is added, renamed or reshaped: an older copy in the Cache API is then never read. */
-// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables; Slice 775 E: 7 adds paperbacks)
+// SHARED_SCHEMA_VERSION lives in book-list.ts (Slice 470: 2 adds meta.addedAt; 643: 3 moves tags to the entry; 648 A: 4 adds blurbs, themes, heldInside; 648 E: 5 adds heldPreview, heldPreviewAudio; Slice 786 B: 6 the list comes from the tables; Slice 775 E: 7 adds paperbacks; Slice 776 A: 8 adds authorNames)
 const SHARED_CATALOGUE_URL = `https://catalogue.internal/dino/stories-entries/v${SHARED_SCHEMA_VERSION}`;
 const MAX_STORIES = 200;
 const MAX_TITLE_LENGTH = 200;
@@ -229,6 +230,8 @@ export interface StoryEntry {
   readonly tags?: readonly StoreTag[];
   /** Slice 775 E: the paperback link per language (a table, `paperbacks`); absent = none. Never in meta.json. */
   readonly paperbacks?: Readonly<Record<string, string>>;
+  /** Slice 776 A1: each writer's name per language (table `author_names`); absent = no writer has names. Never in meta.json. */
+  readonly authorNames?: AuthorNames;
 }
 
 interface Folder {
@@ -641,6 +644,8 @@ export interface ListItem {
   readonly previewAudio?: Readonly<Record<string, PreviewAudioItem>>;
   /** Slice 775 E: the paperback link per language on Amazon; the key is absent for a book with none. Old apps ignore it. */
   readonly paperbacks?: Readonly<Record<string, string>>;
+  /** Slice 776 A1: each writer's name per language, by the writer's name as `authors` gives it; the key is absent when no writer has names. Old apps ignore it; a new app without it uses the one name. */
+  readonly authorNames?: AuthorNames;
 }
 
 export interface PreviewAudioItem {
@@ -756,6 +761,7 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     ...previewItem(entry, base),
     ...previewAudioItem(entry, base),
     ...(entry.paperbacks === undefined ? {} : { paperbacks: inOlderAppsOrder(entry.paperbacks) ?? {} }),
+    ...(entry.authorNames === undefined ? {} : { authorNames: entry.authorNames }),
   };
 }
 
@@ -826,8 +832,8 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  * job has written them, else the latest `store_tags` day (the first deploy), and New is worked out here, live.
  */
 export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
-  const { entries, saved } = await readTableList(db, readFrom);
-  return listedFrom(entries, saved);
+  const { entries, saved, writers } = await readTableList(db, readFrom);
+  return carryWriterNames(listedFrom(entries, saved), writers);
 }
 
 /** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
@@ -920,10 +926,10 @@ function errorName(error: unknown): string {
 }
 
 function parseShared(body: unknown): CachedStories | null {
-  const stored = body as { v?: unknown; at?: unknown; entries?: unknown } | null;
+  const stored = body as { v?: unknown; at?: unknown; entries?: unknown; writers?: Parameters<typeof carryWriterNames>[1] } | null;
   if (typeof stored !== "object" || stored === null || stored.v !== SHARED_SCHEMA_VERSION || typeof stored.at !== "number" || !Array.isArray(stored.entries)) return null;
   if (Date.now() - stored.at >= SHARED_HOLD_MS || !stored.entries.every(isEntryShape)) return null;
-  return { at: stored.at, entries: stored.entries };
+  return { at: stored.at, entries: carryWriterNames(stored.entries, stored.writers) };
 }
 
 async function fetchShared(shared: SharedCatalogue): Promise<CachedStories | null> {
@@ -949,7 +955,7 @@ async function writeShared(runtime: CatalogueRuntime | undefined, built: CachedS
     const stored = await fetchShared(runtime.shared).catch(() => null); // an unreadable copy is overwritten
     if (stored !== null && stored.at >= built.at) return;
     const headers = { "Content-Type": "application/json", "Cache-Control": `public, s-maxage=${SHARED_HOLD_SECONDS}` };
-    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built }), { headers }));
+    await runtime.shared.put(sharedKey(), new Response(JSON.stringify({ v: SHARED_SCHEMA_VERSION, ...built, writers: writerNamesOf(built.entries) }), { headers }));
   } catch (error) {
     // no-fallback: the shared copy is an extra; the next isolate rebuilds
     console.warn(`catalogue shared write failed: ${errorName(error)}`);
@@ -1122,7 +1128,8 @@ export function badRequest(message: string): Response {
 }
 
 function listResponse(entries: readonly StoryEntry[], pathPrefix: string, isHead: boolean): Response {
-  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)) };
+  const writerNames = writerNamesOf(entries); // Slice 776: the writers with names and no listed book; `{}` too, so the publish check sees this Worker carries names
+  const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)), ...(writerNames === undefined ? {} : { writerNames }) };
   const response = jsonResponse(body, 200, LIST_CACHE_CONTROL);
   return isHead ? new Response(null, { status: 200, headers: response.headers }) : response;
 }

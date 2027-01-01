@@ -134,14 +134,19 @@ async function confirmed(deps, bookId, test, words) {
 
 // ---- the real network and database (a test hands them a fake fetch and a stand-in for wrangler) ----
 
-/** The stories of the live list; no answer, an error status or an answer without them throws with the reason in words. */
-export async function readStories(fetchList = fetch) {
+/** The live list's whole answer; no answer, an error status or an answer without stories throws with the reason in words. */
+export async function readList(fetchList = fetch) {
     const unreadable = (what) => new Error(`could not read the live list ${LIST_URL} (${what}): try again in a few minutes`);
     const response = await fetchList(LIST_URL, { headers: { accept: 'application/json' } }).catch(() => { throw unreadable('no answer'); });
     if (!response.ok) throw unreadable(`it answered ${response.status}`);
-    const stories = (await response.json().catch(() => null))?.stories;
-    if (!Array.isArray(stories)) throw unreadable('the answer holds no books');
-    return stories;
+    const body = await response.json().catch(() => null);
+    if (!Array.isArray(body?.stories)) throw unreadable('the answer holds no books');
+    return body;
+}
+
+/** The stories of the live list. */
+export async function readStories(fetchList = fetch) {
+    return (await readList(fetchList)).stories;
 }
 
 /** Runs one statement on the live database. Each argument reaches wrangler whole: with a shell (`npx` through cmd.exe on Windows) the SQL was split at every space. */
