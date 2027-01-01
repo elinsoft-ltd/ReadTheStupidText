@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned 2027-01-01, found by Slice 788's session.*
+*In progress (claimed).*
 
 **Untried:** a save of this list failing on a real Windows package (never watched; the limit is Microsoft's documented one and the pair count is an estimate from code)
 
