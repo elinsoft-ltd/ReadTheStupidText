@@ -19,7 +19,10 @@
     // No run_worker_first entry is added for it: the assets layer hands the Worker every path that is not a file, and no file in site/ has a
     // campaign slug's name (slugs hold only a-z, 0-9 and "-", the files all carry an extension or are folders). Files in site/ (e.g. /dino/icon.png)
     // are still served by the assets layer on this host without the Worker: no host check, no security headers, never counted.
-    { "pattern": "go.elinsoft.co.uk", "custom_domain": true }
+    { "pattern": "go.elinsoft.co.uk", "custom_domain": true },
+    // Slice 806a: a probe for part B: a route in front of ONE free book's folder on the public bucket's custom domain (worker/files-probe.ts).
+    // It passes every request through unchanged except the path .../probe-806, which the Worker answers itself. Not a custom domain: the host stays on R2.
+    { "pattern": "files.elinsoft.co.uk/dinoreader/stories/bee62232085d4c1ab50cdf574530f473/*", "zone_name": "elinsoft.co.uk" }
   ],
 
   // A custom route makes workers_dev default to false; keep the *.workers.dev
