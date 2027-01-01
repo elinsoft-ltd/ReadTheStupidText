@@ -395,6 +395,8 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	private string _pitchUsed = "none";
 	private bool _movedByHand; // since the story last scrolled this card
 	private bool _waitedForFinger;
+	private const int CapWaitLimit = 5;
+	private int _capWaits; // still times in a row that found the card not laid out at its height cap
 	private readonly CardGestureWatch _gestures = new();
 	private static (int Page, double CardHeight) _storyScrolled = (-1, 0); // the last card the story left scrolled; a resize draws the page again with a new renderer
 
@@ -438,6 +440,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 	{
 		_movedByHand = false;
 		_waitedForFinger = false;
+		_capWaits = 0;
 		_gestures.Take();
 		_logWhenStill = null;
 		_scrolledBy = "none";
@@ -497,7 +500,8 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		bool sawFinger = false;
 		timer.Tick += (_, _) =>
 		{
-			if (!ReferenceEquals(scroll, _scroll) || _label is not { } label)
+			// Slice 802: a card no longer on screen (a replaced renderer's, still held here) is never laid out again and gets no verdict.
+			if (!ReferenceEquals(scroll, _scroll) || !scroll.IsLoaded || _label is not { } label)
 			{
 				return;
 			}
@@ -507,14 +511,31 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 			if (touched || sawFinger)
 			{
 				sawFinger = touched;
-				scroll.Dispatcher.Dispatch(() => _logWhenStill?.Invoke()); // after the tick: a one-shot timer started inside it is stopped again
+			}
+			else if (!WaitsForCap(scroll, label))
+			{
+				LogCard(scroll, label);
 				return;
 			}
 
-			LogCard(scroll, label);
+			scroll.Dispatcher.Dispatch(() => _logWhenStill?.Invoke()); // after the tick: a one-shot timer started inside it is stopped again
 		};
 		return timer;
 	}
+
+	// Slice 802: a card read between a new height cap and its layout seems to cut a line it never shows, so the verdict waits another still time. After CapWaitLimit waits in a row it is
+	// written anyway, so a cap that is never applied still shows.
+	private bool WaitsForCap(ScrollView scroll, Label label)
+	{
+		double content = label.Height + label.Margin.VerticalThickness;
+		Border? panel = PanelOf(scroll);
+		bool atCap = PictureTextBook.CardIsAtItsCap(scroll.Height, scroll.MaximumHeightRequest, content)
+			&& (panel is null || PictureTextBook.CardIsAtItsCap(panel.Height, panel.MaximumHeightRequest, content));
+		_capWaits = atCap ? 0 : _capWaits + 1;
+		return !atCap && _capWaits <= CapWaitLimit;
+	}
+
+	private static Border? PanelOf(ScrollView scroll) => scroll.Parent as Border ?? scroll.Parent?.Parent as Border; // the upright card has a grid (scroll and fade) in between
 
 	// The lines are read again here, never taken from _lines, so a stored table that no longer matches the screen shows as a difference. cut=unread: the platform gave no lines (always so on Windows).
 	private void LogCard(ScrollView scroll, Label label)
@@ -522,7 +543,7 @@ public sealed class PictureTextPages(string text, IReadOnlyList<StoryPage> story
 		TextLines? fresh = TextLineSources.Platform.Read(label);
 		double edge = PictureTextBook.VisibleBottom(scroll.ScrollY, scroll.Height, _scrollPad);
 		string cut = fresh is null ? "unread" : PictureTextBook.CutLine(fresh, edge)?.ToString(CultureInfo.InvariantCulture) ?? "none";
-		Border? panel = scroll.Parent as Border ?? scroll.Parent?.Parent as Border; // the upright card has a grid (scroll and fade) in between
+		Border? panel = PanelOf(scroll);
 		double pageHeight = (panel?.Parent as Grid)?.Height ?? -1;
 		TestHookLog.Write(FormattableString.Invariant(
 			$"[Reading] text-card cut={cut} page={_drawnPage + 1} scrollY={scroll.ScrollY:0.##} viewport={scroll.Height:0.##} edge={edge:0.##} pad={_scrollPad:0.##} labelY={label.Y:0.##} labelH={label.Height:0.##} fresh={LinesText(fresh)} stored={LinesText(_lines)} panelMax={panel?.MaximumHeightRequest ?? -1:0.##} panelH={panel?.Height ?? -1:0.##} pageH={pageHeight:0.##} current={_current} nativeH={NativeHeight(scroll)} pitch={_pitchUsed} firstPitch={_firstPitch} lines={_linesState} tries={_readTries} stale={IsStale(fresh)} topCut={TopCut(fresh, scroll.ScrollY)} by={_scrolledBy} edgeIn={DepthIn(fresh, edge):0.##} labelW={label.Width:0.##} readW={_linesWidth:0.##} lineH={LineHeights(fresh)}"));

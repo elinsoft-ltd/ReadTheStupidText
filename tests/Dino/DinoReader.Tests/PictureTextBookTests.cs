@@ -350,60 +350,76 @@ public class PictureTextBookTests
         Assert.NotNull(PictureTextBook.CutLine(copy.WithDrawnHeight(508), viewport)); // the drawn label has the edge inside its 7th line
     }
 
-    // Slice 802, the Android tablet, Hindi page 16 upright: every boundary moves up into the blank the line spacing leaves under the line before.
+    // Slice 802, the Android tablet, Hindi page 16: the line heights a run logged. The line spacing leaves its blank under every line except the last, so an inner line less the last line is that blank, and every boundary moves up into it.
     private static TextLines HindiPage16() =>
-        Lines([79.5, 77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 57], 1);
+        Lines([77.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 45.5], 1);
+
+    private static void AssertHeights(double[] expected, TextLines lines) =>
+        Assert.Equal(expected, Enumerable.Range(0, lines.Count).Select(line => Math.Round(lines.Bottom(line) - lines.Top(line), 6)));
 
     [Fact]
     public void WithRoomAbove_Hindi_MovesEveryBoundaryUp2Dp_AndKeepsTheTotal()
     {
         TextLines hindi = HindiPage16();
 
-        TextLines moved = hindi.WithRoomAbove(2, 1.4);
+        TextLines moved = hindi.WithRoomAbove(2);
 
-        Assert.Equal(79.5 - 2, moved.Bottom(0), 6);
-        Assert.Equal(79.5 - 2, moved.Top(1), 6);
+        AssertHeights([75.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 62.5, 47.5], moved);
         Assert.Equal(hindi.Top(0), moved.Top(0), 6);
-        Assert.Equal(hindi.Bottom(8), moved.Bottom(8), 6);
-        Assert.Equal(679, moved.Height, 6);
+        Assert.Equal(623, moved.Height, 6);
         Assert.Equal(hindi.LineOf(5), moved.LineOf(5));
     }
 
     [Fact]
-    public void WithRoomAbove_Hindi_TheShownHeightEnds2DpAboveTheReportedBoundary_WithNoCut()
-    {
-        TextLines moved = HindiPage16().WithRoomAbove(2, 1.4);
-        double edge = 79.5 + 77.5 * 4 - 2; // a card of five whole lines, one boundary moved
-
-        Assert.Null(PictureTextBook.CutLine(moved, edge));
-        Assert.Equal(edge + 2, HindiPage16().Bottom(4), 6);
-        Assert.Equal(edge, moved.Bottom(4), 6);
-    }
-
-    [Theory]
-    [InlineData(1.0)] // no extra spacing, no room
-    [InlineData(0)]
-    public void WithRoomAbove_NoLineSpacing_ReturnsTheLinesUnchanged(double multiplier)
+    public void WithRoomAbove_Hindi_TheWholeLineCardEnds2DpAboveTheReportedBoundary_WithNoCut()
     {
         TextLines hindi = HindiPage16();
+        TextLines moved = hindi.WithRoomAbove(2);
 
-        TextLines moved = hindi.WithRoomAbove(2, multiplier);
+        double before = PictureTextBook.WholeLinesHeightInPaddedCard(428, 28, hindi, hindi.Pitch);
+        double after = PictureTextBook.WholeLinesHeightInPaddedCard(428, 28, moved, moved.Pitch);
 
-        Assert.Equal(hindi.Bottom(0), moved.Bottom(0), 6);
-        Assert.Equal(hindi.Top(1), moved.Top(1), 6);
+        Assert.Equal(390, before, 6); // six whole lines
+        Assert.Equal(388, after, 6);
+        Assert.Null(PictureTextBook.CutLine(moved, after));
     }
 
     [Fact]
-    public void WithRoomAbove_NeverMoreThanHalfTheBlankTheSpacingAdds()
+    public void WithRoomAbove_JapanesePage6OnTheTablet_MovesEveryBoundaryUp2Dp()
     {
-        // 79.5 at a multiplier of 1.05: the blank is 79.5 - 79.5 / 1.05 = 3.79, half of it 1.89 (under the 2 asked for).
-        TextLines moved = HindiPage16().WithRoomAbove(2, 1.05);
+        TextLines moved = Lines([79.5, 77.5, 77.5, 77.5, 77.5, 77.5, 57], 1).WithRoomAbove(2);
 
-        double half = (79.5 - 79.5 / 1.05) / 2;
-        Assert.Equal(79.5 - half, moved.Bottom(0), 6);
-        Assert.Equal(79.5 - half, moved.Top(1), 6);
-        Assert.True(half < 2);
+        AssertHeights([77.5, 77.5, 77.5, 77.5, 77.5, 77.5, 59], moved);
+        Assert.Equal(524, moved.Height, 6);
     }
+
+    [Theory]
+    [InlineData(new double[] { 60, 60, 60 })] // no line spacing: the inner lines are no taller than the last one
+    [InlineData(new double[] { 60, 60, 70 })] // a taller last line
+    [InlineData(new double[] { 60 })]
+    public void WithRoomAbove_NoBlankUnderTheLines_ReturnsTheLinesUnchanged(double[] heights) =>
+        AssertHeights(heights, Lines(heights, 1).WithRoomAbove(2));
+
+    [Fact]
+    public void WithRoomAbove_NeverMoreThanHalfTheBlankTheSpacingAdds() =>
+        AssertHeights([41.5, 43, 41.5], Lines([43, 43, 40], 1).WithRoomAbove(2)); // a 3 dp blank: 1.5
+
+    // Slice 802, the iOS drawn-label check: a card is judged only once it is laid out at its cap (height, cap, content).
+    [Theory]
+    [InlineData(136, 111.51, 375.33)] // the iOS run, page 6: the new cap not applied yet
+    [InlineData(297, 319.04, 425.67)] // page 1 sideways: still the first estimate under the cap its lines give
+    [InlineData(810, 797.61, 942.63)] // the iPad run, page 5 sideways: laid out at the estimate (18 x 45), the cap already 11 measured lines
+    [InlineData(112.6, 111.5, 500)]
+    public void CardIsAtItsCap_HeightNotThatOfTheCap_False(double height, double cap, double content) =>
+        Assert.False(PictureTextBook.CardIsAtItsCap(height, cap, content));
+
+    [Theory]
+    [InlineData(111.53, 111.53, 527.67)] // settled, more text than the cap
+    [InlineData(80, 111.53, 80)] // settled, less text than the cap
+    [InlineData(356, double.PositiveInfinity, 425.67)] // no cap on this view
+    [InlineData(112.4, 111.5, 500)] // within 1 dp
+    public void CardIsAtItsCap_SettledOrUncapped_True(double height, double cap, double content) =>
+        Assert.True(PictureTextBook.CardIsAtItsCap(height, cap, content));
 
     private static TextLines Uniform(int count, double pitch = 31.5, int width = 20) =>
         new(Enumerable.Range(0, count).Select(i => i * pitch).ToList(), Enumerable.Range(1, count).Select(i => i * pitch).ToList(),

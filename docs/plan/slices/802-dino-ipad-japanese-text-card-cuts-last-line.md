@@ -60,9 +60,14 @@ The card shows whole lines and more text follows below (scroll 389.5 of 679 dp).
 **Fix (Android reader only):** each boundary between two lines moves up by 2 dp, into that blank.
 
 - `TextLines` (Core) gets a second pure method: every line's bottom except the last, and the top of the line after it, move up by the given room; the first top, the last bottom, the starts and so the total height stay.
-- The room is never more than half the blank the line spacing adds (line height less line height / multiplier), so no letter of the line before is hidden; no extra spacing means no room.
+- The room is never more than half the blank the line spacing leaves (the line's height less the last line's height, read from the lines themselves), so no letter of the line before is hidden; no blank means no room.
 - `AndroidTextLineSource.Read` applies it with 2 dp. iOS does not: it puts the line spacing above the letters.
-- Test: the Hindi page 16 heights (79.5, seven of 77.5, 57): the shown height ends 2 dp above the reported boundary, the total stays 679, and `CutLine` finds no cut at the new edge.
+- Test: the Hindi page 16 heights measured on the tablet (77.5, eight of 62.5, 45.5) become 75.5, eight of 62.5, 47.5: the total stays 623, a 6 line card ends at 388 instead of 390, and `CutLine` finds no cut at the new edge.
+
+**Fix notes (PC, after the device checks):**
+
+- The first Android build was inert on devices: on the tablet, the phone emulator and the S21 every line height stayed as before, because the view's line spacing multiplier read 1 or less. The blank is now measured from the lines. A Debug build writes `[Reading] text-card room above lines moved=<dp>` and `text-card-cut-lines.yaml` expects `moved=2`, so the flow fails when the shift does nothing.
+- The iOS cut check gave false hits on a card read between a new height cap and its layout. The still timer now waits (at most 5 times in a row) until the card is laid out at its cap (`PictureTextBook.CardIsAtItsCap`), and writes no verdict for a card no longer on screen.
 
 ### Where the cut was seen before the fix (item 2)
 
@@ -91,7 +96,7 @@ iPhone, copy against label (pt): ja 6 sideways 491.83 / 532, zh 6 sideways 344.3
 ### Items 3 and 4, built in the cloud (batch 1)
 
 - Core: `TextLines.WithDrawnHeight` (iOS) and `TextLines.WithRoomAbove` (Android). Tests first, in `PictureTextBookTests.cs`, against stubs that returned the lines unchanged: 7 of them failed (`WithDrawnHeight_JapanesePage6_...` expected 508, got 490.68; `CutLine_JapanesePage6_JudgedOnTheDrawnLabel_...` found no cut in the copy's lines at the viewport 490.68; `WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_...` gave less than 508; the Hindi tests found the boundary at 79.5, not 77.5, and a cut in line 4 at the edge 2 dp above it). With the methods, the same 163 tests of the file pass (`dotnet test tests/Dino/DinoReader.Tests --filter PictureTextBookTests`, Linux).
-- iOS reader: `IosTextLineSource.Read` passes `UILabel.SizeThatFits` at the label's width, less the top and bottom insets, to `WithDrawnHeight`. Android reader: `AndroidTextLineSource.Read` applies `WithRoomAbove(2, LineSpacingMultiplier)`. Neither is built here (no iOS or Android workload on Linux).
+- iOS reader: `IosTextLineSource.Read` passes `UILabel.SizeThatFits` at the label's width, less the top and bottom insets, to `WithDrawnHeight`. Android reader: `AndroidTextLineSource.Read` applies `WithRoomAbove(2)` (the fix notes above). Neither was built in the cloud (no iOS or Android workload on Linux).
 - Cut check: the Debug log gets `[Reading] text-card cuts the drawn label` (`PictureTextPages.LogDrawnCut`, iOS only), which judges the edge on the lines corrected to the label's own height (`label.Height` less the text insets); `ios-text-card-sideways.yaml` ends with Japanese page 6 sideways, `expect-no-log` on that line, and back in English. The marker is new with this slice, so the old build did not have the line: the flow fails when the reader's correction is taken out while the log check stays. On the numbers above (viewport 490.68, label 508) the edge is then 55 dp into the 7th line and the line is written; with the correction it is not (the card is 508 tall). Not run on a simulator here.
 - Item 5 and the Verification rows stay open.
 

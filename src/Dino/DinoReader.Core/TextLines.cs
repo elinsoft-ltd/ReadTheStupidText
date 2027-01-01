@@ -74,20 +74,22 @@ public sealed class TextLines
 
     /// <summary>Slice 802 (the Android tablet): every boundary between two lines moves up by <paramref name="room"/>, into the blank the line spacing leaves under the line before, so the upper marks of a Hindi line that reach above
     /// its own top are not cut off by a card that ends on the boundary. The bottom of each line but the last and the top of the line after it move; the first top, the last bottom, the starts and so the total height stay.
-    /// The room is never more than half the blank the spacing adds (<c>height - height / multiplier</c> of the line before), so no letter of that line is hidden; a multiplier of 1 or less adds no blank and no room.</summary>
-    public TextLines WithRoomAbove(double room, double multiplier)
+    /// The blank is read from the lines themselves (the spacing leaves it under every line but the last): the height of the line before less the height of the last line. The boundary moves by at most half of it,
+    /// so no letter of that line is hidden; a line no taller than the last one has no blank and its boundary stays.</summary>
+    public TextLines WithRoomAbove(double room)
     {
-        if (Count < 2 || room <= 0 || multiplier <= 1)
+        if (Count < 2 || room <= 0)
         {
             return this;
         }
 
+        double lastHeight = _bottoms[^1] - _tops[^1];
         double[] tops = [.. _tops];
         double[] bottoms = [.. _bottoms];
         for (int line = 0; line < Count - 1; line++)
         {
-            double height = _bottoms[line] - _tops[line];
-            double moved = Math.Min(room, (height - height / multiplier) / 2);
+            double blank = _bottoms[line] - _tops[line] - lastHeight;
+            double moved = Math.Clamp(blank / 2, 0, room);
             bottoms[line] -= moved;
             tops[line + 1] -= moved;
         }

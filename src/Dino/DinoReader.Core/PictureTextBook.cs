@@ -99,6 +99,13 @@ public static partial class PictureTextBook
     public static double WholeLinesHeightInPaddedCard(double cardHeight, double verticalPadding, TextLines? lines, double estimatedPitch) =>
         WholeLinesHeight(cardHeight - verticalPadding, lines, estimatedPitch, 0);
 
+    /// <summary>Slice 802: whether a card's view is laid out at its height cap, so what it shows now is what the reader sees: its height is the smaller of <paramref name="cap"/> and its <paramref name="content"/>, within
+    /// <see cref="CapToleranceDp"/>. Anything else is a height layout has not applied yet (over a lowered cap, or under a raised one). A view with no cap (infinity) is always at it.</summary>
+    public static bool CardIsAtItsCap(double height, double cap, double content) =>
+        double.IsPositiveInfinity(cap) || Math.Abs(height - Math.Min(cap, content)) <= CapToleranceDp;
+
+    private const double CapToleranceDp = 1;
+
     /// <summary>The first line the card shows so that the sentence starting on <paramref name="startLine"/> is in view (Slice 171): that line at the top, but never so far down that the card is left
     /// part empty at the end of the text. A sentence longer than the card keeps its start in view.</summary>
     public static int TopLineFor(int startLine, int totalLines, int visibleLines)
