@@ -69,6 +69,8 @@ Agreed with the owner, from the design they answered:
 
 **Changed with the owner, 2027-01-01 ([Slice 806](806-dino-book-copies-per-reader-schema.md)):** "newest" in decision 5 means the newest this app can read. The app sends its reader schema (`schema=4`) with the list and with every file address, and the server picks the copy. The phone still never knows or sends a file's version. When an app update changes the schema, the app reads the whole list once.
 
+**Changed by [Slice 805](805-dino-shelf-only-the-familys-books.md) (Decision 183, owner 2027-01-01; plan check 2027-01-01):** the shelf holds only the family's books, so it shows no "New" badge and no lock mark, and part C builds neither there (they stay in the Store). Slice 805 removes `store-shelf.json` from the phones and deletes `ShelfListIndex`, `ShelfFirstPart` and their tests (read on its branch, draft PR #2977, not merged yet). Where the *Replaces* line, C2, C4 and the part C *Touches* line name those, part C takes only what is still on `main` when it starts.
+
 By the planning session:
 
 11. **No `/api/books/{id}`.** The list already holds the description and file dates in the family's languages, so the book page opens from the database, offline too. The owner was told this before the slice was written.
@@ -110,7 +112,7 @@ By the planning session:
 - [ ] **C1.** The list still comes from `/api/stories` in this part, and is written to the database.
 - [ ] **C2.** The shelf, the shop, search, author pages, filters, the book page and the sound check read from the database, each only the columns it shows. A screen redraws only the books that changed.
 - [ ] **C3.** One transaction per read. An empty, broken or half-received answer leaves the old list.
-- [ ] **C4.** `store-listing.json`, `store-shelf.json` and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
+- [ ] **C4.** `store-listing.json`, whatever Slice 805 left of `store-shelf.json`, and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
 - [ ] **C5.** Measure on the S21 with the script of Slice 775 C1e, 23 and 200 books: the shelf is drawn no later than in that slice's last table (2311 and 2322 ms). (PC lock)
 
 **D. The app uses the books API and file dates**
