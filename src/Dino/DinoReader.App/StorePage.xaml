@@ -420,7 +420,7 @@
                             <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
                             <shapes:Path Data="M6 6 L18 18 M18 6 L6 18" Stroke="#5a5470" StrokeThickness="2.6" StrokeLineCap="Round" Aspect="Uniform" WidthRequest="12" HeightRequest="12" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
-                        <!-- no-tap-count: emptying the field is not a count of its own (the next settled words are) --><Button AutomationId="StoreSearchClear" Style="{StaticResource CardPressButton}" CornerRadius="20" Clicked="OnSearchClearClicked" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Clear}" />
+                        <!-- no-tap-count: emptying the field is not a count of its own (the next settled words are) --><Button AutomationId="StoreSearchClear" Style="{StaticResource CardPressButton}" CornerRadius="20" Clicked="OnSearchClearClicked" HandlerChanged="OnSearchClearHandlerChanged" SemanticProperties.Description="{x:Static res:AppResources.StoreSearch_Clear}" />
                     </Grid>
                 </Grid>
             </Border>

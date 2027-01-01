@@ -34,14 +34,47 @@ public partial class StorePage
 		LeaveSearch();
 	}
 
+	// The caret stays in the field. On Windows MAUI's Focus() left the focus on the results, so the button never takes it (OnSearchClearHandlerChanged) and the native text box does.
 	private void OnSearchClearClicked(object? sender, EventArgs e)
 	{
-		SearchEntry.Focus(); // before the words go: that hides the pressed button, and Windows then hands its focus to the results
+#if WINDOWS
+		SearchEntry.Text = string.Empty;
+		FocusSearchBoxWhenSettled();
+#else
+		SearchEntry.Focus();
 		SearchEntry.Text = string.Empty;
 		Dispatcher.Dispatch(RefocusSearchField);
+#endif
 	}
 
-	// Once more when the button is gone: Windows may move the focus after the first call.
+	// Windows: a Clear button that cannot take the focus cannot hand it on when it is hidden. Tab skips it, as it does the TextBox's own delete button: by keyboard, select all and Delete empties the field.
+	private void OnSearchClearHandlerChanged(object? sender, EventArgs e)
+	{
+#if WINDOWS
+		if ((sender as Button)?.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Control press)
+		{
+			press.IsTabStop = false;
+			press.AllowFocusOnInteraction = false;
+		}
+#endif
+	}
+
+#if WINDOWS
+	// Low priority: after the emptied field and the hidden button are laid out.
+	private void FocusSearchBoxWhenSettled()
+	{
+		if (SearchEntry.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Control box)
+		{
+			box.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+			{
+				if (_searchOpen)
+				{
+					box.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);
+				}
+			});
+		}
+	}
+#else
 	private void RefocusSearchField()
 	{
 		if (_searchOpen)
@@ -49,6 +82,7 @@ public partial class StorePage
 			SearchEntry.Focus();
 		}
 	}
+#endif
 
 	// The home field's font (an Entry takes none from the app's Label style), or the script's own one for the typed words; the placeholder's while the field is empty.
 	private void ApplySearchFont()

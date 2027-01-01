@@ -180,12 +180,26 @@ function Wait-Note {
     Wait-Until { (Find-UiaByName -Root (Get-DinoWindow) -Name $Start) -and (Get-StoryRows).Count -eq 0 } 10 $Failure | Out-Null
 }
 
+function Get-FocusedElementText {
+    # Who has the keyboard focus, for a failure message.
+    try {
+        $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if (-not $focused) { return 'no element' }
+        $current = $focused.Current
+        return "automation id '$($current.AutomationId)', name '$($current.Name)', control type $($current.ControlType.ProgrammaticName)"
+    } catch { return "an element that could not be read: $($_.Exception.Message)" }
+}
+
 function Wait-SearchFocus {
     param([string] $Failure)
-    Wait-Until {
-        $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
-        $focused -and $focused.Current.AutomationId -eq 'StoreSearchEntry'
-    } 10 $Failure | Out-Null
+    try {
+        Wait-Until {
+            $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+            $focused -and $focused.Current.AutomationId -eq 'StoreSearchEntry'
+        } 10 $Failure | Out-Null
+    } catch {
+        throw "$($_.Exception.Message); the focus is on $(Get-FocusedElementText)"
+    }
 }
 
 function Save-SearchShot {
