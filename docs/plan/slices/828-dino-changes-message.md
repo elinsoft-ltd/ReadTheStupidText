@@ -7,6 +7,8 @@ split-ok: the owner listed three things on 2027-01-01 and asked to "split the wo
 
 **Starts after:** Slice 826 part C. It takes the message's place in that part's one-page-per-unlock queue.
 
+**Priority:** 7 (owner, 2027-01-02: "these work are priority 7"); set in the night's `night-priorities.json`.
+
 **Untried:** none
 
 **Analytics:** `changes_message` when the message is on screen (`end` = shown; `version` = free_books, other_books or plus; `covers` 1 to 3; `price` shown or left out) and when it closes (`end` = ok, backup or left): how many people saw it, in which version, and how many went to make a backup.

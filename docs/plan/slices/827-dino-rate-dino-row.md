@@ -5,6 +5,8 @@
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; this row is useful without the lock (Slice 826) and the message (Slice 828).
 
+**Priority:** 7 (owner, 2027-01-02: "these work are priority 7"); set in the night's `night-priorities.json`.
+
 **Untried:** none
 
 **Analytics:** `settings_row` on a tap of the row (`row` = rate_dino): how many people go to rate from Settings; the store page opening or failing is counted by the rating card's own events, reused.
