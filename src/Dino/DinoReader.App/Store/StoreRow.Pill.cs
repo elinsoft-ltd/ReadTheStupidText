@@ -9,6 +9,9 @@ public sealed partial class StoreRow
 	/// <summary>The pill the card shows: none while a download runs (the ring shows instead), else <see cref="StorePills.Of"/>.</summary>
 	public StorePill Pill => IsDownloading ? StorePill.None : StorePills.Of(IsFree, _included, IsOnShelf, Price);
 
+	/// <summary>Slice 776 part C: the row is On offer when its card shows a running offer (a price pill with the crossed-out normal price): the one rule the card and the book page draw, never a second one. A book the person owns or can open through Dino Plus shows no price pill, so it is not on offer.</summary>
+	public bool IsOnOffer => Pill == StorePill.Price && PriceLook is { IsOffer: true };
+
 	public bool PillPrice => Pill == StorePill.Price;
 
 	public bool PillFree => Pill == StorePill.Free;

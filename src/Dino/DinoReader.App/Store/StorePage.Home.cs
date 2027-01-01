@@ -34,7 +34,7 @@ public partial class StorePage
 	// Draws the home from the rows. Nothing is rebuilt when the plan, the app language and the just-arrived books are what they were.
 	private void RenderHome()
 	{
-		StoreHomePlan<StoreRow> plan = StoreHome.Plan(_allRows, r => r.Item, _justArrivedIds);
+		StoreHomePlan<StoreRow> plan = HomePlan();
 		_firstHomeBook = plan.Free.FirstOrDefault() ?? plan.Highlights.Select(h => h.Books.FirstOrDefault()).FirstOrDefault(b => b is not null); // Slice 648 F3 (D3): the right pane's first book is the home's first row's first book
 		HomeAllBooksLabel.Text = AppResources.Store_AllBooks;
 		SemanticProperties.SetDescription(HomeAllBooksPress, AppResources.Store_AllBooks);
@@ -42,12 +42,14 @@ public partial class StorePage
 		string key = HomeKeyOf(plan);
 		if (key == _homeKey)
 		{
+			UpdateTopRows(plan); // a late price read or a new list changes only the On offer and Paperbacks rows, each on its own
 			return;
 		}
 
 		_homeKey = key;
 		_tourFreeRow = null;
 		ReleaseHomeCards();
+		_topRows.Clear();
 		HomeRows.Children.Clear();
 		PlaceHomePanes(false); // the themes and the All books button go back to the one column first, so clearing the right screen never drops them
 		HomeRowsLeft.Children.Clear();
@@ -58,14 +60,12 @@ public partial class StorePage
 			FillHomeDuo(plan);
 			PlaceHomePanes(true); // after the rows: the themes and the button stand under them
 		}
-		else if (plan.ShowFree)
+		else
 		{
-			VerticalStackLayout freeRow = NewHomeRow(AppResources.StoreHome_FreeBooks, AppResources.StoreHome_FreeLine, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter);
-			_tourFreeRow = freeRow; // Slice 701 part D: the tour's T1 rings this row
-			// The row's box ends at the "Free" badges, so its ring would cross them: room under them inside the box, taken back by the margin so nothing below moves.
-			freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
-			freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
-			HomeRows.Children.Add(freeRow);
+			foreach (StoreTopRow row in plan.TopRows)
+			{
+				HomeRows.Children.Add(DrawTopRow(row, plan, null).Section); // Free books, On offer, Paperbacks, in that order
+			}
 		}
 
 		if (!_sizes.IsTwoPane && plan.Highlights.Count > 0)
@@ -75,35 +75,39 @@ public partial class StorePage
 
 		FillTiles(plan.Tiles);
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreHome] shown free={plan.Free.Count} highlights={string.Join('+', plan.Highlights.Select(r => r.Kind))} tiles={plan.Tiles.Count}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreHome] shown free={plan.Free.Count} highlights={string.Join('+', plan.Highlights.Select(r => r.Kind))} tiles={plan.Tiles.Count} onoffer={plan.OnOffer.Count} paperbacks={plan.Paperbacks.Count}");
 #endif
 		ScheduleDuoLog();
 	}
 
 	private string HomeKeyOf(StoreHomePlan<StoreRow> plan) =>
-		string.Join('|', _sizes.Shape, ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), LanguageChoice.Current()), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count);
+		string.Join('|', _sizes.Shape, ShopStoryLanguage.TitleCacheLanguage(StoryLanguages.Pick(), LanguageChoice.Current()), string.Join(',', plan.Free.Select(r => r.Item.Id)), string.Join(';', plan.Highlights.Select(h => h.Kind + ":" + string.Join(',', h.Books.Select(r => r.Item.Id)))), string.Join(',', plan.Tiles), _justArrivedIds.Count, TourRowsKey(plan));
 
 	// Slice 698 C1 (boards duo_Home_fa, duo_Main): Free books and Just arrived at the left (covers 92 x 123, three across), Kids' favourites and Popular at the right (88 x 117, four across); headings 18, sections 18 apart, cards 12 apart, sides 16.
 	// The rows come from the same plan as the phone's (which rows show, their books and order are Core's StoreHome); only the pane of each is DuoShopRules'.
 	private void FillHomeDuo(StoreHomePlan<StoreRow> plan)
 	{
-		if (plan.ShowFree)
+		foreach (StoreTopRow row in plan.TopRows)
 		{
-			VerticalStackLayout freeRow = NewHomeRow(AppResources.StoreHome_FreeBooks, string.Empty, StoreSeeAllFreeId, null, plan.Free, StoreHome.FreeFilter, DuoPane.Left);
-			_tourFreeRow = freeRow;
-			freeRow.Padding = new Thickness(0, 0, 0, TourGeometry.FreeRowRoomBelow);
-			freeRow.Margin = new Thickness(0, 0, 0, -TourGeometry.FreeRowRoomBelow);
-			HomeRowsLeft.Children.Add(freeRow);
+			DuoPane pane = DuoShopRules.HomePaneOf(DuoRowOf(row));
+			(pane == DuoPane.Left ? HomeRowsLeft : HomeRowsRight).Children.Add(DrawTopRow(row, plan, pane).Section); // before the highlight rows: the top rows lead each screen
 		}
 
 		foreach (StoreHomeRow<StoreRow> row in plan.Highlights)
 		{
 			DuoPane pane = DuoShopRules.HomePaneOf(DuoRowOf(row.Kind));
 			string? sectionId = row.Kind == StoreHighlightRow.JustArrived && _justArrivedIds.Count > 0 ? JustArrivedId : null;
-			VerticalStackLayout section = NewHomeRow(StoreHomeText.RowTitle(row.Kind), string.Empty, StoreHomeText.SeeAllId(row.Kind), sectionId, row.Books, StoreHome.FilterOf(row.Kind), pane);
+			VerticalStackLayout section = NewHomeRow(StoreHomeText.RowTitle(row.Kind), string.Empty, StoreHomeText.SeeAllId(row.Kind), sectionId, row.Books, () => OpenAllBooks(StoreHome.FilterOf(row.Kind)), pane);
 			(pane == DuoPane.Left ? HomeRowsLeft : HomeRowsRight).Children.Add(section);
 		}
 	}
+
+	private static DuoHomeRow DuoRowOf(StoreTopRow row) => row switch
+	{
+		StoreTopRow.Free => DuoHomeRow.Free,
+		StoreTopRow.OnOffer => DuoHomeRow.OnOffer,
+		_ => DuoHomeRow.Paperbacks,
+	};
 
 	private static DuoHomeRow DuoRowOf(StoreHighlightRow kind) => kind switch
 	{
@@ -135,7 +139,7 @@ public partial class StorePage
 		foreach (StoreHomeRow<StoreRow> row in plan.Highlights)
 		{
 			string? sectionId = row.Kind == StoreHighlightRow.JustArrived && _justArrivedIds.Count > 0 ? JustArrivedId : null; // the notification's books lead this row: a flow finds it by this id
-			stack.Children.Add(NewHomeRow(StoreHomeText.RowTitle(row.Kind), StoreHomeText.RowLine(row.Kind), StoreHomeText.SeeAllId(row.Kind), sectionId, row.Books, StoreHome.FilterOf(row.Kind)));
+			stack.Children.Add(NewHomeRow(StoreHomeText.RowTitle(row.Kind), StoreHomeText.RowLine(row.Kind), StoreHomeText.SeeAllId(row.Kind), sectionId, row.Books, () => OpenAllBooks(StoreHome.FilterOf(row.Kind))));
 		}
 
 		return stack;
@@ -157,12 +161,12 @@ public partial class StorePage
 	};
 
 	// One row: the title with "See all" at the end (Auto, * columns would cut a long title; a star title column and an Auto link measure right), its line, then the covers that scroll sideways.
-	private VerticalStackLayout NewHomeRow(string title, string line, string seeAllId, string? sectionId, IReadOnlyList<StoreRow> books, StoreChoice seeAll, DuoPane? duoPane = null)
+	private VerticalStackLayout NewHomeRow(string title, string line, string seeAllId, string? sectionId, IReadOnlyList<StoreRow> books, Action seeAllPressed, DuoPane? duoPane = null)
 	{
 		double cardWidth = duoPane is { } pane ? DuoShopRules.HomeCoverOf(pane) : HomeCardWidth;
 		var header = new Grid { ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)], ColumnSpacing = HomeCardGap, Margin = new Thickness(HomeSidePad, 0) };
 		header.Add(new Label { Text = title, FontSize = HomeRowTitleSize, FontAttributes = FontAttributes.Bold, TextColor = Ink, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 }, 0);
-		header.Add(NewSeeAll(title, seeAllId, () => OpenAllBooks(seeAll)), 1);
+		header.Add(NewSeeAll(title, seeAllId, seeAllPressed), 1);
 		var cards = new HorizontalStackLayout { Spacing = HomeCardGap, Padding = new Thickness(HomeSidePad, 0) };
 		foreach (StoreRow book in books)
 		{

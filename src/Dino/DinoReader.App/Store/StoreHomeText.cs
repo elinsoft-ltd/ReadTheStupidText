@@ -120,6 +120,9 @@ public static class StoreHomeText
 		_ => "StoreSeeAllPaperbacks",
 	};
 
+	/// <summary>Whether an AutomationId is one of the top rows' own (<see cref="TopRowId"/>).</summary>
+	public static bool IsTopRowId(string? id) => id is not null && Enum.GetValues<StoreTopRow>().Any(row => TopRowId(row) == id);
+
 	/// <summary>The AutomationId of a top row itself, for a flow to find it (and for the home to find the one row it redraws).</summary>
 	public static string TopRowId(StoreTopRow row) => "StoreRow" + row;
 }

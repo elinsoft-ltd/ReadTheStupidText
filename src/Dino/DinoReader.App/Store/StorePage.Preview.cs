@@ -258,7 +258,7 @@ public partial class StorePage
 	{
 		foreach (StoreChoice choice in choices)
 		{
-			_usage.RecordGeneral(UsageEventName.FilterApplied, UsageEvent.NoLanguage, StoreUsage.FilterIdOf(choice)); // Slice 648 E5b: a filter switched on, never one switched off
+			_usage.RecordGeneral(UsageEventName.FilterApplied, UsageEvent.NoLanguage, StoreFilter.UsageIdOf(choice)); // Slice 648 E5b; Slice 776 part C: an Author filter is the word "author", never the name: a filter switched on, never one switched off
 		}
 	}
 }

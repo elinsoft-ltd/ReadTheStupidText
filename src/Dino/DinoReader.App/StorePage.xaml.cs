@@ -685,6 +685,7 @@ public partial class StorePage : ContentView, ICornerTabView
 		FooterLabel.Text = sold ? AppResources.Store_FooterPaid : AppResources.Store_Footer;
 		ApplySubscriptionCard();
 		ApplyPricesNotice();
+		RenderHomeAfterPriceRead(); // Slice 776 part C: a late offer brings (or takes away) the On offer row without drawing the other rows again
 		RenderAllBooksIfOpen(); // a shelf or price change can move a book in or out of "Not on my shelf" and changes the strips
 		if (_onScreen)
 		{
@@ -1988,9 +1989,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task GetAsync(StoreRow row, bool settleFirst = true)
 	{
 		row.SetState(StoreRowState.Downloading);
-		// The filters in use when Get was tapped, not when the download ends. The author picker is gone (Slice 648 D), so the author value is always false; the event keeps its two values (Slice 134).
+		// The filters in use when Get was tapped, not when the download ends (Slice 134). Slice 776 part C: the Author filter is back, so the author value is real; the age value reads the new 1-5 and 6-9 filters through the same Age group.
 		bool ageFilterSet = _selection.Has(StoreFilterGroup.Age);
-		const bool authorFilterSet = false;
+		bool authorFilterSet = _selection.Has(StoreFilterGroup.Author);
 		DownloadOutcome outcome = DownloadOutcome.Failed;
 		CancellationToken cancel = row.BeginDownload();
 		int run = row.Run;

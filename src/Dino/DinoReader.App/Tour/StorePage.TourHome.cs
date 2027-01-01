@@ -80,7 +80,7 @@ public partial class StorePage
 		List<View> rows = [];
 		foreach (VerticalStackLayout child in HomeRows.Children.OfType<VerticalStackLayout>())
 		{
-			if (ReferenceEquals(child, _tourFreeRow))
+			if (ReferenceEquals(child, _tourFreeRow) || StoreHomeText.IsTopRowId(child.AutomationId)) // Slice 776 part C: On offer and Paperbacks are rows of their own, like Free books
 			{
 				rows.Add(child);
 			}
