@@ -30,6 +30,9 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the store-fake hook (Slice 648 F1, W12): <c>paid=all|&lt;stem&gt;,... state=none|trial|active price=&lt;text&gt;</c>, the pretend store's paid books, prices, Dino Plus plans and member state.</summary>
 	internal const string StoreFakeFileName = "store-fake.request";
 
+	/// <summary>The request file of the lost-drag-end hook (Slice 788): <c>on</c> makes the reorder view ignore both end events of a drag, <c>off</c> puts them back.</summary>
+	internal const string ReorderLostEndFileName = "reorder-lost-end.request";
+
 	private const string FullScreenHookName = "fullscreen";
 
 	private const int PollMilliseconds = 500;
@@ -39,6 +42,7 @@ internal static class FullShelfRequest
 #if !DEBUG
 		DinoTestCommands.ReleaseSink = WindowTrace.Write;
 #endif
+		ReorderLostEndHook.Trace = WindowTrace.Write;
 		_ = Task.Run(WatchAsync);
 	}
 
@@ -88,6 +92,11 @@ internal static class FullShelfRequest
 			{
 				string outcome = await StoreFakeHook.ApplyAsync(fake); // reads the pretend store's list and prices, no UI thread needed
 				WindowTrace.Write($"HOOK {StoreFakeHook.Name} {outcome}");
+			}
+
+			if (TakeRequest(ReorderLostEndFileName) is { } lostEnd)
+			{
+				WindowTrace.Write($"HOOK {ReorderLostEndHook.Name} {ReorderLostEndHook.Apply(lostEnd)}"); // a flag only, no UI thread needed
 			}
 
 			if (TakeRequest(OpenBookFileName) is { } bookId)

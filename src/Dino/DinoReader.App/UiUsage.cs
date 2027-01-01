@@ -146,6 +146,9 @@ internal static class UiUsage
 	/// <summary>Slice 604: the reorder mode closed; <paramref name="moved"/> is whether the order ended different from how it opened.</summary>
 	public static void ReorderLeft(bool moved) => Record(UsageEventName.ReorderLeft, ReorderUsage.LeftDetail(moved));
 
+	/// <summary>Slice 788: a cover the system drag hid had to be shown again because the drag's normal end never came.</summary>
+	public static void ReorderCoverRestored() => Record(UsageEventName.ReorderCoverRestored, string.Empty);
+
 	/// <summary>Slice 604: the first seconds of the reorder mode dropped more than a quarter of their frames.</summary>
 	public static void ReorderSlow() => Record(UsageEventName.ReorderSlow, string.Empty);
 

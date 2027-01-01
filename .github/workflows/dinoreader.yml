@@ -171,6 +171,8 @@ jobs:
           --filter-class "DinoReader.Tests.OldVoicePacksTests"
           --filter-class "DinoReader.Tests.OwnBooksCleanupTests"
           --filter-class "DinoReader.Tests.PartTakePlaybackTests"
+          --filter-class "DinoReader.Tests.UsageQueueFileTests"
+          --filter-class "DinoReader.Tests.UsageQueueSenderTests"
 
   # Slice 726d: the job the Dino test groups of .claude/test-map.json name: green only when `test` and `test-windows` both passed. Skipped when `test` did not run,
   # so the PC then runs the group.
