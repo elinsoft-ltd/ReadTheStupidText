@@ -94,7 +94,7 @@
                         <local:IconView Kind="Lock" Color="#5a5470" Size="14" StrokeWidth="2.4" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <!-- Slice 596 (mock SD1, SD2, SD4): a book still on its way lies under a dark layer that clears clockwise; a tap shakes it. -->
-                    <local:ArrivingCover AutomationId="ArrivingCover" IsVisible="{Binding IsArriving}" Corner="{DynamicResource TileCoverRadius}">
+                    <local:ArrivingCover AutomationId="ArrivingCover" IsVisible="{Binding IsDarkCover}" Corner="{DynamicResource TileCoverRadius}">
                         <local:ArrivingCover.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnStoryTapped" />
                         </local:ArrivingCover.GestureRecognizers>
@@ -111,7 +111,7 @@
                         <DataTrigger TargetType="Label" Binding="{Binding IsLapsed}" Value="True">
                             <Setter Property="TextColor" Value="{StaticResource Body}" />
                         </DataTrigger>
-                        <DataTrigger TargetType="Label" Binding="{Binding IsArriving}" Value="True">
+                        <DataTrigger TargetType="Label" Binding="{Binding IsDarkCover}" Value="True">
                             <Setter Property="TextColor" Value="{StaticResource Body}" />
                         </DataTrigger>
                     </Label.Triggers>

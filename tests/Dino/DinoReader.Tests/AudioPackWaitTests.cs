@@ -40,7 +40,7 @@ public sealed class AudioPackWaitTests : IDisposable
     }
 
     // A waiter that stays in its first pause until it is stopped.
-    private PackWaiter Held() => new(() => Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add, () => true);
+    private PackWaiter Held(PackWaitLook? held = null) => new(() => held ?? Coming(), stop => Task.Delay(Timeout.Infinite, stop), _shown.Add, () => true);
 
     [Theory]
     [InlineData(true, false, true, true, PackWaitDecision.Wait)]
@@ -176,6 +176,16 @@ public sealed class AudioPackWaitTests : IDisposable
 
         Assert.Equal(new PackWaitResult(PackWaitEnd.Installed, false, Waited: true), result);
         Assert.Equal([0, 40, 90], _shown.Select(look => look.Percent));
+    }
+
+    [Theory]
+    [InlineData(BookDoorReason.Coming, true)]
+    [InlineData(null, false)]
+    public async Task Run_WhenThePackLands_SaysWhetherTheBookWasClosedWhenTheWaitBegan(BookDoorReason? door, bool beganClosed)
+    {
+        PackWaitResult result = await Waiter(Coming() with { Closed = door }, Coming() with { Installed = true }).RunAsync(0);
+
+        Assert.Equal(beganClosed, result.BeganClosed);
     }
 
     [Fact]
@@ -318,7 +328,7 @@ public sealed class AudioPackWaitTests : IDisposable
     [Fact]
     public async Task Cancel_EndsTheWait_AndTheBookStaysClosed_Slice801()
     {
-        PackWaiter waiter = Held();
+        PackWaiter waiter = Held(Coming() with { Closed = BookDoorReason.Coming });
         Task<PackWaitResult> run = waiter.RunAsync(2);
         Assert.True(waiter.IsWaiting);
 
@@ -326,6 +336,17 @@ public sealed class AudioPackWaitTests : IDisposable
 
         Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true, Waited: true, Closed: BookDoorReason.Coming), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
         Assert.False(waiter.IsWaiting);
+    }
+
+    [Fact]
+    public async Task Cancel_OfABookWithAnOpenDoor_LeavesItToBeRead()
+    {
+        PackWaiter waiter = Held();
+        Task<PackWaitResult> run = waiter.RunAsync(2);
+
+        waiter.Cancel();
+
+        Assert.Equal(new PackWaitResult(PackWaitEnd.Cancelled, true, Waited: true), await run.WaitAsync(Patience, TestContext.Current.CancellationToken));
     }
 
     [Fact]

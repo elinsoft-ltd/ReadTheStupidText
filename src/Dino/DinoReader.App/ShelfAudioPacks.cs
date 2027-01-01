@@ -133,7 +133,7 @@ public sealed class ShelfAudioPacks
 	/// </summary>
 	public void AskForSound(string id, string language)
 	{
-		Repair.OnBookOpened(id, [language]);
+		Repair.OnBookOpened(id, [language], byPerson: true); // a retry tap right after an ask is not swallowed by the 30 s hold
 		string key = BundledTranslations.Key(language);
 		if (Marked().Any(cancelled => BundledTranslations.Key(cancelled) == key))
 		{
@@ -143,6 +143,9 @@ public sealed class ShelfAudioPacks
 
 	/// <summary>Slice 801: a store list is in memory, so the door rule may be asked for the whole shelf without waiting for the saved list.</summary>
 	public bool ListReadyNow => _store.ListReadyNow;
+
+	/// <summary>Slice 801: the saved list is not in memory yet, or its load failed; the shelf reads it in the background and looks again.</summary>
+	public bool ListStillToRead => _store.ListStillToRead;
 
 	/// <summary>Slice 801: the language a book opens in: the child's pick when the phone holds the book's sound in it, else the main language. Reads the snapshot only.</summary>
 	public string OpeningLanguage(Story book) => book.SourceId is { } id ? OpeningLanguage(id) : StoryLanguages.Current().Main;
@@ -330,6 +333,9 @@ public sealed class ShelfAudioPacks
 	/// </summary>
 	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null) =>
 		book.SourceId is { } id ? DoorOfBook(id, book, language, soundOnPhone) : BookDoorAnswer.Open; // an own or imported book has no store sound
+
+	/// <summary>Slice 801: whether the door keeps the book closed in the language it opens in. It only asks: nothing is fetched and no Cancel is lifted.</summary>
+	public bool IsClosed(Story book) => DoorOf(book, OpeningLanguage(book)).Reason is not null;
 
 	/// <summary>Slice 801: the closed cover of a shelf book; the book is remembered, so its cover and a tap on it, which know the store id only, get the same answer.</summary>
 	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(Story book)

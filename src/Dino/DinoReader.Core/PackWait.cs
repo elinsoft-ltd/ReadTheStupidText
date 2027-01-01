@@ -27,7 +27,7 @@ public enum PackWaitEnd
     /// <summary>The pack is in.</summary>
     Installed,
 
-    /// <summary>The reader pressed Cancel: the book is read as it was before Slice 720.</summary>
+    /// <summary>The reader pressed Cancel: a closed book stays closed, an open one is read without its pack.</summary>
     Cancelled,
 
     /// <summary>There is no network.</summary>
@@ -78,6 +78,9 @@ public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool I
 /// <param name="Closed">Slice 801: the book stays closed and nothing is read (Cancel, no network, a failed download, a sound only a newer app can take); null when the read goes on.</param>
 public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false, TimeSpan WaitedFor = default, BookDoorReason? Closed = null)
 {
+    /// <summary>Slice 801: the book was closed when the wait began, so the wait ending with the sound in means a closed book arrived. Not part of equality: a fact about the start, not the outcome.</summary>
+    public bool BeganClosed { get; init; }
+
     /// <summary>Slice 801: a language change that waited for this may now happen: the sound is in, or the book's door opened meanwhile. Cancel, a closed book or a left page keeps the language the book had.</summary>
     public bool LetsLanguageChange => Closed is null && End is not (PackWaitEnd.Cancelled or PackWaitEnd.Left);
 
@@ -118,7 +121,7 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
     /// <summary>Where a skip moves from: the waiting read's sentence while there is one, else <paramref name="current"/>.</summary>
     public int MarkFrom(int current) => IsWaiting ? Sentence : current;
 
-    /// <summary>The reader's Cancel: the book is read without its pack.</summary>
+    /// <summary>The reader's Cancel: a closed book stays closed, an open one is read without its pack.</summary>
     public void Cancel() => Stop(PackWaitEnd.Cancelled);
 
     /// <summary>The page is left, or another read took over: the waiting read is dropped.</summary>
@@ -147,7 +150,7 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
             long started = _now();
             _settledAt = null;
             PackWaitResult result = await WaitAsync(now, stop.Token);
-            return result with { Waited = true, WaitedFor = Stopwatch.GetElapsedTime(started, _settledAt ?? _now()) };
+            return result with { Waited = true, WaitedFor = Stopwatch.GetElapsedTime(started, _settledAt ?? _now()), BeganClosed = now.Closed is not null };
         }
         finally
         {
@@ -172,7 +175,7 @@ public sealed class PackWaiter(Func<PackWaitLook> look, Func<CancellationToken, 
             {
                 _settledAt ??= _now();
                 bool cancelled = _stoppedAs == PackWaitEnd.Cancelled && now.Decision != PackWaitDecision.Read;
-                return new PackWaitResult(_stoppedAs, cancelled, Closed: cancelled ? now.Closed ?? BookDoorReason.Coming : null); // Slice 801: a Cancel leaves the book closed
+                return new PackWaitResult(_stoppedAs, cancelled, Closed: cancelled ? now.Closed : null); // Slice 801: a Cancel leaves a closed book closed; an open one is read
             }
 
             now = look();

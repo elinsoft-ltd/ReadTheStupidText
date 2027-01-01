@@ -83,13 +83,14 @@ public class ShelfArrivalsTests
     }
 
     [Fact]
-    public void A_shelf_book_the_door_keeps_closed_is_a_dark_cover_after_the_queued_ones_and_once_only_Slice801()
+    public void A_closed_shelf_book_keeps_its_own_place_and_is_never_a_front_cover_Slice801()
     {
         HashSet<string> shelf = new(["a", "b", "c"], StringComparer.OrdinalIgnoreCase);
-        ArrivingBook[] closed = [Book("b", QueuedBookState.Failed), Book("a"), Book("zzz")]; // "zzz" is not on the shelf: the door rule speaks only of shelf books
+        HashSet<string> closed = new(["A"], StringComparer.OrdinalIgnoreCase);
+        ArrivingBook[] queued = [Book("a", QueuedBookState.Downloading), Book("b", QueuedBookState.Downloading), Book("c", QueuedBookState.Failed), Book("new")];
 
-        Assert.Equal(["a", "b"], Ids(ShelfArrivals.Dark([Book("a", QueuedBookState.Downloading)], shelf, closed)));
-        Assert.Equal(["b", "a"], Ids(ShelfArrivals.Dark([], shelf, closed)));
+        Assert.Equal(["new", "b"], Ids(ShelfArrivals.Dark(queued, shelf, closed))); // "a" is closed and on the shelf: its own tile draws it dark where it is
+        Assert.Equal(["new", "b", "a"], Ids(ShelfArrivals.Dark(queued, shelf)));
     }
 
     [Theory]

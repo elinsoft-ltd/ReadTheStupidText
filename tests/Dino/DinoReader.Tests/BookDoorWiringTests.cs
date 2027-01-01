@@ -20,8 +20,50 @@ public sealed class BookDoorWiringTests
     }
 
     [Fact]
-    public void A_playlist_start_passes_over_the_closed_books_like_the_locked_ones() =>
-        Assert.Contains("sales.IsLocked(story) || _actions.ClosedDoorOf(story) is not null", App("GalleryPage.xaml.cs"));
+    public void A_playlist_start_passes_over_the_closed_books_without_asking_for_their_sound()
+    {
+        const string closed = "new ShelfEntry(story.Id, sales.IsLocked(story), packs.IsClosed(story))";
+
+        Assert.Contains(closed, App("GalleryPage.xaml.cs"));
+        string ask = App("ShelfAudioPacks.cs");
+        Assert.Contains("public bool IsClosed(Story book) => DoorOf(book, OpeningLanguage(book)).Reason is not null;", ask);
+    }
+
+    [Fact]
+    public void The_playlists_tab_counts_closed_books_out_and_counts_again_when_a_door_moves()
+    {
+        string tab = App("Playlists", "PlaylistsTab.cs");
+
+        Assert.Contains("_packs.IsClosed(story)", tab);
+        Assert.Contains("_packs.Changed += OnDoorsChanged", tab);
+        Assert.Contains("_packs.Changed -= OnDoorsChanged", tab);
+    }
+
+    [Fact]
+    public void A_closed_shelf_book_opens_and_is_read_only_through_its_door()
+    {
+        string page = App("GalleryPage.xaml.cs");
+
+        Assert.Contains("if (!tile.IsReady || tile.IsClosed)", page);
+        int sheet = page.IndexOf("private Task ReadSheetBookAsync()", StringComparison.Ordinal);
+        int door = page.IndexOf(".IsClosed(story)", sheet, StringComparison.Ordinal);
+        Assert.True(door > sheet && door < page.IndexOf("LeaveAndReadAsync(story)", sheet, StringComparison.Ordinal), "Read now asks the door before it leaves grown-up mode");
+        Assert.Contains("books.Select(MarkClosed)", page);
+        Assert.Contains("MarkClosed(tile)", App("GalleryPage.ShelfPreview.cs"));
+        Assert.Contains("IsVisible=\"{Binding IsDarkCover}\"", App("GalleryPage.xaml"));
+        Assert.Contains("StoryTile { IsDarkCover: true", App("ArrivingCover.cs"));
+    }
+
+    [Fact]
+    public void A_saved_list_that_failed_to_load_still_draws_the_closed_covers_and_is_read_again_in_the_background()
+    {
+        Assert.Contains("public bool ListReadyNow => _liveListingRead || _savedList.IsSettled;", App("StoreClient.cs"));
+        Assert.Contains("GetRequiredService<ShelfAudioPacks>().ListStillToRead", App("GalleryPage.Arrivals.cs"));
+    }
+
+    [Fact]
+    public void A_persons_ask_for_a_books_sound_is_never_held_back() =>
+        Assert.Contains("Repair.OnBookOpened(id, [language], byPerson: true)", App("ShelfAudioPacks.cs"));
 
     [Fact]
     public void A_wait_that_ends_closed_starts_no_read_and_a_free_preview_keeps_skipping_the_wait()

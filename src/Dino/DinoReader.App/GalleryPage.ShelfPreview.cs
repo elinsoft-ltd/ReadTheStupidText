@@ -73,7 +73,7 @@ public partial class GalleryPage
 		bool plan = sales.SubscriptionActive;
 		string stored = Preferences.Default.Get(EverOnShelfKey, string.Empty);
 		IReadOnlyList<ShelfCover> covers = ShelfBooks.Build([.. onDevice.Select(story => new ShelfCopy(story.Id, story.SourceId, sales.IsLocked(story)))], listed, item => ShelfBooks.OpensInFull(true, item, owned, plan), ShelfEver.Parse(stored), JustBoughtBooks.Snapshot());
-		StoryTile? MakeTile(ShelfCover cover) => ChildTile(cover, byId, arriving, prep, titleLanguage, translator);
+		StoryTile? MakeTile(ShelfCover cover) => ChildTile(cover, byId, arriving, prep, titleLanguage, translator) is { } tile ? MarkClosed(tile) : null;
 
 		int end = FirstPartEnd(covers, dark.Count); // Slice 775 C1e (c): the first screenful now, the rest in later turns (GalleryPage.ShelfFirstPart.cs)
 		List<StoryTile> tiles = [.. covers.Take(end).Select(MakeTile).OfType<StoryTile>()];

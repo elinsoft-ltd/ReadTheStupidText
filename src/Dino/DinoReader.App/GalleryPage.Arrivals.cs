@@ -46,7 +46,7 @@ public partial class GalleryPage
 		staged.Swapped += OnBooksSwapped;
 		ArrivingCover.RefreshAll(); // what failed, moved or ended while the shelf was away; its unchanged tiles are not built again
 		UpdatingBar.RefreshAll();
-		if (!_services.GetRequiredService<ShelfAudioPacks>().ListReadyNow)
+		if (_services.GetRequiredService<ShelfAudioPacks>().ListStillToRead)
 		{
 			BackgroundWork.Run(FallbackArea.Library, LookAgainWhenListIsReadAsync, FallbackReason.ShelfRebuildOther);
 		}
@@ -75,8 +75,34 @@ public partial class GalleryPage
 		staged.Swapped -= OnBooksSwapped;
 	}
 
-	private IReadOnlyList<ArrivingBook> DarkCovers(IReadOnlyList<Story> stories) =>
-		ShelfArrivals.Dark(Background.Arrivals(), stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), ClosedCovers(stories));
+	private IReadOnlySet<string> _shelfClosed = new HashSet<string>(); // Slice 801: the closed shelf books the tiles on show were built with
+
+	// The dark covers in front of the shelf, and the shelf books the door keeps closed (each drawn dark in its own tile).
+	private (IReadOnlyList<ArrivingBook> Front, IReadOnlySet<string> Closed) DarkCovers(IReadOnlyList<Story> stories)
+	{
+		HashSet<string> closed = ClosedCovers(stories).Select(book => book.Item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> onShelf = stories.Select(story => story.SourceId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return (ShelfArrivals.Dark(Background.Arrivals(), onShelf, closed), closed);
+	}
+
+	// The dark covers on show redraw themselves. Answers the ids of those that stand in front of the shelf.
+	private List<string> RedrawDarkCovers()
+	{
+		List<StoryTile> dark = [.. _items.OfType<StoryTile>().Where(tile => tile.IsDarkCover)];
+		foreach (string id in dark.Select(tile => tile.Story.SourceId).OfType<string>())
+		{
+			ArrivingCover.RefreshBook(id);
+		}
+
+		return [.. dark.Where(tile => tile.IsArriving).Select(tile => tile.Story.SourceId).OfType<string>()];
+	}
+
+	// Whether a front cover came or went, or a shelf book closed or opened: only then are the tiles built again.
+	private bool DarkCoversMoved(IReadOnlyList<Story> stories, IReadOnlyList<string> shownFront)
+	{
+		(IReadOnlyList<ArrivingBook> front, IReadOnlySet<string> closed) = DarkCovers(stories);
+		return ShelfArrivals.Differ(front, shownFront) || !_shelfClosed.SetEquals(closed);
+	}
 
 	private readonly ClosedWatch _closedWatch = new(); // Slice 801: which closed books this shelf visit has seen, so shown, arrived and failed are counted once each (thread-safe: the covers are asked for from several places)
 
@@ -123,9 +149,8 @@ public partial class GalleryPage
 	// Slice 801: the sound of a book arrived, failed or the network moved: the dark covers on show redraw, and the tiles are built again only when a cover came or went.
 	private void RefreshClosedCovers()
 	{
-		List<string> shown = [.. _items.OfType<StoryTile>().Where(tile => tile.IsArriving).Select(tile => tile.Story.SourceId).OfType<string>()];
-		shown.ForEach(ArrivingCover.RefreshBook);
-		if (_lastShelfStories.Count > 0 && ShelfArrivals.Differ(DarkCovers(_lastShelfStories), shown))
+		List<string> shown = RedrawDarkCovers();
+		if (_lastShelfStories.Count > 0 && DarkCoversMoved(_lastShelfStories, shown))
 		{
 			BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther);
 		}
@@ -139,6 +164,10 @@ public partial class GalleryPage
 		dark.Select(book => ShelfBookOf(book.Item.Id) is { } story
 			? StoryTile.Arriving(book.Item, _library.TryResolveFile(story.Id, story.CoverImageFile) ?? ArrivingCoverPath(book.Item), _mode, _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage))
 			: StoryTile.Arriving(book.Item, ArrivingCoverPath(book.Item), _mode, ShippedTitles.ShownInStore(book.Item, titleLanguage)));
+
+	// Slice 801: a closed book keeps its own tile in its own place, drawn dark. A tile that only previews the store's book is left as it is.
+	private StoryTile MarkClosed(StoryTile tile) =>
+		tile.Cover is null && tile.Story.SourceId is { } id && _shelfClosed.Contains(id) ? tile with { IsClosed = true } : tile;
 
 	// Slice 801: the copy on the phone of a closed shelf book: its own picture and title are there with no network and no store list.
 	private Story? ShelfBookOf(string id) => _lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase));
@@ -180,9 +209,8 @@ public partial class GalleryPage
 	private void OnBackgroundBooksChanged() => MainThread.BeginInvokeOnMainThread(() =>
 	{
 		ApplyShelfBanners();
-		List<string> shown = [.. _items.OfType<StoryTile>().Where(tile => tile.IsArriving).Select(tile => tile.Story.SourceId).OfType<string>()];
-		shown.ForEach(ArrivingCover.RefreshBook);
-		if (ShelfArrivals.Differ(DarkCovers(_lastShelfStories), shown))
+		List<string> shown = RedrawDarkCovers();
+		if (DarkCoversMoved(_lastShelfStories, shown))
 		{
 			BackgroundWork.Run(FallbackArea.Library, () => RequestShelfRefresh(true), FallbackReason.ShelfRebuildOther);
 		}
@@ -191,18 +219,30 @@ public partial class GalleryPage
 	// A tap on a dark cover opens nothing: the cover shakes. The tap that retried a failed book is not a second tap.
 	private Task NotReadyAsync(StoryTile tile)
 	{
-		if (!ArrivingCover.JustRetried)
+		if (ArrivingCover.JustRetried)
 		{
-			UiUsage.Tap(UiControls.NotReady);
-			string id = tile.Story.SourceId ?? string.Empty;
-			if (CountClosedTap(id) is BookDoorReason.NewerApp)
-			{
-				return UpdateFromClosedBookAsync(id); // Slice 801: the sound exists only for a newer app: the grown-up gate, then the update
-			}
-
-			ArrivingCover.Shake(id);
+			return Task.CompletedTask;
 		}
 
+		UiUsage.Tap(UiControls.NotReady);
+		string id = tile.Story.SourceId ?? string.Empty;
+		if (tile.IsClosed)
+		{
+			Background.Retry(id); // Slice 801: the parents' "⋯" layer covers a closed book's own retry badge, so the tap retries too
+		}
+
+		return AnswerDarkCoverAsync(id);
+	}
+
+	// What a tap or a Read now on a book with a dark cover does: the cover shakes.
+	private Task AnswerDarkCoverAsync(string id)
+	{
+		if (CountClosedTap(id) is BookDoorReason.NewerApp)
+		{
+			return UpdateFromClosedBookAsync(id); // Slice 801: the sound exists only for a newer app: the grown-up gate, then the update
+		}
+
+		ArrivingCover.Shake(id);
 		return Task.CompletedTask;
 	}
 
@@ -379,9 +419,9 @@ public partial class GalleryPage
 
 	private string? ArrivedDetail(IReadOnlyList<Story> stories)
 	{
-		IReadOnlyList<ArrivingBook> dark = DarkCovers(stories);
-		IReadOnlyList<Story> ready = WithoutArriving(stories, dark);
-		return DownloadUsage.ShelfArrived(ready.Count, ready.Count + dark.Count, FirstQuality(ready));
+		(IReadOnlyList<ArrivingBook> front, IReadOnlySet<string> closed) = DarkCovers(stories);
+		List<Story> ready = [.. WithoutArriving(stories, front).Where(story => story.SourceId is not { } id || !closed.Contains(id))];
+		return DownloadUsage.ShelfArrived(ready.Count, ready.Count + front.Count + closed.Count, FirstQuality(ready));
 	}
 
 	private BookVariant FirstQuality(IReadOnlyList<Story> ready) =>

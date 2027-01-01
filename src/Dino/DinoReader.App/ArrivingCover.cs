@@ -112,7 +112,7 @@ internal sealed class ArrivingCover : Grid
 
 	private void Refresh()
 	{
-		if (BindingContext is not StoryTile { IsArriving: true, Story.SourceId: { } bookId } tile)
+		if (BindingContext is not StoryTile { IsDarkCover: true, Story.SourceId: { } bookId } tile)
 		{
 			Clear();
 			return;

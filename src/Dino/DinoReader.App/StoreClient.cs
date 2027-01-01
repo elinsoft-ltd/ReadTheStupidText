@@ -90,8 +90,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return KnownListing.Pick(_liveListingRead, live, saved);
 	}
 
-	/// <summary>Slice 801: a list is in memory, so asking for a book's entry does not wait for the saved list's load; the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
-	public bool ListReadyNow => _liveListingRead || _savedList.IsLoaded;
+	/// <summary>Slice 801: asking for a book's entry does not wait for the saved list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
+	public bool ListReadyNow => _liveListingRead || _savedList.IsSettled;
+
+	/// <summary>Slice 801: no list is in memory yet (still loading, or its load failed), so a background look is worth taking.</summary>
+	public bool ListStillToRead => !_liveListingRead && !_savedList.IsLoaded;
 
 	/// <summary>Slice 801: done once the saved list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
 	public async Task SavedListReadAsync()

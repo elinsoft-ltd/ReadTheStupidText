@@ -103,7 +103,7 @@ public partial class ReadingPage
 	// Slice 801: how a wait in a closed book ended: the sound arrived, or the book stays closed for the reason the look gave (the demo read is not counted, like every reading count).
 	private void RecordBookClosedEnd(Story book, string language, PackWaitResult result)
 	{
-		BookDoorReason? reason = result.Closed ?? (result.End is PackWaitEnd.Installed or PackWaitEnd.Left && result.Waited ? BookDoorReason.Coming : null);
+		BookDoorReason? reason = result.Closed ?? (result.BeganClosed && result.End is PackWaitEnd.Installed or PackWaitEnd.Left ? BookDoorReason.Coming : null);
 		if (reason is { } why && DemoReadCounting.Counts(UsageEventName.BookClosed, _demoRead))
 		{
 			string stage = BookDoorUsage.StageOf(result.End);
@@ -255,7 +255,7 @@ public partial class ReadingPage
 
 		if (_packWaiter.IsWaiting)
 		{
-			_packWaiter.Cancel(); // Slice 720 C1: Cancel of the pack wait stays in the book and reads it without the pack
+			_packWaiter.Cancel(); // Cancel of the pack wait stays in the book: a closed book stays unread (Slice 801), an open one is read without the pack (Slice 720 C1)
 			return;
 		}
 
