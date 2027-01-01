@@ -120,6 +120,18 @@ public sealed class SayWordsTests
         Assert.Equal(wrong, ofSpoken);
     }
 
+    [Theory]
+    [InlineData(Splash, Splash)] // the cast's own say holds the book spelling; the kept clip is still right
+    [InlineData(Splash, OwnSay)]
+    [InlineData(Splash, null)]
+    public void AJoinedKeptClip_IsNeverAWrongSay(string text, string? say)
+    {
+        SayWords words = SayWords.For("fa");
+        ManifestEntry[] entries = [new(7, "hash", text, "a.m4a", say, KeptVariant, "Hali")];
+
+        Assert.Empty(words.Problems(entries, null, new HashSet<string>(), new HashSet<string>()));
+    }
+
     [Fact]
     public void ABookWhoseClipsTheVoiceRecorded_FailsTheCheck_AndPassesOnceTheyAreCutIn()
     {

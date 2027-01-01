@@ -133,7 +133,8 @@ internal sealed class SayWords
 
     private bool IsWrong(string? text, string? say, string? variant, IReadOnlySet<string> ownSays)
     {
-        if (string.IsNullOrEmpty(text) || variant?.StartsWith(SongVariant, StringComparison.Ordinal) == true)
+        // A joined kept clip (Slice 809) is built from the text around the word and the kept recording, so what was "sent" says nothing about how the word sounds.
+        if (string.IsNullOrEmpty(text) || variant?.StartsWith(SongVariant, StringComparison.Ordinal) == true || variant?.Contains(KeptMark, StringComparison.Ordinal) == true)
         {
             return false;
         }
