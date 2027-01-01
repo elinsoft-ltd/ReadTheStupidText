@@ -109,6 +109,11 @@ onFlowComplete:
     arguments:
       cmd: test-store
       mode: offline
+# The pretend store lives in the process: it is switched on again, else the simulator's own store decides what is sold and hides the test books.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://fake-purchases?mode=on&paid=gingerbread-man,three-little-pigs&price=0.99&buy=ok"
 - extendedWaitUntil:
     visible: ".*(Good Enough|The Gingerbread Man).*"
     timeout: 90000
