@@ -38,6 +38,62 @@ public partial class StorePage
 		_bookLikeSeeAll = NewSeeAll(AppResources.BookPage_IfYouLike, BookLikeSeeAllId, OnBookLikeSeeAll);
 		_bookLikeSeeAll.IsVisible = false;
 		BookLikeHeader.Add(_bookLikeSeeAll, 1);
+		AddBookAuthorSeeAll();
+	}
+
+	private Label _bookAuthorSeeAll = null!; // Slice 776 B: "See all" beside "More by <name>", made with the like row's
+	private string? _bookAuthorWriter; // the writer "More by" and its "See all" open, for the book on the page
+	private const string BookAuthorSeeAllId = "StoreBookAuthorSeeAll";
+
+	private void AddBookAuthorSeeAll()
+	{
+		_bookAuthorSeeAll = NewSeeAll(string.Empty, BookAuthorSeeAllId, OnBookAuthorSeeAll);
+		BookAuthorHeader.Add(_bookAuthorSeeAll, 1);
+	}
+
+	// "See all" of "More by <name>": the writer's page (counted as author_opened, more_by).
+	private void OnBookAuthorSeeAll()
+	{
+		if (_bookAuthorWriter is { } writer && _bookRow is { } row)
+		{
+			OpenAuthor(writer, StoreUsage.AuthorFromMoreBy, row);
+		}
+	}
+
+	// The writer's name link on the book page (counted as author_opened, book_page).
+	private void OnBookAuthorLinkTapped(string writer)
+	{
+		if (_bookRow is { } row)
+		{
+			OpenAuthor(writer, StoreUsage.AuthorFromBookPage, row);
+		}
+	}
+
+	// A link to each original writer's page under the credits line (a retelling credit and "Traditional" are plain text, Decision 179): the name in the story language, read as "Books by <name>".
+	private void FillBookAuthorLinks(StoreRow row, string credits)
+	{
+		BookAuthorLinks.Children.Clear();
+		string language = StoryLanguages.ShopContentLanguage();
+		foreach (string writer in BookPageRows.Writers(row.Item))
+		{
+			string name = StoreSearch.NameIn([row.Item], writer, language);
+			string own = writer;
+			var link = new Label { Text = name, AutomationId = "StoreBookAuthorLink", FontSize = 13.5, FontAttributes = FontAttributes.Bold, TextColor = Link, TextDecorations = TextDecorations.Underline, HeightRequest = TouchTarget, VerticalTextAlignment = TextAlignment.Center, Padding = new Thickness(0, 0, 14, 0), FlowDirection = UiFlow.ForText(name) };
+			link.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);
+			SemanticProperties.SetDescription(link, AppResources.Format(AppResources.BookPage_AuthorOpen, name));
+			AutomationProperties.SetIsInAccessibleTree(link, true);
+			var tap = new TapGestureRecognizer();
+			tap.Tapped += (_, _) => OnBookAuthorLinkTapped(own); // no-tap-count: opening an author page is counted as author_opened (book_page)
+			link.GestureRecognizers.Add(tap);
+			BookAuthorLinks.Children.Add(link);
+		}
+
+		BookAuthorLinks.IsVisible = BookAuthorLinks.Children.Count > 0;
+		string names = string.Join(", ", BookAuthorLinks.Children.OfType<Label>().Select(link => link.Text));
+		if (BookAuthorLinks.IsVisible && string.Equals(names, credits, StringComparison.Ordinal))
+		{
+			BookAuthor.IsVisible = false; // the links already say the credits
+		}
 	}
 
 	// All books with no filter; the book page closes, so Back there behaves as after any See all.
@@ -393,6 +449,8 @@ public partial class StorePage
 		BookAuthor.IsVisible = credits.Length > 0;
 		BookAuthor.FlowDirection = UiFlow.ForText(credits);
 		BookAuthor.FontFamily = DinoFonts.ForText(credits, DinoFonts.Ui);
+		FillBookAuthorLinks(row, credits);
+		FillBookAuthorHeading(row);
 	}
 
 	// The story language (Slice 698 A2), English when the book has none in it; a book with no blurb shows none. Its direction, font and line height follow its own text (A3).
@@ -665,6 +723,22 @@ public partial class StorePage
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] opened id={row.Item.Id} author={sameAuthor.Count} like={like.Count}");
 #endif
 		ScheduleDuoLog();
+	}
+
+	// "More by <name>" with "See all". A book with two writers: the row is headed by the first writer the list names and its "See all" opens that writer's page (the row lists the books of both, as before); the second writer's page is reached by the name link under the title.
+	private void FillBookAuthorHeading(StoreRow row)
+	{
+		_bookAuthorWriter = BookPageRows.Writers(row.Item).FirstOrDefault();
+		if (_bookAuthorWriter is not { } writer)
+		{
+			return; // no writer: the row is hidden by FillBookRow
+		}
+
+		string name = StoreSearch.NameIn([row.Item], writer, StoryLanguages.ShopContentLanguage());
+		BookAuthorTitle.Text = AppResources.Format(AppResources.BookPage_MoreBy, name);
+		BookAuthorTitle.FlowDirection = UiFlow.ForText(name);
+		BookAuthorTitle.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);
+		SemanticProperties.SetDescription(_bookAuthorSeeAll, AppResources.Format(AppResources.StoreHome_SeeAllOf, BookAuthorTitle.Text));
 	}
 
 	private void FillBookRow(View section, HorizontalStackLayout host, IReadOnlyList<StoreItem> items)

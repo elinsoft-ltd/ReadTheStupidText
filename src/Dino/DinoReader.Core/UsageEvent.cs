@@ -173,6 +173,10 @@ public static class UsageEventName
     public const string StoreSearch = "store_search";
     public const string StoreSearchTapped = "store_search_tapped";
 
+    // Slice 776 part B: the author page. author_opened (detail StoreUsage.AuthorFromSearch, AuthorFromBookPage or AuthorFromMoreBy) when it opens; author_sorted (detail StoreUsage.AuthorSortDetail) when another sort is tapped. About no book, never the author's name.
+    public const string AuthorOpened = "author_opened";
+    public const string AuthorSorted = "author_sorted";
+
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
 }

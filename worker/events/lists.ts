@@ -305,6 +305,9 @@ export const PLUS_PLANS = ["yearly", "monthly"] as const; // Slice 777: the plan
 export const STORE_SEARCH_FROM = ["home", "all_books"] as const;
 export const STORE_SEARCH_RESULTS = ["found", "nothing"] as const;
 export const STORE_SEARCH_TAPS = ["author", "story"] as const;
+// Slice 776 part B: the author page. author_opened says where it was opened from; author_sorted which sort was picked (never the author's name).
+export const AUTHOR_OPENED_FROM = ["search", "book_page", "more_by"] as const;
+export const AUTHOR_SORTS = ["popular", "newest", "a_z"] as const;
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;
 

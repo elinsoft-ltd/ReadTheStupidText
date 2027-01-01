@@ -9,7 +9,7 @@ namespace DinoReader;
 
 // Slice 776 part A (boards Search, SearchFa): the store's search. It runs on the phone over the saved list (no word leaves it, it works offline) in the user's own story languages, through Core's StoreSearch.
 // The page only draws: authors (a person icon) and stories (a cover), the typed letters marked in the words as shown, "nothing found", and the line naming the languages searched.
-// An author result has no page of its own yet (part B), so it opens that writer's books in this page (Back returns to the results).
+// An author result opens that writer's page (part B, StorePage.Author.cs), which lies over this one; Back returns to the results with the typed words.
 public partial class StorePage
 {
 	private const int SearchSettleMilliseconds = 500;
@@ -23,7 +23,6 @@ public partial class StorePage
 	private readonly StoreSearchCounter _searchCounter = new();
 	private bool _searchOpen;
 	private bool _searchWired;
-	private string? _searchWriter;
 	private IDispatcherTimer? _searchTimer;
 
 	private void OnSearchOpenClicked(object? sender, EventArgs e) => OpenSearch(ReferenceEquals(sender, StoreSearchAllPress) ? StoreUsage.SearchFromAllBooks : StoreUsage.SearchFromHome);
@@ -92,7 +91,6 @@ public partial class StorePage
 
 	private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
 	{
-		_searchWriter = null;
 		SearchClearHost.IsVisible = !string.IsNullOrEmpty(e.NewTextValue);
 		ApplySearchFont();
 		RenderSearch();
@@ -110,7 +108,6 @@ public partial class StorePage
 		_usage.RecordGeneral(UsageEventName.StoreSearchOpened, UsageEvent.NoLanguage, from);
 		WireSearch();
 		_searchOpen = true;
-		_searchWriter = null;
 		_searchCounter.Reset();
 		SearchEntry.Text = string.Empty;
 		SearchClearHost.IsVisible = false;
@@ -146,7 +143,6 @@ public partial class StorePage
 
 		_searchTimer?.Stop();
 		_searchOpen = false;
-		_searchWriter = null;
 		StoryLanguageMenu.DismissOpen(StoreRoot);
 		HideSearchKeyboard();
 		SearchPage.IsVisible = false;
@@ -154,9 +150,14 @@ public partial class StorePage
 		SyncCoveredPages();
 	}
 
-	/// <summary>Back and Esc: closes an open story-language list, else goes one step up (an author's books to the results) or out of the search, before anything under it; false while a book page or the Plus page is over it, so those close first.</summary>
+	/// <summary>Back and Esc: the author page first (it lies over the search and over a book page it was opened from), then an open story-language list, else out of the search, before anything under it; false while a book page or the Plus page is over it, so those close first.</summary>
 	public bool HandleSearchBack()
 	{
+		if (HandleAuthorBack())
+		{
+			return true;
+		}
+
 		if (!_searchOpen || _bookOpen || _plusOpen || ThankYouShown || MemberSheetView.IsVisible)
 		{
 			return false;
@@ -170,17 +171,7 @@ public partial class StorePage
 		return true;
 	}
 
-	private void LeaveSearch()
-	{
-		if (_searchWriter is not null)
-		{
-			_searchWriter = null;
-			RenderSearch();
-			return;
-		}
-
-		CloseSearch();
-	}
+	private void LeaveSearch() => CloseSearch();
 
 	private IReadOnlyList<string> SearchLanguages()
 	{
@@ -193,7 +184,7 @@ public partial class StorePage
 	// One count per search, when typing stops: found or nothing, never the words.
 	private void CountSettledSearch()
 	{
-		if (!_searchOpen || _searchWriter is not null)
+		if (!_searchOpen)
 		{
 			return;
 		}
@@ -208,12 +199,6 @@ public partial class StorePage
 	private void RenderSearch()
 	{
 		SearchResults.Children.Clear();
-		if (_searchWriter is { } writer)
-		{
-			RenderWriterBooks(writer);
-			return;
-		}
-
 		IReadOnlyList<string> languages = SearchLanguages();
 		StoreSearch.Result result = StoreSearch.Run(SearchItems(), SearchEntry.Text, languages);
 		if (string.IsNullOrWhiteSpace(SearchEntry.Text))
@@ -229,15 +214,6 @@ public partial class StorePage
 		AddStorySection(AppResources.StoreSearch_Stories, result.Stories);
 		string searched = StoreSearch.ListOf([.. languages.Select(LanguageNames.NativeName)], AppResources.BackCover_And, LanguageChoice.Current()); // the languages' own names are data; the "and" and the sentence around them are app text
 		SearchResults.Children.Add(SearchNote(AppResources.Format(AppResources.StoreSearch_Languages, searched)));
-	}
-
-	private void RenderWriterBooks(string writer)
-	{
-		IReadOnlyList<string> languages = SearchLanguages();
-		IReadOnlyList<StoreItem> theirs = [.. SearchItems().Where(item => item.IsReadable && item.AuthorNames.Contains(writer, StringComparer.OrdinalIgnoreCase))];
-		string shown = StoreSearch.NameIn(theirs, writer, languages[0]);
-		SearchResults.Children.Add(SectionLabel(shown));
-		AddStorySection(null, [.. theirs.Select(item => new StoreSearch.StoryHit(item, languages[0], item.TitleIn(languages[0]) ?? item.Title, null))]);
 	}
 
 	private void AddAuthorSection(IReadOnlyList<StoreSearch.AuthorHit> authors)
@@ -270,7 +246,7 @@ public partial class StorePage
 		{
 			if (_allRows.FirstOrDefault(row => row.Item.Id == hit.Item.Id) is { } row)
 			{
-				SearchResults.Children.Add(StoryRow(hit, row));
+				SearchResults.Children.Add(StoryRow(hit, row, () => OpenSearchedStory(hit, row)));
 			}
 		}
 	}
@@ -328,7 +304,8 @@ public partial class StorePage
 		return PressRow([icon, words, chevron], "StoreSearchAuthor", hit.Shown, () => OpenWriter(hit.Writer));
 	}
 
-	private Grid StoryRow(StoreSearch.StoryHit hit, StoreRow row)
+	// The story row of the search results and of the author page: the cover, the title and the card's own pill (free, Plus, on the shelf, a price or an offer); <paramref name="tapped"/> opens its book page.
+	private Grid StoryRow(StoreSearch.StoryHit hit, StoreRow row, Action tapped, bool showCredits = true)
 	{
 		var cover = new Border { WidthRequest = SearchCover, HeightRequest = SearchCover * 4 / 3, BackgroundColor = Color.FromArgb("#efe6d2"), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 8 }, InputTransparent = true };
 		var picture = new Image { Aspect = Aspect.AspectFill, InputTransparent = true };
@@ -336,14 +313,14 @@ public partial class StorePage
 		cover.Content = picture;
 		var words = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
 		words.Children.Add(MarkedLabel(hit.Title, hit.Mark, 16, FontAttributes.Bold, Ink));
-		string credits = string.Join(", ", hit.Item.AuthorNames.Select(name => StoreSearch.NameIn([hit.Item], name, hit.Language)));
+		string credits = showCredits ? string.Join(", ", hit.Item.AuthorNames.Select(name => StoreSearch.NameIn([hit.Item], name, hit.Language))) : string.Empty;
 		if (credits.Length > 0)
 		{
 			words.Children.Add(new Label { Text = credits, FontSize = 13, TextColor = Quiet, FlowDirection = UiFlow.ForText(credits) });
 		}
 
 		var pill = new StoreCardView.Pill(row) { MaximumWidthRequest = SearchPillMostWidth, InputTransparent = true }; // the card's own pill: free, Plus, on the shelf, a price or an offer, and it follows the row
-		Grid line = PressRow([cover, words, pill], "StoreSearchStory", row.CardDescription, () => OpenSearchedStory(hit, row));
+		Grid line = PressRow([cover, words, pill], "StoreSearchStory", row.CardDescription, tapped);
 		pill.VerticalOptions = LayoutOptions.Start; // board Search: the pill stands at the top of the row
 		line.Children.OfType<Button>().First().SetBinding(SemanticProperties.DescriptionProperty, new Binding(nameof(StoreRow.CardDescription), source: row));
 		return line;
@@ -371,10 +348,7 @@ public partial class StorePage
 	private void OpenWriter(string writer)
 	{
 		_usage.RecordGeneral(UsageEventName.StoreSearchTapped, UsageEvent.NoLanguage, StoreUsage.SearchTapAuthor);
-		_searchWriter = writer;
-		StoryLanguageMenu.DismissOpen(StoreRoot);
-		HideSearchKeyboard();
-		RenderSearch();
+		OpenAuthor(writer, StoreUsage.AuthorFromSearch); // the writer's own page, over the search (Back returns to the results with the typed words)
 	}
 
 	private void OpenSearchedStory(StoreSearch.StoryHit hit, StoreRow row)

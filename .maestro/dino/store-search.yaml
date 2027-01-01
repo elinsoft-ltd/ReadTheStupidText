@@ -67,6 +67,61 @@ name: Store search finds a story and Back leaves it first
       id: StoreSearchStory
     timeout: 30000
 - takeScreenshot: store-search-results
+# Slice 776 part B: a writer from the results opens the author page; the sort changes; Back returns to the results with the words still there. (A writer of the live list: Aesop.)
+- tapOn:
+    id: StoreSearchClear
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "aesop"
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 30000
+- tapOn:
+    id: StoreSearchAuthor
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAuthorPage
+    timeout: 8000
+- assertVisible:
+    id: StoreAuthorName
+- assertVisible:
+    id: StoreAuthorBooks
+- takeScreenshot: store-author-page
+- tapOn:
+    id: StoreAuthorSortNewest
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreAuthorSortAZ
+    waitToSettleTimeoutMs: 300
+- assertVisible:
+    id: StoreAuthorBooks
+- tapOn:
+    id: StoreAuthorBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 8000
+- assertVisible:
+    id: StoreSearchPage
+- assertNotVisible:
+    id: StoreAuthorPage
+# Android Back does the same from the author page.
+- tapOn:
+    id: StoreSearchAuthor
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAuthorPage
+    timeout: 8000
+- back
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 8000
 # Back leaves the search; the store home is still there.
 - hideKeyboard
 - back

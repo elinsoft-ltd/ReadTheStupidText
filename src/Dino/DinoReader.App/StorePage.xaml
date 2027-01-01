@@ -429,6 +429,23 @@
             </ScrollView>
         </Grid>
 
+        <!-- Slice 776 part B (board Author): a writer's page over the search, the home and the book page that opened it; a tapped book opens its page on top of it and Back returns here. -->
+        <Grid x:Name="AuthorPage" AutomationId="StoreAuthorPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,Auto,*" BackgroundColor="#FFF6E6">
+            <Grid HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0" VerticalOptions="Center">
+                <shapes:Path Data="{StaticResource BackChevronGlyph}" Stroke="#2b2540" StrokeThickness="2.6" StrokeLineCap="Round" StrokeLineJoin="Round" Aspect="Uniform" WidthRequest="9" HeightRequest="15.4" HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
+                <!-- no-tap-count: leaving the author page is navigation --><Button AutomationId="StoreAuthorBack" Style="{StaticResource CardPressButton}" CornerRadius="22" Clicked="OnAuthorBackClicked" SemanticProperties.Description="{x:Static res:AppResources.DinoPlus_Back}" />
+            </Grid>
+            <VerticalStackLayout Grid.Row="1" Spacing="4" Padding="20,6,20,8" MaximumWidthRequest="560" HorizontalOptions="Fill">
+                <Label x:Name="AuthorName" AutomationId="StoreAuthorName" FontSize="26" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
+                <Label x:Name="AuthorOriginal" AutomationId="StoreAuthorOriginal" FontSize="14" TextColor="#5a5470" IsVisible="False" />
+                <Label x:Name="AuthorCount" AutomationId="StoreAuthorCount" FontSize="14" TextColor="#5a5470" />
+                <HorizontalStackLayout x:Name="AuthorSortRow" AutomationId="StoreAuthorSort" Spacing="8" Margin="0,8,0,0" />
+            </VerticalStackLayout>
+            <ScrollView x:Name="AuthorScroll" Grid.Row="2" Margin="0,4,0,0">
+                <VerticalStackLayout x:Name="AuthorBooks" AutomationId="StoreAuthorBooks" Padding="0,4,0,28" Spacing="0" MaximumWidthRequest="560" HorizontalOptions="Center" />
+            </ScrollView>
+        </Grid>
+
         <Grid x:Name="BookPage" AutomationId="StoreBookPage" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3" IsVisible="False" RowDefinitions="Auto,*" ColumnDefinitions="*" BackgroundColor="#FFF6E6">
             <!-- Slice 648 D item 7 (board Book: header padding 14 10 0, Back 44): Back is a fixed row above the scrolling page, never part of it, so it is always on screen. -->
             <Grid x:Name="BookBackHost" HeightRequest="44" WidthRequest="44" HorizontalOptions="Start" Margin="10,14,0,0">
@@ -456,6 +473,7 @@
                             <local:StoreTagRow x:Name="BookBadges" />
                             <Label x:Name="BookTitle" AutomationId="StoreBookTitle" FontSize="24" FontAttributes="Bold" LineHeight="1.15" TextColor="#2b2540" SemanticProperties.HeadingLevel="Level1" />
                             <Label x:Name="BookAuthor" AutomationId="StoreBookAuthor" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" IsVisible="False" />
+                            <FlexLayout x:Name="BookAuthorLinks" AutomationId="StoreBookAuthorLinks" Wrap="Wrap" IsVisible="False" />
                             <Label x:Name="BookInfo" AutomationId="StoreBookInfo" FontSize="13.5" LineHeight="1.4" TextColor="#5a5470" />
                             <HorizontalStackLayout x:Name="BookLanguages" AutomationId="StoreBookLanguages" Spacing="8" />
                         </VerticalStackLayout>
@@ -599,7 +617,10 @@
                         </ScrollView>
                     </VerticalStackLayout>
                     <VerticalStackLayout x:Name="BookAuthorSection" AutomationId="StoreBookSameAuthor" Spacing="8" Padding="0,18,0,0">
-                        <Label x:Name="BookAuthorTitle" Text="{x:Static res:AppResources.BookPage_SameAuthor}" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" SemanticProperties.HeadingLevel="Level2" />
+                        <!-- Slice 776 part B: "More by <name>" (the text is set when the page fills) with "See all" at its right (AddBookAuthorSeeAll) -->
+                        <Grid x:Name="BookAuthorHeader" ColumnDefinitions="*,Auto" ColumnSpacing="0">
+                            <Label x:Name="BookAuthorTitle" FontSize="16" FontAttributes="Bold" TextColor="#2b2540" Margin="20,0" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2" />
+                        </Grid>
                         <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                             <HorizontalStackLayout x:Name="BookAuthorRow" Spacing="12" Padding="20,0" />
                         </ScrollView>

@@ -219,7 +219,8 @@ public static class BookPageRows
         return [.. all.Where(other => other.Id != book.Id && Writers(other).Any(name => authors.Contains(name, StringComparer.OrdinalIgnoreCase)))];
     }
 
-    private static IReadOnlyList<string> Writers(StoreItem book)
+    /// <summary>The original writers of a book (Decision 179): none for a traditional tale, also when a retelling credit stands beside the marker. Each one has an author page.</summary>
+    public static IReadOnlyList<string> Writers(StoreItem book)
     {
         return book.AuthorNames.Any(BackCover.IsTraditional) ? [] : book.AuthorNames;
     }
