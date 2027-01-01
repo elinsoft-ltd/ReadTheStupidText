@@ -171,3 +171,50 @@ public class StoreSearchTests
         Assert.Null(items[2].AuthorTranslations);
     }
 }
+
+// Slice 776 A4: the two search counts carry an outcome only, never the typed words.
+public class StoreSearchUsageTests
+{
+    private static readonly StoreItem[] Books = [new("0123456789abcdef0123456789abcdef", "Moon Fox", "en", 1, 1, 10, 5, null, "/d", Author: "Ann Writer", Authors: ["Ann Writer"])];
+
+    [Fact]
+    public void Each_settled_search_is_counted_once_as_found_or_nothing_and_nothing_typed_is_not_counted()
+    {
+        StoreSearchCounter counter = new();
+        Assert.Null(counter.Settled("", StoreSearch.Empty));
+        Assert.Equal(StoreUsage.SearchFound, counter.Settled("moon", StoreSearch.Run(Books, "moon", ["en"])));
+        Assert.Null(counter.Settled(" moon ", StoreSearch.Run(Books, "moon", ["en"])));
+        Assert.Equal(StoreUsage.SearchNothing, counter.Settled("zzz", StoreSearch.Run(Books, "zzz", ["en"])));
+        Assert.Equal(StoreUsage.SearchFound, counter.Settled("moon", StoreSearch.Run(Books, "moon", ["en"])));
+    }
+
+    [Theory]
+    [InlineData("moon")]
+    [InlineData("ann")]
+    [InlineData("secretwords")]
+    [InlineData("اش")]
+    public void No_typed_text_is_in_a_search_detail(string typed)
+    {
+        string? detail = new StoreSearchCounter().Settled(typed, StoreSearch.Run(Books, typed, ["en"]));
+        Assert.Contains(detail, StoreUsage.SearchResults);
+        Assert.DoesNotContain(typed, detail, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(typed, UsageEventName.StoreSearch + UsageEventName.StoreSearchTapped + string.Concat(StoreUsage.SearchTaps), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void The_app_s_words_equal_the_Worker_s_lists_and_rules()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "worker", "events", "lists.ts")))
+        {
+            root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("repo root not found");
+        }
+
+        string lists = File.ReadAllText(Path.Combine(root, "worker", "events", "lists.ts"));
+        string dino = File.ReadAllText(Path.Combine(root, "worker", "events", "dino.ts"));
+        Assert.Contains($"STORE_SEARCH_RESULTS = [{string.Join(", ", StoreUsage.SearchResults.Select(word => $"\"{word}\""))}]", lists);
+        Assert.Contains($"STORE_SEARCH_TAPS = [{string.Join(", ", StoreUsage.SearchTaps.Select(word => $"\"{word}\""))}]", lists);
+        Assert.Contains($"  {UsageEventName.StoreSearch}: {{ sources: [NO_BOOK], detail: detailIn(STORE_SEARCH_RESULTS) }}", dino);
+        Assert.Contains($"  {UsageEventName.StoreSearchTapped}: {{ sources: [NO_BOOK, SHELF_SOURCE]", dino);
+    }
+}

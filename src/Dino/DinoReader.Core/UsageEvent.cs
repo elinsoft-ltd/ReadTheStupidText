@@ -167,6 +167,11 @@ public static class UsageEventName
     public const string FirstDownload = "first_download";
     public const string QualityUpgrade = "quality_upgrade";
 
+    // Slice 776 part A: the store search. store_search (detail StoreUsage.SearchFound or SearchNothing) once per search when typing stops, about no book; store_search_tapped (detail StoreUsage.SearchTapAuthor, about no book,
+    // or SearchTapStory, naming the story). Never the typed words (StoreSearchCounter makes the detail from the result alone).
+    public const string StoreSearch = "store_search";
+    public const string StoreSearchTapped = "store_search_tapped";
+
     // Slice 773: a kept free book's life on a phone (detail: KeptFreeBooks.Wire(KeptFreeDetail)); names the book.
     public const string KeptFree = "kept_free";
 }

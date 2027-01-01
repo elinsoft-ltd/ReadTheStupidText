@@ -1718,3 +1718,19 @@ test("Slice 754 E3: the shop's four counts are accepted about no book, from thei
   for (const [name, details] of Object.entries(bad)) for (const detail of details) assert.equal(parseEvent({ ...NO_BOOK_EVENT, name, detail }), null, `${name} ${detail}`);
   for (const [name, details] of Object.entries(good)) assert.equal(parseEvent({ ...shelfEvent, name, detail: details[0] }), null, `${name} about a book`);
 });
+
+// ---- Slice 776 part A: the store search counts carry an outcome only ----
+test("Slice 776 A4: store_search takes found or nothing about no book, and store_search_tapped an author (no book) or a story (its book)", async () => {
+  const noBook = { ...shelfEvent, book: "none", source: "none" };
+  const good = [{ ...noBook, name: "store_search", detail: "found" }, { ...noBook, name: "store_search", detail: "nothing" }, { ...noBook, name: "store_search_tapped", detail: "author" }, { ...shelfEvent, name: "store_search_tapped", detail: "story" }];
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: good }), env, on)).status, 204);
+  assert.equal(env.points.length, good.length);
+  for (const typed of ["", "moon", "ash", "اش", "found nothing"]) {
+    assert.equal(parseEvent({ ...noBook, name: "store_search", detail: typed }), null, `store_search ${typed}`);
+    assert.equal(parseEvent({ ...noBook, name: "store_search_tapped", detail: typed }), null, `store_search_tapped ${typed}`);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search", detail: "found" }), null, "a search names no book");
+  assert.equal(parseEvent({ ...shelfEvent, name: "store_search_tapped", detail: "author" }), null, "an author has no book");
+  assert.equal(parseEvent({ ...noBook, name: "store_search_tapped", detail: "story" }), null, "a story names its book");
+});
