@@ -72,15 +72,6 @@ public sealed class LockedScreenTests
         Assert.Contains("ShowPills => IsLapsed && !IsFinishing && Mode.IsGrownUp", SourceText.Read(Tile)); // even a lapsed tile shows no pill, and so no price, while locked
     }
 
-    [Fact]
-    public void A_child_shelf_tile_is_never_lapsed_and_carries_no_price()
-    {
-        string previewing = SourceText.BodyOf(SourceText.Read(Tile), "Previewing");
-
-        Assert.NotEmpty(previewing);
-        Assert.DoesNotMatch(@"IsLapsed|BuyPrice|IsUnbought|IsFinishing", previewing);
-        Assert.Empty(typeof(ShelfCover).GetProperties().Select(property => property.Name).Where(name => Regex.IsMatch(name, "Price|Plan|Buy|Subscri|Product|Url", RegexOptions.IgnoreCase)));
-    }
 
     [Fact]
     public void The_shelfs_preview_code_names_no_price_plan_buy_or_outside_address()
@@ -91,119 +82,29 @@ public sealed class LockedScreenTests
         Assert.DoesNotContain("LockedBookPrice", source);
     }
 
+    // Slice 805: a tap on the shelf only reads (or, for a locked grown-ups tile, does nothing); no tap reaches the store, the lock or a preview from the shelf.
     [Fact]
-    public void A_tap_on_a_book_not_owned_never_reaches_the_grown_ups_lock()
-    {
-        string source = SourceText.Read(Shelf);
-        string tap = SourceText.BodyOf(source, "OpenShelfCoverAsync") + SourceText.BodyOf(source, "OpenShelfPreviewAsync") + SourceText.BodyOf(source, "DownloadAndOpenAsync") + SourceText.BodyOf(source, "OpenLandedAsync") + SourceText.BodyOf(source, "SayPreviewUnavailable");
-
-        Assert.NotEmpty(tap);
-        Assert.DoesNotMatch(@"_gate\b|ToggleLock|\.Enter\(|SelectTab|RequestAsync", tap);
-        Assert.Contains("_gate.RequestAsync(Navigation, GateOrigin.PreviewEnd)", SourceText.BodyOf(source, "ForGrownUpsAsync")); // the one place the lock is asked for: after "For grown-ups"
-        Assert.Equal(1, Regex.Matches(source, @"_gate\.RequestAsync").Count);
-    }
-
-    // Slice 794: BusyGuard drops other actions, so the download must not hold it (the lock, the other covers and Back stay usable); the guard is taken to open the landed book, and "free" is asked inside it.
-    [Fact]
-    public void A_shelf_download_holds_no_busy_guard_and_only_the_opening_takes_it()
-    {
-        string source = SourceText.Read(Shelf);
-        string download = SourceText.BodyOf(source, "DownloadAndOpenAsync");
-        string open = SourceText.BodyOf(source, "OpenLandedAsync");
-
-        Assert.Contains("ShelfTapResult.Download => DownloadAndOpenAsync(item!)", SourceText.BodyOf(source, "OpenShelfCoverAsync"));
-        Assert.InRange(download.IndexOf("_opening.Add(item.Id)", StringComparison.Ordinal), 0, download.IndexOf("await ", StringComparison.Ordinal)); // a double tap is dropped before anything waits
-        Assert.True(download.IndexOf("AddFromStoreAsync", StringComparison.Ordinal) < download.IndexOf("_busy.RunAsync(() => OpenLandedAsync(landed))", StringComparison.Ordinal));
-        Assert.Single(Regex.Matches(download, @"_busy\."));
-        Assert.Matches(@"if \(_appeared && !_mode\.IsGrownUp && !_wait\.IsActive && ShelfFreeForSwap\(busy: false\)\)[^\n]*\n\s*\{\s*await ReadFromShelfAsync\(landed\);", open);
-    }
-
-    [Fact]
-    public void The_tap_goes_through_the_core_answer_for_every_cover_and_only_for_a_cover()
+    public void A_tap_on_the_shelf_never_reaches_the_grown_ups_lock_a_preview_or_a_download()
     {
         string gallery = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs");
         string open = SourceText.BodyOf(gallery, "OpenTileAsync");
 
-        Assert.Contains("tile.Cover is { } cover", open);
-        Assert.Contains("OpenShelfCoverAsync(cover)", open);
-        Assert.Contains("cover.TapResult", SourceText.Read(Shelf)); // Slice 775 C1e (e): the answer is read in FullTapAsync, then acted on by OpenShelfCoverAsync
-        Assert.Contains("ShelfTapResult.OpenPreview =>", SourceText.Read(Shelf));
-        Assert.Contains("ShelfBooks.Build(", SourceText.Read(Shelf));
+        Assert.NotEmpty(open);
+        Assert.DoesNotMatch(@"_gate\b|RequestAsync|SelectTab|Preview|AddFromStoreAsync|DownloadAndOpen|\.Cover\b", open);
+        Assert.Contains("ReadFromShelfAsync(tile.Story)", open);
+        Assert.DoesNotMatch(@"OpenShelfCoverAsync|OpenShelfPreviewAsync|DownloadAndOpenAsync|ForGrownUpsAsync|ShelfPreviewChosenAsync", SourceText.Read(Shelf) + gallery);
     }
 }
 
 // Slice 775 C4: the events of this part reach the Worker with the words it lists; each is checked where the app sends it.
 public sealed class ShelfPreviewEventsTests
 {
-    // Slice 775 C1e (c): the page's side of the first part of the shelf, pinned from its source (the page builds only on a phone).
     [Fact]
-    public void A_new_build_drops_a_pending_rest_before_it_makes_its_tiles_and_starts_the_new_one_after_the_edit()
+    public void The_preview_end_choice_is_one_of_the_two_and_the_reading_page_counts_where_the_preview_started()
     {
-        string body = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs"), "ApplyBuiltShelf");
-
-        int drop = body.IndexOf("DropShelfRest();", StringComparison.Ordinal);
-        int tiles = body.IndexOf("ChildShelfTiles(", StringComparison.Ordinal);
-        int edit = body.IndexOf("ApplyShelfEdit(built, stamps);", StringComparison.Ordinal);
-        int start = body.IndexOf("StartShelfRest(stamps);", StringComparison.Ordinal);
-
-        Assert.True(drop >= 0 && drop < tiles && tiles < edit && edit < start);
-    }
-
-    [Fact]
-    public void Each_rest_batch_checks_the_generation_and_the_page_before_it_adds_and_the_rest_is_never_one_long_loop()
-    {
-        string part = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfFirstPart.cs");
-        string batch = SourceText.BodyOf(part, "AppendRestBatch");
-        string run = SourceText.BodyOf(part, "RunShelfRestAsync");
-
-        Assert.True(batch.IndexOf("generation != _restGeneration", StringComparison.Ordinal) < batch.IndexOf("AppendRestTiles(rest)", StringComparison.Ordinal));
-        Assert.Contains("Handler is null", batch);
-        Assert.Contains("OnUiThreadAsync(() => more = AppendRestBatch(rest, generation))", run);
-        Assert.Contains("await Task.Delay(RestTurnGapMs)", run);
-        Assert.Contains("_items.Count > 0", SourceText.BodyOf(part, "FirstPartEnd"));
-    }
-
-    [Fact]
-    public void The_time_of_each_add_counts_in_a_rest_turn_a_landed_cover_ends_in_one_rebuild_and_no_layout_swap_finishes_the_rest_at_once()
-    {
-        string part = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfFirstPart.cs");
-        string turn = SourceText.BodyOf(part, "AppendRestTiles");
-
-        Assert.True(turn.IndexOf("_tileSync.Append(_items, [tile]", StringComparison.Ordinal) > turn.IndexOf("rest.Make(", StringComparison.Ordinal));
-        Assert.Contains("clock.ElapsedMilliseconds < RestBatchMs", turn);
-        Assert.Contains("RequestShelfRefresh(true)", SourceText.BodyOf(part, "EndShelfRest"));
-        Assert.DoesNotContain("FinishShelfRestNow", SourceText.Read("src/Dino/DinoReader.App/GalleryPage.xaml.cs"));
-    }
-
-    [Fact]
-    public void A_cover_landing_during_the_rest_refreshes_the_shown_tiles_first_and_a_rebuild_still_wins()
-    {
-        string landed = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs"), "CoverLandedAsync");
-
-        Assert.True(landed.IndexOf("RefreshShownCoversAsync()", StringComparison.Ordinal) < landed.IndexOf("RequestShelfRefresh(true)", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void A_preview_from_the_shelf_says_so_and_the_end_choice_is_one_of_the_two()
-    {
-        string shelf = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs");
-
-        Assert.Contains("UsageDetail.PreviewFromShelf", shelf);
         Assert.Contains("PreviewStarted, preview.Item.Id, preview.Item.Language, preview.StartedFrom)", SourceText.Read("src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs"));
         Assert.Contains("StoreUsage.EndChoiceOf(choice)", SourceText.Read("src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs"));
         Assert.Equal(["back_to_books", "for_grown_ups"], Enum.GetValues<PreviewEndChoice>().Select(StoreUsage.EndChoiceOf));
-    }
-
-    [Fact]
-    public void For_grown_ups_leaves_the_book_and_its_origin_for_the_page_the_store_opens()
-    {
-        string shelf = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs");
-        string body = SourceText.BodyOf(shelf, "ForGrownUpsAsync");
-
-        Assert.True(body.IndexOf("_gate.RequestAsync", StringComparison.Ordinal) < body.IndexOf("BookPageHandOff.Set(item.Id)", StringComparison.Ordinal));
-        Assert.True(body.IndexOf("StoreOrigin.Hold.SetForBook(StoreOrigins.PreviewEnd, item.Id)", StringComparison.Ordinal) < body.IndexOf("_mode.SelectTab(CornerTab.Store)", StringComparison.Ordinal));
-        Assert.Contains("TakeForBook(item.Id,", SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Preview.cs")); // book_page_opened with the origin preview_end
-        Assert.Contains("BookPageHandOff.Take()", SourceText.Read("src/Dino/DinoReader.App/NewBooks/StorePage.JustArrived.cs"));
     }
 
     [Fact]
@@ -223,22 +124,6 @@ public sealed class ShelfPreviewEventsTests
         Assert.Equal(StoreOrigins.All.Order(), Names(worker, "BOOK_PAGE_ORIGINS").Order());
         Assert.Equal(StoreUsage.PreviewEndChoices.Order(), Names(worker, "PREVIEW_END_CHOICES").Order());
         Assert.Equal(UsageDetail.PreviewStartedFrom.Order(), Names(worker, "PREVIEW_STARTED_FROM").Order());
-    }
-
-    [Fact]
-    public void A_shelf_build_starts_a_bounded_number_of_cover_fetches_and_covers_landing_together_are_one_rebuild() // review 1, important finding 1
-    {
-        string source = SourceText.Read("src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs");
-        string cover = SourceText.BodyOf(source, "StoreCoverPath");
-        string landed = SourceText.BodyOf(source, "CoverLandedAsync");
-
-        Assert.Contains("_coverBudget = CoverFetchesPerBuild;", SourceText.BodyOf(source, "ChildShelfTiles"));
-        Assert.Contains("_coverBudget > 0", cover);
-        Assert.True(cover.IndexOf("if (!cover.IsCompleted)", StringComparison.Ordinal) is var gate and > 0 && cover.IndexOf("_coverBudget--", StringComparison.Ordinal) > gate); // review 2: only a fetch still running costs budget; a cover already on disk costs none
-        Assert.DoesNotContain("ShowCoverWhenInAsync", cover); // that one rebuilds the shelf for every single cover
-        Assert.Contains("Interlocked.Exchange(ref _coverRefreshQueued, 1)", landed);
-        Assert.Equal(1, Regex.Matches(landed, @"RequestShelfRefresh\(").Count);
-        Assert.True(Regex.Match(source, @"CoverFetchesPerBuild = (\d+)").Groups[1].Value is { Length: > 0 } n && int.Parse(n) <= 30);
     }
 
     private static IEnumerable<string> Names(string source, string list) =>

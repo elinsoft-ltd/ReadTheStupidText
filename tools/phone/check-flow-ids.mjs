@@ -39,6 +39,7 @@ function isCheckable(value) {
 export const ALLOWED_ABSENT_IDS = new Set([
   // Removed on purpose; a flow asserts they stay gone.
   'BookSheetEdit',
+  'ShelfNewBadge', 'ShelfLockMark',   // the shelf's "New" badge and lock mark (Slice 775 C1), removed by Slice 805: shelf-new-books.yaml asserts they stay gone
   'OnboardingLanguage-en', 'OnboardingLanguage-sv',   // the listen step's language bar (Slice 418)
 ]);
 
