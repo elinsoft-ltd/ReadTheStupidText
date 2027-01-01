@@ -108,6 +108,18 @@ public class ShelfArrivalsTests
     }
 
     [Fact]
+    public void A_closed_book_no_list_names_is_drawn_from_the_book_on_the_phone_and_offers_nothing_to_fetch()
+    {
+        StoreItem item = ShelfArrivals.StandIn(new Story("folder", "Pigs", "en", DateTimeOffset.UnixEpoch, [new StoryPage("One.")], [], CoverStyle.Colour, 0, string.Empty, SourceId: "pigs"));
+        ArrivingBook cover = ShelfArrivals.ClosedCover(item, BookDoorReason.Offline, 40);
+
+        Assert.Equal(("pigs", "Pigs", 1), (item.Id, item.Title, item.PageCount));
+        Assert.Null(item.CoverUrl);
+        Assert.Empty(item.DownloadUrl);
+        Assert.Equal((QueuedBookState.Failed, 0), (cover.State, cover.Percent)); // the drawn state with the retry badge
+    }
+
+    [Fact]
     public void The_shelf_is_built_again_only_when_a_dark_cover_comes_or_goes()
     {
         Assert.False(ShelfArrivals.Differ([Book("b"), Book("a", QueuedBookState.Failed)], ["b", "a"]));

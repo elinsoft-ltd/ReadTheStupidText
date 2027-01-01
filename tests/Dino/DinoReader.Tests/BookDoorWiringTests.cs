@@ -5,7 +5,7 @@ namespace DinoReader.Tests;
 // Slice 801: every way into a read asks the one door. The app heads are not built in the unit tests, so the wiring is pinned by the source (as the other wiring tests do).
 public sealed class BookDoorWiringTests
 {
-    private static string App(params string[] path) => File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path]));
+    private static string App(params string[] path) => File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");
 
     [Fact]
     public void The_common_funnel_asks_the_door_before_it_locks_the_shelf_or_pushes_the_page()
@@ -64,7 +64,7 @@ public sealed class BookDoorWiringTests
     public void The_shelf_never_waits_for_the_saved_list_and_a_tap_lifts_a_remembered_cancel()
     {
         string packs = App("ShelfAudioPacks.cs");
-        int cover = packs.IndexOf("public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf", StringComparison.Ordinal);
+        int cover = packs.IndexOf("public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id)", StringComparison.Ordinal);
         Assert.True(packs.IndexOf("!_store.ListReadyNow", cover, StringComparison.Ordinal) is > 0 and var ready && ready < packs.IndexOf("DoorOfBook(", cover, StringComparison.Ordinal));
         Assert.Contains("!packs.ListReadyNow", App("GalleryPage.Arrivals.cs"));
 
@@ -76,6 +76,29 @@ public sealed class BookDoorWiringTests
             Assert.Contains("AskForSound(", source);
             Assert.DoesNotContain("Repair.OnBookOpened(", source);
         }
+    }
+
+    [Fact]
+    public void An_offline_launch_looks_at_the_closed_covers_again_once_the_saved_list_was_read()
+    {
+        string shelf = App("GalleryPage.Arrivals.cs");
+        int again = shelf.IndexOf("private async Task LookAgainWhenListIsReadAsync", StringComparison.Ordinal);
+
+        Assert.True(shelf.IndexOf("LookAgainWhenListIsReadAsync, FallbackReason", StringComparison.Ordinal) > shelf.IndexOf("private void WatchArrivals()", StringComparison.Ordinal));
+        Assert.True(shelf.IndexOf("SavedListReadAsync()", again, StringComparison.Ordinal) is > 0 and var read && read < shelf.IndexOf("RefreshClosedCovers();", again, StringComparison.Ordinal));
+        Assert.Contains("ShelfArrivals.StandIn(book)", App("ShelfAudioPacks.cs")); // a book no list names still gets its dark cover
+    }
+
+    [Fact]
+    public void A_read_without_a_pack_asks_the_known_list_why_and_the_door_knows_the_family_recordings()
+    {
+        string voicing = App("StoryVoicing.cs");
+        Assert.Contains("why.Reason = WhyNoPack(bookId, language);", voicing);
+        Assert.Contains("AudioPackUsage.WhyNoPack(_store.ListedItem(bookId), _store.HasKnownListing, language)", voicing);
+
+        string packs = App("ShelfAudioPacks.cs");
+        Assert.Contains("_recorded.IsWhole(book, language)", packs);
+        Assert.DoesNotContain("WhollyFamilyRecorded: false", packs);
     }
 
     [Fact]

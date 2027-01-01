@@ -1,5 +1,5 @@
 # Slice 360 (Design SS3, Decision 1): a pack the store answers 404 for. The Debug hook force-pack-failure mode=missing makes every download throw the 404 error. The run refreshes the store listing once, finds
-# no newer version, records Missing404, and the reading page shows the warm "Couldn't get the {0} sound. Dino will try again soon." card (no "Read in" button: one family language). Then the hourly retry:
+# no newer version, records Missing404, and (Slice 801) the book stays closed on the shelf: a dark cover with the retry badge, where the reading page's "Couldn't get the {0} sound" card showed before. Then the hourly retry:
 # a tick inside the hour is "not due yet", and after pack-repair mode=advance (the process clock moves 61 minutes) the next tick tries again; with the failure switched off that try installs the pack.
 # The flow fails against the old behaviour: the old weekly check never retried a 404, so "pack repair ...: Ok" after the advance is never written.
 # expect-log: HOOK skip-first-run ok
@@ -7,13 +7,14 @@
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK force-pack-failure ok missing
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Missing404
-# expect-log: [Reading] sound-state kind=Failed percent=0 switch=no
+# expect-log: HOOK open-book failed closed reason=
+# expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=failed
 # expect-log: pack repair: tick, nothing is due yet
 # expect-log: HOOK pack-repair ok advance
 # expect-log: pack repair: hourly tick
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok
 appId: uk.sirous.dinoreader.dbg
-name: A 404 shows the failed card and the hourly retry fetches the pack
+name: A 404 keeps the book closed with a retry badge and the hourly retry fetches the pack
 # Runs after the flow pass or fail, so a failure never leaves the app in another language for the next flow (usage-context asserts uiLang=en).
 onFlowComplete:
   - launchApp:
@@ -61,19 +62,13 @@ onFlowComplete:
       cmd: open-book
       id: gingerbread-man
       play: "1"
+      door: check # closed on purpose: ask for the sound, answer at once
 - extendedWaitUntil:
     visible:
-      id: ReadingSoundNote
+      id: CoverRetry
     timeout: 60000
 - assertNotVisible:
-    id: ReadingSoundReadIn
-- tapOn:
-    id: ReadingBack
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible:
-      id: StoryTile
-    timeout: 20000
+    id: ReadingSurface
 # Inside the hour: the tick finds the pack not due and does not try it.
 - launchApp:
     stopApp: false

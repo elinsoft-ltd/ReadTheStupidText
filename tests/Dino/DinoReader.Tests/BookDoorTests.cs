@@ -85,6 +85,69 @@ public sealed class BookDoorTests
     }
 
     [Fact]
+    public void A_books_own_language_reads_with_no_pack_only_when_a_known_list_holds_no_sound_for_it()
+    {
+        Assert.False(BookDoor.OwnLanguageReads("en", "en", null, listKnown: false)); // first start with no internet: closed as offline, its own language included
+        Assert.Equal(BookDoorReason.Offline, BookDoor.Of(Look(null, "en", listKnown: false)).Reason);
+        Assert.True(BookDoor.OwnLanguageReads("en", "en-GB", WithPack("de"), listKnown: true));
+        Assert.False(BookDoor.OwnLanguageReads("en", "en", WithPack("en"), listKnown: true)); // its sound is a pack like any other
+        Assert.False(BookDoor.OwnLanguageReads("en", "de", WithPack("de"), listKnown: true));
+        Assert.False(BookDoor.OwnLanguageReads(null, "en", WithPack("de"), listKnown: true));
+    }
+
+    private static Story Recorded(params StoryClipKey[] clips) =>
+        new("id", "Pigs", "en", DateTimeOffset.UnixEpoch, [new StoryPage("One. And more."), new StoryPage("Two. And more.")], [], CoverStyle.Colour, 0, string.Empty, UseRecordings: true,
+            PieceRecordings: clips.ToDictionary(key => key, key => new PageRecording(key.Language, 1, StoryRecordings.FileNameOf(key))));
+
+    private static StoryClipKey Take(int page, string language, int? sentence = null) =>
+        sentence is { } only ? new StoryClipKey(page, only, only, language) : StoryClipKey.OfPage(page, language);
+
+    [Fact]
+    public void A_book_recorded_page_by_page_is_wholly_recorded_in_that_language_only()
+    {
+        Story whole = Recorded(Take(0, "de"), Take(1, "de"));
+
+        Assert.True(BookDoorRecorded.Of(whole, "de"));
+        Assert.False(BookDoorRecorded.Of(whole, "fr"));
+        Assert.False(BookDoorRecorded.Of(Recorded(Take(0, "de")), "de")); // one page is missing
+        Assert.False(BookDoorRecorded.Of(whole with { UseRecordings = false }, "de")); // "Read with my voice" is off
+        Assert.False(BookDoorRecorded.Of(whole with { PieceRecordings = null }, "de"));
+    }
+
+    [Fact]
+    public async Task A_book_recorded_in_lines_is_counted_once_in_the_background_and_tells_the_shelf()
+    {
+        Story lines = Recorded(Take(0, "de"), Take(1, "de", sentence: 0));
+        int counts = 0;
+        int changes = 0;
+        var work = new List<Task>();
+        var books = new FamilyRecordedBooks((_, _) => { counts++; return Task.FromResult(true); }, run => work.Add(run()), () => changes++);
+
+        Assert.Null(BookDoorRecorded.Of(lines, "de"));
+        Assert.False(books.IsWhole(lines, "de")); // closed a moment longer, never silent
+        await Task.WhenAll(work);
+        Assert.True(books.IsWhole(lines, "de"));
+        Assert.True(books.IsWhole(lines, "de"));
+        Assert.Equal((1, 1), (counts, changes));
+    }
+
+    [Fact]
+    public async Task A_count_that_failed_is_forgotten_and_asked_again()
+    {
+        Story lines = Recorded(Take(0, "de"), Take(1, "de", sentence: 0));
+        int counts = 0;
+        var work = new List<Task>();
+        var books = new FamilyRecordedBooks((_, _) => ++counts == 1 ? Task.FromException<bool>(new IOException("gone")) : Task.FromResult(true), run => work.Add(run()), () => { });
+
+        Assert.False(books.IsWhole(lines, "de"));
+        await Assert.ThrowsAsync<IOException>(() => Task.WhenAll(work));
+        work.Clear();
+        Assert.False(books.IsWhole(lines, "de"));
+        await Task.WhenAll(work);
+        Assert.True(books.IsWhole(lines, "de"));
+    }
+
+    [Fact]
     public void The_reasons_have_their_own_analytics_words()
     {
         Assert.Equal(["coming", "failed", "offline", "newer_app", "not_listed"], Enum.GetValues<BookDoorReason>().Select(BookDoor.Word));

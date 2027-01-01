@@ -1,5 +1,5 @@
 # Slice 598 item 14 (mocks Playing and Locked), changed by Slice 774: a story opened to read locks the shelf, so a playlist's reading screen is locked from the start, and while it is locked only the lock answers: Back does nothing and the page stays.
-# Offline store, so every piece is a silent beat and the read goes on. The lock row's own text reads "Locked".
+# The test store's list (mode: ok) has no English sound for the books (with mode: offline no list is known and they stay closed, Slice 801), so every piece is a silent beat and the read goes on. The lock row's own text reads "Locked".
 # To see it fail against the old behaviour: before this slice there is no ReadingPlaylistLock and a tap on Back leaves the page.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK playlist-seed ok seeded books=three-little-pigs,gingerbread-man
@@ -13,7 +13,7 @@ name: A playlist's reading screen is locked and only the lock answers (Dino)
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -27,6 +27,12 @@ name: A playlist's reading screen is locked and only the lock answers (Dino)
     visible:
       id: StoryTile
     timeout: 60000
+# The shelf's audio run reads the test store's list: give it a moment, a book opens only once a list is known.
+- extendedWaitUntil:
+    visible:
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
 - launchApp:
     stopApp: false
     arguments:

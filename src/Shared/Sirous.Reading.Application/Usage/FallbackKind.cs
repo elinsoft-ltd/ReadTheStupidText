@@ -381,8 +381,16 @@ public static class FallbackReason
     /// <summary>Slice 721 (area "store", Android): Play did not confirm a finished purchase, with its response code; the next store read tries again (Play refunds a purchase nobody confirmed within 3 days).</summary>
     public const string AcknowledgeFailed = "acknowledge_failed";
 
+    // Slice 801.
+    /// <summary>Slice 801 (area "premade_audio"): the store holds the book's sound in this language only for a newer app, so this app reads on without it.</summary>
+    public const string NewerApp = "newer_app";
+
+    /// <summary>Slice 801 (area "premade_audio"): the store no longer lists the book, so no sound can come and the book is read without it.</summary>
+    public const string Delisted = "delisted";
+
     public static IReadOnlyList<string> All { get; } =
     [
+        NewerApp, Delisted, // Slice 801
         NoPack, PackFailed, TextMismatch, ClipMissing, Partial,
         NeuralNotReady, NeuralUnavailable, StreamUnavailable, EngineBuildFailed, SegmentsUnsupported, PhoneCannotSpeak, NoVoice, SilentRetake, SilentSibling, SilentGaveUp, QuietRetake, QuietSibling, QuietGaveUp,
         VoiceNotInRoster, RecordingUnplayable, PhoneLanguageMissing,

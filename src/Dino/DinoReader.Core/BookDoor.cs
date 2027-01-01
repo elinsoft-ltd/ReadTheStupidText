@@ -73,6 +73,16 @@ public static class BookDoor
         return ClosedFor(look, item);
     }
 
+    /// <summary>
+    /// Whether a book reads in its own language as it always did, with no pack: a list is known and holds no sound in that language for it, so nothing can come (the own language is a pack too, Slice 720 D2).
+    /// With no list known at all nobody can say so: the book stays closed as offline, its own language included.
+    /// </summary>
+    public static bool OwnLanguageReads(string? bookLanguage, string language, StoreItem? listed, bool listKnown)
+    {
+        string key = BundledTranslations.Key(language);
+        return listKnown && bookLanguage is not null && BundledTranslations.Key(bookLanguage) == key && listed?.ListedAudioIn(key) is null;
+    }
+
     private static BookDoorAnswer ClosedFor(BookDoorLook look, StoreItem item)
     {
         if (item.ListedAudioIn(look.Language) is null)

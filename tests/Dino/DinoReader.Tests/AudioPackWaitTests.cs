@@ -91,6 +91,30 @@ public sealed class AudioPackWaitTests : IDisposable
         Assert.Equal(new PackWaitResult(PackWaitEnd.NotComing, true, Waited: true, Closed: BookDoorReason.Failed), await waiter.RunAsync(0));
     }
 
+    // Slice 801: a language change inside a book asks for the sound and waits for it; the ask's download is not registered in the same instant.
+    [Theory]
+    [InlineData(0, true, BookDoorReason.Coming, PackWaitDecision.Wait)]
+    [InlineData(0, true, BookDoorReason.Failed, PackWaitDecision.Wait)] // the ask is a new try
+    [InlineData(5, true, BookDoorReason.Failed, PackWaitDecision.Stay)] // no download came of it
+    [InlineData(0, false, BookDoorReason.Offline, PackWaitDecision.Stay)]
+    [InlineData(0, true, BookDoorReason.NewerApp, PackWaitDecision.Stay)]
+    [InlineData(0, true, BookDoorReason.NotListed, PackWaitDecision.Stay)]
+    public void AskedSince_WaitsOnlyForASoundThatCanStillCome(int seconds, bool online, BookDoorReason closed, PackWaitDecision decision) =>
+        Assert.Equal(decision, new PackWaitLook("book/de", false, false, false, online, 0, closed).AskedSince(TimeSpan.FromSeconds(seconds)).Decision);
+
+    [Theory]
+    [InlineData(PackWaitEnd.Installed, null, true)]
+    [InlineData(PackWaitEnd.NotNeeded, null, true)]
+    [InlineData(PackWaitEnd.NotComing, null, true)] // the list dropped the book meanwhile: its door is open
+    [InlineData(PackWaitEnd.NotComing, BookDoorReason.Failed, false)]
+    [InlineData(PackWaitEnd.NotComing, BookDoorReason.NewerApp, false)]
+    [InlineData(PackWaitEnd.Offline, BookDoorReason.Offline, false)]
+    [InlineData(PackWaitEnd.Cancelled, BookDoorReason.Coming, false)]
+    [InlineData(PackWaitEnd.Cancelled, null, false)] // Cancel in the instant the sound landed still keeps the language
+    [InlineData(PackWaitEnd.Left, null, false)]
+    public void LetsLanguageChange_OnlyWhenTheBookCanBeHeardInIt(PackWaitEnd end, BookDoorReason? closed, bool changes) =>
+        Assert.Equal(changes, new PackWaitResult(end, false, Closed: closed).LetsLanguageChange);
+
     [Fact]
     public async Task Run_ABookWithNoPackToWaitFor_ReadsAtOnce_AndShowsNothing()
     {

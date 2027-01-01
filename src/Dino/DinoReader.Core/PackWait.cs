@@ -61,6 +61,16 @@ public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool I
         { Online: false } => OnItsWay || Expected ? PackWaitDecision.ReadWithoutPack : PackWaitDecision.Read,
         _ => PackWaitDecision.Read,
     };
+
+    /// <summary>How long a sound that was just asked for counts as on its way before its download has to be seen.</summary>
+    public static readonly TimeSpan AskedGrace = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Slice 801: this look for a wait that asked for the sound <paramref name="since"/> ago. The ask starts its download in the background, so for <see cref="AskedGrace"/> a sound that can still come counts as on its way, also one
+    /// whose last try failed; with no network, or a sound only a newer app can take, nothing is waited for.
+    /// </summary>
+    public PackWaitLook AskedSince(TimeSpan since) =>
+        since < AskedGrace && Online && Closed is BookDoorReason.Coming or BookDoorReason.Failed ? this with { OnItsWay = true } : this;
 }
 
 /// <summary>How a wait ended, and whether the read now goes on without sound it should have had (the caller reports that as a fallback). <paramref name="Waited"/> is false when there was nothing to wait for.</summary>
@@ -68,6 +78,9 @@ public readonly record struct PackWaitLook(string Subject, bool OnItsWay, bool I
 /// <param name="Closed">Slice 801: the book stays closed and nothing is read (Cancel, no network, a failed download, a sound only a newer app can take); null when the read goes on.</param>
 public readonly record struct PackWaitResult(PackWaitEnd End, bool MissesPack, bool Waited = false, TimeSpan WaitedFor = default, BookDoorReason? Closed = null)
 {
+    /// <summary>Slice 801: a language change that waited for this may now happen: the sound is in, or the book's door opened meanwhile. Cancel, a closed book or a left page keeps the language the book had.</summary>
+    public bool LetsLanguageChange => Closed is null && End is not (PackWaitEnd.Cancelled or PackWaitEnd.Left);
+
     /// <summary>Two results are the same outcome whatever the time they took: <see cref="WaitedFor"/> is a measurement, not part of how the wait ended.</summary>
     public bool Equals(PackWaitResult other) => End == other.End && MissesPack == other.MissesPack && Waited == other.Waited && Closed == other.Closed;
 

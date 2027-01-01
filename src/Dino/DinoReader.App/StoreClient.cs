@@ -90,10 +90,17 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return KnownListing.Pick(_liveListingRead, live, saved);
 	}
 
-	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
 	/// <summary>Slice 801: a list is in memory, so asking for a book's entry does not wait for the saved list's load; the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
 	public bool ListReadyNow => _liveListingRead || _savedList.IsLoaded;
 
+	/// <summary>Slice 801: done once the saved list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
+	public async Task SavedListReadAsync()
+	{
+		await WaitForListMomentAsync();
+		await FullListAsync();
+	}
+
+	/// <summary>Slice 801: some store list is known (this launch's or the saved one), so a book it leaves out is really not listed; with none known the door of a store book stays closed as offline.</summary>
 	public bool HasKnownListing => LiveListingRead || (!HideListingNow && SavedNow().Count > 0);
 
 	private static bool HideListingNow =>

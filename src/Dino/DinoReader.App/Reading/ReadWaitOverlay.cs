@@ -86,7 +86,7 @@ public partial class ReadingPage
 			return null;
 		}
 
-		RecordBookClosedEnd(waitingBook, result);
+		RecordBookClosedEnd(waitingBook, ReadIn(waitingBook), result);
 		if (result.Closed is not null)
 		{
 			return null; // Slice 801: a closed book is never read without its sound (no network, Cancel, a failed download, a sound only a newer app takes): the page stays as it was
@@ -101,13 +101,13 @@ public partial class ReadingPage
 	}
 
 	// Slice 801: how a wait in a closed book ended: the sound arrived, or the book stays closed for the reason the look gave (the demo read is not counted, like every reading count).
-	private void RecordBookClosedEnd(Story book, PackWaitResult result)
+	private void RecordBookClosedEnd(Story book, string language, PackWaitResult result)
 	{
-		BookDoorReason? reason = result.Closed ?? (result.End == PackWaitEnd.Installed && result.Waited ? BookDoorReason.Coming : null);
+		BookDoorReason? reason = result.Closed ?? (result.End is PackWaitEnd.Installed or PackWaitEnd.Left && result.Waited ? BookDoorReason.Coming : null);
 		if (reason is { } why && DemoReadCounting.Counts(UsageEventName.BookClosed, _demoRead))
 		{
 			string stage = BookDoorUsage.StageOf(result.End);
-			_usage.Record(UsageEventName.BookClosed, book, BookDoorUsage.Detail(why, stage), ReadIn(book), count: _services.GetRequiredService<ShelfAudioPacks>().PackLanguagesOnPhone(book));
+			_usage.Record(UsageEventName.BookClosed, book, BookDoorUsage.Detail(why, stage), language, count: _services.GetRequiredService<ShelfAudioPacks>().PackLanguagesOnPhone(book));
 		}
 	}
 
@@ -141,15 +141,23 @@ public partial class ReadingPage
 			return;
 		}
 
-		if (_story is not { } book || (_wait.IsActive && !_packWaitShown))
+		if (_story is { } book && _languageWaiter is null) // Slice 801: a language change's wait has the overlay while it lasts
+		{
+			ShowSoundWait(ReadIn(book), look.Percent);
+		}
+	}
+
+	private void ShowSoundWait(string language, int percent)
+	{
+		if (_wait.IsActive && !_packWaitShown)
 		{
 			return; // a save or an import shows its own wait
 		}
 
-		string line = AppResources.Format(AppResources.Reading_GettingBookSound, LanguageNames.NativeName(ReadIn(book)), look.Percent);
+		string line = AppResources.Format(AppResources.Reading_GettingBookSound, LanguageNames.NativeName(language), percent);
 		if (!_packWaitShown || line != _packWaitLine)
 		{
-			LogPackWait($"waiting percent={look.Percent}");
+			LogPackWait($"waiting percent={percent}");
 			_packWaitShown = true;
 			_packWaitLine = line;
 			_wait.Begin(WaitStage.GettingFile, line, canCancel: true); // while the wait runs this re-words it
@@ -237,6 +245,12 @@ public partial class ReadingPage
 		if (_previewSwitch.Downloading)
 		{
 			return; // Slice 693 B3: Cancel on a preview's language switch only stops the sound fetch (its own token); the read and the page stay
+		}
+
+		if (_languageWaiter is { } languageWait)
+		{
+			languageWait.Cancel(); // Slice 801: Cancel of a language change's wait keeps the book in the language it had, and a read that was going on goes on
+			return;
 		}
 
 		if (_packWaiter.IsWaiting)

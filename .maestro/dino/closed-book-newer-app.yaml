@@ -1,0 +1,158 @@
+# Slice 801 B5, reason "newer_app": German is the reading language and the store's German sound of the Gingerbread Man is only for a newer app: the book is a dark cover with the words of the update page, it does not open, and a tap
+# goes to the grown-up gate (then the update), never past it.
+# Setup: store-pack-schema lists a German pack whose reader is this app's ReaderSchema.Version plus one (schema=newer, so no number to edit after a raise) and no older one that can read it. Nothing is downloaded.
+# The flow stops at the gate: what follows opens the real store.
+# To see it fail against the old behaviour: the book opened with no sound and no cover had any words, so the wait for "Dino braucht ein Update" times out.
+# Android and iOS alike (the hooks go through the shared dispatcher; iOS gets them as openLink through helpers/ios-hook.yaml).
+# expect-log: HOOK store-pack-schema ok gingerbread-man de schema=newer compatible=
+# expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Queued percent=0 reason=newer_app
+# The send has no door=check on purpose: a reason that cannot clear is answered at once by the hook itself ("after 0 s").
+# expect-log: HOOK open-book failed closed reason=newer_app after 0 s
+appId: uk.sirous.dinoreader.dbg
+name: A book whose German sound needs a newer app stays closed and leads to the update
+# Runs after the flow pass or fail: the live store, no extra pack, English screens for the next flow.
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: store-pack-schema
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: test-store
+              mode: "off"
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://store-pack-schema"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://test-store?mode=off"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow needs no pack installed.
+          clearState: true
+          arguments:
+            cmd: test-store
+            mode: ok
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # launchApp-restart: iOS reads launch arguments only at a start, and this is the flow's first launch on iOS (the launch above is Android only).
+      - launchApp:
+          arguments:
+            cmd: test-store
+            mode: ok
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=en"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: store-pack-schema
+            id: gingerbread-man
+            lang: de
+            schema: newer
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: set-language
+            lang: de
+            voice: "0"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://store-pack-schema?id=gingerbread-man&lang=de&schema=newer"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://set-language?lang=de&voice=0"
+# The words on the cover (Update_Title in German); iOS may read them as part of the cover's spoken text.
+- extendedWaitUntil:
+    visible: ".*Dino braucht ein Update.*"
+    timeout: 60000
+# The book does not open: the shelf stays.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: gingerbread-man
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=gingerbread-man"
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 5000
+    optional: true
+- assertNotVisible:
+    id: ReadingSurface
+# A tap on the cover opens the grown-up gate (Gate_HoldBody in German) and nothing behind it.
+- tapOn:
+    text: ".*Dino braucht ein Update.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "Drücke und halte 1 Sekunde lang.*"
+    timeout: 15000
+# The gate's own way back, on a phone (the sheet) or a tablet (the card).
+- tapOn:
+    id: GateBack
+    optional: true
+- tapOn:
+    id: GateCardBack
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 20000

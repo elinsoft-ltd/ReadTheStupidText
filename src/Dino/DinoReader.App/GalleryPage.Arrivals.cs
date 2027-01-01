@@ -46,6 +46,23 @@ public partial class GalleryPage
 		staged.Swapped += OnBooksSwapped;
 		ArrivingCover.RefreshAll(); // what failed, moved or ended while the shelf was away; its unchanged tiles are not built again
 		UpdatingBar.RefreshAll();
+		if (!_services.GetRequiredService<ShelfAudioPacks>().ListReadyNow)
+		{
+			BackgroundWork.Run(FallbackArea.Library, LookAgainWhenListIsReadAsync, FallbackReason.ShelfRebuildOther);
+		}
+	}
+
+	// Slice 801: the shelf was drawn before the saved list was in memory, so no cover could be drawn closed; the look is taken again once the list was read (an offline launch hears of nothing else).
+	private async Task LookAgainWhenListIsReadAsync()
+	{
+		await _services.GetRequiredService<StoreClient>().SavedListReadAsync();
+		await MainThread.InvokeOnMainThreadAsync(() =>
+		{
+#if DEBUG
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write("[ShelfArriving] list read: closed covers looked at again");
+#endif
+			RefreshClosedCovers();
+		});
 	}
 
 	private void UnwatchArrivals()
@@ -80,7 +97,7 @@ public partial class GalleryPage
 		{
 			string key = $"{story.SourceId}|{packs.OpeningLanguage(story)}";
 			byKey[key] = story;
-			if (packs.ClosedCoverOf(story.SourceId!, story.Language) is { } found)
+			if (packs.ClosedCoverOf(story) is { } found)
 			{
 				closed.Add(found.Cover);
 				closedNow[key] = found.Reason;
@@ -119,11 +136,21 @@ public partial class GalleryPage
 		[.. stories.Where(story => !dark.Any(book => string.Equals(book.Item.Id, story.SourceId, StringComparison.OrdinalIgnoreCase)))];
 
 	private IEnumerable<StoryTile> ArrivingTiles(IReadOnlyList<ArrivingBook> dark, string titleLanguage) =>
-		dark.Select(book => StoryTile.Arriving(book.Item, ArrivingCoverPath(book.Item), _mode, ShippedTitles.ShownInStore(book.Item, titleLanguage)));
+		dark.Select(book => ShelfBookOf(book.Item.Id) is { } story
+			? StoryTile.Arriving(book.Item, _library.TryResolveFile(story.Id, story.CoverImageFile) ?? ArrivingCoverPath(book.Item), _mode, _services.GetRequiredService<StoryTranslator>().ShelfTitle(story, titleLanguage))
+			: StoryTile.Arriving(book.Item, ArrivingCoverPath(book.Item), _mode, ShippedTitles.ShownInStore(book.Item, titleLanguage)));
+
+	// Slice 801: the copy on the phone of a closed shelf book: its own picture and title are there with no network and no store list.
+	private Story? ShelfBookOf(string id) => _lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase));
 
 	// The store's cover picture is almost always on this device already (the book was picked from it). One that is not is fetched, and the shelf is built again when it came.
 	private string? ArrivingCoverPath(StoreItem item)
 	{
+		if (string.IsNullOrEmpty(item.CoverUrl))
+		{
+			return null; // no store list names the book: there is no picture to ask for
+		}
+
 		if (!_arrivingCovers.TryGetValue(item.Id, out Task<string?>? cover) || (cover.IsCompleted && !(cover.IsCompletedSuccessfully && cover.Result is not null)))
 		{
 			cover = _services.GetRequiredService<StoreClient>().CoverPathAsync(item, CancellationToken.None);
@@ -183,7 +210,7 @@ public partial class GalleryPage
 	private BookDoorReason? CountClosedTap(string id)
 	{
 		var packs = _services.GetRequiredService<ShelfAudioPacks>();
-		if (packs.ClosedCoverOf(id) is not { } closed || _lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase)) is not { } story)
+		if (packs.ClosedCoverOf(id) is not { } closed || ShelfBookOf(id) is not { } story)
 		{
 			return null;
 		}
@@ -199,7 +226,7 @@ public partial class GalleryPage
 
 	private async Task UpdateFromClosedBookAsync(string id)
 	{
-		if (_lastShelfStories.FirstOrDefault(story => string.Equals(story.SourceId, id, StringComparison.OrdinalIgnoreCase)) is { } story)
+		if (ShelfBookOf(id) is { } story)
 		{
 			var packs = _services.GetRequiredService<ShelfAudioPacks>();
 			_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(BookDoorReason.NewerApp, BookDoorUsage.Update), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));

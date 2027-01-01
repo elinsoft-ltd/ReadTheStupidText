@@ -131,7 +131,7 @@ internal sealed class ArrivingCover : Grid
 		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
 			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
 		SemanticProperties.SetDescription(this, spoken);
-		LogState(bookId, book?.State.ToString() ?? "Landed");
+		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
 	}
 
 	private void Clear()
@@ -242,10 +242,11 @@ internal sealed class ArrivingCover : Grid
 		}
 	}
 
-	private void LogState(string bookId, string state)
+	// Slice 801: a cover of a closed shelf book names why it is closed (offline and failed look the same); a queued book's line has no reason.
+	private void LogState(string bookId, string state, BookDoorReason? reason)
 	{
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}{(reason is { } why ? $" reason={BookDoor.Word(why)}" : string.Empty)}");
 #endif
 	}
 

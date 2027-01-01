@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DinoReader.Core;
 using Microsoft.Maui.Networking;
 using Sirous.Reading.Application;
@@ -40,11 +41,16 @@ public sealed class ShelfAudioPacks
 	private readonly object _scanLock = new();
 	private TaskCompletionSource _scanDone = new();
 
+	private readonly IServiceProvider _services;
+	private readonly FamilyRecordedBooks _recorded; // Slice 801: the store books the family recorded from the first to the last line; their door needs no store sound
+	private readonly ConcurrentDictionary<string, Story> _shelfBooks = new(StringComparer.OrdinalIgnoreCase); // Slice 801: the shelf's own copy of each store book, as the shelf last asked for its cover
 	private readonly StagedBookUpdates _staged;
 	private readonly IBookTextSync _textSync; // Slice 313: brings a behind book's text up to date before its pack is planned (injected, so no start-up path can forget it)
 
-	public ShelfAudioPacks(StoreClient store, IBookTextSync textSync, StagedBookUpdates staged)
+	public ShelfAudioPacks(StoreClient store, IBookTextSync textSync, StagedBookUpdates staged, IServiceProvider services)
 	{
+		_services = services;
+		_recorded = new FamilyRecordedBooks(IsWhollyRecordedAsync, work => _ = BackgroundWork.Run(FallbackArea.Library, () => Task.Run(work), FallbackReason.ShelfRebuildOther), RaiseChanged);
 		_store = store;
 		_textSync = textSync;
 		_staged = staged;
@@ -323,10 +329,22 @@ public sealed class ShelfAudioPacks
 	/// and asks no server, so the shelf may ask it for every tile. <paramref name="soundOnPhone"/> is given by a caller that has just looked at the disk.
 	/// </summary>
 	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null) =>
-		book.SourceId is { } id ? DoorOfBook(id, book.Language, language, soundOnPhone) : BookDoorAnswer.Open; // an own or imported book has no store sound
+		book.SourceId is { } id ? DoorOfBook(id, book, language, soundOnPhone) : BookDoorAnswer.Open; // an own or imported book has no store sound
 
-	/// <summary>Slice 801: the dark cover a closed shelf book wears (its reason and how far its sound is), or null when its door is open or the phone knows no list entry to draw it from.</summary>
-	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id, string? bookLanguage = null)
+	/// <summary>Slice 801: the closed cover of a shelf book; the book is remembered, so its cover and a tap on it, which know the store id only, get the same answer.</summary>
+	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(Story book)
+	{
+		if (book.SourceId is not { } id)
+		{
+			return null;
+		}
+
+		_shelfBooks[id] = book;
+		return ClosedCoverOf(id);
+	}
+
+	/// <summary>Slice 801: the dark cover a closed shelf book wears (its reason and how far its sound is), or null when its door is open. With no list entry known it is drawn from the book on the phone.</summary>
+	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id)
 	{
 		if (!_store.ListReadyNow)
 		{
@@ -334,7 +352,8 @@ public sealed class ShelfAudioPacks
 		}
 
 		string language = OpeningLanguage(id);
-		if (DoorOfBook(id, bookLanguage, language, null).Reason is not { } reason || _store.ListedItem(id) is not { } item)
+		Story? book = _shelfBooks.GetValueOrDefault(id);
+		if (DoorOfBook(id, book, language, null).Reason is not { } reason || (_store.ListedItem(id) ?? (book is null ? null : ShelfArrivals.StandIn(book))) is not { } item)
 		{
 			return null;
 		}
@@ -343,19 +362,39 @@ public sealed class ShelfAudioPacks
 		return (reason, ShelfArrivals.ClosedCover(item, reason, percent));
 	}
 
-	private BookDoorAnswer DoorOfBook(string id, string? bookLanguage, string language, bool? soundOnPhone)
+	private BookDoorAnswer DoorOfBook(string id, Story? book, string language, bool? soundOnPhone)
 	{
 		string key = BundledTranslations.Key(language);
 		StoreItem? listed = _store.ListedItem(id);
-		string? own = _opened.OwnLanguageOf(id) ?? bookLanguage ?? listed?.Language;
-		bool ownLanguage = own is not null && BundledTranslations.Key(own) == key && listed?.ListedAudioIn(key) is null; // the book's own language is a pack too (Slice 720 D2); only when the store lists none for it nothing can come, and the book reads as before
+		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
+		bool ownLanguage = BookDoor.OwnLanguageReads(_opened.OwnLanguageOf(id) ?? book?.Language ?? listed?.Language, language, listed, listKnown);
+		bool recorded = book is not null && _recorded.IsWhole(book, language);
 		bool onPhone = soundOnPhone ?? HasPack(language, id);
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
 		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;
 		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
-		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
-		return BookDoor.Of(new BookDoorLook(true, WhollyFamilyRecorded: false, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, online));
+		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, online));
 	}
+
+	// Slice 801: whether every line of a store book is a family recording in this language, counted as the Record screen counts them, in the background.
+	private async Task<bool> IsWhollyRecordedAsync(Story story, string language)
+	{
+		RecordBook source = RecordSplitBook.Of(story);
+		if (await RecordBooks.InAsync(_services, story, source, language, CancellationToken.None) is not { } book)
+		{
+			return false; // the words of that language could not be made, so nobody can say that all are recorded
+		}
+
+		RecordProgress pages = RecordBooks.Progress(story, book, [], RecordMode.WholePage, language);
+		RecordProgress lines = RecordBooks.LinesProgress(story, RecordBooks.AllLines(story, book, language));
+		bool whole = IsAll(pages) || IsAll(lines);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookDoor] recorded id={story.SourceId} language={language} whole={whole}");
+#endif
+		return whole;
+	}
+
+	private static bool IsAll(RecordProgress progress) => progress.Total > 0 && progress.Done == progress.Total;
 
 	// A run still has to fetch the book, is working out its list, or was asked for it and owes a follow-up (the Core's one answer).
 	private bool RunBrings(string language, string bookId, bool expected)

@@ -1,11 +1,11 @@
 # Slice 278 part B: no phone voice ever reads anything. A piece with no clip and no recording is shown and highlighted for a short fixed beat, one fallback is reported for it, and the read goes on
 # with the next piece as if it had played. The shelf's audio run installs pre-made audio packs from the live store a few seconds after the books land (run 5e4c1765291f: "78 of 78 pieces have a clip"),
-# so the flow first switches the Debug test store to offline (`test-store mode=offline`, set before the first-run page): the run's store listing then fails, no pack is ever installed, and every piece of
-# Three Little Pigs has no clip. The test books themselves still import (the Debug assets never touch the network).
+# so the flow first switches to the Debug test store (`test-store mode=ok`, set before the first-run page): it lists Three Little Pigs with no English sound, so no pack is ever installed and every piece has no clip.
+# (Slice 801: mode=offline no longer serves here. With no list known a store book stays closed until its sound is there; a book the list has no sound for opens.) The test books themselves still import (the Debug assets never touch the network).
 # The "[AudioPack] silent piece shown (sentence n)" lines are written by ReadingSession.BeginBeat for each piece (Debug builds reach the test-hook log): sentence 0 and then sentence 1 prove the read went on
 # after the first beat. The fallback line is the sink's first row for the kind (premade_audio:no_pack since Slice 351: with no pack installed the reason is no_pack; clip_missing needs an opened pack whose file lookup missed, Slice 529). The Play control describes itself as Pause while a beat runs (the state is Playing).
 # To see it fail against the old behaviour: before Slice 278 part B the piece was read by the device voice, so no "silent piece shown" line is ever written.
-# expect-log: HOOK test-store ok offline
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [AudioPack] silent piece shown (sentence 0)
@@ -19,7 +19,7 @@ name: A piece with no clip is shown for a beat and the read goes on
     clearState: true
     arguments:
       cmd: test-store
-      mode: offline
+      mode: ok
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
@@ -33,6 +33,12 @@ name: A piece with no clip is shown for a beat and the read goes on
     visible:
       id: StoryTile
     timeout: 60000
+# The shelf's audio run reads the test store's list: give it a moment, the book opens only once a list is known.
+- extendedWaitUntil:
+    visible:
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
 - launchApp:
     stopApp: false
     arguments:

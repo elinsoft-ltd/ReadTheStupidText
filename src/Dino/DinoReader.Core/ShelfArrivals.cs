@@ -33,6 +33,9 @@ public static class ShelfArrivals
         _ => QueuedBookState.Queued,
     }, reason == BookDoorReason.Coming ? percent : 0);
 
+    /// <summary>Slice 801: the entry a closed shelf book's cover is drawn from when no store list names it (a first start with no internet and no saved list): the book on the phone itself, with nothing to download.</summary>
+    public static StoreItem StandIn(Story book) => new(book.SourceId ?? book.Id, book.Title, book.Language, 0, 0, book.Pages.Count, null, null, string.Empty);
+
     /// <summary>Whether the shelf shows other dark covers than it should: the tiles are then built again; a new percent or a failed download only redraws the one cover.</summary>
     public static bool Differ(IReadOnlyList<ArrivingBook> dark, IReadOnlyList<string> shownIds) =>
         !dark.Select(book => book.Item.Id).SequenceEqual(shownIds, StringComparer.OrdinalIgnoreCase);
