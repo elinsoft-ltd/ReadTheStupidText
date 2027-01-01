@@ -36,6 +36,7 @@
 #### Work
 
 **A. The preview is published with its book**
+*In progress (wave 2027-01-01), draft PR.*
 **Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-preview.test.mjs` (over 20 lines)
 **Waits for:** none
 
