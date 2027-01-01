@@ -304,4 +304,58 @@ public sealed class PreviewPackTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => PreviewPack.ParsePacks("xx:1"));
         Assert.Throws<InvalidOperationException>(() => PreviewPack.ParsePacks("fa:0"));
     }
+
+    // Slice 808 B: a picture that is a Git LFS pointer, or not a JPEG or PNG, stops the package; the message names the file only.
+    private const string PointerText = "version https://git-lfs.github.com/spec/v1\noid sha256:0000000000000000000000000000000000000000000000000000000000000000\nsize 123456\n";
+
+    private (Story Cut, FileStoryLibrary Library) PicturedCut(byte[] pageOne, byte[] pageTwo, byte[]? cover)
+    {
+        var library = new FileStoryLibrary(Path.Combine(_folder, "lib"));
+        Story whole = Whole();
+        Story cut = PreviewPack.Cut(whole with { Pages = whole.Pages.Select((p, i) => p with { ImageFile = $"page-{i + 1}.jpg" }).ToList() });
+        Directory.CreateDirectory(library.FolderOf(cut.Id));
+        File.WriteAllBytes(library.TryResolveFile(cut.Id, "page-1.jpg")!, pageOne);
+        File.WriteAllBytes(library.TryResolveFile(cut.Id, "page-2.jpg")!, pageTwo);
+        if (cover is not null)
+        {
+            File.WriteAllBytes(library.TryResolveFile(cut.Id, "cover.jpg")!, cover);
+            cut = cut with { CoverStyle = CoverStyle.Picture, CoverFile = "cover.jpg" };
+        }
+
+        return (cut, library);
+    }
+
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46];
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    [Fact]
+    public void RealJpegAndPngPicturesAreAccepted()
+    {
+        (Story cut, FileStoryLibrary library) = PicturedCut(Jpeg, Png, Jpeg);
+
+        Assert.Empty(PreviewPack.BadPictures(cut, library));
+    }
+
+    [Fact]
+    public async Task AStubPictureFailsThePackage_NamingTheFileOnly()
+    {
+        (Story cut, FileStoryLibrary library) = PicturedCut(Jpeg, Encoding.ASCII.GetBytes(PointerText), Encoding.ASCII.GetBytes(PointerText));
+        string package = Path.Combine(_folder, "out.dino");
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() => PreviewPack.WritePackageAsync(cut, library, package, 1));
+
+        Assert.Contains("cover.jpg, page-2.jpg", error.Message);
+        Assert.DoesNotContain("page-1.jpg", error.Message);
+        Assert.DoesNotContain("Anna", error.Message);
+        Assert.False(File.Exists(package), "no package is written");
+    }
+
+    [Fact]
+    public void AMissingPictureAndATextThatIsNotAPictureAreBad()
+    {
+        (Story cut, FileStoryLibrary library) = PicturedCut(Jpeg, Encoding.ASCII.GetBytes("<html>nope</html>"), null);
+        File.Delete(library.TryResolveFile(cut.Id, "page-1.jpg")!);
+
+        Assert.Equal(["page-1.jpg", "page-2.jpg"], PreviewPack.BadPictures(cut, library));
+    }
 }
