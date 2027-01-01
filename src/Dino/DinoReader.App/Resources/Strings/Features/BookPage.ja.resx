@@ -9,7 +9,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Dino Plusに含まれています</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>月額{0}から</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>本の中身</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>同じ作者の本</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>{0}の他の本</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>{0}の本</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>作者</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>人気</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>新着</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>あ–ん</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>{0}で並べ替え</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>この本が好きなら</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0}ページ</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>本棚にあります</value></data>

@@ -61,7 +61,7 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
 // Slice 698: `shop_language_pick`, "<where>:<outcome>": where a shop language choice was made and how it ended (the app's UsageDetail Shop* constants; a test keeps the lists the same).
-export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search"] as const;
+export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search", "author"] as const;
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;
 // Slice 701 part D: `tour_step`, the detail names the tour step reached (T1 to T5) or "done" for the tour ending (the app's TourUsage names; a test keeps the list the same).
 export const TOUR_STEPS = ["free_book", "book_menu", "playlists", "settings", "lock", "done"] as const;
@@ -305,6 +305,9 @@ export const PLUS_PLANS = ["yearly", "monthly"] as const; // Slice 777: the plan
 export const STORE_SEARCH_FROM = ["home", "all_books"] as const;
 export const STORE_SEARCH_RESULTS = ["found", "nothing"] as const;
 export const STORE_SEARCH_TAPS = ["author", "story"] as const;
+// Slice 776 part B: the author page. author_opened says where it was opened from; author_sorted which sort was picked (never the author's name).
+export const AUTHOR_OPENED_FROM = ["search", "book_page", "more_by"] as const;
+export const AUTHOR_SORTS = ["popular", "newest", "a_z"] as const;
 export const TRIAL_REMINDER_DETAILS = ["set", "not_allowed", "shown", "opened", "cancelled"] as const; // Slice 777 part B: what happened to the free trial's day-5 reminder (trial_reminder's detail)
 export const FILTER_IDS = ["new", "kids_favourite", "popular", "bedtime", "animals", "funny", "fairy_tales", "short_reads", "free", "not_on_shelf"] as const;
 export const FILTER_AGE_PATTERN = /^age_([0-9]|1[0-8])_([0-9]|1[0-8])$/;

@@ -12,7 +12,15 @@ public static partial class AppResources
 	public static string BookPage_Included => GetFrom(BookPageSet);
 	public static string BookPage_FromMonth => GetFrom(BookPageSet);
 	public static string BookPage_Inside => GetFrom(BookPageSet);
-	public static string BookPage_SameAuthor => GetFrom(BookPageSet);
+	public static string BookPage_MoreBy => GetFrom(BookPageSet);
+
+	// Slice 776 part B (board Author): the writer's page and its links.
+	public static string BookPage_AuthorOpen => GetFrom(BookPageSet);
+	public static string BookPage_Author => GetFrom(BookPageSet);
+	public static string BookPage_SortPopular => GetFrom(BookPageSet);
+	public static string BookPage_SortNewest => GetFrom(BookPageSet);
+	public static string BookPage_SortAZ => GetFrom(BookPageSet);
+	public static string BookPage_SortBy => GetFrom(BookPageSet);
 	public static string BookPage_IfYouLike => GetFrom(BookPageSet);
 	public static string BookPage_Pages => GetFrom(BookPageSet);
 	public static string BookPage_OnYourShelf => GetFrom(BookPageSet);

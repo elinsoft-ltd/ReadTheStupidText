@@ -83,6 +83,43 @@ name: iOS store search finds a story and Back leaves it first
       id: StoreSearchStory
     timeout: 30000
 - takeScreenshot: store-search-results
+# Slice 776 part B: a writer from the results opens the author page; the sort changes; the page's Back returns to the results. (A writer of the live list: Aesop.)
+- tapOn:
+    id: StoreSearchClear
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreSearchEntry
+- inputText: "aesop"
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 30000
+- tapOn:
+    id: StoreSearchAuthor
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreAuthorPage
+    timeout: 8000
+- assertVisible:
+    id: StoreAuthorName
+- assertVisible:
+    id: StoreAuthorBooks
+- tapOn:
+    id: StoreAuthorSortNewest
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreAuthorSortAZ
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: StoreAuthorBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoreSearchAuthor
+    timeout: 8000
+- assertVisible:
+    id: StoreSearchPage
 # The header's Back leaves the search; the store home is still there.
 - tapOn:
     id: StoreSearchBack

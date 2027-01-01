@@ -10,7 +10,13 @@
   <data name="BookPage_Included" xml:space="preserve"><value>Dino Plus aboneliğinize dahil</value></data>
   <data name="BookPage_FromMonth" xml:space="preserve"><value>ayda {0}’den başlayan</value></data>
   <data name="BookPage_Inside" xml:space="preserve"><value>Kitabın içi</value></data>
-  <data name="BookPage_SameAuthor" xml:space="preserve"><value>Aynı yazardan</value></data>
+  <data name="BookPage_MoreBy" xml:space="preserve"><value>{0} yazarından daha fazlası</value></data>
+  <data name="BookPage_AuthorOpen" xml:space="preserve"><value>{0} kitapları</value></data>
+  <data name="BookPage_Author" xml:space="preserve"><value>Yazar</value></data>
+  <data name="BookPage_SortPopular" xml:space="preserve"><value>Popüler</value></data>
+  <data name="BookPage_SortNewest" xml:space="preserve"><value>En yeni</value></data>
+  <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
+  <data name="BookPage_SortBy" xml:space="preserve"><value>Sırala: {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Bunu sevdiyseniz</value></data>
   <data name="BookPage_Pages" xml:space="preserve"><value>{0} sayfa</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Rafınızda</value></data>
