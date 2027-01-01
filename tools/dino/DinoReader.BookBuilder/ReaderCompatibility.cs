@@ -43,6 +43,15 @@ internal static class ReaderCompatibility
         [.. readers.Where(r => r.Version < current && r.Version >= FirstListed && (allowed is null || allowed.Contains(r.Version)))
             .OrderByDescending(r => r.Version).Take(MaxListed).OrderBy(r => r.Version)];
 
+    /// <summary>
+    /// Whether <paramref name="written"/> (a pack record or <c>book.json</c>) says what the probe <paramref name="probed"/> finds. Records written before reader 1 was probed leave it out: that is an under-claim and passes.
+    /// A written list naming a reader the probe does not find, or missing any reader other than 1, or another own number, does not.
+    /// </summary>
+    public static bool WrittenMatches(BookSchema probed, BookSchema written) =>
+        probed.SchemaVersion == written.SchemaVersion
+        && written.CompatibleVersions.All(probed.CompatibleVersions.Contains)
+        && probed.CompatibleVersions.Except(written.CompatibleVersions).All(version => version == FirstListed);
+
     public static BookSchema SchemaFor(IReadOnlyList<ReaderBuild> previous, Func<ReaderBuild, ProbeResult> probe, int current = ReaderSchema.Version) =>
         new(current, [.. previous.Where(reader => probe(reader).Missing.Count == 0).Select(reader => reader.Version)]);
 
@@ -93,7 +102,7 @@ internal static class ReaderCompatibility
         }
 
         BookSchema probed = SchemaOf(book, language, clips);
-        if (probed.SchemaVersion > BookSchema.Original.SchemaVersion && !probed.Equals(packed))
+        if (probed.SchemaVersion > BookSchema.Original.SchemaVersion && !WrittenMatches(probed, packed))
         {
             Console.Error.WriteLine($"{book.Stem} {language}: the sound pack was built with other schema fields; run build-audio {book.Stem} --lang {language}");
         }

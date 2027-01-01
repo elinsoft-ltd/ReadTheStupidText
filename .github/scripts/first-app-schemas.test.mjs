@@ -25,13 +25,19 @@ test('a new schema is added with its version; an existing entry is never moved',
     assert.equal(live.state.writes.length, 1, 'schema 4 keeps 1.152.6');
 });
 
-test('a missing file is created with the release\'s own entry; with --seed it holds the four of the slice too', () => {
+test('a missing file gets the known entries first, so a release never becomes the first app of an older schema', () => {
     const one = fakeLive(null);
-    assert.equal(recordFirstApp({ schema: 4, version: '1.152.6', released: true, ...one }), 'written');
-    assert.deepEqual(JSON.parse(one.state.writes[0]), { 4: '1.152.6' });
-    const seeded = fakeLive(null);
-    recordFirstApp({ schema: 4, version: '1.153.0', released: true, seed: true, ...seeded });
-    assert.deepEqual(JSON.parse(seeded.state.writes[0]), SEED);
+    assert.equal(recordFirstApp({ schema: 4, version: '1.153.0', released: true, ...one }), 'written');
+    assert.deepEqual(JSON.parse(one.state.writes[0]), SEED, 'schema 4 stays 1.152.6');
+    const newer = fakeLive(null);
+    recordFirstApp({ schema: 5, version: '1.160.0', released: true, ...newer });
+    assert.deepEqual(JSON.parse(newer.state.writes[0]), { ...SEED, 5: '1.160.0' });
+});
+
+test('a live file missing some known entries gets them added and keeps what it has', () => {
+    const live = fakeLive(JSON.stringify({ 1: '1.139.7', 3: '1.152.1' }));
+    assert.equal(recordFirstApp({ schema: 4, version: '1.153.0', released: true, ...live }), 'written');
+    assert.deepEqual(JSON.parse(live.state.writes[0]), { ...SEED, 3: '1.152.1' });
 });
 
 test('an unreadable file or bucket is never overwritten from a guess (decision 13)', () => {

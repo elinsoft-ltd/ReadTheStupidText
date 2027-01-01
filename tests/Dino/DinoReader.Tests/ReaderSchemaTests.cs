@@ -203,6 +203,26 @@ public sealed class ReaderSchemaTests : IDisposable
     }
 
     [Fact]
+    public void WrittenList_OnlyMissingReaderOne_IsAnUnderClaimAndPasses()
+    {
+        var probed = new BookSchema(4, [1, 2, 3]);
+
+        Assert.True(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [2, 3])));
+        Assert.True(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 2, 3])));
+    }
+
+    [Fact]
+    public void WrittenList_NamingAReaderTheProbeDoesNotFind_OrMissingAnotherOne_OrOtherOwnNumber_Fails()
+    {
+        var probed = new BookSchema(4, [1, 2, 3]);
+
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 2, 3, 5])));
+        Assert.False(ReaderCompatibility.WrittenMatches(new BookSchema(4, [2, 3]), new BookSchema(4, [1, 2, 3])));
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(4, [1, 3])));
+        Assert.False(ReaderCompatibility.WrittenMatches(probed, new BookSchema(3, [1, 2, 3])));
+    }
+
+    [Fact]
     public void Pack_SaysItsReaders_InTheZipAndTheMeta_AndOnlyChangedSoundMakesANewVersion()
     {
         (BookFolder book, string clips, string store) = Arrange();

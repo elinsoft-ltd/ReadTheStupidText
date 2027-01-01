@@ -234,7 +234,7 @@ async function fetchJson(url, fetchFn, wait) {
   let last;
   for (let attempt = 1; attempt <= FETCH_TRIES; attempt++) {
     try {
-      const response = await fetchFn(`${url}?t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      const response = await fetchFn(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (!response.ok) throw new Error(`answered ${response.status}`);
       return await response.json();
     } catch (error) {

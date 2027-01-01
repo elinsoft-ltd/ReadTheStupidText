@@ -336,3 +336,17 @@ test('B1: the publisher asks the bucket for every preview file after ensurePrevi
   assert.match(source, /assertPreviewInBucket\(\{ id, version, meta \}, \(upload\) => io\.packageExists\(upload\)\)/);
   assert.doesNotMatch(source, /listed\.has\(upload\.key\) \|\| io\.packageExists/);
 });
+
+test('Slice 806 A3: the live list is read with schema=latest and one query string (the cache-buster joins with &)', async () => {
+  const urls = [];
+  const fetchFn = async (url) => { urls.push(url); return { ok: true, json: async () => ({ stories: [] }) }; };
+  await readBack(['--read-back'], { env: {}, fetchFn, wait: async () => {} });
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /\/api\/stories\?schema=latest&t=\d+$/);
+});
+
+test('Slice 806 A3: every script that reads the live list names schema=latest, and none reads the parameter back', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const files = ['.github/scripts/compare-live-store.mjs', 'tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs', 'tools/dino/paperbacks/paperbacks.mjs', 'tools/dino/new-books-push/send.mjs', '.github/scripts/upload-worker-secrets.mjs'];
+  for (const file of files) assert.match(readFileSync(join(root, file), 'utf8'), /schema=latest/, file);
+});

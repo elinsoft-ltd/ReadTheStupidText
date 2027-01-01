@@ -4,10 +4,11 @@
 // version only when that schema has no entry yet (the first app of a schema is never moved), and writes the file back. The Worker reads the file to know which schemas the
 // apps' minimum versions still need (worker/book-editions.ts; decisions 5 and 13: a missing or unreadable file makes every older schema needed, so nothing is lost).
 //
-// It only ADDS an entry, never removes one, and never fails a release: any problem is one `::warning::` line and exit 0. The live file is filled once by the owner's go
-// with `--seed` (the four entries of the slice's "Found"); this script never runs a workflow and writes a bucket only without `--dry-run`.
+// It only ADDS entries, never removes or moves one, and never fails a release: any problem is one `::warning::` line and exit 0. Every release first adds each missing entry of `SEED`
+// (the four of the slice's "Found", so no seed step and no owner step), and only then this release's schema if it is still missing: a schema that SEED knows keeps its real first app.
+// This script never runs a workflow and writes a bucket only without `--dry-run`.
 //
-// Usage: node first-app-schemas.mjs --version <x.y.z> [--schema-file <ReaderSchema.cs>] [--released true|false] [--dry-run] [--seed]
+// Usage: node first-app-schemas.mjs --version <x.y.z> [--schema-file <ReaderSchema.cs>] [--released true|false] [--dry-run]
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +19,7 @@ import { SCHEMA_FILE, versionIn } from './check-schema-packs.mjs';
 import { BUCKET_NAME, publishedStateFrom, wranglerCommand } from './r2-wrangler.mjs';
 
 export const FIRST_APPS_KEY = 'dinoreader/reader-schemas/first-apps.json';
-/** What the slice's "Found" says (read from the tags on 2027-01-01); written only by `--seed`. */
+/** What the slice's "Found" says (read from the tags on 2027-01-01): every release adds the missing ones. */
 export const SEED = { 1: '1.139.7', 2: '1.149.11', 3: '1.152.0', 4: '1.152.6' };
 const VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 
@@ -43,7 +44,7 @@ export function withFirstApp(entries, schema, version) {
  * The whole step, with the bucket and the release state injected. `readLive()` gives the file's text or null when it does not exist yet (and throws when it cannot be read);
  * `writeLive(text)` puts it. Returns what it did: `skipped` (no release out), `unreadable` (nothing written), `unchanged`, or `written`.
  */
-export function recordFirstApp({ schema, version, released, readLive, writeLive, seed = false }) {
+export function recordFirstApp({ schema, version, released, readLive, writeLive }) {
     if (!released) return 'skipped';
     if (!Number.isInteger(schema) || schema < 1 || !VERSION.test(version)) return 'unreadable';
     let live;
@@ -54,8 +55,8 @@ export function recordFirstApp({ schema, version, released, readLive, writeLive,
     }
     const entries = live === null ? {} : parseFirstApps(live);
     if (entries === null) return 'unreadable';
-    const wanted = seed ? Object.entries(SEED).reduce((all, [s, v]) => withFirstApp(all, Number(s), v), entries) : entries;
-    const next = withFirstApp(wanted, schema, version);
+    const known = Object.entries(SEED).reduce((all, [s, v]) => withFirstApp(all, Number(s), v), entries);
+    const next = withFirstApp(known, schema, version);
     if (next === entries && live !== null) return 'unchanged';
     writeLive(`${JSON.stringify(next, null, 2)}\n`);
     return 'written';
@@ -94,7 +95,7 @@ function main(args) {
         const schema = versionIn(readFileSync(valueOf(args, '--schema-file', SCHEMA_FILE), 'utf8'));
         const io = bucketIo(folder);
         const result = recordFirstApp({
-            schema, version: valueOf(args, '--version', ''), released: valueOf(args, '--released', 'true') === 'true', seed: args.includes('--seed'),
+            schema, version: valueOf(args, '--version', ''), released: valueOf(args, '--released', 'true') === 'true',
             readLive: io.readLive, writeLive: dryRun ? (text) => console.log(`dry run, would write ${FIRST_APPS_KEY}:\n${text}`) : io.writeLive,
         });
         console.log(`first-app-schemas: ${result}`);
