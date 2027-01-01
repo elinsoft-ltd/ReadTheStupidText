@@ -56,14 +56,28 @@ function Start-EmulatorProcess([string]$Mode) {
     return $proc
 }
 
+# Kills a resumed emulator and waits (up to 30 s) until its port is free.
+function Stop-ResumedEmulator($Proc) {
+    & taskkill.exe /T /F /PID $Proc.Id 2>&1 | Out-Null
+    $stopDeadline = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $stopDeadline -and (Get-EmulatorPortOwnerPid)) { Start-Sleep -Milliseconds 500 }
+}
+
 # Snapshot resume; $true when it booted. A resume that fails (exits, or is not booted in $SnapshotBootSeconds) is killed so the caller can boot cold.
 function Start-FromSnapshot {
     $proc = Start-EmulatorProcess 'snapshot'
-    if (Wait-BootCompleted $script:SnapshotBootSeconds $proc) { Remove-Item (Get-SnapshotFailFile) -Force -ErrorAction SilentlyContinue; return $proc }
+    if (Wait-BootCompleted $script:SnapshotBootSeconds $proc) {
+        # Slice 825 part D: sys.boot_completed stays 1 when the saved system has died ("Can't find service: package", Slice 641), so ask the package service too.
+        $problem = Wait-PackageService $script:PackageServiceWaitSeconds
+        if (-not $problem) { Remove-Item (Get-SnapshotFailFile) -Force -ErrorAction SilentlyContinue; return $proc }
+        Write-Host "SNAPSHOT: $($script:CleanSnapshotName) resumed with a dead system ($problem); stopping it, dropping the saved state and booting cold."
+        Stop-ResumedEmulator $proc
+        Remove-CleanSnapshot $script:AvdName   # proof, not a slow start under load: dropped at once; the cold boot below saves a new one
+        Remove-Item (Get-SnapshotFailFile) -Force -ErrorAction SilentlyContinue
+        return $null
+    }
     Write-Host "SNAPSHOT: $($script:CleanSnapshotName) did not boot in $($script:SnapshotBootSeconds) s (exited: $($proc.HasExited)); falling back to a cold boot."
-    & taskkill.exe /T /F /PID $proc.Id 2>&1 | Out-Null
-    $stopDeadline = (Get-Date).AddSeconds(30)
-    while ((Get-Date) -lt $stopDeadline -and (Get-EmulatorPortOwnerPid)) { Start-Sleep -Milliseconds 500 }
+    Stop-ResumedEmulator $proc
     $failures = 1 + (Read-SnapshotFailures)
     if (Resolve-SnapshotRemoval ($UnderLoad.IsPresent -or (Test-OtherEmulatorOnline)) $failures) {
         Remove-CleanSnapshot $script:AvdName   # the cold boot below then saves a new one

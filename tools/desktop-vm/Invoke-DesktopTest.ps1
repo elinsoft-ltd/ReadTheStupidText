@@ -6,6 +6,7 @@
   .\Invoke-DesktopTest.ps1 -App rtst
   .\Invoke-DesktopTest.ps1 -App rtst -Check rtst-panel-screenshot -WithPack supertonic-3 -CopyOut D:\ReadTheStupidText-worktrees\_shots   # Slice 215: pack copied into the offline guest
   .\Invoke-DesktopTest.ps1 -App dino -Package D:\path\DinoReader.App_1.0.0.0_x64.msix
+  .\Invoke-DesktopTest.ps1 -App dino -Group reading   # Slice 825 part B: one named group of the Dino checks (reading, shelf, window), each under 10 minutes, each with its prerequisites first; together they hold the whole default list. Never with -Check.
   .\Invoke-DesktopTest.ps1 -App auto      # only the apps the change touches (tools/test-targets.ps1), skipped ones are listed
 .NOTES
   Slice 180: without -Package the MSIX is the one built for the current build key (Build-TestPackage.ps1; built first, outside
@@ -27,6 +28,8 @@ param(
     [ValidateSet('None', 'KillApp')] [string] $Sabotage = 'None',
     [switch] $KeepRunning,
     [string] $Check,
+    # Slice 825 part B: run one named group of the Dino checks (each under 10 minutes, with the checks it needs first): reading, shelf or window. Only with -App dino; never with -Check.
+    [string] $Group,
     [string] $CopyOut,
     [switch] $SkipPreflight,
     # Slice 215: copy a host copy of this voice pack (the packs release asset, cached once under <worktrees>\_builds\packs) into the guest app's LocalCache\packs after the install.
@@ -50,6 +53,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\rtst-maintenance.ps1"; Assert-RtstTestsAllowed $App   # Slice 510
 . "$PSScriptRoot\_common.ps1"
+. "$PSScriptRoot\_groups.ps1"   # Slice 825 part B
 $script:ActiveVmRoot = $VmRoot
 . "$PSScriptRoot\..\emulator\build-cache.ps1"
 . "$PSScriptRoot\..\recording-lock.ps1"   # Slice 480
@@ -60,6 +64,7 @@ if ($FeatureClips -and ($Check -ne 'dino-store-shots' -or $CharacterShotsOnly)) 
 # -App auto: one run per touched app, each through this same script, so a failing app does not hide the next one.
 if ($App -eq 'auto') {
     if ($Package) { throw '-Package names one MSIX; it cannot be combined with -App auto.' }
+    if ($Group) { throw '-Group belongs to one app; name it with -App dino, not -App auto.' }
     if ($Check -or $CopyOut) { throw '-Check and -CopyOut belong to one app; name it with -App rtst or -App dino, not -App auto.' }
     if ($WithPack) { throw '-WithPack belongs to one app (a pack id is per app); name it with -App rtst or -App dino, not -App auto.' }
     if ($WithShelfPackages) { throw '-WithShelfPackages belongs to the dino app; name it with -App dino, not -App auto.' }
@@ -80,9 +85,14 @@ if ($App -eq 'auto') {
 # One row per product: the package identity name, where a fresh MSIX is usually found and the ordered checks.
 $Apps = @{
     rtst = @{ Name = 'AshkanSirous.ReadTheStupidText'; Exe = 'ReadTheStupidText.App'; Checks = @('rtst-language-rows', 'rtst-launch', 'rtst-tray-icon', 'rtst-hotkey-read', 'rtst-selection-hotkey', 'rtst-panel-speed', 'rtst-startup-task') }
-    dino = @{ Name = 'AshkanSirous.DinoReader'; Exe = 'DinoReader.App'; Checks = @('dino-onboarding-keys', 'dino-onboarding', 'dino-launch', 'dino-open-book', 'dino-page-turn', 'dino-settings', 'dino-keyboard', 'dino-gate', 'dino-record', 'dino-window', 'dino-desktop-polish', 'dino-reorder', 'dino-playlists', 'dino-lock-touch', 'dino-icon-capture') }
+    dino = @{ Name = 'AshkanSirous.DinoReader'; Exe = 'DinoReader.App'; Checks = $script:DinoDefaultChecks }   # Slice 825 part B: the list and its -Group groups are in _groups.ps1 (dino-icon-capture runs only with -Check)
 }
 $AppProfile = $Apps[$App]
+if ($Group) {
+    if ($Check) { throw '-Group and -Check cannot be used together: -Group runs a named set of checks, -Check runs one.' }
+    if ($App -ne 'dino') { throw "-Group belongs to -App dino (the groups are: $((Get-DinoGroupNames) -join ', '))." }
+    $AppProfile.Checks = @(Resolve-DinoGroup $Group "$PSScriptRoot\checks")
+}
 if ($Check) {
     if ($Check -notmatch "^$App-[a-z0-9-]+$") { throw "-Check ${Check}: the name must start with '$App-' (a check of this app) and use only lower-case letters, digits and dashes." }
     if (-not (Test-Path "$PSScriptRoot\checks\$Check.ps1")) { throw "-Check ${Check}: no such file in tools\desktop-vm\checks." }

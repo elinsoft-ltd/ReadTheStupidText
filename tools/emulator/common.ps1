@@ -796,6 +796,25 @@ function Remove-MaestroTempDir([string]$Dir) {
     return $count
 }
 
+# Slice 825 part D: the package service's answer, asked the way Get-EmulatorHealthProblem asks it; $Probe returns the text of `pm path android` (or $null when adb did not answer).
+# Returns $null when the service answers, else the problem (the same wording as Resolve-HealthProblem). sys.boot_completed is not asked: it stays 1 when the service has died.
+function Get-PackageServiceProblem([scriptblock]$Probe = { Invoke-AdbBounded @('-s', $script:Serial, 'shell', 'pm', 'path', 'android') }) {
+    $pm = & $Probe
+    if ($null -eq $pm) { return 'adb shell did not answer within 15 s (adbd or the emulator is wedged)' }
+    return (Resolve-HealthProblem $pm $script:BootCompletedValue)
+}
+
+# Slice 825 part D: asks the package service until it answers, for at most $Seconds (it can be a few seconds late after a good resume). $null = it answered; else the last problem.
+function Wait-PackageService([int]$Seconds, [scriptblock]$Probe = { Invoke-AdbBounded @('-s', $script:Serial, 'shell', 'pm', 'path', 'android') }, [int]$PollMilliseconds = 1000) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ($true) {
+        $problem = Get-PackageServiceProblem $Probe
+        if (-not $problem) { return $null }
+        if ((Get-Date) -ge $deadline) { return $problem }
+        Start-Sleep -Milliseconds $PollMilliseconds
+    }
+}
+
 # Asks the emulator; an adb failure counts as an empty answer and a hung adb as a timeout answer, so a dead emulator is a problem, never an exception or a hang.
 function Get-EmulatorHealthProblem {
     $ErrorActionPreference = 'Continue'
