@@ -50,6 +50,29 @@ Slice 775 part C, released in `dino-v1.152.0`, puts every book of the store on t
 - After the join (S21, dev build `df115b803`): `closed-book-offline` and `shelf-new-books` (restart with the store offline) passed. After that restart the shelf showed Good Enough and The Tortoise and the Hare only, no store book, badge or price, both closed with the retry button (`reviews/805-shelf-final.png`). The iOS simulator, Windows VM and emulator were not run after the join.
 - Tests on `df115b803`: `dino-tests-1` 3059 passed (1 skipped), `dino-tests-2` 3271, `dino-tests-3` 3967; flow lint 361 flows, 0 findings. The other groups run as PR checks, which gate the merge.
 
+#### Two doubts settled (2027-01-01)
+
+Neither is a bug.
+
+**1. The empty child shelf after a restart.**
+
+- Code: a purchase read that gets no answer, or runs without internet, keeps the saved record (`BookPurchases.KeepSubscription`; Android `SubscriptionOf` gives null for a failed query; Core tests in `SubscriptionAccessTests.cs` around line 338 cover that "not reached" keeps the record). Only an answered "no plan" with internet writes `Expired`, or the 3-day offline grace running out.
+- `lapsed` in the log counts every locked book.
+- S21, dev build, restart with the app's fake-offline in place before the read: the record was unchanged (`Active`), `shown=4 lapsed=0`, log "subscription kept (store not asked)".
+- Restart where the real Play read ran first, online, and answered "no plan" to the dev package: the record went `Active` -> `Expired`, `shown=2 lapsed=2`. The pretend plan is gone after a force-stop, so this is the test harness; the same happened in the first sighting.
+- A really ended plan: `shown=2 lapsed=2`, the record stays `Expired`.
+- Hidden locked books are this slice's decision: the files are kept, and the parents' shelf shows them greyed.
+- Not run: a real paid Play subscription (the `.dbg` package has none); "store errors while online" on a device (unit tests only).
+
+**2. The closed covers.**
+
+- Good Enough and The Tortoise and the Hare (paid in the live store) had story folders but no `audio-packs` folder, and their ids logged `[ShelfArriving] Queued percent=0 reason=coming`: the sound was not downloaded, and a closed cover is then Slice 801's rule.
+- Real case: two live free books downloaded to the end (Three Little Pigs 61/61 clips, Gingerbread Man 81/81), the app killed and restarted with fake-offline: both covers opened and reading started (log; the sound was not heard). Picture: `D:/ReadTheStupidText-worktrees/reviews/805-downloaded-offline.png`.
+- Code: `BookDoor` needs no network to open a book whose pack is installed.
+- Offline was the app's own fake; the phone's network was never cut.
+
+**For the reader:** an online "no plan" answer locks at once, without grace (e.g. another Google account in Play). Since this slice the locked books are then hidden from the child's shelf instead of shown with a lock, which follows the decision.
+
 #### Changed while building
 
 - `ios-shelf-new-books.yaml` has no restart step (its header says why): on the simulator the family's test books sometimes show only on the parents' shelf, as "Locked". `main`'s app did the same in probe runs 53179352901 and 53174958089; cause not known.
@@ -86,6 +109,5 @@ review read: reviews/805-medium.md findings 5/5 "only forbids names this change 
 - [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked".
 - [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
 - [session] Windows VM: why the preview opened from the book page said it had no sound.
-- [phone] Android: a restart after the flow had turned the pretend store off showed an empty child shelf (log `shelf total=2 shown=0 lapsed=2`); seen once by hand, not investigated; probably the test state (pretend subscription gone), unconfirmed.
 - [cloud] iPhone simulator: not run after the join with Slice 801 part B.
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.

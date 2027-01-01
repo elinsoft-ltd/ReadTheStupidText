@@ -46,7 +46,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked"; needs an iPhone simulator run on CI.
 - [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
 - [session] Windows VM: why the preview opened from the book page said it had no sound.
-- [phone] Android: a restart after the flow had turned the pretend store off showed an empty child shelf (log `shelf total=2 shown=0 lapsed=2`); seen once by hand, not investigated; probably the test state (pretend subscription gone), unconfirmed.
 - [cloud] iPhone simulator: not run after the join with Slice 801 part B.
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
 
