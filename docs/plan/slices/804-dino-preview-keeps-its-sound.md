@@ -1,7 +1,7 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
-*Planned (2027-01-01). Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
+*In progress (2027-01-01): part A merged as PR #2981 (205e2d1c1), part C merged as PR #2980 (1258cff6c), part B open. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none
 
@@ -36,7 +36,7 @@
 #### Work
 
 **A. The preview is published with its book**
-*Built (2027-01-01), PR #2981.*
+*Built (2027-01-01), merged as PR #2981 (205e2d1c1).*
 **Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/workflows/dino-store.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (under 20 lines), `worker/stories-preview.test.mjs` (over 20 lines), `.github/scripts/ship-targets.test.mjs` (under 20 lines)
 **Waits for:** none
 
@@ -79,11 +79,9 @@
 
 #### Small review findings (not fixed) (part A)
 
-- tools/dino/upload-store-story.ps1:142 the "nothing was sent" message is wrong once preview files went up (reviews/s804a-medium.md #1)
-- .github/scripts/publish-store-books.mjs:2331 preview files the live list names are not probed, so a list lagging behind the bucket is not re-checked (reviews/s804a-medium.md #2)
-- .github/scripts/publish-store-books.mjs:2331 that skip of listed preview files has no test (reviews/s804a-medium.md #3)
+- 3 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md (part A)
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - `.github/CLAUDE.md`, replacing the line that says the preview steps of `dino-store.yml` run last and never hold back a book (about line 202): A paid book's preview files (the package at the settled story version, and a preview sound for every language its `meta.json` lists) go to the private bucket in the per-book step, before that `meta.json`. A paid book whose preview cannot be built completely is not published in that run (replaces Slice 648 rule 2); other books are not held back. `upload-store-story.ps1` follows the same order. (`publish-store-books.mjs` `ensurePreview`; Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
 - `worker/CLAUDE.md`, the free-preview line (about line 68): The two preview routes serve any version whose file is in the private bucket (paid books only; a missing file is 404), not only the version the list offers. `--preview-behind` and `--previews` no longer exist. (`worker/stories.ts` `previewHeld`; Slice 804: docs/plan/slices/804-dino-preview-keeps-its-sound.md)
