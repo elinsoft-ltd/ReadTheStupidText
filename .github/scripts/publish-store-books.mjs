@@ -62,6 +62,7 @@ import { fileURLToPath } from 'node:url';
 import { isSoldOneByOne } from './books-sold-one-by-one.mjs';
 import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
 import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
+import { LANGUAGES as AUTHOR_NAME_LANGUAGES, namesInList, writersOf } from '../../tools/dino/authors/author-names.mjs';
 
 export const STORE_API_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const APP_CONFIG_URL = 'https://dinoreader.sirous.uk/api/app-config';
@@ -91,7 +92,7 @@ const STORE_KIND = 'store';
 /** The kinds whose public files a run cleans when book.json makes the book paid: a paid starter that is not published in a run counts too (Slice 719). */
 const CLEANED_KINDS = [STORE_KIND, 'starter'];
 
-export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap' };
+export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', NoAuthorNames: 'noAuthorNames' };
 
 /**
  * Pure (Slice 277), the ONE rule for every write to R2: a book whose id has no complete audio verdict (`completeIds`, the ids that `BookBuilder check-audio --verdict` found complete: a pack in every
@@ -104,6 +105,40 @@ export function refuseAudioGaps(plan, completeIds) {
 }
 
 const WRITING_OUTCOMES = new Set([Outcome.Upload, Outcome.UpToDate]);
+
+/**
+ * Pure (Slice 776 A1): the writers of a book (meta's `authors`, else its `author` line; "Traditional" is nobody) that lack a name in some of the app's languages in the live list's `authorNames`,
+ * `[{ writer, missing: [language...] }]`. A writer with no names at all misses every language. `live` is the list from liveFromApi.
+ */
+export function unnamedWriters(meta, live) {
+    return writersOf(meta ?? {}).map((writer) => {
+        const names = namesInList(live.map((story) => ({ authorNames: story.authorNames })), writer);
+        return { writer, missing: AUTHOR_NAME_LANGUAGES.filter((language) => names[language] === undefined) };
+    }).filter((entry) => entry.missing.length > 0);
+}
+
+/** The one sentence that names the writer, the missing languages and the skill that fixes it. */
+export function unnamedWritersMessage(id, unnamed) {
+    const parts = unnamed.map((entry) => `${entry.writer} (missing ${entry.missing.join(' ')})`).join('; ');
+    return `${id} not published: its writer has no names in the table author_names: ${parts}. Add them with the skill author-names, then run this job again.`;
+}
+
+/** Pure (Slice 776 A1): a book that would upload a version and whose writers lack names gets the outcome `noAuthorNames` (with `unnamed`), so nothing of it changes on R2 and the job names each one. `metaOf(id)` is the built meta or null. */
+export function refuseUnnamedWriters(plan, live, metaOf) {
+    return plan.map((item) => {
+        if (item.outcome !== Outcome.Upload) return item; // a book that only refreshes its listing data changes no version
+        const unnamed = unnamedWriters(metaOf(item.id), live);
+        return unnamed.length === 0 ? item : { ...item, outcome: Outcome.NoAuthorNames, unnamed };
+    });
+}
+
+function builtMetaFor(root, id) {
+    try {
+        return JSON.parse(readFileSync(join(root, id, META_FILE), 'utf8'));
+    } catch {
+        return null; // an unreadable meta.json is the invalid outcome's business, not this check's
+    }
+}
 
 /** Pure (Slice 277): whether a book may change anything on R2, from the verdict alone. refuseAudioGaps (uploads, meta refresh) and onlyCompleteBooks (audio packs) both decide through it. */
 export function mayChangeOnR2(id, completeIds) {
@@ -740,6 +775,7 @@ export function liveFromApi(body) {
     return body.stories.map((story) => ({
         id: story.id, version: story.version, title: story.title, audio: story.audio ?? null,
         ...(story.access === undefined ? {} : { access: story.access }),
+        ...(story.authorNames === undefined ? {} : { authorNames: story.authorNames }), // Slice 776 A1: the writers' names per language, for the publish check
         ...(story.previewUrl === undefined ? {} : { previewUrl: story.previewUrl }),
         ...(story.previewAudio === undefined ? {} : { previewAudio: story.previewAudio }),
     }));
@@ -1141,6 +1177,7 @@ export function summaryText(plan, uploaded, metaRefreshed = [], delisted = []) {
     plan.filter((item) => item.outcome === Outcome.LiveNewer).forEach((item) => lines.push(`- warning: ${item.id} built v${item.version} but live is v${item.liveVersion}; not uploaded`));
     plan.filter((item) => item.outcome === Outcome.Invalid).forEach((item) => lines.push(`- error: ${item.id} has no valid version in meta.json`));
     plan.filter((item) => item.outcome === Outcome.AudioGap).forEach((item) => lines.push(`- error: ${item.id} not uploaded: its audio is incomplete, or its id has no complete verdict (see the check-audio step)`));
+    plan.filter((item) => item.outcome === Outcome.NoAuthorNames).forEach((item) => lines.push(`- error: ${unnamedWritersMessage(item.id, item.unnamed)}`));
     return lines.join('\n');
 }
 
@@ -1742,7 +1779,8 @@ export function gatePlan(root, built, { live, contentById, storeSafe, state, com
     if (state) applyAddedAtToBuiltMetas(root, built, state, new Date().toISOString()); // Slice 470: when each book first went live
     pruneBuiltMetas(root, built, live);
     const planned = planStoreUploads(built, live);
-    return complete ? refuseAudioGaps(planned, complete) : planned;
+    const audioChecked = complete ? refuseAudioGaps(planned, complete) : planned;
+    return refuseUnnamedWriters(audioChecked, live, (id) => builtMetaFor(root, id)); // Slice 776 A1
 }
 
 /** Cleans the paid books' public files, then uploads and refreshes what the gated plan says, from the built folders of `built` only. Returns `{ plan, uploaded, refreshed, errors }`. */
@@ -1785,6 +1823,7 @@ function planErrors(plan, args) {
     if (plan.some((item) => item.outcome === Outcome.Invalid)) errors.push(new Error('A built store book has no valid version in meta.json.'));
     const refused = plan.filter((item) => item.outcome === Outcome.AudioGap).map((item) => item.id);
     if (refused.length > 0) errors.push(new Error(refusalMessage(refused, judgedIdsOf(args))));
+    plan.filter((item) => item.outcome === Outcome.NoAuthorNames).forEach((item) => errors.push(new Error(unnamedWritersMessage(item.id, item.unnamed)))); // Slice 776 A1
     return errors;
 }
 

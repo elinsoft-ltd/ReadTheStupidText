@@ -1,0 +1,78 @@
+// Run: node --test tools/dino/authors/author-names.test.mjs (Slice 776 part A1). Network and database are fakes; made-up writers only.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+
+import { LANGUAGES, checkNames, findWriter, namesInList, readInput, run, showLines, upsertSql, writersOfList } from "./author-names.mjs";
+
+const all = (prefix) => Object.fromEntries(LANGUAGES.map((language) => [language, `${prefix} ${language}`]));
+const stories = [
+  { id: "a", author: "Ann Writer & Bo Writer", authors: ["Ann Writer", "Bo Writer"], authorNames: { "Ann Writer": all("Ann") } },
+  { id: "b", author: "Traditional", authors: null },
+  { id: "c", author: "Cy Writer", authors: null },
+];
+
+function deps({ list = () => stories, input = all("New") } = {}) {
+  const log = { sql: [], said: [] };
+  return { log, readList: async () => list(log), readInput: async () => input, runSql: async (sql) => void log.sql.push(sql), sleep: async () => {}, say: (line) => log.said.push(line) };
+}
+
+test("the writers are read once, Traditional is nobody", () => assert.deepEqual(writersOfList(stories), ["Ann Writer", "Bo Writer", "Cy Writer"]));
+
+test("a writer is found by the list's own spelling, letter case ignored; a near spelling, Traditional and a stranger are refused", () => {
+  assert.equal(findWriter(stories, "ann writer"), "Ann Writer");
+  for (const bad of ["Anne Writer", "Traditional", "", undefined, "Nobody"]) assert.throws(() => findWriter(stories, bad), /not a writer/);
+});
+
+test("names are checked: known languages, no empty name, all of them for add", () => {
+  assert.throws(() => checkNames({ xx: "a" }, { all: false }), /not an app language/);
+  assert.throws(() => checkNames({ en: "  " }, { all: false }), /empty/);
+  assert.throws(() => checkNames({}, { all: false }), /no names/);
+  assert.throws(() => checkNames([], { all: false }), /JSON object/);
+  assert.throws(() => checkNames({ en: "a" }, { all: true }), /missing: ar/);
+  assert.deepEqual(checkNames({ fa: " x " }, { all: false }), { fa: "x" });
+  assert.equal(Object.keys(checkNames(all("A"), { all: true })).length, 22);
+});
+
+test("the statement writes real rows in real SQLite, replaces a language and never makes a writer", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../../../worker/schema/books.sql", import.meta.url), "utf8"));
+  db.exec("INSERT INTO authors (name) VALUES ('Ann Writer')");
+  db.exec(upsertSql("Ann Writer", { en: "Ann O'Writer", fa: "آن" }));
+  db.exec(upsertSql("ann writer", { fa: "آنا" }));
+  db.exec(upsertSql("Nobody", { en: "x" }));
+  assert.deepEqual(db.prepare("SELECT language_code AS l, name AS n FROM author_names ORDER BY l").all().map((row) => ({ ...row })), [{ l: "en", n: "Ann O'Writer" }, { l: "fa", n: "آنا" }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM authors").get().n, 1);
+});
+
+test("add writes one statement and reads the list until the names show", async () => {
+  let reads = 0;
+  const d = deps({ list: () => (reads += 1) < 3 ? stories : stories.map((story) => story.id === "c" ? { ...story, authorNames: { "Cy Writer": all("New") } } : story) });
+  assert.equal(await run(["add", "cy writer", "--file", "x.json"], d), 0);
+  assert.equal(d.log.sql.length, 1);
+  assert.match(d.log.said.at(-1), /^done/);
+});
+
+test("add refuses a writer that has names; change replaces some; dry run writes nothing; an unseen change exits 2", async () => {
+  await assert.rejects(() => run(["add", "Ann Writer", "--stdin"], deps()), /already has names/);
+  const changing = deps({ input: { fa: "نام" } });
+  assert.equal(await run(["change", "Ann Writer", "--stdin", "--dry-run"], changing), 0);
+  assert.equal(changing.log.sql.length, 0);
+  assert.equal(await run(["change", "Ann Writer", "--stdin"], changing), 2);
+  assert.equal(changing.log.sql.length, 1);
+});
+
+test("show lists the writers with no names and the languages missing", () => {
+  const lines = showLines([...stories.slice(0, 1), { id: "d", authors: ["Di Writer"], authorNames: { "Di Writer": { en: "Di" } } }, stories[2]]);
+  assert.ok(lines.includes("Bo Writer\t(no names)"));
+  assert.ok(lines.some((line) => /^Di Writer\t1 of 22 languages, missing ar/.test(line)));
+  assert.deepEqual(namesInList(stories, "ann writer").en, "Ann en");
+});
+
+test("the names come from a file or standard input, and an unreadable input is said in words", async () => {
+  assert.deepEqual(await readInput(["add", "x", "--file", "f.json"], () => '{"en":"A"}'), { en: "A" });
+  assert.deepEqual(await readInput(["add", "x", "--stdin"], undefined, async () => '{"en":"B"}'), { en: "B" });
+  await assert.rejects(() => readInput(["add", "x"]), /--file/);
+  await assert.rejects(() => readInput(["add", "x", "--file", "f"], () => "nope"), /not valid JSON/);
+});

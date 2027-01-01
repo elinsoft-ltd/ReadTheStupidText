@@ -7,10 +7,12 @@ import { META_BOOK_TAGS_DAY, STORE_TAGS } from "./store-tags.ts";
 import type { StoreTag } from "./store-tags.ts";
 import { paperbacksOf } from "./paperbacks.ts";
 import type { PaperbackRow } from "./paperbacks.ts";
+import { AUTHOR_NAMES_SQL, authorNamesOf } from "./author-names.ts";
+import type { AuthorNameRow } from "./author-names.ts";
 import type { AudioPackInfo, StoreTheme, StoryEntry, StoryMeta } from "./stories.ts";
 
-/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E). */
-export const SHARED_SCHEMA_VERSION = 7;
+/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` (Slice 776 A). */
+export const SHARED_SCHEMA_VERSION = 8;
 /** The kept copy of the finished list. Outside `dinoreader/stories/`, so no folder listing, `--verify` or delisting reads it as a book; no route builds this key. */
 export const LIST_FILE_KEY = "dinoreader/book-list/list-v1.json";
 
@@ -31,6 +33,7 @@ const QUERIES = [
   `SELECT value FROM meta WHERE key = '${META_BOOK_TAGS_DAY}'`,
   "SELECT book AS b, tag AS t FROM store_tags WHERE day = (SELECT MAX(day) FROM store_tags)",
   `SELECT book_id AS b, language_code AS l, url AS u FROM paperbacks WHERE ${LISTED} ORDER BY book_id, language_code`,
+  AUTHOR_NAMES_SQL,
 ] as const;
 
 type Row = Record<string, string | number | null>;
@@ -89,6 +92,7 @@ interface BookParts {
   readonly older: readonly Row[];
   readonly product: Row | undefined;
   readonly paperbacks: readonly Row[];
+  readonly authorNames: readonly Row[];
 }
 
 function metaOf(parts: BookParts, audio: Record<string, AudioPackInfo> | null): StoryMeta {
@@ -106,6 +110,7 @@ function metaOf(parts: BookParts, audio: Record<string, AudioPackInfo> | null): 
 function entryOf(parts: BookParts): StoryEntry {
   const { book } = parts;
   const paperbacks = paperbacksOf(parts.paperbacks.map((row): PaperbackRow => ({ b: row["b"] as string, l: row["l"] as string, u: row["u"] as string })));
+  const authorNames = authorNamesOf(parts.authorNames.map((row): AuthorNameRow => ({ n: row["n"] as string, l: row["l"] as string, t: row["t"] as string })));
   const version = book["version"] as number;
   const audio = soundsOf(parts.sounds, parts.older);
   const inside = Math.min(book["inside"] as number, MAX_INSIDE_PICTURES);
@@ -114,6 +119,7 @@ function entryOf(parts: BookParts): StoryEntry {
     heldAudio: heldOf(parts.sounds, () => true), heldHd: book["hd"] === null ? [] : [version], heldQuick: book["quick"] === null ? [] : [version],
     heldInside: Array.from({ length: inside }, (_unused, index) => index + 1), heldPreview: book["preview"] === 1 ? [version] : [], heldPreviewAudio: heldOf(parts.sounds, (row) => row["preview"] === 1),
     ...(paperbacks === null ? {} : { paperbacks }),
+    ...(authorNames === null ? {} : { authorNames }),
   };
 }
 
@@ -127,12 +133,12 @@ function savedTagsOf(markerRows: readonly Row[], bookTags: readonly Row[], store
 
 /** The entries and saved tags from the answers of `QUERIES`, in their order. */
 export function tableListOf(answers: readonly (readonly Row[])[]): TableList {
-  const [books = [], texts = [], authors = [], themes = [], sounds = [], older = [], products = [], bookTags = [], marker = [], storeTags = [], paperbacks = []] = answers;
-  const by = { texts: groupBy(texts, "b"), authors: groupBy(authors, "b"), themes: groupBy(themes, "b"), sounds: groupBy(sounds, "b"), older: groupBy(older, "b"), paperbacks: groupBy(paperbacks, "b") };
+  const [books = [], texts = [], authors = [], themes = [], sounds = [], older = [], products = [], bookTags = [], marker = [], storeTags = [], paperbacks = [], authorNames = []] = answers;
+  const by = { texts: groupBy(texts, "b"), authors: groupBy(authors, "b"), themes: groupBy(themes, "b"), sounds: groupBy(sounds, "b"), older: groupBy(older, "b"), paperbacks: groupBy(paperbacks, "b"), authorNames: groupBy(authorNames, "b") };
   const entries = books.map((book) => {
     const id = book["id"] as string;
     const one = (map: Map<string, Row[]>): readonly Row[] => map.get(id) ?? [];
-    return entryOf({ book, texts: one(by.texts), authors: one(by.authors), themes: one(by.themes), sounds: one(by.sounds), older: one(by.older), product: products.find((row) => row["b"] === id), paperbacks: one(by.paperbacks) });
+    return entryOf({ book, texts: one(by.texts), authors: one(by.authors), themes: one(by.themes), sounds: one(by.sounds), older: one(by.older), product: products.find((row) => row["b"] === id), paperbacks: one(by.paperbacks), authorNames: one(by.authorNames) });
   });
   return { entries, saved: savedTagsOf(marker, bookTags, storeTags) };
 }
