@@ -10,6 +10,8 @@
 
 **Waits for:** none
 
+**Untried:** the plan's monthly cap on music minutes (Creator 62) may refuse some of the 374 songs (about 51 minutes, after the songs made earlier this month); a line with no song keeps Google's voice.
+
 **Analytics:** none: the same pages play other sound files, nothing new to see or tap.
 
 - [ ] 1. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
