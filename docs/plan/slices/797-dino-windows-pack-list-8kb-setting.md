@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Built 2027-01-01 (checked on the Windows VM), not merged.*
+*Built 2027-01-01 (checked on the Windows VM), merged as PR #2955 (fe780abb3).*
 
 **Untried:** none: the failing save was watched on the Windows VM on 2027-01-01 (item 1).
 
@@ -87,9 +87,4 @@ review read: D:/ReadTheStupidText-worktrees/reviews/797-check.md findings 4/4 "S
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.Core/InstalledShelfAudioFile.cs:136 The list file is written, moved and retried inside `_gate`, which the UI thread also takes (`ShelfLanguages`, `HasPack`, `OffersBook`, `StateOf`), on every scan. A file held by another program makes the scan thread sleep (2 x 10 ms) and retry while holding the lock, so a shelf rebuild can wait for it. The wait is tens of milliseconds, not a user-visible stall. Possible fix: set `_current` under the lock and save outside it (the scan is single-flight). The copied comment at line 18 ("A save may run on the UI thread") does not describe this caller. (reviews/797-high.md #1)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:231 A failed save now reaches a catch whose log says "installed audio scan failed" and whose comment says "the last good snapshot stays". On the save path both are wrong: the new snapshot was taken and the pages were told. `throw saveFailure;` (InstalledShelfAudioFile.cs:151) also resets the stack trace; `ExceptionDispatchInfo.Capture(saveFailure).Throw()` keeps it. Only the log text and debugging are affected; the fallback is still reported once. (reviews/797-high.md #2)
-- tools/desktop-vm/checks/dino-installed-audio.ps1:219 Stage 3 cannot tell whether the app read the list file; say so. (reviews/797-check.md #1)
-- tools/desktop-vm/checks/dino-installed-audio.ps1:254 A clean-up that failed still ends in PASS. (reviews/797-check.md #2)
-- tools/desktop-vm/checks/dino-installed-audio.ps1:237 The app can be left stopped, against the function's own comment. (reviews/797-check.md #3)
-- tools/desktop-vm/checks/dino-installed-audio.ps1:9 "Left behind" omits that the reading pick stays Spanish. (reviews/797-check.md #4)
+- 6 lines, moved to docs/plan/small-findings.md
