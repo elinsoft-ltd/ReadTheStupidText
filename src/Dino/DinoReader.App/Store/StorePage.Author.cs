@@ -155,10 +155,10 @@ public partial class StorePage
 		AuthorName.Text = page.Name;
 		AuthorName.FlowDirection = UiFlow.ForText(page.Name);
 		AuthorName.FontFamily = DinoFonts.ForText(page.Name, DinoFonts.Ui);
+		AuthorName.FontAttributes = FontAttributes.Bold; // an earlier walk left the SemiBold face and no attribute, so the family write alone draws it regular (board: 600)
 		AuthorOriginal.Text = page.Original ?? string.Empty;
 		AuthorOriginal.IsVisible = page.Original is not null;
-		string books = page.Books.Count == 1 ? AppResources.StoreSearch_BooksOne : AppResources.Format(AppResources.StoreSearch_BooksMany, page.Books.Count);
-		AuthorCount.Text = $"{AppResources.BookPage_Author} \u00B7 {books}";
+		AuthorCount.Text = page.Books.Count == 1 ? AppResources.StoreSearch_BooksOne : AppResources.Format(AppResources.StoreSearch_BooksMany, page.Books.Count);
 		AuthorCount.FlowDirection = UiFlow.ForText(AuthorCount.Text);
 		SemanticProperties.SetDescription(AuthorName, page.Name);
 		DinoFonts.ApplyBoldTree(AuthorName);

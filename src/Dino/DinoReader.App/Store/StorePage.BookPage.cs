@@ -740,6 +740,7 @@ public partial class StorePage
 		BookAuthorTitle.Text = AppResources.Format(AppResources.BookPage_MoreBy, name);
 		BookAuthorTitle.FlowDirection = UiFlow.ForText(BookAuthorTitle.Text);
 		BookAuthorTitle.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);
+		DinoFonts.ApplyBold(BookAuthorTitle); // as BookTitle: the family write drops the SemiBold face an earlier walk gave
 		SemanticProperties.SetDescription(_bookAuthorSeeAll, AppResources.Format(AppResources.StoreHome_SeeAllOf, BookAuthorTitle.Text));
 	}
 

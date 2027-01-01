@@ -252,4 +252,28 @@ public class StoreAuthorsTests
 
         Assert.Contains("BookAuthorTitle.FlowDirection = UiFlow.ForText(BookAuthorTitle.Text);", heading, StringComparison.Ordinal);
     }
+
+    // StoreSearch_Books* already reads "Author · N books" in every language.
+    [Fact]
+    public void The_header_s_count_line_says_Author_once()
+    {
+        string header = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "SetAuthorHeader");
+
+        Assert.Contains("AuthorCount.Text = page.Books.Count == 1 ? AppResources.StoreSearch_BooksOne : AppResources.Format(AppResources.StoreSearch_BooksMany, page.Books.Count);", header, StringComparison.Ordinal);
+        Assert.DoesNotContain("BookPage_Author", header, StringComparison.Ordinal);
+    }
+
+    // An earlier bold walk put the label on the SemiBold face with no Bold attribute, so writing the family alone draws it regular: the bold rule runs again after it.
+    [Theory]
+    [InlineData("StorePage.Author.cs", "SetAuthorHeader", "AuthorName.FontFamily = DinoFonts.ForText(page.Name, DinoFonts.Ui);", "AuthorName.FontAttributes = FontAttributes.Bold;", "DinoFonts.ApplyBoldTree(AuthorName);")]
+    [InlineData("StorePage.BookPage.cs", "FillBookAuthorHeading", "BookAuthorTitle.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);", "DinoFonts.ApplyBold(BookAuthorTitle);", "DinoFonts.ApplyBold(BookAuthorTitle);")]
+    public void A_writer_s_heading_stays_bold_after_its_font_is_set(string file, string method, string family, string bold, string apply)
+    {
+        string body = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/" + file), method);
+        int familySet = body.IndexOf(family, StringComparison.Ordinal);
+        int boldSet = body.IndexOf(bold, StringComparison.Ordinal);
+
+        Assert.True(familySet >= 0 && boldSet > familySet, "Bold is set after the family");
+        Assert.True(body.IndexOf(apply, StringComparison.Ordinal) >= boldSet, "the bold rule runs after both");
+    }
 }

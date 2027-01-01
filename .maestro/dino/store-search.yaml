@@ -122,8 +122,9 @@ name: Store search finds a story and Back leaves it first
     visible:
       id: StoreSearchAuthor
     timeout: 8000
-# Back leaves the search; the store home is still there.
-- hideKeyboard
+# Back leaves the search; the store home is still there. No hideKeyboard here: the keyboard is already down after the
+# author page, and Maestro's hideKeyboard is a Back press on Android, which would itself close the search, so the next
+# `back` would leave the store.
 - back
 - extendedWaitUntil:
     notVisible:
