@@ -110,7 +110,7 @@ function tracksOf(items: readonly ListItem[], origin: string): Track[] {
 // Slice 283 F1/F2: `catalogue` lets that handler serve the last good list while it rebuilds and keep the list in the colo's Cache API, so a cold isolate does not rebuild before answering Sonos.
 export async function loadTracks(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, catalogue?: CatalogueRuntime): Promise<Track[]> {
   const origin = new URL(request.url).origin;
-  const listRequest = new Request(`${origin}${pathPrefix}${STORIES_PATH}`, { method: "GET" });
+  const listRequest = new Request(`${origin}${pathPrefix}${STORIES_PATH}?schema=latest`, { method: "GET" }); // Slice 806 A3: the newest books with their listening tracks, whatever an older app is given
   const response = await handleStories(listRequest, env, pathPrefix, serve, undefined, undefined, undefined, catalogue);
   if (!response.ok) throw new SoapFault(FaultCode.Unavailable, FaultMessage.NoCatalogue);
   const body = (await response.json()) as { stories?: ListItem[] };

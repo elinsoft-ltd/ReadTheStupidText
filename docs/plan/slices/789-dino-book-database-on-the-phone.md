@@ -12,7 +12,7 @@ The owner, 2026-12-31:
 
 Replaces the saved list file and the shelf index of [Slice 775](775-dino-shelf-preview-book-page.md) part C (C1c to C1e). Reads the tables of [Slice 786](786-dino-books-in-database-tables.md).
 
-**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776, Slice 806 part A. Part C: Slice 776. Part D: Slice 776.
+**Starts after:** part E: none. Part A: Slice 776. Part B: Slice 776. Part C: Slice 776. Part D: Slice 776.
 
 The owner put it after Slice 776 ("I dont havae 200 books yet. It can be prioritize after"). Part C also moves the search, author pages and filters that 776 builds onto the database.
 
@@ -87,12 +87,13 @@ By the planning session:
 ## Work
 
 **A. The database on the phone**
-**Touches, part A:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches, part A:** `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.cs` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tools/desktop-vm/checks/dino-book-database.ps1` (new) (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Probe: a Debug hook that creates the database, writes 200 books in one transaction and reads the shelf's columns, in a release-like build on Android, iPhone (simulator, then a real one through TestFlight as a later check) and Windows. Write here whether it works on each, the times, and what the package adds to the app's size.
-- [ ] **A2.** The tables: books; their texts by language; authors, themes and tags; their files, one row per kind and language, with the server's date and the date of the copy on the phone; and one row for the state of the list (`asOf`, the languages read). Indexes for the shelf's order and for each filter. It is a cache: a damaged or older one is deleted and read again, never a crash.
-- [ ] **A3.** Tests on a real SQLite: write and read back, a half-finished write leaves the old list, a damaged file, two readers during a write.
+- [x] **A1.** Probe: a Debug hook that creates the database, writes 200 books in one transaction and reads the shelf's columns, in a release-like build on Android, iPhone (simulator, then a real one through TestFlight as a later check) and Windows. Write here whether it works on each, the times, and what the package adds to the app's size.
+  - It works on Android, the iPhone simulator and Windows; the times and sizes are in "A1 results" under Built (part A) below. A real iPhone through TestFlight is the later check, listed under Not yet verified (part A).
+- [x] **A2.** The tables: books; their texts by language; authors, themes and tags; their files, one row per kind and language, with the server's date and the date of the copy on the phone; and one row for the state of the list (`asOf`, the languages read). Indexes for the shelf's order and for each filter. It is a cache: a damaged or older one is deleted and read again, never a crash.
+- [x] **A3.** Tests on a real SQLite: write and read back, a half-finished write leaves the old list, a damaged file, two readers during a write.
 
 **B. The books API**
 **Touches, part B:** `worker/books-api.ts` (new) (over 20 lines), `worker/books-api.test.mjs` (new) (over 20 lines), `worker/schema/books.sql` (over 20 lines), `worker/book-tables.ts` (over 20 lines), `worker/book-tables.test.mjs` (over 20 lines), `worker/book-sync.ts` (over 20 lines), `worker/book-sync.test.mjs` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/api-timing.ts` (under 20 lines), `worker/api-timing.test.mjs` (under 20 lines), `wrangler*.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
@@ -165,6 +166,76 @@ review read: `reviews/s789e-high.md` findings 5/5 "phones rely on their handlers
 #### Small review findings (not fixed)
 
 - 5 lines, moved to docs/plan/small-findings.md
+
+## Built (part A, batch 1, 2027-01-01, cloud)
+
+- **Package:** `sqlite-net-pcl` 1.11.285 (newest stable on nuget.org), in `DinoReader.App.csproj`. Licences read from the packages' own nuspec: sqlite-net MIT (`LICENSE.txt`), SQLitePCLRaw.core and providers Apache-2.0, `SourceGear.sqlite3` 3.53.3 (the native SQLite build the package brings) "SQLite is Public Domain"; nothing GPL or LGPL. Vulnerability check: `dotnet list package --vulnerable --include-transitive` on the test project (which had the package for the test run) printed "no vulnerable packages". 16 KB pages: `readelf -lW` on `runtimes/android-arm64` and `android-x64` `libe_sqlite3.so` of `SourceGear.sqlite3` 3.53.3 shows every LOAD segment aligned `0x4000` (16 KB); no newer native package was needed. iOS uses the system SQLite (`SQLitePCLRaw.provider.sqlite3`), so it has no native file of its own.
+- **Built:** `Books/BookDatabase.cs` (no MAUI type; the caller gives the file path; namespace `DinoReader.BookStorage`, because `DinoReader.Books` is a test helper's name), pure rows in `DinoReader.Core/BookRow.cs`. Tables `book`, `book_text`, `book_link` (author, theme, tag, unlocking product), `book_file` (kind, language, server date, size, reader format, date of the copy on the phone), `list_state` (one row: `asOf`, languages). Times are UTC ticks; the shelf order is `added_at, id`; "New" is not stored. Indexes for the shelf order and for sale, original language, age, link filters and the files still to fetch. Layout number 1 in `PRAGMA user_version`. WAL mode, one short connection per call, 5 s busy wait. A file that is not a database (`NonDBFile`), corrupt, or holding another layout is deleted with `-wal` and `-shm` and made again; a busy or full database is thrown as it is. One write is one transaction.
+- **Probe (A1's code):** `Testing/DinoTestCommands.BookDatabase.cs` (`BookDatabaseProbe`). The Debug hook `book-database` has its dispatcher line in `DinoTestCommands.cs`. A Release build runs it once, 5 s after start, off the main thread, when built with `-p:DinoBookDatabaseProbe=true` (csproj property, off by default, defines `DINO_BOOK_DATABASE_PROBE`; `dinoreader-ios-sim.yml` sets it only when its input `book_database_probe` is on, and no release workflow does; a normal Release build holds none of the probe's code). Line: `HOOK book-database ok books=200 create=<ms> write=<ms> read=<ms> bytes=<size>` or `HOOK book-database failed <reason>`. Build and where to read it:
+  - Android: `dotnet build src/Dino/DinoReader.App -f net11.0-android -c Release -p:DinoBookDatabaseProbe=true`, install, then `adb logcat -s DinoProbe:I`.
+  - iPhone simulator: `dotnet build src/Dino/DinoReader.App -f net11.0-ios -c Release -p:RuntimeIdentifier=iossimulator-arm64 -p:DinoBookDatabaseProbe=true`, then `xcrun simctl spawn booted log stream --predicate 'eventMessage contains "HOOK book-database"'` (the line is written with `Console.WriteLine`, as `TestHookLog.iOS` does).
+  - Windows: `dotnet publish src/Dino/DinoReader.App -f net11.0-windows10.0.19041.0 -c Release -p:IncludeAndroid=false -p:Platform=x64 -p:DinoBookDatabaseProbe=true`; the line is in `window-trace.log` in the app data folder.
+- **Tests (A3):** `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs`, twelve tests on a real SQLite file, each in its own temporary folder: write and read back, a change, a half-finished write leaves the old list, a damaged file, an older layout, two readers during a write, equal dates ordered by id, `EXPLAIN QUERY PLAN` of the shelf query and each filter, file dates, writing a book again keeps the copies the phone holds, a whole write keeps them too, a changes-only write into a list with no state writes nothing. 12 of 12 passed. `test-map.mjs run` on the PC ended exit 0 at 63cd5c730 (the Dino test groups were read from GitHub jobs that passed on that commit). The tests project references `sqlite-net-pcl` 1.11.285 and links `Books/BookDatabase.cs`; the `book-database` hook is one line in `DinoTestCommands.cs`; `MauiProgram.cs` has one start line under `#if DINO_BOOK_DATABASE_PROBE && !DEBUG`. `DinoReader.Tests.csproj` and `DinoTestCommands.cs` were also changed by PR #2962 (merged), both sides by under 20 lines on other lines.
+- Analytics: none (nothing a user sees changes; `book_list_sync` is part D). The cloud build did not build the MAUI app; Android, the iPhone simulator and Windows were built and run afterwards (below).
+
+**A1 results.** All ok, 200 books written in one transaction, file 212,992 bytes (the main file only, not `-wal`). Times in ms.
+
+| Where | Start | Create | Write | Read |
+| --- | --- | --- | --- | --- |
+| Android, Galaxy S21 (Android 15, arm64), Release with the dev id | first | 52 | 77 | 5 |
+| | second | 48 | 57 | 4 |
+| [iPhone simulator](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53205251756), Release | one | 96 | 69 | 8 |
+| Windows, Release package in the Hyper-V VM (check `dino-book-database`) | first | 2462 | 373 | 19 |
+| | second | 291 | 377 | 19 |
+
+- The first create on Windows was slow on the cold VM; the cause was not looked into. Part B must not open the database on the UI thread at start.
+- So `sqlite-net-pcl` stays, and the fallback of Decision 20 is not needed.
+
+**What the package adds** (the sizes of its files in the built package; no before and after build was compared):
+
+- Android arm64 APK (27,211,184 bytes): `libe_sqlite3.so` 1,771,632 (891,446 compressed); managed parts after trimming 135,168 (compressed size not measured).
+- Windows MSIX (134,947,214 bytes): `e_sqlite3.dll` 1,978,880 (1,088,929 compressed), `SQLite-net.dll` 278,528 (125,613), `SQLitePCLRaw.core.dll` 110,592 (44,246), `SQLitePCLRaw.provider.e_sqlite3.dll` 90,112 (31,537).
+- iPhone: uses the system SQLite, so no native file; the managed size was not measured.
+
+**How to run the probe again:**
+
+- iPhone simulator: run `dinoreader-ios-sim.yml` with the inputs `book_database_probe` and `release_spans` together.
+- Windows VM: build the package with `$env:DinoBookDatabaseProbe='true'`, run the check `tools/desktop-vm/checks/dino-book-database.ps1`, then rebuild the normal package (the cache key is the same for both).
+- A phone that has the Play app: build with `-p:ApplicationId=uk.sirous.dinoreader.dbg`.
+
+#### From review (part A)
+
+Four review files. The important findings, all fixed:
+
+- `reviews/s789a-high.md` #1: the fetch query missed every file the phone held no copy of. Fixed in c8bb608b7.
+- `reviews/s789a-high.md` #2: writing a book again erased which files the phone already holds. Fixed in c8bb608b7.
+- `reviews/s789a-high.md` #3: a failed open left its connection open, so a damaged file could not be deleted on Windows. Fixed in c8bb608b7.
+- `reviews/s789a-high.md` #4: the damage retry replayed a changes-only write into an emptied database. Fixed in c8bb608b7.
+- `reviews/s789a-medium.md` #1: a whole write still forgot which files the phone holds. Fixed in 0dda1b278.
+- `reviews/s789a-tooling-medium.md`: 0 important findings.
+- `reviews/s789a-comment-medium.md`: 0 findings.
+
+The small findings are listed below and left unfixed.
+
+review read: `reviews/s789a-high.md` findings 8/8 "replays a delta write into a freshly emptied database"
+review read: `reviews/s789a-medium.md` findings 3/3 "still throws away which files the phone holds"
+review read: `reviews/s789a-tooling-medium.md` findings 2/2 "yet the step still runs"
+review read: `reviews/s789a-comment-medium.md` findings 0/0 "the YAML parses and"
+
+#### Small review findings (not fixed)
+
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:86` `Reset()` deletes the files with no check for other live connections and no catch of `IOException`, which Windows throws while another connection is open (`reviews/s789a-high.md` #5)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:145` creating the tables is a check-then-create race between two instances on a fresh path (`reviews/s789a-high.md` #6)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:193` table names, PRAGMA texts and the language codes are repeated magic strings (`reviews/s789a-high.md` #7)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs:47` a failed probe leaves its database file on the device, because `Reset()` runs only on success (`reviews/s789a-high.md` #8)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:202` a changes-only write into a list with no state is dropped with no signal; settle before part C (`reviews/s789a-medium.md` #2)
+- `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs:182` no test that `Open()` disposes the connection when the WAL pragma fails, and none that drives the damage retry into the no-state guard; the third gap of that finding, a whole write over held copies, now has a test (`reviews/s789a-medium.md` #3)
+- `.github/workflows/dinoreader-ios-sim.yml:1306` `book_database_probe` without `release_spans` builds Debug, where the probe is compiled out, yet the step still runs and fails the run (`reviews/s789a-tooling-medium.md` #1)
+- `.github/workflows/dinoreader-ios-sim.yml:1305` the probe step runs after the crash-report collection, so a native crash during the probe's launch loses its report (`reviews/s789a-tooling-medium.md` #2)
+
+#### Not yet verified (part A)
+
+- [phone] The database on a real iPhone, in the TestFlight build of the first part that uses the database in the app (the probe is in no TestFlight build).
 
 ## Verification
 

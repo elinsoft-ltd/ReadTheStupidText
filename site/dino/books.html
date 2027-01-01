@@ -332,7 +332,7 @@
     state.controller = controller; state.cancelled = false;
     showFailed(false);
     state.slowTimer = setTimeout(function () { showLoading(true); }, SLOW_MS);
-    return Promise.all([getJson("/api/stories", controller.signal), loadConfig(controller.signal)]).then(function (both) {
+    return Promise.all([getJson("/api/stories?schema=latest", controller.signal), loadConfig(controller.signal)]).then(function (both) {
       state.stories = Array.isArray(both[0].stories) ? both[0].stories : [];
       state.config = both[1]; state.loaded = true;
       paintBooks();

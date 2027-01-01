@@ -17,7 +17,7 @@ internal sealed record LiveStory(string Id, int Version, IReadOnlyDictionary<str
 /// </summary>
 internal static class LiveAudioCheck
 {
-    public const string StoriesUrl = "https://dinoreader.sirous.uk/api/stories";
+    public const string StoriesUrl = "https://dinoreader.sirous.uk/api/stories?schema=latest"; // Slice 806 A3: the newest books
     private const string UserAgent = "curl/8"; // the store's edge refuses an empty or library user agent
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(300);
 

@@ -276,7 +276,7 @@ export function parseToken(text: unknown): PlayToken | null {
 // itself is never fetched to find out.
 async function loadCatalogue(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, services: AlexaServices): Promise<Catalogue> {
   const origin = new URL(request.url).origin;
-  const response = await handleStories(new Request(`${origin}${pathPrefix}${STORIES_PATH}`, { method: "GET" }), env, pathPrefix, serve);
+  const response = await handleStories(new Request(`${origin}${pathPrefix}${STORIES_PATH}?schema=latest`, { method: "GET" }), env, pathPrefix, serve); // Slice 806 A3: the newest books with their listening tracks
   if (!response.ok) throw new Error("catalogue");
   const body = (await response.json()) as { stories?: ListItem[] };
   const items = Array.isArray(body.stories) ? body.stories : [];

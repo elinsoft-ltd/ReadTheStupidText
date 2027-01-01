@@ -66,6 +66,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
     - PC: `test-map.mjs run` PASS, 9 groups, 2991 test cases; the Android Debug and Windows Debug app builds had 0 errors.
     - Logs: `D:/ReadTheStupidText-worktrees/reviews/s773a-a6-device`, `D:/ReadTheStupidText-worktrees/reviews/s773a-device`; the tablet pass is in `D:/ReadTheStupidText-worktrees/reviews/s773a-2-highres.log`.
   - Analytics, A6: none: the hook exists only in Debug builds, which never send analytics.
+- [ ] **A7.** (added 2027-01-01 by Slice 815, from board card `slice-773/part-A/bug-a6-highres-flow`) `.maestro/dino/high-res-limited-then-wifi.yaml` waits 60 s for the first book on the shelf (`StoryTile`), likely too short on a busy PC. Raise the wait, then run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi` to a pass. Logs of the failed tries: `D:/ReadTheStupidText-worktrees/reviews/slice-773-a6-highres-20261231.log`, `slice-773-a6-highres-rerun-runner.log`.
+  - Analytics, A7: none: a test flow only.
 
 *Changed while building (part A, device checks):*
 

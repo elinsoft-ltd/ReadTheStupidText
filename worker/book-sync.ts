@@ -5,6 +5,7 @@
 
 import { bookRowsOf, sourceHashOf, updateStatements } from "./book-tables.ts";
 import type { BookWrite, KnownLists } from "./book-tables.ts";
+import { editionBody } from "./book-editions.ts";
 import { readEntries, writeKeptList, writeKeptListIfMissing } from "./stories.ts";
 import type { StoryEntry } from "./stories.ts";
 import { SyncResultName, SyncTrigger, postSyncRow } from "./api-timing.ts";
@@ -109,14 +110,43 @@ async function apply(db: D1Database, read: BucketRead, stamp: string): Promise<S
   const changed = await changedBooks(entries, known, stored);
   const seenIds = [...entries.map((entry) => entry.id), ...unreadable];
   if (changed.length > 0 || gone.length > 0) await db.batch(updateStatements(db, stamp, changed, seenIds));
-  console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed`);
-  return result(SyncOutcome.Done, changed.length, gone.length);
+  const editions = await syncEditions(db, entries);
+  console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed, ${editions} editions written`);
+  return result(SyncOutcome.Done, changed.length + editions, gone.length);
+}
+
+const EDITION_SQL = `INSERT INTO book_editions (book_id, edition_id, body)
+  SELECT json_extract(j.value, '$.b'), json_extract(j.value, '$.e'), json_extract(j.value, '$.body') FROM json_each(?1) j
+  JOIN books b ON b.book_id = json_extract(j.value, '$.b')
+  WHERE true ON CONFLICT (book_id, edition_id) DO UPDATE SET body = excluded.body`;
+
+/**
+ * Slice 806 A3: stores the good editions the bucket read found (new ones, or a changed body), never deleting one. Separate from the books' own write and never throws: a database
+ * without the table, or a refused write, is one log line and the books stay exactly as they are. Returns how many rows it wrote.
+ */
+async function syncEditions(db: D1Database, entries: readonly StoryEntry[]): Promise<number> {
+  try {
+    const rows = entries.flatMap((entry) => (entry.editions ?? []).map((edition) => ({ b: entry.id, e: edition.id, body: editionBody(edition) })));
+    if (rows.length === 0) return 0;
+    const { results } = await db.prepare("SELECT book_id AS b, edition_id AS e, body FROM book_editions").all<{ b: string; e: string; body: string }>();
+    const stored = new Map(results.map((row) => [`${row.b}/${row.e}`, row.body]));
+    const changed = rows.filter((row) => stored.get(`${row.b}/${row.e}`) !== row.body);
+    if (changed.length === 0) return 0;
+    await db.batch([db.prepare(EDITION_SQL).bind(JSON.stringify(changed))]);
+    return changed.length;
+  } catch (error) {
+    console.warn(`book sync: editions not written, the books are as they were (${errorName(error)})`);
+    return 0;
+  }
 }
 
 async function readBucket(bucket: R2Bucket): Promise<BucketRead | null> {
   try {
     const unreadable: string[] = [];
-    return { entries: await readEntries(bucket, true, unreadable), unreadable };
+    const skipped: string[] = [];
+    const entries = await readEntries(bucket, true, unreadable, true, skipped);
+    if (skipped.length > 0) console.warn(`book sync: ${skipped.length} edition file(s) not used (broken, or naming a file the folder does not hold)`);
+    return { entries, unreadable };
   } catch (error) {
     console.warn(`book sync: nothing written, the bucket could not be read (${errorName(error)})`);
     return null;

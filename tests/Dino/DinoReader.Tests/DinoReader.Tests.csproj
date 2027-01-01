@@ -24,6 +24,12 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Slice 789 part A: the book database, plain .NET, tested on a real SQLite file. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Books\BookDatabase.cs" Link="Linked\BookDatabase.cs" />
   </ItemGroup>
 
   <ItemGroup>

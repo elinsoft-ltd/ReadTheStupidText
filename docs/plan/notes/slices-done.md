@@ -581,6 +581,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 800 | Dino: rewording a shared spoken line uploads only the sound packs whose clips changed | built, all parts merged: A #2982 (ed3cd9bb5), B #2998 (c3846ece6), 2027-01-01; checks in unverified.md, small review findings in small-findings.md | #2982, #2998 | | [800](../slices/800-dino-reworded-line-reuploads-only-changed-packs.md) |
 | 801 | Dino: a book's sound always downloads in the language the book opens in (German phone, silent books) | built, all parts merged: A #2959 (ced3ba1d1) and #2965 (992da95ca), its store list live (run 53120397061); C #2966 (d97cf2b7f) and #2969 (72751df76); B #2962 (c4dcd5ca4), 2027-01-01; part B not released yet (waits for the driver's next batched release); checks in unverified.md, small review findings in small-findings.md | #2959, #2962, #2965, #2966, #2969 | | [801](../slices/801-dino-books-silent-wrong-audio-language.md) |
 | 809 | Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice | built, merged #3001 (74782d9bd, 2027-01-01); checks in unverified.md (nobody has listened to a clip built from a kept recording), small review findings in small-findings.md | #3001 | | [809](../slices/809-dino-kept-word-recordings.md) |
+| 815 | Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice | built, merged #3024 (2027-01-01); plan documents and board cards only | #3024 | | [815](../slices/815-dino-open-board-cards-closed-or-planned.md) |
 
 ## Shared
 

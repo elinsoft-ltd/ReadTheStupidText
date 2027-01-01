@@ -68,7 +68,7 @@ internal static class CheckSchema
         BookSchema probed = ReaderCompatibility.SchemaFor(ReaderCompatibility.Previous(readers), Probe);
         BookSchema packed = record.Schema ?? BookSchema.Original;
         BookSchema? inBook = book.Info.Schema?.GetValueOrDefault(language);
-        bool passed = probed.Equals(packed) && (inBook is null || probed.Equals(inBook));
+        bool passed = ReaderCompatibility.WrittenMatches(probed, packed) && (inBook is null || ReaderCompatibility.WrittenMatches(probed, inBook));
         Console.WriteLine($"{book.Stem} {language}: {(passed ? "passes" : "FAILS")}, reader {probed.SchemaVersion}, older [{string.Join(',', probed.CompatibleVersions)}]" +
             (passed ? string.Empty : $"; written: reader {packed.SchemaVersion}, older [{string.Join(',', packed.CompatibleVersions)}]; run build-audio and commit the result"));
         if (passed && verdict is not null)

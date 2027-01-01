@@ -52,6 +52,11 @@ on:
         required: false
         type: boolean
         default: false
+      book_database_probe:
+        description: 'Slice 789: with release_spans, also build in the book-database probe and print its HOOK book-database line'
+        required: false
+        type: boolean
+        default: false
       # Slice 748: delete the simulator once, mid-batch, just before the second flow (the first when there is one flow), to show that the run replaces a lost simulator and the retry passes. Search the log for FORCED SIM LOSS, REPLACEMENT SIM and "retry 1 of".
       force_sim_loss:
         description: 'Slice 748: delete the simulator once before the second flow of the list, to prove the replacement of a lost simulator'
@@ -329,6 +334,7 @@ jobs:
           -p:IncludeAndroid=false
           -c "$CONFIG"
           -p:DinoStallSpans="$STALL_SPANS"
+          -p:DinoBookDatabaseProbe=${{ inputs.book_database_probe && 'true' || 'false' }}
           -p:RuntimeIdentifier=iossimulator-arm64
           -p:ApplicationDisplayVersion=99.0.0
           -p:ApplicationVersion=99
@@ -1294,6 +1300,19 @@ jobs:
           fi
           # Last, so the dumps above are printed when this step fails.
           if [ "$forbidden" -gt 0 ]; then exit 1; fi
+
+      - name: Book database probe
+        # Slice 789 A1: the probe runs once, 5 s after each start, and writes only to the process output, so the app is started again with its output in a file.
+        if: ${{ always() && inputs.book_database_probe && env.BUNDLE_ID != '' }}
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/book-database.log"
+          xcrun simctl launch --console-pty --terminate-running-process "$SIM_UDID" "$BUNDLE_ID" >"$OUT" 2>&1 </dev/null &
+          for _ in $(seq 1 60); do grep -q 'HOOK book-database ' "$OUT" && break; sleep 2; done
+          kill $! 2>/dev/null || true
+          grep -a 'HOOK book-database ' "$OUT" || { echo "no probe line; the last output:"; tail -n 40 "$OUT"; }
+          grep -aq 'HOOK book-database ok ' "$OUT" || { echo "::error::the book-database probe did not pass"; exit 1; }
 
       - name: Fail when the flow failed or the app crashed
         if: always()

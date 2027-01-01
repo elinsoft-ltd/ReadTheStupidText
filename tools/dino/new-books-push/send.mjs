@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isEntryPoint } from "../music/music-lib.mjs";
 import { DEFAULT_LANGUAGE, LANGUAGES, MESSAGES } from "./strings.mjs";
 
-export const STORIES_URL = "https://dinoreader.sirous.uk/api/stories";
+export const STORIES_URL = "https://dinoreader.sirous.uk/api/stories?schema=latest"; // Slice 806 A3: the newest books
 export const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 export const TOPIC_PREFIX = "dino-new-books";
