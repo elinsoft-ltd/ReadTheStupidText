@@ -7,7 +7,7 @@
 
 **Analytics:** none: a publishing repair; no screen, button or choice changes.
 
-**Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/` (the preview pack tests, over 20 lines)
+**Touches:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tools/dino/DinoReader.BookBuilder/PreviewPack.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PreviewPack*.cs` (over 20 lines)
 
 #### Evidence (2027-01-01)
 
