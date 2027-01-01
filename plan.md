@@ -19,6 +19,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 813 | Dino: an alarm when people get no sound, a fallback or a crash | planned (2027-01-01) | | | [813](docs/plan/slices/813-dino-alarms-on-app-failures.md) |
+| 812 | Dino: the shelf and lock invariants, written down and checked against the app | planned (2027-01-01), starts after ClaudeSkills Slice 631 part A. It uses that part's file format and script. | | | [812](docs/plan/slices/812-dino-invariants-shelf-and-lock.md) |
 | 810 | Dino: sideways, the free preview's buttons never cover the first line | planned (2027-01-01) | | | [810](docs/plan/slices/810-dino-sideways-preview-bar-covers-words.md) |
 | 806 | Dino: every app version you still allow keeps the newest books, sounds and previews it can read | planned (2027-01-01, 3 parts); each part's wait is on the `Starts after` line of the slice file | | | [806](docs/plan/slices/806-dino-book-copies-per-reader-schema.md) |
 | 805 | Dino: the shelf holds only the books the family got, every other book lives in the Store | planned (2027-01-01), priority 9 (owner) | | | [805](docs/plan/slices/805-dino-shelf-only-the-familys-books.md) |
