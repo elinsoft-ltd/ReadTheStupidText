@@ -92,6 +92,8 @@ Decided by this session (the first two were in the plan the owner answered with 
   - `author_opened` and `author_sorted` (`docs/analytics/events/slice-776b.md`); the two store search flows in `.maestro/dino/` gained the author steps and were not run (no device in the cloud).
 
 **C. Rows and filters**
+
+*In progress (claimed).*
 **Touches, part C:** `src/Dino/DinoReader.Core/StoreHome.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreFilter.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreFilterSelection.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Home.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.AllBooks.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Filter.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/StoreHome*.resx` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreHomeTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreFilterTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/StoreFilterSelectionTests.cs` (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines)
 **Waits for:** A (its author search is used in the picker), B (its author list)
 
