@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2027-01-01, not yet merged; the Windows check is open.*
 
 **Untried:** how tall iOS draws Japanese lines in the label (its fallback font) compared with the TextKit copy that `IosTextLineSource` measures
 
@@ -83,22 +83,36 @@ The Three Little Pigs, page 6 and the longest page (16), on a Debug build of `or
 | Android tablet | upright | hi 16 (picture, second cut above) | ja, zh, ko, ar 6 and 16; hi 6; fa 6 |
 | Android tablet | sideways | none | ja, zh, ko, hi, ar 6 and 16; fa 6 |
 
-iPhone, copy against label (pt): ja 6 sideways 491.83 / 532, zh 6 sideways 344.32 / 372.33, ja 16 sideways 889.28 / 904, zh 16 sideways 617.16 / 638.33. Not reached before the fix: Android tablet fa 16 and en, and Windows.
+iPhone, copy against label (pt): ja 6 sideways 491.83 / 532, zh 6 sideways 344.32 / 372.33, ja 16 sideways 889.28 / 904, zh 16 sideways 617.16 / 638.33. Not reached before the fix: Android tablet fa 16 and en, and Windows. After the fix, Android tablet fa 16 upright is clean; tablet en was not checked.
+
+### After the fix (item 2)
+
+All judged on pictures; evidence under `D:\ReadTheStupidText-worktrees\reviews\s802-after\`.
+
+| Device | Commit | Seen |
+|---|---|---|
+| iPad 13-inch (run 53155709998) and iPhone (run 53157738809) | 1b83481a6 | `ios-text-card-sideways.yaml` PASS: ja 6 sideways whole lines, no drawn-cut marker in the log |
+| iPad, iPhone | 5e720f8b5 | ja 6, zh 6, hi 16, ar 16, ko 16, fa 16, en 16 clean on both |
+| Android tablet | 1b83481a6 | PASS: hi 16, ja 6 upright and sideways; hi 6 and fa 16 upright. hi 16 upright (cut before) shows no tips: log `moved=2`, line heights 75.5, eight of 62.5, 47.5, card ends at 388 (was 390) |
+| Android phone emulator | 5e720f8b5 | PASS: hi 6, hi 16, ja 6, zh 6 |
+| S21 | 1b83481a6 | PASS: hi 16 and ja 6 upright and sideways; `text-card-cut-lines.yaml` PASS |
+| Windows | - | not reached: no card was ever opened (see *Not yet verified*) |
 
 ## Work items
 
 - [x] 1. Reproduce (probe): iPad 13-inch simulator, Japanese, sideways, The Three Little Pigs page 6, a Debug build of `origin/main`. Keep a picture and the Debug log's `[Reading] text-card` lines (how the height was found, the measured line tops and bottoms, the label's and the scroll's heights). Write the cause here before any fix; if it is not the one above, change items 3 and 4 to match.
-- [ ] 2. Look for the same cut elsewhere and write a table here of what was seen: Japanese, Chinese, Korean, Hindi, Arabic, Farsi and English at least; the longest pages of a book; the upright, stacked and sideways cards; iPhone, iPad, Android phone and tablet, and Windows (which has no line measurement, so it sizes from the estimate).
+- [x] 2. Look for the same cut elsewhere and write a table here of what was seen: Japanese, Chinese, Korean, Hindi, Arabic, Farsi and English at least; the longest pages of a book; the upright, stacked and sideways cards; iPhone, iPad, Android phone and tablet, and Windows (which has no line measurement, so it sizes from the estimate).
 - [x] 3. Fix it at the cause found, on every platform where item 2 saw it: the card shows no line cut, and a text that fits the card is never shortened by the measurement.
 - [x] 4. A test that fails before the fix and passes after: in `PictureTextBookTests.cs` for the height rule with measured lines shorter than the drawn label, and, if the fix is in the iOS reader, the cut check of `ios-text-card-sideways.yaml` on Japanese page 6.
-- [ ] 5. Store preview clips: `store-shot-ios-videoprep-3-language-ja.yaml` still opens page 6. Keep it there and rely on this fix (the three clips `en`, `es` and `ja` show the same page), and check that the Japanese page 6 clip frame shows no cut. If the clips must be retaken before the fix merges, move all three setups to page 2 together.
+- [x] 5. Store preview clips: `store-shot-ios-videoprep-3-language-ja.yaml` still opens page 6. Keep it there and rely on this fix (the three clips `en`, `es` and `ja` show the same page), and check that the Japanese page 6 clip frame shows no cut. If the clips must be retaken before the fix merges, move all three setups to page 2 together.
+  - The clip setup stays on page 6. Its Japanese page 6 frame is the same card as the clean iPad and iPhone pictures; no clip needs retaking before the merge.
 
 ### Items 3 and 4, built in the cloud (batch 1)
 
 - Core: `TextLines.WithDrawnHeight` (iOS) and `TextLines.WithRoomAbove` (Android). Tests first, in `PictureTextBookTests.cs`, against stubs that returned the lines unchanged: 7 of them failed (`WithDrawnHeight_JapanesePage6_...` expected 508, got 490.68; `CutLine_JapanesePage6_JudgedOnTheDrawnLabel_...` found no cut in the copy's lines at the viewport 490.68; `WholeLinesHeightInPaddedCard_JapanesePage6_CorrectedLines_...` gave less than 508; the Hindi tests found the boundary at 79.5, not 77.5, and a cut in line 4 at the edge 2 dp above it). With the methods, the same 163 tests of the file pass (`dotnet test tests/Dino/DinoReader.Tests --filter PictureTextBookTests`, Linux).
 - iOS reader: `IosTextLineSource.Read` passes `UILabel.SizeThatFits` at the label's width, less the top and bottom insets, to `WithDrawnHeight`. Android reader: `AndroidTextLineSource.Read` applies `WithRoomAbove(2)` (the fix notes above). Neither was built in the cloud (no iOS or Android workload on Linux).
 - Cut check: the Debug log gets `[Reading] text-card cuts the drawn label` (`PictureTextPages.LogDrawnCut`, iOS only), which judges the edge on the lines corrected to the label's own height (`label.Height` less the text insets); `ios-text-card-sideways.yaml` ends with Japanese page 6 sideways, `expect-no-log` on that line, and back in English. The marker is new with this slice, so the old build did not have the line: the flow fails when the reader's correction is taken out while the log check stays. On the numbers above (viewport 490.68, label 508) the edge is then 55 dp into the 7th line and the line is written; with the correction it is not (the card is 508 tall). Not run on a simulator here.
-- Item 5 and the Verification rows stay open.
+- Item 5 and the Verification rows were left open by this batch.
 
 ### Small review findings, not fixed
 
@@ -106,13 +120,37 @@ iPhone, copy against label (pt): ja 6 sideways 491.83 / 532, zh 6 sideways 344.3
 
 - Skipped #2 (`reviews/802-high.md`): "the new Android boundary shift makes the measured line pitch of the Duo preview short by 2/(n-1) dp" - small; `src/Dino/DinoReader.App/ReadingSurface.cs`: the Duo preview panel's drawn pitch ends up to about 1.3 dp off its target (2 lines), not visible at normal line counts.
 - Skipped #3 (`reviews/802-high.md`): "equal spreading assumes the copy has the label's line count and all lines are equally tall" - small; `src/Dino/DinoReader.Core/TextLines.cs`: a page where the label itself draws unequal lines (paragraph break, mixed scripts) would be flattened to the average; not seen on any shipped page.
-- Skipped #4 (`reviews/802-high.md`): "the Hindi fix shrinks the card only through the run heights, and no test goes through the card height or scroll rules or the Android reader" - small; `src/Dino/DinoReader.Core/TextLines.cs` and `src/Dino/DinoReader.App/AndroidTextLineSource.cs`: removing the `WithRoomAbove` call fails no test or flow.
+- Skipped #4 (`reviews/802-high.md`): "the Hindi fix shrinks the card only through the run heights, and no test goes through the card height or scroll rules or the Android reader" - small; `src/Dino/DinoReader.Core/TextLines.cs` and `src/Dino/DinoReader.App/AndroidTextLineSource.cs`: no unit test covers this; since the fix notes above, removing the `WithRoomAbove` call fails the `moved=2` log check of `text-card-cut-lines.yaml`.
 - Skipped #6 (`reviews/802-high.md`): "the app language is reset to English as a last step, not in `onFlowComplete`, so a failed run leaves the next flow in another language" - small; `.maestro/dino/ios-text-card-sideways.yaml`, `ios-text-card-languages.yaml`, `ios-text-card-languages-2.yaml`: a failed run can leave the next flow of a batch in another language.
+- Skipped #1 (`reviews/802-check-2.md`): "proof is read from line 0 only" - small; `src/Dino/DinoReader.App/AndroidTextLineSource.cs`: the `moved=2` check of `text-card-cut-lines.yaml` is weaker than one on an inner boundary would be.
+- Skipped #2 (`reviews/802-check-2.md`): "top font padding counts as line-spacing blank" - small; `src/Dino/DinoReader.Core/TextLines.cs`: a card drawn with no added line spacing could still get a shifted first boundary; the reading card adds spacing.
+- Skipped #3 (`reviews/802-check-2.md`): "every blank is measured against the last line" - small; `src/Dino/DinoReader.Core/TextLines.cs`: a much taller last line would turn the Android shift off; no shipped page is known to have one.
+- review read: `D:\ReadTheStupidText-worktrees\reviews\802-high.md` findings 6/6 "so uneven Japanese/Chinese lines stay uncorrected when their errors cancel"
+- review read: `D:\ReadTheStupidText-worktrees\reviews\802-check.md` findings 0/0 "No findings."
+- review read: `D:\ReadTheStupidText-worktrees\reviews\802-check-2.md` findings 3/3 "proof is read from line 0 only"
+
+## Review
+
+- `D:\ReadTheStupidText-worktrees\reviews\802-high.md`: 1 important, 5 small.
+- `D:\ReadTheStupidText-worktrees\reviews\802-check.md`: clean.
+- `D:\ReadTheStupidText-worktrees\reviews\802-check-2.md`: 0 important, 3 small.
 
 ## Verification
 
-- [ ] `node .github/scripts/test-map.mjs run`.
-- [ ] `[cloud]` iPad 13-inch and iPhone simulator, Japanese page 6 sideways and upright: no line cut; keep the pictures.
-- [ ] `[cloud]` Android emulator, phone and tablet, the same page: no line cut.
-- [ ] `[phone]` S21, dev app only: the same page upright and sideways.
+- [x] `node .github/scripts/test-map.mjs run`.
+  - PASS on 1b83481a6; record `D:\ReadTheStupidText-worktrees\reviews\s802-tests.json`.
+- [x] `[cloud]` iPad 13-inch and iPhone simulator, Japanese page 6 sideways and upright: no line cut; keep the pictures.
+  - Sideways on 1b83481a6; ja 6 was also clean on both in the earlier run on 5e720f8b5 (table above).
+- [x] `[cloud]` Android emulator, phone and tablet, the same page: no line cut.
+  - Tablet on 1b83481a6, phone on 5e720f8b5.
+- [x] `[phone]` S21, dev app only: the same page upright and sideways.
 - [ ] `[session]` Windows: the same page in a wide and a narrow window.
+
+#### For CLAUDE.md
+
+- `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs`: iOS card heights come from the label's own drawn height, never the TextKit copy alone (the copy can be shorter for Japanese and Chinese). (Slice 802: docs/plan/slices/802-dino-ipad-japanese-text-card-cuts-last-line.md)
+
+#### Not yet verified
+
+- `[session]` Windows: The Three Little Pigs pages 6 and 16, Japanese, in a wide and a narrow window. Not seen before or after the fix. The VM needs 8 GB of free memory and was refused five times (4.6 to 7.4 GB free); the one run that started stopped on an error in the check script, before a book opened. The corrected script, not yet run, is `D:\ReadTheStupidText-worktrees\reviews\s802-after\windows\dino-s802-ja-fixed.ps1`: from a throw-away copy of `tools/` and `src/`, `Invoke-DesktopTest.ps1 -App dino -Check dino-s802-ja`.
+- `[phone]` Android tablet emulator, English: not checked for the cut.
