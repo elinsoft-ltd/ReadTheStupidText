@@ -9,7 +9,7 @@
 
 **Analytics:** none: a drawing fix on an existing screen.
 
-**Touches:** `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/CaptionHint.cs` (new, over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs` (under 20 lines)
 
 **Kind:** bug
 
@@ -28,7 +28,16 @@ Dino on Windows in Persian, open the grown-up gate from the shelf, look at the l
 
 #### Work
 
-- [ ] **1.** Draw the key cap as its own bordered element that holds the key's name, placed in the sentence where the translation puts it, for both hints, in left-to-right and right-to-left languages.
+- [x] **1.** Draw the key cap as its own bordered element that holds the key's name, placed in the sentence where the translation puts it, for both hints, in left-to-right and right-to-left languages.
 - [ ] **2.** Look at the other right-to-left languages (Arabic) and at English on the same build.
 
 **Verification:** `tools/desktop-vm/checks/dino-gate.ps1` in the Windows VM in Persian (pictures of the hold step and the question step) and once in English: each cap holds its key's name and stands at its place in the sentence.
+
+#### Built, item 1 (batch 1, cloud)
+
+- New `CaptionHint` view (`src/Dino/DinoReader.App/CaptionHint.cs`) replaces the two Labels `CardHoldHint` and `CardTypeHint` in `GatePage.xaml`. It is a wrapping, centred `FlexLayout` of runs; the key is a `Border` (white fill, Ink bold 13, the page's `e2dacb` edge, radius 6) holding a `Label`, standing where the translation puts it. The line takes its direction from its own text (`UiFlow.ForText`, Slice 96), so a Persian or Arabic sentence runs right to left. Gaps are padding, with `FlexLayout.Shrink 0`, as the app rule says.
+- `CaptionParts.Runs()` (Core, `GateKeypad.cs`) cuts the caption into runs between spaces: the key is one piece (its own space stays inside), text touching the key with no space (a full stop, a quote mark) stays in its run, and no space is ever added (Japanese and Chinese give one run). A caption with no key is one plain label, as before.
+- `LineHeight`, `Opacity`, `IsVisible` and `Place(...)` work as before (a `ContentView`); the touch hint is `ShowPlain(Gate_KeepHolding)` with no cap, shown only while holding. A screen reader gets the whole caption as one description; the pieces are out of the accessibility tree.
+- Tests: `GateKeypadTests` (runs: order, glued punctuation, RTL, no-space languages, no key) and `UiUsageGatePageTests` (wiring). `dino-gate.ps1` and the other tests find the hints by neither text nor source pattern.
+- Not verified (docs lookup failed in the cloud session): that a `FlexLayout` with `FlowDirection RightToLeft` lays its items right to left and wraps correctly on Windows. The VM check in Persian decides it; if the order is wrong there, reverse the runs for a right-to-left caption in `CaptionHint.Rebuild`.
+- Item 2 (looking at Arabic and English on Windows) is left for the PC.

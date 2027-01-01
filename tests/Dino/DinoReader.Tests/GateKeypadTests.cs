@@ -85,6 +85,36 @@ public class GateKeypadTests
         Assert.Equal(" now", parts.After);
     }
 
+    private static string[] RunsOf(string caption, string key) =>
+        [.. CaptionParts.Split(caption, key).Runs().Select(run => string.Concat(run.Select(piece => piece.IsKey ? $"[{piece.Text}]" : piece.Text)))];
+
+    [Fact]
+    public void Runs_keep_the_word_order_and_the_key_in_its_place()
+    {
+        Assert.Equal(["Type", "the", "answer,", "then", "[Enter]"], RunsOf("Type the answer, then Enter", "Enter"));
+    }
+
+    [Fact]
+    public void Runs_keep_punctuation_that_touches_the_key_beside_it_and_the_keys_own_space_inside_it()
+    {
+        Assert.Equal(["or", "hold", "the", "[Space bar]."], RunsOf("or hold the Space bar.", "Space bar"));
+        Assert.Equal(["(", "[Enter]", ")"], RunsOf("( Enter )", "Enter"));
+        Assert.Equal(["“[Enter]”", "بزن"], RunsOf("“Enter” بزن", "Enter"));
+    }
+
+    [Fact]
+    public void Runs_never_add_a_space_to_a_caption_written_without_spaces()
+    {
+        Assert.Equal(["[スペースキー]を押し続けます"], RunsOf("スペースキーを押し続けます", "スペースキー"));
+    }
+
+    [Fact]
+    public void Runs_of_a_caption_without_the_key_are_one_plain_piece()
+    {
+        IReadOnlyList<IReadOnlyList<CaptionPiece>> runs = CaptionParts.Split("Tippe die Zahl", "Enter").Runs();
+        Assert.Equal([new CaptionPiece("Tippe die Zahl", false)], runs.Single());
+    }
+
     [Theory]
     [InlineData("Tippe die Zahl", "Enter")]
     [InlineData("Anything", "")]

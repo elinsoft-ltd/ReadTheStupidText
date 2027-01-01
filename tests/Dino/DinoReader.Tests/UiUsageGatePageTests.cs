@@ -92,6 +92,21 @@ public sealed class UiUsageGatePageTests
         Assert.DoesNotMatch(@"(BackButton|BackHost|CardBack|CardBackHost)\.IsVisible", Page); // no step hides it
     }
 
+    // Slice 818: the key is its own bordered cap in a wrapping sentence, never a filled text span (which Windows drew away from its word in a right-to-left line).
+    [Fact]
+    public void The_keys_cap_is_its_own_bordered_element_and_the_touch_hint_stays_plain_text()
+    {
+        string hint = SourceText.Read(App + "CaptionHint.cs");
+        Assert.Matches(@"<local:CaptionHint x:Name=""CardHoldHint""", Xaml);
+        Assert.Matches(@"<local:CaptionHint x:Name=""CardTypeHint""", Xaml);
+        Assert.DoesNotContain("FormattedText", Page);
+        Assert.DoesNotContain("BackgroundColor = KeyCapFill", Page);
+        Assert.Contains("new Border", hint);
+        Assert.Contains("FlexWrap.Wrap", hint);
+        Assert.Contains("SemanticProperties.SetDescription(this, _caption)", hint);
+        Assert.Contains("CardHoldHint.ShowPlain(AppResources.Gate_KeepHolding);", SourceText.BodyOf(Page, "ShowCardStep"));
+    }
+
     // A screen reader or switch control: one ordinary button in place of the hold, decided once for every platform.
     [Fact]
     public void With_a_screen_reader_or_switch_control_the_hold_is_one_button_on_every_platform()
