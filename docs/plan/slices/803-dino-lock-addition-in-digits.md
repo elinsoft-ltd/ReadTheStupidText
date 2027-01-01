@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned and being built (2027-01-01).*
+*Built 2027-01-01 (PR #2970, commit 290c3b351), not merged; open checks are under Not yet verified.*
 
 **Placement:** local
 
@@ -30,11 +30,41 @@ Replaces one point of [Slice 774](774-dino-lock-once-per-visit.md): the multipli
 
 ## Work items
 
-- [ ] 1. The question maker asks the addition (tests first). The probe for *Untried* is the smallest run that shows it: the built sheet in Persian on the Android emulator (order of the sum, the spoken text in the accessibility tree).
-- [ ] 2. The gate shows the sum in digits and reads out the sentence.
-- [ ] 3. The 22 language files.
-- [ ] 4. Tests, the iOS flow helper, the Windows VM check, the review notes.
+- [x] 1. The question maker asks the addition (tests first). The probe for *Untried* is the smallest run that shows it: the built sheet in Persian on the Android emulator (order of the sum, the spoken text in the accessibility tree).
+- [x] 2. The gate shows the sum in digits and reads out the sentence.
+- [x] 3. The 22 language files.
+- [x] 4. Tests, the iOS flow helper, the Windows VM check, the review notes.
+
+## Found while checking (not fixed here)
+
+- `.maestro/dino/ios-onboarding-tour.yaml:118-121` waits for the "Unlocked" chip to go away by itself within 60 s; since Slice 774 part A nothing counts down, so the flow fails there (run 53142955219), after its three gate passes succeeded.
+- `.maestro/dino/helpers/hold-grown-up-gate.yaml:15-16`: on the tablet emulator the fixed swipe at 50%, 74% misses the hold ring, so `close-after-gate-no-crash` failed there.
 
 ## Verification
 
 Android emulator, Windows VM and iOS simulator, in English and one right-to-left language: the question on the sheet or card, the pad's digits, a wrong answer, a right answer. No release and no store submission from this slice.
+
+## What was run
+
+- Android emulator (tablet, x86_64 Debug), English and Persian: the sum reads left to right on one line, the pad's digits match, the accessibility text is the sentence, a wrong answer gives "Not quite" and new numbers, and the typed sum unlocks. `close-after-gate-no-crash` (the `gate-solve` hook) failed on the tablet layout (see Found while checking).
+- iOS simulator, run 53142955219: the iOS helper read the sum, typed the answer and unlocked three times in `ios-onboarding-tour.yaml`, which then failed on a stale timed-lock step (see Found while checking). A probe flow saw the English and Persian sentences, and its pictures show the sum left to right with Persian digits.
+- Windows VM: `dino-gate.ps1` passed in English; in Persian the sum reads left to right on one line, the pad's digits match and the UIA name is the spoken sentence (`_shots/s803/windows-en.png`, `windows-fa.png`). Seen there, older than this slice: in Persian the "Enter" key cap of the hint is drawn empty, beside the word (`GatePage.xaml.cs:121`, `KeyCapCaption`; board card `readthestupidtext/bug-gate-keycap-rtl`).
+- The "plus" words in the language files had no native check (Persian, Hindi and Japanese included).
+
+#### From review
+
+review read: reviews/s803-high.md findings 1/1 "the system font fills in unbolded"
+
+0 important findings.
+
+- Skipped #1 (`reviews/s803-high.md`): "drawn in regular weight, not bold" - small findings are listed in this slice and not fixed in this PR.
+
+#### Not yet verified
+
+- [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
+- [phone] What TalkBack actually says aloud for the sum.
+- [owner] What VoiceOver and Narrator actually say aloud for the sum.
+
+#### Small review findings (not fixed)
+
+- `src/Dino/DinoReader.Core/UiBoldRules.cs:48` the Persian and Arabic sum is drawn in regular weight, not bold; read from code (reviews/s803-high.md #1)
