@@ -2,7 +2,7 @@
 
 **Product:** Shared
 
-*Planned 2027-01-01. Follow-up of ClaudeSkills Slice 624, item A5.*
+*In progress (claimed).*
 
 **Untried:** a test file run with `TEMP`, `TMP` and `TMPDIR` pointed at its own empty folder (no test was run for this plan; the findings below are read from the code)
 
