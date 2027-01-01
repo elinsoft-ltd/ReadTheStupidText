@@ -179,10 +179,11 @@ public partial class StorePage
 
 	private void OnAuthorBackClicked(object? sender, EventArgs e) // no-tap-count: leaving the author page is navigation
 	{
+		StoryLanguageMenu.DismissOpen(StoreRoot); // the list lies on StoreRoot, so it would stay over the page underneath
 		CloseAuthorTop();
 	}
 
-	/// <summary>Back and Esc on the author page: one step back to where it was opened from; false while a book page, the Plus page or a sheet is over it, so those close first.</summary>
+	/// <summary>Back and Esc on the author page: an open story-language list first, else one step back to where it was opened from; false while a book page, the Plus page or a sheet is over it, so those close first.</summary>
 	public bool HandleAuthorBack()
 	{
 		if (!_authorOpen || _bookOpen || _plusOpen || ThankYouShown || MemberSheetView.IsVisible)
@@ -190,7 +191,11 @@ public partial class StorePage
 			return false;
 		}
 
-		CloseAuthorTop();
+		if (!StoryLanguageMenu.DismissOpen(StoreRoot))
+		{
+			CloseAuthorTop();
+		}
+
 		return true;
 	}
 

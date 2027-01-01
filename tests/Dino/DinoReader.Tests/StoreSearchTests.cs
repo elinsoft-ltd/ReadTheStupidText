@@ -366,6 +366,22 @@ public class StoreSearchUsageTests
         Assert.Matches(@"if \(!StoryLanguageMenu\.DismissOpen\(StoreRoot\)\)\s*\{\s*LeaveSearch\(\);\s*\}\s*return true;", back);
     }
 
+    [Fact]
+    public void Back_closes_an_open_language_list_and_stays_on_the_author_page()
+    {
+        string back = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "HandleAuthorBack");
+
+        Assert.Matches(@"if \(!StoryLanguageMenu\.DismissOpen\(StoreRoot\)\)\s*\{\s*CloseAuthorTop\(\);\s*\}\s*return true;", back);
+    }
+
+    [Fact]
+    public void Leaving_the_author_page_by_its_header_closes_the_language_list_first()
+    {
+        string header = SourceText.BodyOf(SourceText.Read("src/Dino/DinoReader.App/Store/StorePage.Author.cs"), "OnAuthorBackClicked");
+
+        Assert.Matches(@"StoryLanguageMenu\.DismissOpen\(StoreRoot\);[\s\S]*CloseAuthorTop\(\);", header);
+    }
+
     [Theory]
     [InlineData("OnSearchBackClicked")]
     [InlineData("OpenSearchedStory")]
