@@ -193,6 +193,18 @@ public sealed class BookDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void AWholeWriteOverHeldCopies_KeepsThem()
+    {
+        var db = new BookDatabase(DbPath);
+        db.Write(Whole(Book("a", T0)));
+        db.MarkFileHeld("a", BookFileKind.Sound, "en", T0);
+
+        db.Write(Whole(Book("a", T0), Book("b", T0.AddHours(1))));
+
+        Assert.Equal(["b"], db.Ids(BookDatabase.FilesToFetchSql, (int)BookFileKind.Sound, "en"));
+    }
+
+    [Fact]
     public void AChangesOnlyWrite_IntoAListWithNoStateWritesNothing()
     {
         var db = new BookDatabase(DbPath);

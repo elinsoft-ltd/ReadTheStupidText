@@ -204,6 +204,7 @@ public sealed class BookDatabase(string path)
             return;
         }
 
+        Dictionary<(string BookId, int Kind, string Language), long> held = HeldDates(connection);
         if (write.ReplaceAll)
         {
             foreach (string table in new[] { "book_file", "book_link", "book_text", "book" })
@@ -215,7 +216,6 @@ public sealed class BookDatabase(string path)
         write.RemovedIds.ToList().ForEach(id => DeleteBook(connection, id));
         foreach (BookRow book in write.Books)
         {
-            Dictionary<(int Kind, string Language), long> held = HeldDates(connection, book.Id);
             DeleteBook(connection, book.Id);
             InsertBook(connection, book, held);
         }
@@ -238,12 +238,12 @@ public sealed class BookDatabase(string path)
         connection.Execute("DELETE FROM book WHERE id = ?", id);
     }
 
-    /// <summary>The server dates of the copies the phone holds for one book, so writing the book again keeps them (a book may come twice).</summary>
-    private static Dictionary<(int Kind, string Language), long> HeldDates(SQLiteConnection connection, string id) =>
-        connection.Query<FileEntity>("SELECT kind AS Kind, language AS Language, phone_modified AS PhoneTicks FROM book_file WHERE book_id = ? AND phone_modified IS NOT NULL", id)
-            .ToDictionary(f => (f.Kind, f.Language), f => f.PhoneTicks!.Value);
+    /// <summary>The server dates of every copy the phone holds, read before anything is deleted, so writing a book again (one by one or in a whole read) keeps them (a book may come twice).</summary>
+    private static Dictionary<(string BookId, int Kind, string Language), long> HeldDates(SQLiteConnection connection) =>
+        connection.Query<HeldEntity>("SELECT book_id AS BookId, kind AS Kind, language AS Language, phone_modified AS PhoneTicks FROM book_file WHERE phone_modified IS NOT NULL")
+            .ToDictionary(f => (f.BookId, f.Kind, f.Language), f => f.PhoneTicks);
 
-    private static void InsertBook(SQLiteConnection connection, BookRow b, Dictionary<(int Kind, string Language), long> held)
+    private static void InsertBook(SQLiteConnection connection, BookRow b, Dictionary<(string BookId, int Kind, string Language), long> held)
     {
         connection.Execute(
             "INSERT INTO book (id, original_language, added_at, sale, product_id, price_group, price_product_id, age_min, age_max, pages, minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -263,7 +263,7 @@ public sealed class BookDatabase(string path)
             connection.Execute(
                 "INSERT INTO book_file (book_id, kind, language, server_modified, bytes, reader_format, phone_modified) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 b.Id, (int)f.Kind, f.Language, f.ServerModified.UtcTicks, f.Bytes, f.ReaderFormat,
-                f.PhoneModified?.UtcTicks ?? (held.TryGetValue(((int)f.Kind, f.Language), out long ticks) ? ticks : null));
+                f.PhoneModified?.UtcTicks ?? (held.TryGetValue((b.Id, (int)f.Kind, f.Language), out long ticks) ? ticks : null));
         }
     }
 
@@ -333,6 +333,14 @@ public sealed class BookDatabase(string path)
         public long? Bytes { get; set; }
         public int? ReaderFormat { get; set; }
         public long? PhoneTicks { get; set; }
+    }
+
+    internal sealed class HeldEntity
+    {
+        public string BookId { get; set; } = string.Empty;
+        public int Kind { get; set; }
+        public string Language { get; set; } = string.Empty;
+        public long PhoneTicks { get; set; }
     }
 
     internal sealed class StateEntity
