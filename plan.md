@@ -19,6 +19,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 814 | Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover | planned (2027-01-01); merged only after the owner has seen the cover screenshots and says go | | | [814](docs/plan/slices/814-dino-cover-whole-pages-back-cover.md) |
 | 813 | Dino: an alarm when people get no sound, a fallback or a crash | planned (2027-01-01) | | | [813](docs/plan/slices/813-dino-alarms-on-app-failures.md) |
 | 812 | Dino: the shelf and lock invariants, written down and checked against the app | planned (2027-01-01), starts after ClaudeSkills Slice 631 part A. It uses that part's file format and script. | | | [812](docs/plan/slices/812-dino-invariants-shelf-and-lock.md) |
 | 810 | Dino: sideways, the free preview's buttons never cover the first line | planned (2027-01-01) | | | [810](docs/plan/slices/810-dino-sideways-preview-bar-covers-words.md) |
