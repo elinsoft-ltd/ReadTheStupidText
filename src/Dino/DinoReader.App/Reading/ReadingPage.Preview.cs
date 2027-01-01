@@ -251,6 +251,9 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		_languageButton.IsVisible = _readable.Count >= LanguagePick.MinimumChoices;
 		ApplyLanguageChrome();
 		PlacePreviewLanguage(PreviewSplit || PreviewDuo); // Slice 698 B4: the two-way switch or the flag button on the picture
+		(double size, double topInset) = TextStyleOf(_layoutKind, Surface.Mode); // Slice 810: the text-only view's top inset follows the control too
+		Surface.SetTextStyle(size, topInset);
+		FitOverlayTransport(); // Slice 810: the control may appear after the first layout pass, so the card's room is worked out again (a no-op when it did not change)
 	}
 
 	// Slice 698 B4: a tap on a segment of the two-way switch. The same path as the list's pick: the sound first, the pick saved only after it loaded.
