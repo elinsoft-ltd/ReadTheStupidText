@@ -16,6 +16,9 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - .github/scripts/check-hidden-packs.mjs:94 the error's app version range can be wider than Windows's own minimum (reviews/s801c-high.md #7)
 - .github/workflows/tools-selftests.yml:39 `check-schema-packs.mjs` is in no workflow `paths` for this guard (reviews/s801c-high.md #8)
 - .github/scripts/ship-targets.test.mjs:1410 the `hidden-packs` job is in none of the job-name tests' lists (reviews/s801c-high.md #9)
+- tools/dino/upload-store-story.ps1:52 `-CheckOnly` exits 0 when there is no built folder and the guard did not run (reviews/s801g-high.md #2)
+- .github/scripts/check-hidden-packs.mjs:191 `--meta` rewrites `meta.json` before judging it, so a failed check leaves the file changed (reviews/s801g-high.md #3)
+- .github/scripts/check-hidden-packs.test.mjs:209 the ordering test reads the script as text and runs no PowerShell (reviews/s801g-high.md #4)
 
 ### Slice 799: The book content cache stays in this repo, whatever folder a pull is started from
 
