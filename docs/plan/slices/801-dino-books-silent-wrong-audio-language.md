@@ -53,7 +53,7 @@ A guard that fails a publish which would hide a language from a reader version `
 - [x] **B2.** Cause with file:line, written below.
 - [ ] **B3.** Fix per the four decisions, on Android, iOS and Windows, as *How part B is built* says.
 - [x] **B4.** Tests that fail before the fix, and the analytics. *(batch 1: `BookDoorTests`, `BookDoorUsageTests`, `BookDoorWiringTests`, new cases in `AudioPackWaitTests` and `ShelfArrivalsTests`, the Worker test in `worker/events.test.mjs`; event `book_closed`. The `no_pack` to `newer_app`/`delisted` relabel in `StoryVoicing` is not done, see the PR comment.)*
-- [ ] **B5.** Device flows on Android, the iOS simulator and the Windows VM, before and after.
+- [ ] **B5.** Device flows on Android, the iOS simulator and the Windows VM, before and after. *(batch 1 built no new hook or flow. The existing Debug hooks reach most reasons: `pack-repair mode=no-listing` (no list known, `offline`), `pack-repair mode=offline|online`, `force-pack-failure mode=missing|network` (`failed`), a book opened in a language with no pack. `newer_app` needs a listed pack whose reader is above the app's (`ReaderSchema.Version + 1`); the Debug test store has no such list yet, so that case needs a fixture line in `Testing/TestStore.cs`, not written here. The Debug line `[ShelfArriving] id=... state=...` shows a closed cover's state.)*
 
 ##### How part B is built (read from origin/main at `ced3ba1d1`; the session's wording, from the decisions above)
 
