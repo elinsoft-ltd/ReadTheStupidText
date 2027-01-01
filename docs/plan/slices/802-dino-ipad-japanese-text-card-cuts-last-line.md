@@ -8,7 +8,7 @@
 
 **Analytics:** none: layout fix of the existing reading card
 
-**Touches:** `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs` (over 20 lines), `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `src/Dino/DinoReader.App/AndroidTextLineSource.cs` (under 20 lines), `src/Dino/DinoReader.Core/PictureTextBook.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (over 20 lines), `.maestro/dino/ios-text-card-sideways.yaml` (over 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines), `.maestro/dino/ios-text-card-languages.yaml` (over 20 lines), `.maestro/dino/ios-text-card-languages-2.yaml` (over 20 lines), `.maestro/dino/helpers/ios-text-card-language.yaml` (over 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `tools/emulator/test-contact-sheet.ps1` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/TextLines.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs` (over 20 lines), `src/Dino/DinoReader.App/PictureTextPages.cs` (over 20 lines), `src/Dino/DinoReader.App/AndroidTextLineSource.cs` (under 20 lines), `src/Dino/DinoReader.Core/PictureTextBook.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/PictureTextBookTests.cs` (over 20 lines), `.maestro/dino/ios-text-card-sideways.yaml` (over 20 lines), `.maestro/dino/text-card-cut-lines.yaml` (under 20 lines), `.maestro/dino/ios-text-card-languages.yaml` (over 20 lines), `.maestro/dino/ios-text-card-languages-2.yaml` (over 20 lines), `.maestro/dino/helpers/ios-text-card-language.yaml` (over 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines), `tools/emulator/test-contact-sheet.ps1` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `.claude/test-map.json` (under 20 lines)
 
 ## What was seen
 
@@ -24,6 +24,34 @@
 - On iPhone and iPad the measurement is not the label itself but a second TextKit layout of its string (`src/Dino/DinoReader.App/Platforms/iOS/IosTextLineSource.cs`, `Read`, from line 38). Likely: for Japanese that copy comes out shorter than what the label draws, so the limit ends inside the last line.
 - Also possible, to rule out in item 1: the measurement never arrived and the height came from the estimate (font size x line height, `PictureTextPages.cs:992`), or it was taken before the label's width or font settled.
 - The scrolling area got this limit with Slice 740, in releases from `dino-v1.150.1`.
+
+## Cause (reproduced 2027-01-01, iPad 13-inch simulator, run 53128394979)
+
+The likely cause above is the real one: the TextKit copy is shorter than the label. The lines were read (`lines=read`, `pitch=measured`) at the label's own width, so it is neither the estimate nor an early measurement.
+
+- The label draws every line equally tall: lines x one line height gives the label's height in every row below. 72.51 and 77.34 are also the line heights measured for English.
+- The copy gives uneven lines for Japanese and Chinese (60 to 84.7 pt), so its total differs. `FitFreeCard` then limits the scrolling area to the copy's total, and the rest of the last line is hidden.
+- The log still says `cut=none`, because that check uses the same copy.
+- Why the copy is uneven is not confirmed: probably TextKit takes the height of the fallback font that holds the Japanese or Chinese characters. Apple's documentation could not be read on this.
+
+| Page | Copy, total (pt) | Label drawn (pt) | Lines x line height |
+|---|---|---|---|
+| ja 6 sideways | 490.68 | 508 | 7 x 72.51 |
+| ja 6 upright | 438.71 | 464.5 | 6 x 77.34 |
+| ja 16 sideways | 873.88 | 870.5 | 12 x 72.51 |
+| ja 16 upright | 783.45 | 773.5 | 10 x 77.34 |
+| zh 6 sideways | 343.53 | 363 | 5 x 72.51 |
+| zh 6 upright | 289.09 | 309.5 | 4 x 77.34 |
+| zh 16 sideways | 570.57 | 580.5 | 8 x 72.51 |
+| zh 16 upright | 608.61 | 619 | 8 x 77.34 |
+
+Korean, Hindi, Arabic, Farsi and English: copy and label agree within 0.5 pt on both pages, both ways up.
+
+**Fix (items 3 and 4):** the line reader corrects the copy to the height the label really draws, so every user of the lines (card height, scrolling, cut check) gets true positions.
+
+- `TextLines` (Core) gets a pure method that takes the drawn height: when it differs from the copy's total by more than 1, it returns the same lines (same starts, same top) at equal heights, drawn height / line count; otherwise, or for a height that is not positive, it returns the lines unchanged.
+- `IosTextLineSource.Read` asks the `UILabel` itself for its height at the label's width (`SizeThatFits`, less the top and bottom insets) and passes it to that method. Never `label.Height`, which can be from an older layout.
+- Tests: the method with the Japanese page 6 numbers above, and `WholeLinesHeightInPaddedCard` with the corrected lines, which must be no less than the drawn 508. The cut check of `ios-text-card-sideways.yaml` covers Japanese page 6, and its cut must be judged against the label's drawn height, not the copy's.
 
 ## Work items
 
