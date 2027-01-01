@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2027-01-01).*
+*In progress (claimed).*
 
 **Untried:** how tall iOS draws Japanese lines in the label (its fallback font) compared with the TextKit copy that `IosTextLineSource` measures
 
