@@ -19,6 +19,9 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 
 | # | Slice | Status | PR | Story | File |
 | --- | --- | --- | --- | --- | --- |
+| 828 | Dino: a message for people who already have the app | planned, on the owner's go, starts after Slice 826 part C. It uses its queue | | | [828](docs/plan/slices/828-dino-changes-message.md) |
+| 827 | Dino: a "Rate Dino" row in Settings | planned, on the owner's go | | | [827](docs/plan/slices/827-dino-rate-dino-row.md) |
+| 826 | Dino: the parent chooses how the lock opens | planned, on the owner's go, starts after Slice 818, Slice 819, Slice 825. Parts A and D build on them | | | [826](docs/plan/slices/826-dino-lock-ways.md) |
 | 825 | Dino: four test scripts that fail, or cannot run, with nothing wrong in the app | planned (2027-01-01) | | | [825](docs/plan/slices/825-dino-test-scripts-that-fail-without-an-app-fault.md) |
 | 824 | Dino: on a two-screen phone the "prices did not load" message lies across the fold | planned (2027-01-01) | | | [824](docs/plan/slices/824-dino-store-prices-message-across-the-fold.md) |
 | 823 | Dino: Back on the Sonos link screen does not go back to the Sonos app | planned (2027-01-01) | | | [823](docs/plan/slices/823-dino-sonos-back-does-not-return-to-sonos-app.md) |

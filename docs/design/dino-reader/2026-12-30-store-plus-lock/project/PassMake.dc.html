@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup: make a passcode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;family=Andika&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3f3bc4}a:hover{color:#2b2540}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:412px;height:915px;box-sizing:border-box;background:#FFF6E6;color:#2b2540;font-family:Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div role="progressbar" aria-label="Step 5 of 6" style="display:flex;gap:5px;padding:56px 20px 0"><span style="flex:1;height:5px;border-radius:3px;background:#5B57E8"></span><span style="flex:1;height:5px;border-radius:3px;background:#5B57E8"></span><span style="flex:1;height:5px;border-radius:3px;background:#5B57E8"></span><span style="flex:1;height:5px;border-radius:3px;background:#5B57E8"></span><span style="flex:1;height:5px;border-radius:3px;background:#5B57E8"></span><span style="flex:1;height:5px;border-radius:3px;background:#e0d9ca"></span></div><h1 aria-live="polite" style="margin:0;padding:14px 20px 6px;font-size:28px;font-weight:600;line-height:1.2">{{title}}</h1><p style="margin:0;padding:0 20px;font-size:16px;line-height:1.4;color:#5a5470">{{sub}}</p><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 24px"><div role="status" aria-label="{{said}}" style="display:flex;gap:16px;justify-content:center;padding:6px 0"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid #5B57E8;background:{{d0}}"></span><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid #5B57E8;background:{{d1}}"></span><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid #5B57E8;background:{{d2}}"></span><span style="width:20px;height:20px;box-sizing:border-box;border-radius:10px;border:3px solid #5B57E8;background:{{d3}}"></span></div><p role="status" style="margin:0;min-height:22px;font-size:16px;font-weight:500;color:#8A5A00">{{msg}}</p><div style="align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px"><sc-for list="{{keys}}" as="k" hint-placeholder-count="9"><button onClick="{{k.tap}}" style="height:54px;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 0 #e6e0d4;color:#2b2540;font-size:24px;font-weight:600">{{k.n}}</button></sc-for><span></span><button onClick="{{zero}}" style="height:54px;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 0 #e6e0d4;color:#2b2540;font-size:24px;font-weight:600">0</button><button onClick="{{del}}" style="height:54px;border:0;border-radius:16px;background:transparent;color:#2b2540;font-size:16px;font-weight:600">Delete</button></div></div><div style="flex:none;min-height:110px;padding:0 20px 36px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end"><sc-if value="{{done}}" hint-placeholder-val="{{false}}"><a href="OnbNotify.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:28px;background:#FF7A59;box-shadow:0 4px 0 #E2583A;color:#fff;text-decoration:none;font-weight:600;font-size:18px">Continue</a></sc-if><sc-if value="{{notDone}}" hint-placeholder-val="{{true}}"><a href="OnbNotify.dc.html" style="display:flex;align-items:center;justify-content:center;height:52px;color:#3f3bc4;text-decoration:none;font-weight:600;font-size:17px">Skip the passcode</a></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { t: "", first: "", done: false, msg: "" }; }
+renderVals() {
+const press = (k) => this.setState((x) => { if (x.done || x.t.length >= 4) return {}; const t = x.t + k; if (t.length < 4) return { t, msg: "" }; if (!x.first) return { first: t, t: "", msg: "" }; return t === x.first ? { t, done: true, msg: "" } : { t: "", first: "", msg: "The two didn\u2019t match. Start again." }; });
+const s = this.state, n = s.t.length, v = { said: n + " of 4 numbers typed", msg: s.msg, zero: () => press("0"), del: () => this.setState((x) => ({ t: x.t.slice(0, -1) })), keys: ["1","2","3","4","5","6","7","8","9"].map((k) => ({ n: k, tap: () => press(k) })) };
+for (let i = 0; i < 4; i++) v["d" + i] = i < n ? "#5B57E8" : "transparent";
+v.title = s.done ? "Passcode saved" : s.first ? "Type it once more" : "Make a passcode"; v.sub = s.done ? "Use it any time to unlock Dino." : s.first ? "The same 4 numbers again." : "4 numbers that your child doesn\u2019t know."; v.done = s.done; v.notDone = !s.done; return v; }
+}
+</script>
+</body>
+</html>
