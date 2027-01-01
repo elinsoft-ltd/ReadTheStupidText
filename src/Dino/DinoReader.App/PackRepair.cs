@@ -72,8 +72,8 @@ public sealed class PackRepair(Action<RepairScope> requestRun, Func<string, stri
 		return due;
 	}
 
-	/// <summary>Slice 801: a try of this pack runs now (begun and not yet ended), also a try again after a failed one.</summary>
-	public bool IsTrying(string bookId, string language) => _log.PercentOf(bookId, BundledTranslations.Key(language)) is not null;
+	/// <summary>Slice 801: how far the try of this pack that runs now is (begun and not yet ended, also a try again after a failed one), or null when none runs.</summary>
+	public int? PercentOf(string bookId, string language) => _log.PercentOf(bookId, BundledTranslations.Key(language));
 
 	/// <summary>A try of this pack begins: the page shows "Getting ... 0%".</summary>
 	public void Begin(string bookId, string language, int version)

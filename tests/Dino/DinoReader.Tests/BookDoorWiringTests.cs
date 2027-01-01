@@ -131,7 +131,10 @@ public sealed class BookDoorWiringTests
         Assert.DoesNotContain("Children.Add(_badge", cover);
 
         string packs = App("ShelfAudioPacks.cs");
-        Assert.Contains("reason == BookDoorReason.Failed && Repair.IsTrying(id, language) ? BookDoorReason.Coming : reason", packs);
+        Assert.Contains("BookDoor.Drawn(reason, Repair.PercentOf(id, language) is not null, RunBrings(language, id, ExpectationFor(id, language) == PackExpectationKind.Expected), HasNetwork(id, language))", packs);
+        Assert.Contains("PercentOnItsWay(id, BundledTranslations.Key(language)) ?? Repair.PercentOf(id, language) ?? 0;", packs); // no 0% flash between the install and the rescan
+        int retire = packs.IndexOf("run.Cts.Cancel(); // outside the lock; safe on a finished run", StringComparison.Ordinal);
+        Assert.Matches(@"^[^\n]*\n\s*RaiseChanged\(\);", packs[retire..]); // every run's end redraws, so a cover asked for and never tried gets its badge back
         int conclude = packs.IndexOf("private async Task<ShelfAudioInstall> ConcludeAsync", StringComparison.Ordinal);
         int scanned = packs.IndexOf("await RescanAsync();", conclude, StringComparison.Ordinal);
         Assert.True(scanned > conclude && scanned < packs.IndexOf("Repair.End(id, code, PackOutcome.Ok", conclude, StringComparison.Ordinal), "the snapshot holds the pack before the cover redraws");

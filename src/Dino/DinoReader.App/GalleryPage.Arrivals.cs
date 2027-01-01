@@ -157,7 +157,7 @@ public partial class GalleryPage
 		}
 	}
 
-	// Slice 801: the sound's own progress (raised on any thread, up to 100 times a pack) only redraws the dark covers on show: no tile is built, and no disk or server is read.
+	// Slice 801: the sound's own progress (raised on any thread, up to 100 times a pack) only redraws the dark covers on show: no tile is built and no server is asked, but each cover runs the door rule again on this thread (preferences, the network state).
 	// A door that opened is drawn bright here; its tile turns readable when the run publishes (OnShelfAudioChanged).
 	private void OnShelfSoundProgress()
 	{

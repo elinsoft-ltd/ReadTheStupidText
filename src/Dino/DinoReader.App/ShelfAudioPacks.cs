@@ -364,10 +364,17 @@ public sealed class ShelfAudioPacks
 			return null;
 		}
 
-		int percent = _store.Packs.PercentOnItsWay(id, BundledTranslations.Key(language)) ?? 0;
-		BookDoorReason drawn = reason == BookDoorReason.Failed && Repair.IsTrying(id, language) ? BookDoorReason.Coming : reason; // a try again is drawn as coming: no retry badge, and it brightens
-		return (reason, ShelfArrivals.ClosedCover(item, drawn, percent));
+		int percent = _store.Packs.PercentOnItsWay(id, BundledTranslations.Key(language)) ?? Repair.PercentOf(id, language) ?? 0; // the try's own percent covers the moment between the install and the rescan
+		return (reason, ShelfArrivals.ClosedCover(item, DrawnReason(id, language, reason), percent));
 	}
+
+	// Slice 801: a failed book tried now, or asked for and waiting its turn, is drawn as coming: no retry badge, and it brightens (BookDoor.Drawn).
+	private BookDoorReason DrawnReason(string id, string language, BookDoorReason reason) =>
+		reason != BookDoorReason.Failed
+			? reason
+			: BookDoor.Drawn(reason, Repair.PercentOf(id, language) is not null, RunBrings(language, id, ExpectationFor(id, language) == PackExpectationKind.Expected), HasNetwork(id, language));
+
+	private bool HasNetwork(string id, string language) => Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
 
 	private BookDoorAnswer DoorOfBook(string id, Story? book, string language, bool? soundOnPhone)
 	{
@@ -379,8 +386,7 @@ public sealed class ShelfAudioPacks
 		bool onPhone = soundOnPhone ?? HasPack(language, id);
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
 		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;
-		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
-		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, online));
+		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, HasNetwork(id, language)));
 	}
 
 	// Slice 801: whether every line of a store book is a family recording in this language, counted as the Record screen counts them, in the background.
@@ -739,7 +745,6 @@ public sealed class ShelfAudioPacks
 	// registered in the same step (Slice 720) so a waiting read never finds no run between the two; one request, one extra run.
 	private Run? End(Run run)
 	{
-		bool published;
 		Run? next;
 		lock (_gate)
 		{
@@ -751,19 +756,14 @@ public sealed class ShelfAudioPacks
 				return null;
 			}
 
-			published = ended.Published;
-			if (published)
+			if (ended.Published) // a quiet run that never showed anything leaves the earlier visible state (its "no audio" and "failed" lines) alone
 			{
 				_states[run.Code] = ShelfRunBook<Run>.StateAfterEnd(run.State);
 			}
 		}
 
 		run.Cts.Cancel(); // outside the lock; safe on a finished run (the source is never disposed)
-		if (published) // a quiet run that never showed anything leaves the earlier visible state (its "no audio" and "failed" lines) alone
-		{
-			RaiseChanged();
-		}
-
+		RaiseChanged(); // Slice 801: also after a quiet run that showed nothing: a book it was asked for and never tried is drawn as failed again, never left as coming
 		return next;
 	}
 

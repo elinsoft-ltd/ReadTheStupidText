@@ -147,6 +147,55 @@ public sealed class BookDoorTests
         Assert.True(books.IsWhole(lines, "de"));
     }
 
+    private sealed class DoorRun(Task previous) : ShelfRun("de", false, previous);
+
+    // How a failed book's cover is drawn while no try of it runs, from the run book's own answer.
+    private static BookDoorReason DrawnFailed(ShelfRunBook<DoorRun> runs, bool online = true) =>
+        BookDoor.Drawn(BookDoorReason.Failed, trying: false, runs.IsOnItsWay("de", "pigs", expected: true), online);
+
+    // A live run that failed this book earlier and still fetches another one.
+    private static (ShelfRunBook<DoorRun> Runs, DoorRun Run) RunPastTheBook()
+    {
+        var runs = new ShelfRunBook<DoorRun>();
+        DoorRun run = runs.Begin("de", visible: false, allowed: true, previous => new DoorRun(previous)).Run!;
+        run.Pending.Add("other");
+        run.Planned = true;
+        return (runs, run);
+    }
+
+    [Fact]
+    public void A_failed_book_is_drawn_as_coming_while_it_is_asked_for_and_waits_its_turn()
+    {
+        (ShelfRunBook<DoorRun> runs, DoorRun run) = RunPastTheBook();
+        Assert.Equal(BookDoorReason.Failed, DrawnFailed(runs)); // failed, not asked: the badge stays
+
+        runs.Ask("de", ["pigs"]);
+        Assert.Equal(BookDoorReason.Coming, DrawnFailed(runs));
+        Assert.Equal(BookDoorReason.Failed, DrawnFailed(runs, online: false)); // no network: the badge comes back
+
+        run.Handled("pigs");
+        Assert.Equal(BookDoorReason.Failed, DrawnFailed(runs)); // the try ended and failed again
+    }
+
+    [Fact]
+    public void An_ask_that_ends_without_a_try_brings_the_badge_back()
+    {
+        (ShelfRunBook<DoorRun> runs, DoorRun run) = RunPastTheBook();
+        runs.Ask("de", ["pigs"]);
+
+        runs.End(run);
+
+        Assert.Equal(BookDoorReason.Failed, DrawnFailed(runs));
+    }
+
+    [Fact]
+    public void A_try_that_runs_is_drawn_as_coming_and_only_a_failed_book_is_redrawn()
+    {
+        Assert.Equal(BookDoorReason.Coming, BookDoor.Drawn(BookDoorReason.Failed, trying: true, onItsWay: false, online: false));
+        Assert.All(Enum.GetValues<BookDoorReason>().Where(reason => reason != BookDoorReason.Failed),
+            reason => Assert.Equal(reason, BookDoor.Drawn(reason, trying: true, onItsWay: true, online: true)));
+    }
+
     [Fact]
     public void The_reasons_have_their_own_analytics_words()
     {

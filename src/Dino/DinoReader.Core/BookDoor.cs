@@ -103,6 +103,14 @@ public static class BookDoor
         return BookDoorAnswer.Closed(look.Online ? BookDoorReason.Coming : BookDoorReason.Offline);
     }
 
+    /// <summary>
+    /// How a closed book's cover is drawn: a failed one is drawn as coming while its sound is being tried, or while it is asked for and waits its turn and there is a network. An ask that came to nothing is neither,
+    /// so its retry badge comes back.
+    /// </summary>
+    /// <param name="onItsWay">A live run still has to fetch the book, reads the list, or was asked for it (<see cref="ShelfRunBook{TRun}.IsOnItsWay"/>).</param>
+    public static BookDoorReason Drawn(BookDoorReason reason, bool trying, bool onItsWay, bool online) =>
+        reason == BookDoorReason.Failed && (trying || (onItsWay && online)) ? BookDoorReason.Coming : reason;
+
     /// <summary>The analytics word of a reason (Slice 801), the first half of the <c>book_closed</c> detail (<see cref="BookDoorUsage"/>).</summary>
     public static string Word(BookDoorReason reason) => reason switch
     {
