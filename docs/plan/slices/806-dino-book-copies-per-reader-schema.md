@@ -73,7 +73,7 @@ Decided by the planning session:
 
 - [ ] **B1.** The public host answers only for a book that is listed and free; anything else is a 404 at once, also when the file is still in the bucket or the cache. If A1's probe failed: our Worker reads free files from the public bucket by a binding, keeps them in its own cache, and the public address is switched off. Tests: free, paid, withdrawn, unknown; a resumed download.
 - [ ] **B2.** A withdrawn book gets `withdrawn` in its `meta.json` instead of losing the file, and is then a 404 everywhere, as today. The limits on how many books one run may withdraw stay. A book that comes back is listed again by an ordinary publish.
-- [ ] **B3.** Every delete in the publisher and the PC script goes (the five named in *Found*), after B1 and B2 work.
+- [ ] **B3.** Every delete in the publisher and the PC script goes (the five named in *Found*), after B1 and B2 work. The Watch line of Slice 570 in `plan.md` (the purge path of `deletePaidPublicFiles`) is dropped in the index pass after this merges: the function is gone.
 - [ ] **B4.** A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**

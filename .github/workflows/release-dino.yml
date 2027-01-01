@@ -359,7 +359,8 @@ jobs:
       !cancelled()
       && needs.shared.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Slice 800 B2: the script asks the live list once a minute for up to 30 minutes before it fails (a release that raised the reader number waits for dino-store.yml to refresh the listing), plus the reads.
+    timeout-minutes: 40
     steps:
       - name: Checkout (the released commit's schema file and the script)
         uses: actions/checkout@v7

@@ -32,7 +32,7 @@ public sealed class PackRepair(Action<RepairScope> requestRun, Func<string, stri
 	private const string Tag = "pack repair";
 	private readonly PackRepairLog _log = new();
 	private readonly object _gate = new();
-	private readonly Dictionary<string, DateTimeOffset> _lastOpened = [];
+	private readonly BookAskThrottle _opened = new(OpenThrottle);
 	private Timer? _timer;
 	private int _lastPercentRaised = -1;
 	private string? _lastPercentKey;
@@ -71,6 +71,9 @@ public sealed class PackRepair(Action<RepairScope> requestRun, Func<string, stri
 
 		return due;
 	}
+
+	/// <summary>Slice 801: how far the try of this pack that runs now is (begun and not yet ended, also a try again after a failed one), or null when none runs.</summary>
+	public int? PercentOf(string bookId, string language) => _log.PercentOf(bookId, BundledTranslations.Key(language));
 
 	/// <summary>A try of this pack begins: the page shows "Getting ... 0%".</summary>
 	public void Begin(string bookId, string language, int version)
@@ -151,9 +154,10 @@ public sealed class PackRepair(Action<RepairScope> requestRun, Func<string, stri
 
 	/// <summary>
 	/// Opening a book whose pack is expected and missing in <paramref name="languages"/>: while offline each is recorded Offline (keeping the version last asked for), so the network coming back retries it even
-	/// when no listing was read; then its packs are tried at once, ignoring the hour (Decision 2). The same book is not asked for again within a few seconds.
+	/// when no listing was read; then its packs are tried at once, ignoring the hour (Decision 2). The same book is not asked for again within a few seconds,
+	/// unless a person asked (<paramref name="byPerson"/>, Slice 801).
 	/// </summary>
-	public void OnBookOpened(string bookId, IEnumerable<string> languages)
+	public void OnBookOpened(string bookId, IEnumerable<string> languages, bool byPerson = false)
 	{
 		if (!IsOnline())
 		{
@@ -166,15 +170,9 @@ public sealed class PackRepair(Action<RepairScope> requestRun, Func<string, stri
 			Changed?.Invoke();
 		}
 
-		DateTimeOffset now = DateTimeOffset.UtcNow;
-		lock (_gate)
+		if (!_opened.Allows(bookId, DateTimeOffset.UtcNow, byPerson))
 		{
-			if (_lastOpened.TryGetValue(bookId, out DateTimeOffset last) && now - last < OpenThrottle)
-			{
-				return;
-			}
-
-			_lastOpened[bookId] = now;
+			return;
 		}
 
 		AudioPackLog.Write($"{Tag} {bookId}: opened, missing packs are tried now");

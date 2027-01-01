@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DinoReader.Core;
 using Microsoft.Maui.Networking;
 using Sirous.Reading.Application;
@@ -40,11 +41,16 @@ public sealed class ShelfAudioPacks
 	private readonly object _scanLock = new();
 	private TaskCompletionSource _scanDone = new();
 
+	private readonly IServiceProvider _services;
+	private readonly FamilyRecordedBooks _recorded; // Slice 801: the store books the family recorded from the first to the last line; their door needs no store sound
+	private readonly ConcurrentDictionary<string, Story> _shelfBooks = new(StringComparer.OrdinalIgnoreCase); // Slice 801: the shelf's own copy of each store book, as the shelf last asked for its cover
 	private readonly StagedBookUpdates _staged;
 	private readonly IBookTextSync _textSync; // Slice 313: brings a behind book's text up to date before its pack is planned (injected, so no start-up path can forget it)
 
-	public ShelfAudioPacks(StoreClient store, IBookTextSync textSync, StagedBookUpdates staged)
+	public ShelfAudioPacks(StoreClient store, IBookTextSync textSync, StagedBookUpdates staged, IServiceProvider services)
 	{
+		_services = services;
+		_recorded = new FamilyRecordedBooks(IsWhollyRecordedAsync, work => _ = BackgroundWork.Run(FallbackArea.Library, () => Task.Run(work), FallbackReason.ShelfRebuildOther), RaiseChanged);
 		_store = store;
 		_textSync = textSync;
 		_staged = staged;
@@ -120,6 +126,41 @@ public sealed class ShelfAudioPacks
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(bookId, language, pack.Version);
 		return PackExpectation.For(listed, _store.LiveListingRead, true, language, own, StoryLanguages.Current().Main, rejected);
 	}
+
+	/// <summary>
+	/// Slice 801: a person's ask for a closed book's sound (a tap on its cover, the retry badge, a language change): the repair tries at once, and a remembered Cancel of that language is lifted, because the quiet runs
+	/// skip a cancelled language and the book would otherwise stay closed for good.
+	/// </summary>
+	public void AskForSound(string id, string language)
+	{
+		Repair.OnBookOpened(id, [language], byPerson: true); // a retry tap right after an ask is not swallowed by the 30 s hold
+		string key = BundledTranslations.Key(language);
+		if (Marked().Any(cancelled => BundledTranslations.Key(cancelled) == key))
+		{
+			Start(language);
+		}
+	}
+
+	/// <summary>Slice 801: a store list is in memory, so the door rule may be asked for the whole shelf without waiting for the saved list.</summary>
+	public bool ListReadyNow => _store.ListReadyNow;
+
+	/// <summary>Slice 801: the saved list is not in memory yet, or its load failed; the shelf reads it in the background and looks again.</summary>
+	public bool ListStillToRead => _store.ListStillToRead;
+
+	/// <summary>Slice 801: the language a book opens in: the child's pick when the phone holds the book's sound in it, else the main language. Reads the snapshot only.</summary>
+	public string OpeningLanguage(Story book) => book.SourceId is { } id ? OpeningLanguage(id) : StoryLanguages.Current().Main;
+
+	/// <summary>Slice 801: the same by the book's store id.</summary>
+	public string OpeningLanguage(string id)
+	{
+		string main = StoryLanguages.Current().Main;
+		string pick = StoryLanguages.Pick();
+		return OffersBook(pick, main, id) ? pick : main;
+	}
+
+	/// <summary>Slice 801 (analytics): how many of the family's languages have this book's sound on the phone. Reads the snapshot only.</summary>
+	public int PackLanguagesOnPhone(Story book) =>
+		book.SourceId is { } id ? StoryLanguages.Current().All.Select(BundledTranslations.Key).Distinct().Count(language => HasPack(language, id)) : 0;
 
 	/// <summary>Slice 360: the family languages and the book's own (Slice 720 D2; cancelled ones left out) in which this store book's pack is expected and not on the phone, read from the pack folders (a few small folder listings). Opening the book tries these at once.</summary>
 	public IReadOnlyList<string> MissingExpectedLanguages(Story book)
@@ -283,8 +324,90 @@ public sealed class ShelfAudioPacks
 		bool onItsWay = percent is not null || RunBrings(language, id, expected);
 		bool installed = _store.Packs.InstalledVersion(id, key) is not null;
 		bool online = Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
-		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0);
+		return new PackWaitLook($"{id}/{key}", onItsWay, installed, expected, online, percent ?? 0, DoorOf(book, language, installed).Reason);
 	}
+
+	/// <summary>
+	/// Slice 801: the one door rule (<see cref="BookDoor"/>) for a shelf book in a reading language, from what the shelf already knows: the list in memory, the installed-packs snapshot, the repair log and the network flag. It reads no file
+	/// and asks no server, so the shelf may ask it for every tile. <paramref name="soundOnPhone"/> is given by a caller that has just looked at the disk.
+	/// </summary>
+	public BookDoorAnswer DoorOf(Story book, string language, bool? soundOnPhone = null) =>
+		book.SourceId is { } id ? DoorOfBook(id, book, language, soundOnPhone) : BookDoorAnswer.Open; // an own or imported book has no store sound
+
+	/// <summary>Slice 801: whether the door keeps the book closed in the language it opens in. It only asks: nothing is fetched and no Cancel is lifted.</summary>
+	public bool IsClosed(Story book) => DoorOf(book, OpeningLanguage(book)).Reason is not null;
+
+	/// <summary>Slice 801: the closed cover of a shelf book; the book is remembered, so its cover and a tap on it, which know the store id only, get the same answer.</summary>
+	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(Story book)
+	{
+		if (book.SourceId is not { } id)
+		{
+			return null;
+		}
+
+		_shelfBooks[id] = book;
+		return ClosedCoverOf(id);
+	}
+
+	/// <summary>Slice 801: the dark cover a closed shelf book wears (its reason and how far its sound is), or null when its door is open. With no list entry known it is drawn from the book on the phone.</summary>
+	public (BookDoorReason Reason, ArrivingBook Cover)? ClosedCoverOf(string id)
+	{
+		if (!_store.ListReadyNow)
+		{
+			return null; // the shelf never waits for the saved list: a cover is drawn closed once the list is in memory (the shelf is checked again then)
+		}
+
+		string language = OpeningLanguage(id);
+		Story? book = _shelfBooks.GetValueOrDefault(id);
+		if (DoorOfBook(id, book, language, null).Reason is not { } reason || (_store.ListedItem(id) ?? (book is null ? null : ShelfArrivals.StandIn(book))) is not { } item)
+		{
+			return null;
+		}
+
+		int percent = _store.Packs.PercentOnItsWay(id, BundledTranslations.Key(language)) ?? Repair.PercentOf(id, language) ?? 0; // the try's own percent covers the moment between the install and the rescan
+		return (reason, ShelfArrivals.ClosedCover(item, DrawnReason(id, language, reason), percent));
+	}
+
+	// Slice 801: a failed book tried now, or asked for and waiting its turn, is drawn as coming: no retry badge, and it brightens (BookDoor.Drawn).
+	private BookDoorReason DrawnReason(string id, string language, BookDoorReason reason) =>
+		reason != BookDoorReason.Failed
+			? reason
+			: BookDoor.Drawn(reason, Repair.PercentOf(id, language) is not null, RunBrings(language, id, ExpectationFor(id, language) == PackExpectationKind.Expected), HasNetwork(id, language));
+
+	private bool HasNetwork(string id, string language) => Repair.ViewOf(id, language, null, PackExpectationKind.Expected, installed: false).Kind != PackSoundKind.NoInternet;
+
+	private BookDoorAnswer DoorOfBook(string id, Story? book, string language, bool? soundOnPhone)
+	{
+		string key = BundledTranslations.Key(language);
+		StoreItem? listed = _store.ListedItem(id);
+		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
+		bool ownLanguage = BookDoor.OwnLanguageReads(_opened.OwnLanguageOf(id) ?? book?.Language ?? listed?.Language, language, listed, listKnown);
+		bool recorded = book is not null && _recorded.IsWhole(book, language);
+		bool onPhone = soundOnPhone ?? HasPack(language, id);
+		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
+		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;
+		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, HasNetwork(id, language)));
+	}
+
+	// Slice 801: whether every line of a store book is a family recording in this language, counted as the Record screen counts them, in the background.
+	private async Task<bool> IsWhollyRecordedAsync(Story story, string language)
+	{
+		RecordBook source = RecordSplitBook.Of(story);
+		if (await RecordBooks.InAsync(_services, story, source, language, CancellationToken.None) is not { } book)
+		{
+			return false; // the words of that language could not be made, so nobody can say that all are recorded
+		}
+
+		RecordProgress pages = RecordBooks.Progress(story, book, [], RecordMode.WholePage, language);
+		RecordProgress lines = RecordBooks.LinesProgress(story, RecordBooks.AllLines(story, book, language));
+		bool whole = IsAll(pages) || IsAll(lines);
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookDoor] recorded id={story.SourceId} language={language} whole={whole}");
+#endif
+		return whole;
+	}
+
+	private static bool IsAll(RecordProgress progress) => progress.Total > 0 && progress.Done == progress.Total;
 
 	// A run still has to fetch the book, is working out its list, or was asked for it and owes a follow-up (the Core's one answer).
 	private bool RunBrings(string language, string bookId, bool expected)
@@ -622,7 +745,6 @@ public sealed class ShelfAudioPacks
 	// registered in the same step (Slice 720) so a waiting read never finds no run between the two; one request, one extra run.
 	private Run? End(Run run)
 	{
-		bool published;
 		Run? next;
 		lock (_gate)
 		{
@@ -634,19 +756,14 @@ public sealed class ShelfAudioPacks
 				return null;
 			}
 
-			published = ended.Published;
-			if (published)
+			if (ended.Published) // a quiet run that never showed anything leaves the earlier visible state (its "no audio" and "failed" lines) alone
 			{
 				_states[run.Code] = ShelfRunBook<Run>.StateAfterEnd(run.State);
 			}
 		}
 
 		run.Cts.Cancel(); // outside the lock; safe on a finished run (the source is never disposed)
-		if (published) // a quiet run that never showed anything leaves the earlier visible state (its "no audio" and "failed" lines) alone
-		{
-			RaiseChanged();
-		}
-
+		RaiseChanged(); // Slice 801: also after a quiet run that showed nothing: a book it was asked for and never tried is drawn as failed again, never left as coming
 		return next;
 	}
 
@@ -948,9 +1065,9 @@ public sealed class ShelfAudioPacks
 		string id = pick.Item.Id;
 		if (result is PackInstall.Installed or PackInstall.AlreadyInstalled)
 		{
-			Repair.End(id, code, PackOutcome.Ok, pick.Pack.Version);
 			AudioPackLog.Write($"shelf audio {code}: {id} pack in");
 			await RescanAsync(); // the pages read the snapshot, so it is refreshed before the run publishes this book as done
+			Repair.End(id, code, PackOutcome.Ok, pick.Pack.Version); // after the snapshot, so a cover that redraws on this finds the door open, not a closed book back at 0% (Slice 801)
 			return ShelfAudioInstall.Installed;
 		}
 

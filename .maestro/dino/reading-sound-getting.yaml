@@ -1,17 +1,16 @@
-# Slice 360 (Design SS1): opening a book whose sound is missing starts the download at once, on any network, and the reading page shows "Getting {0} sound for this book - n%" (never a Wi-Fi wait).
+# Slice 360 (Design SS1), changed by Slice 801: asking for a book whose sound is missing starts the download at once, on any network; the book itself stays closed on the shelf until the sound is there (it no longer opens with "Getting {0} sound").
 # Setup: the Debug test store lists one Swedish pack (the gingerbread-man book); the app language is Swedish, so that pack is the main language's and is not on the phone. test-store mode=stall serves it in timed chunks and holds the first one for 30 s (mode=slow ended in about 3 s,
-# before a loaded emulator computed the page's sound state: kind=None only), so the download is still in flight while the pill and the marker are checked. The open-book hook opens the reading page like a tap on the tile (its OnAppearing asks PackRepair for the book's missing packs now) and plays.
-# The flow fails against the old behaviour: no repair try starts on open, so "pack repair ... try starts" and the "[Reading] sound-state kind=Getting" marker are never written (the old page showed only
-# "Waiting for Wi-Fi" or a quiet "no sound" line).
+# before a loaded emulator looked), so the download is still in flight while the closed book is checked. The open-book hook takes the same way in as a tap on the tile: the door is closed, and it asks PackRepair for the book's missing packs now.
+# The flow fails against the old behaviour: no repair try starts on open, so "pack repair ... try starts" is never written; and before Slice 801 the book opened with no sound, so "failed closed reason=coming" is never written.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK remove-audio-pack ok
 # expect-log: HOOK test-store ok stall
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473: opened, missing packs are tried now
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: try starts
-# expect-log: [Reading] sound-state kind=Getting
+# expect-log: HOOK open-book failed closed reason=coming
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/sv v1: Ok
 appId: uk.sirous.dinoreader.dbg
-name: Opening a book with its sound missing downloads it and shows the percent
+name: Asking for a book with its sound missing downloads it and keeps the book closed
 ---
 - launchApp:
     # clearState: wipes the app's data (settings, side languages, installed audio packs, own books); fine here: skip-first-run puts the four test books back and the flow needs no pack installed.
@@ -52,17 +51,17 @@ name: Opening a book with its sound missing downloads it and shows the percent
       cmd: open-book
       id: gingerbread-man
       play: "1"
+      door: check # closed on purpose: ask for the sound, answer at once
 - extendedWaitUntil:
     visible:
       id: ReadingSurface
-    timeout: 30000
-# SS1: the pill is the label with this id; no Wi-Fi wait, no card.
-- extendedWaitUntil:
-    visible:
-      id: ReadingAudioStatus
-    timeout: 30000
+    timeout: 5000
+    optional: true
+# Slice 801: the shelf stays, with the book's dark cover.
 - assertNotVisible:
-    id: ReadingSoundNote
+    id: ReadingSurface
+- assertVisible:
+    id: ArrivingCover
 # Put the test store back to the live store for later flows: the chunk wait in flight ends within 30 s and the rest are slow chunks (the mode is read each chunk), so "pack repair ...: Ok" is logged inside the runner's log wait after the flow. Margin: that line comes up to about 30 s + 7 x 350 ms after the download starts, and the runner's log wait (-LogTimeoutSeconds in run-flows.ps1, default 40 s) starts only after the flow ends, so it fits only with that default: a shorter -LogTimeoutSeconds would fail this marker.
 - launchApp:
     stopApp: false

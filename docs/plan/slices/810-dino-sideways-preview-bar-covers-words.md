@@ -26,6 +26,6 @@
 
 - Emulator and iPhone simulator: a preview sideways in English and Farsi, two books, a screenshot each with the whole first line readable.
 
-#### Open point for the owner: pictures cut at the sides on tall phones
+#### Settled: the picture size and crop stay as they are
 
-Upright, the picture fills the space and its sides are cut (Slice 174's accepted mock: "cropped to fit"). On the emulator's tall screen about 12% goes on each side, so the Wolf's page 1 loses half the Boy and the Fisherman's page 2 part of his back and of the fish. Goldilocks loses only part of the house. Nothing is built for this until the owner picks: keep characters away from the sides in new books' pictures, or show the whole picture with empty space around it.
+Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture keeps filling the space as in Slice 174's accepted mock, and the books' picture rules do not change. No work here.

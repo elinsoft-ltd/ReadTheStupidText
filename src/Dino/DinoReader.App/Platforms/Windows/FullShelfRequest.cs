@@ -110,7 +110,7 @@ internal static class FullShelfRequest
 
 			if (TakeRequest(OpenBookFileName) is { } bookId)
 			{
-				string outcome = await MainThread.InvokeOnMainThreadAsync(() => OpenBookRequestHook.OpenAsync(bookId.Trim())); // the navigation stack belongs to the UI thread
+				string outcome = await MainThread.InvokeOnMainThreadAsync(() => OpenBookRequestHook.OpenAsync(bookId.Trim(), WindowTrace.Write)); // the navigation stack belongs to the UI thread
 				WindowTrace.Write($"HOOK {OpenBookRequestHook.Name} {outcome}");
 			}
 		}

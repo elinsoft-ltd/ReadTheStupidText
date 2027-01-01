@@ -1,11 +1,12 @@
 # Slice 278 part B: no phone voice ever reads anything. A piece with no clip and no recording is shown and highlighted for a short fixed beat, one fallback is reported for it, and the read goes on
 # with the next piece as if it had played. The shelf's audio run installs pre-made audio packs from the live store a few seconds after the books land (run 5e4c1765291f: "78 of 78 pieces have a clip"),
-# so the flow first switches the Debug test store to offline (`test-store mode=offline`, set before the first-run page): the run's store listing then fails, no pack is ever installed, and every piece of
-# Three Little Pigs has no clip. The test books themselves still import (the Debug assets never touch the network).
+# so the flow first switches to the Debug test store (`test-store mode=ok`, set before the first-run page): it lists Three Little Pigs with no English sound, so no pack is ever installed and every piece has no clip.
+# (Slice 801: mode=offline no longer serves here. With no list known a store book stays closed until its sound is there; a book the list has no sound for opens.) The test books themselves still import (the Debug assets never touch the network).
 # The "[AudioPack] silent piece shown (sentence n)" lines are written by ReadingSession.BeginBeat for each piece (Debug builds reach the test-hook log): sentence 0 and then sentence 1 prove the read went on
 # after the first beat. The fallback line is the sink's first row for the kind (premade_audio:no_pack since Slice 351: with no pack installed the reason is no_pack; clip_missing needs an opened pack whose file lookup missed, Slice 529). The Play control describes itself as Pause while a beat runs (the state is Playing).
 # To see it fail against the old behaviour: before Slice 278 part B the piece was read by the device voice, so no "silent piece shown" line is ever written.
-# expect-log: HOOK test-store ok offline
+# Android and iOS alike (iOS gets the hooks as openLink through helpers/ios-hook.yaml). iOS keeps its data between flows (no clearState), so there the flow sets English and removes an earlier flow's English sound of the book itself.
+# expect-log: HOOK test-store ok ok
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK read start
 # expect-log: [AudioPack] silent piece shown (sentence 0)
@@ -14,31 +15,78 @@
 appId: uk.sirous.dinoreader.dbg
 name: A piece with no clip is shown for a beat and the read goes on
 ---
-- launchApp:
-    # clearState: wipes the app's data (settings, side languages, installed audio packs, a stored shelf order); fine here: skip-first-run puts the four test books back and no audio pack may be installed beforehand, so that every piece has no clip.
-    clearState: true
-    arguments:
-      cmd: test-store
-      mode: offline
-- extendedWaitUntil:
-    visible:
-      id: FirstRunLanguage
-    timeout: 25000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: skip-first-run
-      lang: en
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          # clearState: wipes the app's data (settings, side languages, installed audio packs, a stored shelf order); fine here: skip-first-run puts the four test books back and no audio pack may be installed beforehand, so that every piece has no clip.
+          clearState: true
+          arguments:
+            cmd: test-store
+            mode: ok
+      - extendedWaitUntil:
+          visible:
+            id: FirstRunLanguage
+          timeout: 25000
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: skip-first-run
+            lang: en
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # launchApp-restart: iOS reads launch arguments only at a start, and this is the flow's first launch on iOS (the launch above is Android only).
+      - launchApp:
+          arguments:
+            cmd: test-store
+            mode: ok
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://skip-first-run?lang=en"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://set-language?lang=en&voice=0" # skip-first-run keeps the language an earlier flow left
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 60000
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: open-book
-      id: three-little-pigs
-      play: "1"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://remove-audio-pack?id=three-little-pigs&lang=en" # an earlier flow's English sound would play instead of the silent beat
+# The shelf's audio run reads the test store's list: give it a moment, the book opens only once a list is known.
+- extendedWaitUntil:
+    visible:
+      id: StoreListNeverShown
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: open-book
+            id: three-little-pigs
+            play: "1"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://open-book?id=three-little-pigs&play=1"
 - extendedWaitUntil:
     visible:
       id: ReadingSurface

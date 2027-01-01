@@ -38,6 +38,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
+- [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.
+- [session] The next `dino-store.yml` run with part B's code (its `--refresh-readers` step).
+
+### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part C) ([slice](slices/776-dino-store-search-authors-filters.md))
+- [phone] Part C: On offer appears after a late price read without moving the covers in view, and each row keeps its sideways position.
+- [session] Part C, iPhone: On offer fills only from the checked offers.
+- [session] Part C: "Show N books" follows a late offer read while the filter sheet is open.
+- [phone] Part C: the author list finds a writer by a name typed in another story language (the test store's writers have only test names; neither the flow nor the VM check types one).
+- [session] Part C: `store_row_shown`, `store_row_opened`, `author_pick_shown`, `author_pick_left` and the new `filter_applied` values arrive live (the Worker change is live only after a merge without the skip marker starts Workers Builds).
+- [session] Part C, Windows: whether the book page's own crossed-out price shows the same thin line the card price had (not checked).
+
 ### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card ([slice](slices/802-dino-ipad-japanese-text-card-cuts-last-line.md))
 - [session] Windows: The Three Little Pigs pages 6 and 16, Japanese, in a wide and a narrow window. Never seen, before or after the fix.
 - [phone] Android tablet emulator, English: not checked for the cut.
