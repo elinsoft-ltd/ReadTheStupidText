@@ -1,5 +1,5 @@
 // Run: node --test "tools/dino/picture-lessons/*.test.mjs"
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,8 +13,16 @@ const LESSONS_FILE = '.claude/skills/create-dino-story/gemini-lessons.md';
 
 const row = (over) => ({ time: '2026-12-10T10:00:00Z', stem: 'book-a', page: 1, try: 1, group: 'g1', account: 'a@x', model: 'Hydrogen', chat: 'new', attachments: [], prompt: '', event: 'saved', file: '', reason: '', by: 'illustrator', ...over });
 
+const madeFolders = [];   // Slice 798: every folder this file makes, removed by the `after` hook below
+const makeFolder = prefix => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  madeFolders.push(dir);
+  return dir;
+};
+after(() => { for (const dir of madeFolders) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+
 function makeRepo(lines, lessons, art, finalNewline = true) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lessons-'));
+  const root = makeFolder('lessons-');
   fs.mkdirSync(path.join(root, 'content/dino/book-a'), { recursive: true });
   fs.writeFileSync(path.join(root, 'content/dino/book-a/picture-log.jsonl'), lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n') + (finalNewline ? '\n' : ''));
   fs.mkdirSync(path.join(root, '.claude/skills/create-dino-story'), { recursive: true });
@@ -291,7 +299,7 @@ test('rows are keyed by the log folder, and names like constructor are not inher
 });
 
 test('694c: a missing content/dino folder or one with no log fails loudly, exit 1 with a named reason', () => {
-  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'lessons-none-'));
+  const empty = makeFolder('lessons-none-');
   assert.throws(() => collect({ root: empty }), /pull the logs first/);
   fs.mkdirSync(path.join(empty, 'content/dino/book-a'), { recursive: true });
   assert.throws(() => collect({ root: empty }), /holds no picture-log\.jsonl line/);

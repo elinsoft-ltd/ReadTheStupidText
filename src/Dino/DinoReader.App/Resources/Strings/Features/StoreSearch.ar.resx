@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Slice 776 part A: the store search. {0} in Languages is the story languages' own names; {0} in BooksMany the number of books. -->
+  <data name="StoreSearch_Field" xml:space="preserve"><value>ابحث عن قصص ومؤلفين</value></data>
+  <data name="StoreSearch_Title" xml:space="preserve"><value>بحث</value></data>
+  <data name="StoreSearch_Clear" xml:space="preserve"><value>مسح</value></data>
+  <data name="StoreSearch_Authors" xml:space="preserve"><value>المؤلفون</value></data>
+  <data name="StoreSearch_Stories" xml:space="preserve"><value>القصص</value></data>
+  <data name="StoreSearch_BooksOne" xml:space="preserve"><value>مؤلف · كتاب واحد</value></data>
+  <data name="StoreSearch_BooksMany" xml:space="preserve"><value>مؤلف · {0} كتب</value></data>
+  <data name="StoreSearch_Nothing" xml:space="preserve"><value>لم يُعثر على شيء. جرّب كلمة أخرى.</value></data>
+  <data name="StoreSearch_Hint" xml:space="preserve"><value>اكتب عنوان قصة أو اسم مؤلف.</value></data>
+  <data name="StoreSearch_Languages" xml:space="preserve"><value>البحث في عناوين وأسماء {0}.</value></data>
+</root>

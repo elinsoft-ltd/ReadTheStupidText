@@ -32,7 +32,7 @@ public partial class StorePage
 	// The 1 px line on the fold, drawn only between two panes that have content (the home, All books or Dino Plus), never across the loading, offline or empty state.
 	private void SyncPaneLine()
 	{
-		PaneLine.IsVisible = _sizes.IsTwoPane && (ListPanel.IsVisible || AllBooksPage.IsVisible || PlusPage.IsVisible);
+		PaneLine.IsVisible = _sizes.IsTwoPane && !_searchOpen && (ListPanel.IsVisible || AllBooksPage.IsVisible || PlusPage.IsVisible); // Slice 776: no line over the search page
 	}
 
 	// A book action (Free preview, Get, Buy) started on the right pane's first book: the grown-up now works with it, so it is an opened book (D9: a fold keeps it, and its preview and end choice find it) with a back button. Not an opening: nothing is counted.
@@ -123,6 +123,7 @@ public partial class StorePage
 		ApplyHomePaneGrid(two, panes);
 		PlaceNotices(two, panes);
 		PlaceAllBooksPanes(two, panes);
+		PlaceSearchPanes(two, panes);
 		ApplyFilterPanelLook();
 		ApplyShopLanguageButtons(); // Slice 750 R2: a fold or unfold with a book page open draws or hides the two-pane home's own button at once, not only when the page is backed out
 		if (MemberSheetView.IsVisible)
@@ -164,6 +165,28 @@ public partial class StorePage
 		MemberBadgeRow.HeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
 		TwoPaneTitle.Padding = two ? new Thickness(StoreLayout.DuoSide, 0) : new Thickness(18, 22, 18, 10);
 		TwoPaneTitle.HeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+		PlaceHomeSearchField(two, panes);
+	}
+
+	// Slice 776: the home's search field stays on the left screen in two panes, off the fold.
+	private void PlaceHomeSearchField(bool two, StorePanes panes)
+	{
+		StoreSearchHomeField.HorizontalOptions = two ? LayoutOptions.Start : LayoutOptions.Fill;
+		StoreSearchHomeField.WidthRequest = two ? panes.Left - (2 * StoreLayout.DuoSide) : -1;
+		StoreSearchHomeField.Margin = new Thickness(two ? StoreLayout.DuoSide : 18, 0);
+	}
+
+	// Slice 776: the search page in two panes: the header across both (Back at the left, the language button at the right), the field on the left screen and the results on the right one, so nothing lies on the fold.
+	private void PlaceSearchPanes(bool two, StorePanes panes)
+	{
+		SearchPage.ColumnDefinitions = two
+			? [new ColumnDefinition(panes.Left), new ColumnDefinition(panes.Line), new ColumnDefinition(panes.Right)]
+			: [new ColumnDefinition(GridLength.Star)];
+		Grid.SetColumnSpan(SearchHeader, two ? 3 : 1);
+		SearchHeader.MinimumHeightRequest = two ? StoreLayout.DuoHeaderHeight : -1;
+		Grid.SetColumn(SearchScroll, two ? 2 : 0);
+		Grid.SetRow(SearchScroll, two ? 1 : 2);
+		Grid.SetRowSpan(SearchScroll, two ? 2 : 1);
 	}
 
 	// Slice 698 C2 and C5 (board duo_All_fa): All books on two panes is Back, the title, the chips, the count and the first row of three covers at the left, the 4-across grid at the right (no filter panel: the chips and the sheet do it), and the language button at
@@ -287,7 +310,7 @@ public partial class StorePage
 	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.
 	private void ApplyBottomSafeArea(bool two)
 	{
-		foreach (Layout page in new Layout[] { BookPage, PlusPage, AllBooksPage })
+		foreach (Layout page in new Layout[] { BookPage, PlusPage, AllBooksPage, SearchPage })
 		{
 			SafeAreaEdges own = _ownSafeArea.TryGetValue(page, out SafeAreaEdges kept) ? kept : _ownSafeArea[page] = page.SafeAreaEdges; // what the page had before the panes touched it: phone, tablet and Windows keep it
 			SafeAreaEdges edges = two ? new SafeAreaEdges(own.Left, own.Top, own.Right, SafeAreaRegions.Container) : own;

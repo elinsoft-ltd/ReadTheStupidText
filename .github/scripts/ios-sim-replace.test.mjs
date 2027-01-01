@@ -1,7 +1,7 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +19,12 @@ const OLD = 'AAAAAAAA-1111-2222-3333-444444444444';
 // A hung call ignores TERM and ends by itself after 40 s, so a missing cap fails a test instead of leaving a process behind.
 const HANG = 'trap "" TERM; for _ in $(seq 1 40); do sleep 1; done';
 
+const madeFolders = [];   // Slice 798: every folder `run` makes, removed by the `after` hook below
+after(() => { for (const dir of madeFolders) rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+
 function run(subcommand, mode, extraEnv = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'replace-')).replace(/\\/g, '/');
+    madeFolders.push(dir);
     writeFileSync(join(dir, 'calls'), '');
     writeFileSync(join(dir, 'github_env'), '');
     const bootedList = mode === 'booted' ? `    rtst-sim (${OLD}) (Booted)` : '    other (BBBBBBBB-0000-0000-0000-000000000000) (Booted)';
@@ -47,7 +51,7 @@ function run(subcommand, mode, extraEnv = {}) {
 export -f xcrun
 RUNNER_TEMP='${dir}' PROCESS_NAME=DinoReader BUNDLE_ID=uk.test GITHUB_ENV='${dir}/github_env' SIM_SETTLE_SECONDS=0 bash "${script}" ${subcommand}`;
     const started = Date.now();
-    const result = spawnSync(BASH, ['-c', stub], { encoding: 'utf8', env: { ...process.env, SIM_REPLACE_WARM_SECONDS: '0', ...extraEnv } });
+    const result = spawnSync(BASH, ['-c', stub], { encoding: 'utf8', env: { ...process.env, TMPDIR: dir, SIM_REPLACE_WARM_SECONDS: '0', ...extraEnv } });   // TMPDIR: the script's mktemp files go in this run's own folder
     const read = (name) => readFileSync(join(dir, name), 'utf8');
     return { ...result, seconds: (Date.now() - started) / 1000, calls: read('calls'), githubEnv: read('github_env'), dir };
 }

@@ -1,9 +1,7 @@
 ### Slice 775 — Dino: new books on the child's shelf, the preview's end, and the new book page with offers and paperbacks
 **Product:** Dino
 
-*Plan cleanup 2026-12-31 (checked: the status line, parts A to D's live claims, E1, E7, the part B "Not yet verified" lines, the two "For CLAUDE.md" lifts and the "Also seen" lists; E2 to E6 only as "not built"): **keep open**, only part E (E1 to E7) is left. No release holds B (9f16a7a7f), D (15316c582) or C1e (16b15f207); the newest is `dino-v1.152.3`. Part B's Worker route is live (deployed with 925cc01ae, Workers Builds success 08:23 UTC); part D's Worker events are not (no merge without the CI skip marker since). The paperback links already exist (see E7). Both CLAUDE.md lifts are on `main`. The picker offers part E, behind Slice 771a by order only.*
-
-*In progress (2026-12-31): part A merged as PR #2825 (d89163a9b), A1 and A2 stay open for the reading on released products; part B merged as PR #2892 (9f16a7a7f), not live yet (waits for the next batched release); part C merged as PR #2828 (f7f7a1174), C1a, C1c and C1d in PR #2854, C1e in PR #2884; part D merged as PR #2894 (15316c582), not live yet (waits for the next batched release, its Worker change for a merge without the CI skip marker); part E built (E1 to E6) on `feat/s775e`, not merged, not verified on a device, E7 open.*
+*Built (2027-01-01), all five parts: part A merged as PR #2825 (d89163a9b), part B as PR #2892 (9f16a7a7f), part C as PR #2828 (f7f7a1174) with PR #2854 and PR #2884, part D as PR #2894 (15316c582), part E as PR #2911 (0b8cebc73); E7 done, its record merged as PR #2944 (60875e199). B, C1e and D are in `dino-v1.152.4`, E in `dino-v1.152.5` (stores not read). A1, A2 and the other open checks are in `docs/plan/unverified.md`.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; the shelf and the book page are useful without search, authors or the new Plus page.
 
@@ -289,7 +287,7 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 
 **E. Paperbacks: a table, a skill and the row**
 
-*In progress (2026-12-31): E1 to E6 built on `feat/s775e` (PR #2911), checked on the S21 and the Windows VM; E7 open (needs the new Worker live).*
+*Built (part E): E1 to E6 merged as PR #2911 (0b8cebc73), checked on the S21 and the Windows VM; E7 done 2027-01-01.*
 **Touches, part E:** `worker/paperbacks.ts` (new) (over 20 lines), `worker/paperbacks.test.mjs` (new) (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-contract.test.mjs` (under 20 lines), `.claude/skills/paperback-links/SKILL.md` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (new) (over 20 lines), `tools/dino/paperbacks/paperbacks.test.mjs` (new) (over 20 lines), `CLAUDE.md` (under 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.Core/PaperbackLink.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/PaperbackLinkTests.cs` (new) (over 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/book-list.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ShelfListIndexTests.cs` (10 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** D (the row sits on its page)
 
@@ -299,7 +297,7 @@ Read before the claim (2026-12-31): the author page is Slice 776's and is not on
 - [x] **E4.** The row "Buy the paperback · On Amazon": the link in the language chosen at the top; without one, the English link with "in English"; without either, no row. It opens outside Dino with no second check. No tracking or partner code is added.
 - [x] **E5.** `paperback_shown` and `paperback_opened`, each with a test.
 - [x] **E6.** Tests: falls back to English and says so; no row without a link; a bad link in the table never breaks the book's place in the list.
-- [ ] **E7.** Fill the table with the owner's links with the E3 skill. They are already given (read 2026-12-31): `elinsoft-site` `src/data/links.ts`, `paperbackAsins` on `origin/main` (ASINs "given by the owner"): Love from Seagull Island `B0HT8BVMC6`, X Marks the Treasure `B0HT8CR9GK`, Freddy and the Slipper `B0HTBXKHKV`, Happy Birthday Seagull `B0HVK4DG5R`. The file names no language: read it from each Amazon product page. No wait on the owner; later links are added with the skill. (Replaces "when they are given; until then no row shows".)
+- [x] **E7.** *Done 2027-01-01, on the owner's "yes" that day: all four links are live as `en` (each Amazon page says English), on `amazon.co.uk`, and the live `/api/stories` shows them. The app's row on these real books is not looked at on a device yet; the app part is in `dino-v1.152.5` (test tracks).* Fill the table with the owner's links with the E3 skill. They are already given (read 2026-12-31): `elinsoft-site` `src/data/links.ts`, `paperbackAsins` on `origin/main` (ASINs "given by the owner"): Love from Seagull Island `B0HT8BVMC6`, X Marks the Treasure `B0HT8CR9GK`, Freddy and the Slipper `B0HTBXKHKV`, Happy Birthday Seagull `B0HVK4DG5R`. The file names no language: read it from each Amazon product page. No wait on the owner; later links are added with the skill. (Replaces "when they are given; until then no row shows".)
 
 **What the cloud batch built (part E, batch 1, 2026-12-31):**
 
@@ -343,9 +341,9 @@ Device results (2026-12-31):
 
 - [iPhone simulator] the row, its words and right to left, and a tap opening the browser; no iOS build of this part was compiled on this PC.
 - [session] tapping the row on Windows (the VM test package writes no usage line and has no network).
-- [session] E7 and the live test-link check: the skill adds a test link, `GET /api/stories` shows it, the app shows the row, the skill removes it. Both need the new Worker live. The night's batched release starts no Worker deploy for this change, so the Worker part is not live until a merge to `main` without the CI skip marker that touches `worker/`.
+- [phone] E7: the four links are live (2027-01-01); the paperback row on these real books is not looked at on a device yet.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-01)
 
 - Lift into `worker/CLAUDE.md`, and change the line there that says `SHARED_SCHEMA_VERSION` is 6 (line 71): "Slice 775 part E: the story list carries `paperbacks` (language to Amazon link) per book, read from the table `paperbacks` (`worker/schema/books.sql`, link rule in `worker/paperbacks.ts`); `SHARED_SCHEMA_VERSION` is 7; rows are written with the `paperback-links` skill." (Slice 775: docs/plan/slices/775-dino-shelf-preview-book-page.md)
 
@@ -365,11 +363,8 @@ The findings files are in `D:/ReadTheStupidText-worktrees/reviews`; check with `
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
-- worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
-- src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
-- worker/CLAUDE.md:71 the rule line still says `SHARED_SCHEMA_VERSION` is 6; it is 7 now (reviews/s775e-high.md #9)
+- 4 lines, moved to docs/plan/small-findings.md
+- The fifth (reviews/s775e-high.md #9, the `SHARED_SCHEMA_VERSION` line in `worker/CLAUDE.md`) was fixed in the index pass.
 
 ## Verification
 

@@ -25,7 +25,7 @@
  *   --output <name> (with --decide) writes `<name>=true|false` instead of `build=`: one `changed` job can decide for several jobs of one workflow, each from its own pass.
  *
  * ClaudeSkills Slice 601 item 5: a run newer than this one (a higher run_number than GITHUB_RUN_NUMBER) is not looked at, and a run cancelled with no job at all (a pending run a newer push replaced;
- * `cancel-in-progress` is false for pull requests) says nothing. A cancelled run with jobs still counts against the job, as before.
+ * `cancel-in-progress` is false for pull requests, the three app builds and the gate aside) says nothing. A cancelled run with jobs still counts against the job, as before.
  *
  * Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_NUMBER, PR_NUMBER, PR_HEAD_SHA, BASE_REF (default origin/main),
  * GITHUB_API_URL (default https://api.github.com).

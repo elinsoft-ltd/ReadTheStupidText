@@ -149,6 +149,49 @@ function Test-InstallProblem {
     Assert-Equal 'run-flows checks health before pm list packages' $true ($health -ge 0 -and $health -lt $pm)
 }
 
+# ClaudeSkills Slice 616: run-flows.ps1 itself stops on that refusal before its lint. The real script runs in a copy of the folder (so the activity folder is the copy's own, never the one
+# real runs share); its lint is a stub that fails, so a run that is not refused ends there, before a build or an emulator.
+function Test-RunFlowsRefusesBeforeLint {
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('rtst-refusal-test-' + [guid]::NewGuid().ToString('N'))
+    $tools = Join-Path $work 'x-worktrees\copy\tools'
+    $shell = (Get-Process -Id $PID).Path
+    $sleeper = Start-Process -FilePath $shell -ArgumentList '-NoProfile', '-Command', 'Start-Sleep -Seconds 120' -PassThru -WindowStyle Hidden
+    $saved = @{}
+    foreach ($name in 'RTST_ALLOW_TWO_EMULATORS', 'RTST_SPLIT', 'RTST_CHECK_DEADLINE_UTC', 'RTST_EMULATOR_STATE_DIR') { $saved[$name] = [Environment]::GetEnvironmentVariable($name); [Environment]::SetEnvironmentVariable($name, $null) }
+    $savedDir = $script:ActivityDir
+    $ErrorActionPreference = 'Continue'   # 5.1 turns a line on a child's error stream into a terminating error under Stop
+    try {
+        $env:RTST_EMULATOR_STATE_DIR = Join-Path $work 'state'
+        $script:ActivityDir = Join-Path $work 'x-worktrees\.activity'
+        $null = New-Item -ItemType Directory -Force (Join-Path $tools 'emulator'), (Join-Path $tools 'phone'), $script:ActivityDir
+        foreach ($folder in '', 'emulator', 'phone') { Copy-Item (Join-Path $PSScriptRoot "..\$folder\*.ps1") (Join-Path $tools $folder) }
+        Set-Content (Join-Path $tools 'emulator\lint-flows.ps1') "Write-Host 'LINT RAN'; exit 1"
+        $run = {
+            param([string[]]$Arguments)
+            $out = (& $shell -NoProfile -File (Join-Path $tools 'emulator\run-flows.ps1') -App dino -NoBuild @Arguments 2>&1 | Out-String)
+            return [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out; Refused = $out.Contains('Refusing to start flows-dino-i'); Linted = $out.Contains('LINT RAN') }
+        }
+        Add-FakeActivity 'flows-dino-i1' $sleeper.Id
+        $other = & $run @('-Instance', '2')
+        Assert-Equal "run-flows: another instance's flows end it with 1 [$($other.Out)]" 1 $other.Code
+        Assert-Equal "run-flows: it says why [$($other.Out)]" $true $other.Refused
+        Assert-Equal "run-flows: refused before the lint [$($other.Out)]" $false $other.Linted
+        $same = & $run @('-Instance', '1')
+        Assert-Equal "run-flows: the same instance goes on to the lint [$($same.Out)]" 'False True' "$($same.Refused) $($same.Linted)"
+        Clear-FakeActivities
+        Add-FakeActivity 'flows-dino-i2' $sleeper.Id
+        $split = & $run @('-Split', '-Flow', 'a,b,c,d')
+        Assert-Equal "run-flows: a split on instance 1 goes on [$($split.Out)]" 'False True' "$($split.Refused) $($split.Linted)"
+        $few = & $run @('-Split', '-Flow', 'a,b,c')
+        Assert-Equal "run-flows: too few flows to split is refused [$($few.Out)]" 'True False' "$($few.Refused) $($few.Linted)"
+    } finally {
+        foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+        $script:ActivityDir = $savedDir
+        if (-not $sleeper.HasExited) { $sleeper.Kill() }
+        Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 # Invoke-AdbBounded with a stand-in for adb: a quick answer comes back, a hung one is killed and reported as $null.
 function Test-AdbBounded {
     $savedAdb = $script:Adb
@@ -298,6 +341,7 @@ $Instance = Resolve-EmulatorInstance $Instance   # 'tablet' -> 3
 
 Test-ConcurrencyLimit
 Test-OtherInstanceRefusal
+Test-RunFlowsRefusesBeforeLint
 Test-HealthProblem
 Test-InstallProblem
 Test-InstallCheckSeesBothPackages
