@@ -1,7 +1,7 @@
 ### Slice 756 — Dino: usage counts say which campaign an install came from
 **Product:** Dino
 
-**Needs owner:** answer whether to build part B (Apple Ads install source) or skip it and compare installs by country and date instead; remove this line with the answer.
+**Go to build part B:** owner, 2027-01-01: "756, build it".
 
 *Plan cleanup 2026-12-27: keep open for part B only. Read: PR #2637 merged, release-dino run 52045640855 succeeded, elinsoft-site PR 23 merged and the live privacy page carries the install-campaign text; no iOS source code exists on `origin/main`; no answer to the part B question found in the decisions, ClaudeSkills or the owner's messages. Part A is built, so part B has no other slice or part ahead of it. The `Needs owner` line was added because the picker still offered part B (`756b`) despite the hold. The public Play page shows "Updated on Dec 21, 2026", so the two after-release checks in `unverified.md` cannot be run yet.*
 
@@ -70,7 +70,7 @@ These five are also in `docs/plan/small-findings.md`.
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines)
 **Waits for:** A (uses its field, its stored value and its Worker check)
 
-**On hold: do not build part B until the owner answers** (asked 2026-12-27: skip it for now and measure by country and date instead?). Apple's rules, read 2026-12-27, are unclear. [App Review Guideline 1.3](https://developer.apple.com/app-store/review/guidelines/): "Kids Category apps may not send personally identifiable information or device information to third parties"; no page read says whether an attribution token counts. For it, [Apple Ads help](https://ads.apple.com/app-store/help/reporting/0028-apple-ads-attribution-api): "AdServices does not engage in tracking as defined under the App Tracking Transparency framework". Facts for a later build: the token lasts 24 hours, a 404 is retried every 5 seconds, three times at most, and ad groups with age or gender settings give no attribution. No token has been read on a device.
+The owner answered on 2027-01-01: "756, build it". Apple's rules, read 2026-12-27, are unclear. [App Review Guideline 1.3](https://developer.apple.com/app-store/review/guidelines/): "Kids Category apps may not send personally identifiable information or device information to third parties"; no page read says whether an attribution token counts. For it, [Apple Ads help](https://ads.apple.com/app-store/help/reporting/0028-apple-ads-attribution-api): "AdServices does not engage in tracking as defined under the App Tracking Transparency framework". Facts for a later build: the token lasts 24 hours, a 404 is retried every 5 seconds, three times at most, and ad groups with age or gender settings give no attribution. No token has been read on a device.
 
 - [ ] **B1.** Probe: read Apple's current Kids category and AdServices rules, and get a token on a real iPhone build without a tracking question. Write the answer here. If Apple forbids it, stop part B and ask the owner.
 - [ ] **B2.** The app gets the token once and sends it to the Worker; the Worker asks Apple and answers only `apple-ads` or `organic`. The token and Apple's reply are never stored or logged. Tests: both answers, a slow answer, a refusal.
