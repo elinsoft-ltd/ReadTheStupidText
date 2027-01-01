@@ -57,6 +57,8 @@ Decided by the planning session:
 ## Work
 
 **A. The server keeps the editions and gives each app its own**
+
+*In progress (claimed).*
 **Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `.github/scripts/check-hidden-packs.mjs` (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (over 20 lines), `.github/scripts/check-schema-packs.mjs` (under 20 lines), `.github/scripts/fetch-live-audio-packs.mjs` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderCompatibility.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines), `worker/book-editions.ts` (new) (over 20 lines), `worker/book-editions.test.mjs` (new) (over 20 lines), `worker/schema/books.sql` (over 20 lines), `worker/book-sync.ts` (over 20 lines), `worker/book-sync.test.mjs` (over 20 lines), `worker/book-tables.ts` (over 20 lines), `worker/book-list.ts` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-audio.test.mjs` (over 20 lines), `worker/api-timing.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `site/dino/stats.html` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
