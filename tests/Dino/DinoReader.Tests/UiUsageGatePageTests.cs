@@ -92,13 +92,16 @@ public sealed class UiUsageGatePageTests
         Assert.DoesNotMatch(@"(BackButton|BackHost|CardBack|CardBackHost)\.IsVisible", Page); // no step hides it
     }
 
-    // Slice 818: on the hold card the sentence gets a bounded height, and MAUI reports a FlexLayout's height as its lowest child's bottom: centred lines then take (free height + their own) / 2.
+    // Slice 818: the hold step's ScrollView measures with an endless width, which a wrapping FlexLayout takes as none: one line per word. The heights are GateKeypadTests (CaptionLines); this is the wiring.
     [Fact]
-    public void The_captions_lines_are_packed_at_the_top_so_it_takes_only_its_own_height()
+    public void The_caption_is_as_high_as_its_lines_and_the_cards_content_has_a_width()
     {
         string hint = SourceText.Read(App + "CaptionHint.cs");
-        Assert.Contains("AlignContent = FlexAlignContent.Start", hint);
-        Assert.DoesNotContain("FlexAlignContent.Center", hint);
+        Assert.DoesNotContain("new FlexLayout", hint);
+        Assert.DoesNotContain("FlexLayout _", hint);
+        Assert.Contains("return new Size(lines.Width, lines.Height);", hint);
+        Assert.Contains("CaptionLines.Pack(", hint);
+        Assert.Matches(@"Card\.Padding = [^;]+;\s+(//[^\n]*\s+)*CardGrid\.WidthRequest = Math\.Max\(0, \(_shape\?\.CardWidth \?\? 0\) - Card\.Padding\.HorizontalThickness\);", SourceText.BodyOf(Page, "PlaceCardBody"));
     }
 
     // Slice 818: the key is its own bordered cap in a wrapping sentence, never a filled text span (which Windows drew away from its word in a right-to-left line).
@@ -111,7 +114,6 @@ public sealed class UiUsageGatePageTests
         Assert.DoesNotContain("FormattedText", Page);
         Assert.DoesNotContain("BackgroundColor = KeyCapFill", Page);
         Assert.Contains("new Border", hint);
-        Assert.Contains("FlexWrap.Wrap", hint);
         Assert.Contains("SemanticProperties.SetDescription(this, _caption)", hint);
         Assert.Contains("CardHoldHint.ShowPlain(AppResources.Gate_KeepHolding);", SourceText.BodyOf(Page, "ShowCardStep"));
     }

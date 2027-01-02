@@ -122,6 +122,61 @@ public class GateKeypadTests
         Assert.Equal([new CaptionPiece("Tippe die Zahl", false)], runs.Single());
     }
 
+    private static readonly CaptionRunSize[] WordsAndKey = [new(40, 20), new(60, 26), new(50, 20)];
+
+    [Fact]
+    public void Lines_that_fit_are_one_centred_line_with_each_run_centred_in_its_height()
+    {
+        CaptionLines lines = CaptionLines.Pack(WordsAndKey, 200, rightToLeft: false);
+        Assert.Equal((150, 26), (lines.Width, lines.Height));
+        Assert.Equal([new CaptionSpot(25, 3), new CaptionSpot(65, 0), new CaptionSpot(125, 3)], lines.Spots);
+    }
+
+    [Fact]
+    public void Lines_break_before_the_run_that_does_not_fit_and_the_height_is_their_sum()
+    {
+        CaptionLines lines = CaptionLines.Pack(WordsAndKey, 120, rightToLeft: false);
+        Assert.Equal((100, 46), (lines.Width, lines.Height));
+        Assert.Equal([new CaptionSpot(10, 3), new CaptionSpot(50, 0), new CaptionSpot(35, 26)], lines.Spots);
+    }
+
+    [Fact]
+    public void Lines_of_a_right_to_left_caption_start_at_the_right()
+    {
+        CaptionLines lines = CaptionLines.Pack(WordsAndKey, 120, rightToLeft: true);
+        Assert.Equal(46, lines.Height);
+        Assert.Equal([new CaptionSpot(70, 3), new CaptionSpot(10, 0), new CaptionSpot(35, 26)], lines.Spots);
+    }
+
+    [Fact]
+    public void Lines_give_a_run_wider_than_the_width_its_own_line_sticking_out_evenly()
+    {
+        CaptionLines lines = CaptionLines.Pack([new(30, 20), new(120, 20), new(30, 20)], 100, rightToLeft: false);
+        Assert.Equal((100, 60), (lines.Width, lines.Height));
+        Assert.Equal(new CaptionSpot(-10, 20), lines.Spots[1]);
+    }
+
+    // The fault itself: an endless width was taken as none, one line per word, and the hint kept that height.
+    [Theory]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NaN)]
+    [InlineData(0)]
+    public void Lines_at_an_endless_or_unknown_width_are_one_line(double width)
+    {
+        CaptionLines lines = CaptionLines.Pack(WordsAndKey, width, rightToLeft: false);
+        Assert.Equal((150, 26), (lines.Width, lines.Height));
+        Assert.Equal(0, lines.Spots[0].X);
+    }
+
+    [Fact]
+    public void Lines_after_a_narrow_pass_have_the_wide_height_and_a_rounded_width_never_breaks_one()
+    {
+        Assert.Equal(66, CaptionLines.Pack(WordsAndKey, 10, rightToLeft: false).Height);
+        Assert.Equal(26, CaptionLines.Pack(WordsAndKey, 368, rightToLeft: false).Height);
+        Assert.Equal(26, CaptionLines.Pack(WordsAndKey, 149.4, rightToLeft: false).Height);
+        Assert.Equal((0, 0), (CaptionLines.Pack([], 100, false).Width, CaptionLines.Pack([], 100, false).Height));
+    }
+
     [Theory]
     [InlineData("Tippe die Zahl", "Enter")]
     [InlineData("Anything", "")]

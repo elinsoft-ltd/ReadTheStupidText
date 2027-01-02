@@ -1,8 +1,9 @@
 # after: dino-launch
 # The grown-ups' gate in Persian, Arabic and English (Slice 818): the key in the two hint sentences is a bordered cap, which an older build drew away from its word in a right-to-left line.
 # For each language in turn: the in-app Language page (corner, Settings tab, Language row) puts the app in it, the shelf is locked, the lock opens the gate, and a picture is saved of the
-# hold step and of the question step (gate-<lang>-hold.png, gate-<lang>-question.png, next to the result file). A person compares the pictures; the check itself fails only when a gate
-# does not open, ask or unlock. A hint sentence that UI Automation does not know by its whole text is a WARNING in the result, never a failure. Ends on the locked shelf in English.
+# hold step and of the question step (gate-<lang>-hold.png, gate-<lang>-question.png, next to the result file). A person compares the pictures; the check itself fails when a gate
+# does not open, ask or unlock, when UI Automation does not know a hint by its whole sentence or finds no "Back to my books" button, and when that button stands too far under the hint
+# (an older build left an empty block between them). Those last three are collected, so every picture is still taken. Ends on the locked shelf in English.
 # The first unlock, before Persian, is in English and takes no picture. Opt-in: Invoke-DesktopTest.ps1 -App dino -Check dino-gate-languages -CopyOut <host folder>.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -11,6 +12,8 @@ $VkSpace = 0x20; $VkEnter = 0x0D; $VkDigit0 = 0x30
 $HoldMs = 3600
 $RepeatMs = 250        # a held key repeats by itself on a real keyboard; keybd_event sends one press, so repeat it by hand
 $HintWaitSec = 3
+$MaxHintGap = 60       # at 100% scale, from the top of the one-line hint to the top of the button: about 40 when right, about 170 in the build with the empty block
+$CardBackId = 'GateCardBack'
 $CardId = 'GateCard'   # the ids of GatePage.xaml
 $RingId = 'GateCardHoldRing'
 $QuestionId = 'GateQuestion'
@@ -60,6 +63,7 @@ $Texts = @{
 
 $script:Lang = 'en'
 $script:Notes = New-Object System.Collections.Generic.List[string]
+$script:Faults = New-Object System.Collections.Generic.List[string]   # what is wrong with the hints, thrown together at the end
 
 function Get-DinoWindow {
     $w = Get-AppWindows 'DinoReader.App' | Select-Object -First 1
@@ -109,15 +113,25 @@ function Save-GateShot {
     Save-WindowScreenshot -Window (Get-DinoWindow) -Path (Join-Path (Split-Path $script:ResultPath) "gate-$($script:Lang)-$Step.png")
 }
 
-function Test-HintNamed {
-    # The whole hint sentence by its exact name; missing is a warning, so every picture is still taken.
+function Get-HintGap {
+    # From the top of the hint to the top of the button, in px at 100% scale. Measured from the hint's top, not its bottom: the faulty build's hint was itself as tall as the empty block.
+    param($HintRect, $ButtonRect, [uint32] $Dpi)
+    return [int][math]::Round(($ButtonRect.Top - $HintRect.Top) * 96 / $Dpi)
+}
+
+function Test-Hint {
+    # The whole hint sentence by its exact name, and the "Back to my books" button close under it. A fault is collected, so every picture is still taken.
     param([string] $Key, [string] $Step)
     $sentence = $Texts[$script:Lang][$Key]
+    $where = "$($script:Lang) ${Step}"
     try {
-        Wait-Until { Find-UiaExact (Get-DinoWindow) $sentence } $HintWaitSec 'hint not named' | Out-Null
-        $script:Notes.Add("$($script:Lang) ${Step}: hint found by its whole sentence")
+        $hint = Wait-Until { Find-UiaExact (Get-DinoWindow) $sentence } $HintWaitSec "the hint sentence is not in UI Automation by its exact name ($Key)"
+        $button = Wait-VisibleId $CardBackId $HintWaitSec "no $CardBackId button under the hint"
+        $gap = Get-HintGap $hint.Current.BoundingRectangle $button.Current.BoundingRectangle ([NativeWindow]::Dpi([IntPtr](Get-DinoWindow).Current.NativeWindowHandle))
+        if ($gap -le 0 -or $gap -gt $MaxHintGap) { throw "the button is $gap px under the top of the hint, expected 1 to $MaxHintGap" }
+        $script:Notes.Add("${where}: hint found by its whole sentence, button $gap px under its top")
     } catch {
-        $script:Notes.Add("WARNING $($script:Lang) ${Step}: the hint sentence is not in UI Automation by its exact name ($Key)")
+        $script:Faults.Add("${where}: $($_.Exception.Message)")
     }
 }
 
@@ -169,10 +183,10 @@ function Unlock-Shelf {
     # Through the gate with real keys: hold Space, type the sum with the ordinary digit keys, Enter.
     param([switch] $WithPictures)
     Open-Gate
-    if ($WithPictures) { Save-GateShot 'hold'; Test-HintNamed 'HoldHint' 'hold' }
+    if ($WithPictures) { Save-GateShot 'hold'; Test-Hint 'HoldHint' 'hold' }
     Hold-Key $VkSpace $HoldMs
     $sum = [int](Wait-Until { Find-GateSum } 10 'FAIL no question with two numbers after holding the Space bar')
-    if ($WithPictures) { Save-GateShot 'question'; Test-HintNamed 'TypeHint' 'question' }
+    if ($WithPictures) { Save-GateShot 'question'; Test-Hint 'TypeHint' 'question' }
     foreach ($digit in ([string]$sum).ToCharArray()) { Press-Key ([byte]($VkDigit0 + [int][string]$digit)) }
     Press-Key $VkEnter
     Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) $CardId) } 15 "FAIL the gate is still up after typing $sum and Enter" | Out-Null
@@ -247,6 +261,7 @@ function Set-AppLanguage {
 $script:ResultPath = $ResultFile
 Invoke-Check -ResultFile $ResultFile -Body {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    Initialize-NativeWindow   # for the window's scale
     try {
         Unlock-Shelf
         foreach ($lang in 'fa', 'ar', 'en') {
@@ -255,6 +270,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
             $script:Notes.Add("$lang done at $([int]$watch.Elapsed.TotalSeconds) s")
         }
         Enter-KidsShelf
+        if ($script:Faults.Count -gt 0) { throw "FAIL the hints: $($script:Faults -join '; ')" }
     } catch {
         $seen = try { (Get-VisibleNames (Get-DinoWindow)) -join ' / ' } catch { 'not readable' }
         throw "[$($script:Notes -join ' | ')] in '$($script:Lang)' at $([int]$watch.Elapsed.TotalSeconds) s: $($_.Exception.Message) UI: $seen"

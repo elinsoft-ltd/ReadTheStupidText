@@ -268,6 +268,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		bool shortCard = _shape is { Short: true };
 		Card.Padding = shortCard ? CardShortPadding : CardUprightPadding;
+		// Slice 818: the hold step's ScrollView (Orientation Neither) measures its content with an endless width, so a wrapping text got the wrong height. The card's own inner width goes to the content on both steps.
+		CardGrid.WidthRequest = Math.Max(0, (_shape?.CardWidth ?? 0) - Card.Padding.HorizontalThickness);
 		CardEyebrow.FontSize = shortCard ? CardShortEyebrow : CardUprightEyebrow;
 		CardTitle.FontSize = shortCard ? CardShortTitle : CardUprightTitle;
 		TextAlignment align = shortCard ? TextAlignment.Start : TextAlignment.Center;

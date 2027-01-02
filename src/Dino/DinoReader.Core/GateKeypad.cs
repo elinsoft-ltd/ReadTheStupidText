@@ -108,3 +108,69 @@ public readonly record struct CaptionParts(string Before, string Key, string Aft
 
 /// <summary>One piece of a caption run (Slice 818): plain words, or the key's name to draw as a key cap. <paramref name="Touching"/>: a line may break here although the translation has no space, so the view adds no gap.</summary>
 public readonly record struct CaptionPiece(string Text, bool IsKey, bool Touching = false);
+
+/// <summary>The measured size of one caption run.</summary>
+public readonly record struct CaptionRunSize(double Width, double Height);
+
+/// <summary>Where a caption run's top left corner goes.</summary>
+public readonly record struct CaptionSpot(double X, double Y);
+
+/// <summary>A caption's runs packed into centred lines (Slice 818): the height is always the sum of the lines at the given width. One spot per run, in the order of the runs.</summary>
+public sealed record CaptionLines(double Width, double Height, IReadOnlyList<CaptionSpot> Spots)
+{
+    private const double RoundingSlack = 1; // a layout pass may hand back up to one pixel less than was measured: that never breaks a line
+
+    /// <summary>
+    /// Packs the runs for <paramref name="width"/>. An endless, zero or unknown width is one line. Each run is centred in its line's height and the first run of a right-to-left caption is at the right.
+    /// A run wider than the whole width has a line of its own and stands out evenly on both sides.
+    /// </summary>
+    public static CaptionLines Pack(IReadOnlyList<CaptionRunSize> runs, double width, bool rightToLeft)
+    {
+        bool known = double.IsFinite(width) && width > 0;
+        List<List<int>> lines = Break(runs, known ? width + RoundingSlack : double.PositiveInfinity);
+        double longest = lines.Select(line => line.Sum(i => runs[i].Width)).DefaultIfEmpty(0).Max();
+        double room = known ? width : longest;
+        var spots = new CaptionSpot[runs.Count];
+        double top = 0;
+        foreach (List<int> line in lines)
+        {
+            top += PlaceLine(runs, rightToLeft ? Enumerable.Reverse(line) : line, room, top, spots);
+        }
+
+        return new CaptionLines(Math.Min(longest, room), top, spots);
+    }
+
+    private static List<List<int>> Break(IReadOnlyList<CaptionRunSize> runs, double room)
+    {
+        var lines = new List<List<int>>();
+        double used = 0;
+        for (int i = 0; i < runs.Count; i++)
+        {
+            if (lines.Count == 0 || used + runs[i].Width > room)
+            {
+                lines.Add([]);
+                used = 0;
+            }
+
+            lines[^1].Add(i);
+            used += runs[i].Width;
+        }
+
+        return lines;
+    }
+
+    /// <summary>Places one line, its runs given from left to right, and returns its height.</summary>
+    private static double PlaceLine(IReadOnlyList<CaptionRunSize> runs, IEnumerable<int> line, double room, double top, CaptionSpot[] spots)
+    {
+        int[] order = [.. line];
+        double height = order.Max(i => runs[i].Height);
+        double x = (room - order.Sum(i => runs[i].Width)) / 2;
+        foreach (int i in order)
+        {
+            spots[i] = new CaptionSpot(x, top + ((height - runs[i].Height) / 2));
+            x += runs[i].Width;
+        }
+
+        return height;
+    }
+}
