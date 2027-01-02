@@ -19,6 +19,20 @@ const NO_CACHE = "no-store";
 export interface AppleAdsDeps {
   readonly fetcher?: (input: string, init: RequestInit) => Promise<Response>;
   readonly sleep?: (milliseconds: number) => Promise<void>;
+  /** The `APPLE_ADS_LIMITER` binding (6 per connection and minute). Without it the route answers 429: it never relays to Apple unlimited. */
+  readonly limiter?: RateLimit;
+}
+
+export interface AppleAdsEnv {
+  readonly APPLE_ADS_LIMITER?: RateLimit;
+}
+
+const UNKNOWN_CLIENT = "unknown";
+
+// The IP is only the limiter's key inside Cloudflare and is never written anywhere by this Worker.
+async function withinRateLimit(request: Request, limiter: RateLimit | undefined): Promise<boolean> {
+  if (limiter === undefined) return false;
+  return (await limiter.limit({ key: request.headers.get("CF-Connecting-IP") ?? UNKNOWN_CLIENT })).success;
 }
 
 export function isAppleAdsPath(pathname: string): boolean {
@@ -71,6 +85,7 @@ async function askApple(token: string, deps: AppleAdsDeps): Promise<"apple-ads" 
 
 export async function handleAppleAdsSource(request: Request, deps: AppleAdsDeps = {}): Promise<Response> {
   if (request.method !== "POST") return answer(405);
+  if (!(await withinRateLimit(request, deps.limiter))) return answer(429);
   const token = await readToken(request);
   if (token === "too-large") return answer(413);
   if (token === "" || !TOKEN_SHAPE.test(token)) return answer(400);

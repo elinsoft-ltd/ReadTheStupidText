@@ -19,8 +19,20 @@ function apple(...answers) {
     if (next instanceof Error) throw next;
     return next;
   };
-  return { calls, sleeps, deps: { fetcher, sleep: async (ms) => { sleeps.push(ms); } } };
+  return { calls, sleeps, deps: { fetcher, sleep: async (ms) => { sleeps.push(ms); }, limiter: { limit: async () => ({ success: true }) } } };
 }
+
+test("a client over the rate limit, or a Worker with no limiter binding, gets 429 and Apple is never asked", async () => {
+  const keys = [];
+  const over = apple(json(200, { attribution: true }));
+  over.deps.limiter = { limit: async ({ key }) => (keys.push(key), { success: false }) };
+  assert.equal((await handleAppleAdsSource(post(TOKEN), over.deps)).status, 429);
+  const none = apple(json(200, { attribution: true }));
+  delete none.deps.limiter;
+  assert.equal((await handleAppleAdsSource(post(TOKEN), none.deps)).status, 429);
+  assert.equal(over.calls.length + none.calls.length, 0);
+  assert.deepEqual(keys, ["unknown"]);
+});
 
 const json = (status, body) => new Response(JSON.stringify(body), { status });
 

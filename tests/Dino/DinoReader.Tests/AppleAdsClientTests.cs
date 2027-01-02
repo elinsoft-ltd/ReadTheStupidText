@@ -119,6 +119,19 @@ public class AppleAdsClientTests
         Assert.Equal(answer, json.RootElement.GetProperty("events")[0].GetProperty("installCampaign").GetString());
     }
 
+    [Theory]
+    [InlineData(true, true, true, 0.5, 0.2, true)] // everything says yes: the token may be read
+    [InlineData(false, true, true, 0.5, 0.2, false)] // the grown-up's switch is off
+    [InlineData(true, false, true, 0.5, 0.2, false)] // no remote config held yet (the default has telemetry off)
+    [InlineData(true, true, false, 0.5, 0.2, false)] // counts are off remotely
+    [InlineData(true, true, true, 0.5, 0.7, false)] // the sample rate left this launch out
+    public void TheTokenIsReadOnlyWhenCountsAreReallyOn(bool enabled, bool known, bool remote, double rate, double roll, bool expected) =>
+        Assert.Equal(expected, InstallCampaignRun.MayRead(enabled, known, new TelemetryConfig(remote, rate), roll));
+
+    [Fact]
+    public void TheCounterAsksMayReadBeforeTheTokenIsRead() =>
+        Assert.Contains("InstallCampaignRun.MayRead(Enabled, _config.HasCopy, _config.Current.Telemetry, _session.Roll)", SourceText.Read("src/Dino/DinoReader.App/UsageCounter.cs"));
+
     [Fact]
     public async Task WithCountsOffTheTokenIsNeverAskedFor()
     {
