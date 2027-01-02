@@ -133,6 +133,18 @@ public sealed class DeviceUnlockRulesTests
     }
 
     [Fact]
+    public async Task A_box_that_threw_hands_its_exception_to_the_log()
+    {
+        var thrown = new InvalidOperationException("box failed");
+        List<Exception> logged = [];
+
+        DeviceUnlockResult result = await DeviceUnlockRunner.RunAsync(GuardOf(new LockVisit()), () => throw thrown, logged.Add);
+
+        Assert.Equal(DeviceUnlockResult.Error, result);
+        Assert.Same(thrown, Assert.Single(logged));
+    }
+
+    [Fact]
     public async Task A_cancelled_box_ends_the_guard_too()
     {
         var visit = new LockVisit();

@@ -194,7 +194,8 @@ public static class DeviceUnlockRunner
 {
     public static async Task<DeviceUnlockResult> RunAsync(
         Func<Func<Task<DeviceUnlockResult>>, Task<DeviceUnlockResult>> guard,
-        Func<Task<DeviceUnlockResult>> ask)
+        Func<Task<DeviceUnlockResult>> ask,
+        Action<Exception>? onFault = null)
     {
         try
         {
@@ -205,9 +206,10 @@ public static class DeviceUnlockRunner
             // no-fallback: a cancelled box is the person's own choice, returned as Cancelled
             return DeviceUnlockResult.Cancelled;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // no-fallback: a box that threw is reported to the caller as Error, and the caller then offers another way
+            onFault?.Invoke(ex); // Core writes no log of its own: the app says where the exception goes
             return DeviceUnlockResult.Error;
         }
     }

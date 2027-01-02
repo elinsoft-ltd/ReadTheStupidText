@@ -13,9 +13,20 @@ internal sealed partial class DeviceUnlockService(ExternalActivityGuard guard) :
 
 	public Task<DeviceUnlockState> GetStateAsync() => PlatformStateAsync();
 
-	public Task<DeviceUnlockResult> AskBiometricAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskBiometricAsync);
+	public Task<DeviceUnlockResult> AskBiometricAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskBiometricAsync, TraceFault);
 
-	public Task<DeviceUnlockResult> AskPhoneCodeAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskPhoneCodeAsync);
+	public Task<DeviceUnlockResult> AskPhoneCodeAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskPhoneCodeAsync, TraceFault);
+
+	// A box that threw shows only "Error" to the caller; the reason stays on this device, for whoever reads a Debug or test build (no personal data, not sent anywhere).
+	private static void TraceFault(Exception ex)
+	{
+		string line = $"[DeviceUnlock] box fault {ex.GetType().Name} 0x{ex.HResult:X8}: {ex.Message.ReplaceLineEndings(" ")}";
+#if WINDOWS
+		WindowTrace.Write(line); // window-trace.log: the VM runs a Release test package, where Debug output is invisible
+#elif DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write(line); // tag RTST-TEST, beside the hook's answers
+#endif
+	}
 
 	public async Task<bool> ChangedSinceTrustedAsync()
 	{
