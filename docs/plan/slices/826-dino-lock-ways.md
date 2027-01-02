@@ -134,6 +134,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [ ] **A5.** A Debug hook that drives the service with a fake answer (matched, not matched, cancelled, none saved, changed, no phone code), for the scripted flows of the later parts. Nothing a user can reach changes in this part.
 
 **B. The Dino passcode: stored safely, made and typed**
+
+*In progress (claimed).*
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** none
 
