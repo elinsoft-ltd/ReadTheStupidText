@@ -14,6 +14,7 @@ import { CLIENT_HEADER, COPY_HEADER } from "./api-timing.ts";
 import { entriesFromTables, entryReadBy, isAudioLanguage, listForReader, offeredPreviewAudio, offersHd, offersPreview, offersQuick, priceOf, readersPlanFor } from "./stories.ts";
 import type { StoryEntry } from "./stories.ts";
 import { printProductOf, productsUnlocking } from "./products.ts";
+import { storyCoverKey, storyFolder } from "./download-keys.mjs";
 
 export const BOOKS_API_PATH = "/api/books";
 const BOOKS_PREFIX = "/api/books/";
@@ -316,6 +317,22 @@ function parseFileAsk(url: URL, pathname: string): Checked<FileAsk> | null {
   return { ok: true, value: { id, segment, insideNumber: inside === null ? 0 : Number(inside[1]), language, size, schema: schema.value } };
 }
 
+/**
+ * The cover, the inside pictures and the preview may be replaced at the same version, and their story routes are kept up to an hour (`public, max-age=3600`). The address sent on therefore carries the
+ * file's own marker (its etag, else its size), so a replaced file is another address and no cache gives the old bytes under the new date (review finding 1). No marker when it cannot be read.
+ */
+async function replaceableMarker(bucket: R2Bucket, given: StoryEntry, ask: FileAsk): Promise<string> {
+  const key = ask.segment === Segment.Cover ? storyCoverKey(given.id) : ask.insideNumber > 0 ? `${storyFolder(given.id)}inside-${ask.insideNumber}.jpg` : ask.segment === Segment.Preview ? `${storyFolder(given.id)}preview-v${given.version}.dino` : null;
+  if (key === null) return "";
+  try {
+    const head = await bucket.head(key);
+    const marker = String(head?.etag ?? head?.size ?? "").replace(/[^0-9a-zA-Z]/g, "");
+    return marker === "" ? "" : `&m=${marker}`;
+  } catch {
+    return ""; // no-fallback: without a marker the address is the versioned one, as before
+  }
+}
+
 async function sendOn(request: Request, env: BooksEnv, pathPrefix: string, ask: FileAsk): Promise<Response> {
   if (env.DOWNLOADS === undefined) return statusOnly(503);
   let read: Awaited<ReturnType<typeof entryReadBy>>;
@@ -325,8 +342,9 @@ async function sendOn(request: Request, env: BooksEnv, pathPrefix: string, ask: 
     return statusOnly(503); // a failed read of the folder is never a 404
   }
   if (read === null || read.given.needsNewerApp === true) return statusOnly(404);
-  const target = targetOf(read.given, ask.segment, ask.language, ask.size, ask.insideNumber);
-  if (target === null) return statusOnly(404);
+  const bare = targetOf(read.given, ask.segment, ask.language, ask.size, ask.insideNumber);
+  if (bare === null) return statusOnly(404);
+  const target = `${bare}${await replaceableMarker(env.DOWNLOADS, read.given, ask)}`;
   return statusOnly(HTTP_TEMPORARY_REDIRECT, { Location: `${pathPrefix}${target}`, [COPY_HEADER]: copyOf(read.newest, read.given, ask.segment, ask.language) });
 }
 

@@ -248,6 +248,19 @@ review read: `reviews/s789a-comment-medium.md` findings 0/0 "the YAML parses and
 - Analytics: none in this part (`book_list_sync` is part D). B6: the routes are named in `api_requests` (`books`, `books_cover`, `books_file`, `books_sound`, `books_preview`, `books_preview_sound`, `books_inside`), and a file's row carries `schema`, `book`, `language` and `copy`.
 - Not built here: nothing in C# was changed; `worker/store-tags.ts` is also read by C# tests (`dino-tests-*` groups), which the cloud cannot run.
 
+#### From review (part B)
+
+One high review (`/root/reviews/s789b-high.md`, 8 findings): 1 important, fixed; 7 small, listed below and not fixed.
+
+- Fixed important #1 (s789b-high.md): the cover, inside and preview addresses now carry the file's own marker (`&m=<etag or size>`), so a file replaced at the same version is another address and the story routes' one-hour cache cannot give the old bytes under the new date (`worker/books-api.ts` `replaceableMarker`; test "review finding 1" in `worker/books-api.test.mjs`).
+- `worker/books-api.ts` a reader schema the minimums no longer allow has no file dates, so each file of such a request falls back to the book's own date (only apps below the minimum ask) (s789b-high.md #2)
+- `worker/store-tags.ts` the tag save and its date stamp are two steps: if the isolate stops between them the tag change is never dated (s789b-high.md #3)
+- `tools/dino/authors/author-names.mjs`, `tools/dino/paperbacks/paperbacks.mjs`: the data write and its stamp are two statements in one `wrangler d1 execute --command` (listed under Not yet verified) (s789b-high.md #4)
+- `worker/book-dates.ts` inside pictures and the preview are dated by the book version only, though the story routes' comments say they may be replaced at the same version (the address now carries their marker, the date does not) (s789b-high.md #5)
+- `worker/books-api.ts` every list page re-reads all tables, the reader plan from R2 and all date rows (s789b-high.md #6)
+- `worker/books-api.ts` `modified-after=2027-02-30T00:00:00Z` is accepted and moved to 2 March instead of a 400 (s789b-high.md #7)
+- `worker/books-api.ts` the order uses `localeCompare` and the magic string "New" (s789b-high.md #8)
+
 #### Not yet verified (part B)
 
 - [session] The live server: `/api/books?schema=4&language=en` answers, under 30 KB for today's books before compression, and the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`).

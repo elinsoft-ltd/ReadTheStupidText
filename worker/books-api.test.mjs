@@ -246,6 +246,20 @@ test("B4: after a file changes, the same address sends the phone to the new file
   assert.equal((await target(w, `/api/books/${A}/sound?schema=4&language=en`)).location, `/api/stories/${A}/audio/en?v=3`);
 });
 
+test("review finding 1: a cover replaced at the same version is another address, so no cache gives the old bytes under the new date", async () => {
+  const w = await filled(world());
+  const key = `${folder(A)}cover.jpg`;
+  w.bucket.objects.set(key, "first cover");
+  const first = (await target(w, `/api/books/${A}/cover?schema=4`)).location;
+  w.bucket.objects.set(key, "a second, longer cover");
+  const second = (await target(w, `/api/books/${A}/cover?schema=4`)).location;
+  assert.match(first, new RegExp(`^/api/stories/${A}/cover\\?v=1&m=\\w+$`));
+  assert.notEqual(first, second);
+  w.bucket.objects.set(`${folder(A)}inside-1.jpg`, "x");
+  assert.match((await target(w, `/api/books/${A}/inside-1?schema=4`)).location, /&m=\w+$/);
+  assert.equal((await target(w, `/api/books/${A}/sound?schema=4&language=fa`)).location.includes("&m="), false, "a versioned file needs none");
+});
+
 test("B3: a paid book needs the same proof as today, and a free book's file comes through the CDN as today", async () => {
   const w = await filled(world());
   const follow = async (path, options, ...rest) => {
