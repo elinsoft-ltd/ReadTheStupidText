@@ -140,10 +140,14 @@ onFlowComplete:
     text: "37% less"
     childOf:
       id: StorePlusPage
-- assertVisible:
-    text: 'About .*1\.25 a month'
-    childOf:
-      id: StorePlusPage
+# Slice 834: the price a month is below the fold on a phone; it scrolls into view.
+- scrollUntilVisible:
+    element:
+      text: 'About .*1\.25 a month'
+      childOf:
+        id: StorePlusPage
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     text: '.*14\.99.*'
     childOf:

@@ -198,6 +198,65 @@ public class ShelfTitleRulesTests
         Assert.Equal((34d, 8d, 18d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
     }
 
+    // Slice 830 A1: a large system text size gives the titles more lines, so words wrap whole instead of ending in dots.
+    [Theory]
+    [InlineData(1.0, 0)]
+    [InlineData(1.3, 0)]
+    [InlineData(1.31, 1)]
+    [InlineData(1.75, 1)]
+    [InlineData(1.76, 2)]
+    [InlineData(2.25, 2)]
+    public void A_larger_text_size_adds_title_lines(double scale, int extra) => Assert.Equal(extra, ShelfTitleRules.ExtraTitleLines(scale));
+
+    [Theory]
+    [InlineData(1100, 760, true, 4)]
+    [InlineData(393, 852, false, 3)]
+    public void The_title_lines_grow_with_the_text_size_and_the_rest_stays(double w, double h, bool windows, int columns)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows);
+        ShelfTileSizes normal = ShelfTitleRules.TileSizesOf(shape, columns);
+        ShelfTileSizes large = ShelfTitleRules.TileSizesOf(shape, columns, textScale: 2.25);
+
+        Assert.Equal(normal.TitleLines + 2, large.TitleLines);
+        Assert.Equal(normal with { TitleLines = large.TitleLines }, large);
+    }
+
+    // Slice 830 F1/F2: a title that fits keeps its size with the system's text size; one that does not is drawn at the largest size, without the scale, at which it fits.
+    [Fact]
+    public void A_title_that_fits_keeps_its_full_size_and_follows_the_system()
+    {
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 2.25, (_, _) => true);
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(16, true), size);
+    }
+
+    [Fact]
+    public void A_title_with_a_long_word_gets_the_largest_size_that_fits_without_the_scale()
+    {
+        var asked = new List<(double Size, bool Follow)>();
+
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 2.25, (s, follow) => { asked.Add((s, follow)); return !follow && s <= 20; });
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(20, false), size);
+        Assert.Equal((16d, true), asked[0]);
+        Assert.Equal((36d, false), asked[1]); // what the system would have drawn, then one step down each time
+    }
+
+    [Fact]
+    public void A_title_no_size_fits_is_drawn_at_the_floor()
+    {
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 1, (_, _) => false);
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(9.6, false), size);
+    }
+
+    [Theory]
+    [InlineData("The Gingerbread Man", "Gingerbread")]
+    [InlineData("Goldilocks and the Three Bears", "Goldilocks")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void The_longest_word_is_the_one_checked_for_a_cut(string? title, string expected) => Assert.Equal(expected, ShelfTitleRules.LongestWord(title));
+
     [Fact]
     public void The_header_sizes_follow_frames_K1_to_K4()
     {
@@ -231,6 +290,18 @@ public class ShelfTitleRulesTests
         Assert.Equal(16, ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(375, 667, false)).CoverRadius);
         Assert.Equal(18, ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(820, 1180, false)).CoverRadius);
         Assert.Equal(5, ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(820, 1180, false)).ShadowOffset);
+    }
+
+    [Theory]
+    [InlineData(14, 2, 35)]
+    [InlineData(16, 2, 40)]
+    [InlineData(14, 4, 70)]
+    [InlineData(16, 3, 60)]
+    [InlineData(16, 4, 80)]
+    [InlineData(13, 3, 49)] // 48.75 rounds up
+    public void A_title_box_is_never_lower_than_its_lines_times_size_times_1_25(double size, int lines, double expected)
+    {
+        Assert.Equal(expected, ShelfTitleRules.MinTitleBox(size, lines));
     }
 
     [Fact]

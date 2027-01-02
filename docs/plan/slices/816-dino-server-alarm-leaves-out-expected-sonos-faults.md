@@ -3,7 +3,7 @@
 
 *Plan cleanup 2027-01-02: keep open, item 3 only. PR #3027 is merged, the Worker deploy from 0cbde956a succeeded (2027-01-02T01:10:16Z), and the live check recorded in `docs/plan/unverified.md` the same day saw `fault` on live rows and the saved alert still without `NOT fault=Client.*`. This cleanup could not read Ninjalog itself (no Ninjalog tool in its session). No wait is left.*
 
-*In progress: items 1, 2 and 4 merged as PR #3027 (9a9436e75); item 3 (save the alert) is open, and its wait for the Worker deploy is over (2027-01-02).*
+*Built 2027-01-02: items 1, 2 and 4 merged as PR #3027 (9a9436e75); item 3 (the alert saved in Ninjalog) done the same day. The alarm's open episode was not yet cleared.*
 
 **Untried:** none left (the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field: probed, item 1)
 
@@ -37,10 +37,11 @@
 - [x] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
   Result (live, 2027-01-01 23:23Z, last 7 days): it works. The new trigger query counts all 150 rows, which have no `fault` (`test_alert`: 1 episode, peak 150). `NOT client=speak*` in its place counts 0 (no episode). On a field only some rows have: of 8226 `api_requests` rows 2026 have `source`; `source=data*` matches 462 and `NOT source=data*` keeps 7764, which is every other row, the 6200 without `source` included.
 - [x] **2.** `worker/sonos.ts`, `worker/index.ts`, `worker/api-timing.ts`: the fault code reaches the request row. Tests: a retry row has `fault=Client.NOT_LINKED_RETRY`; an unexpected error has `fault=Server.ServiceUnavailable`; a good answer and another route have no `fault`.
-- [ ] **3.** After the Worker with item 2 is live (the merge must not carry `[skip ci]`), save `api-server-5xx-24h` as `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`, with the same filter in its display query (the whole definition is sent, as `save_alert` needs).
+- [x] **3.** After the Worker with item 2 is live (the merge must not carry `[skip ci]`), save `api-server-5xx-24h` as `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`, with the same filter in its display query (the whole definition is sent, as `save_alert` needs).
+  Done (reported by the coordinating session): saved 2027-01-02 13:42 UTC with that query and the same filter in its display query, and read back with `list_alerts`. Live rows carry `fault` since the deploy (`Client.AuthTokenExpired` 22, `NOT_LINKED_RETRY` 16, `ItemNotFound` 6, `NOT_LINKED_FAILURE` 1). `test_alert` over 2 days: one episode still open, peak 153, from Sonos rows without `fault` older than the deploy (the last at epoch 1798847248) plus 2 `other` 502s, so it should clear by itself by about 2027-01-03 01:00 UTC once they leave the 24-hour window (a Watch line in `plan.md`).
 - [x] **4.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: the field, the query, what still fires.
 
-**Built, items 2 and 4:** `handleSonos` takes an optional `reportFault` callback, called in its one catch with the fault code; `serveSonos` in `worker/index.ts` sets `timing.fault` through it, and `rowFields` adds `fault` only when set (`api-timing.ts`, `import type` of `FaultCodeName`, no runtime import cycle). Tests in `worker/api-timing.test.mjs` run `handleSonos` and `timeRequest` together (retry row, unexpected error, good answer, other route, thrown error) and pin the `index.ts` wiring by its source text. Docs: `ninjalog-queries.md` (the field and the alert query) and `worker/CLAUDE.md`. Item 3 is not done: the alert is not saved yet.
+**Built, items 2 and 4:** `handleSonos` takes an optional `reportFault` callback, called in its one catch with the fault code; `serveSonos` in `worker/index.ts` sets `timing.fault` through it, and `rowFields` adds `fault` only when set (`api-timing.ts`, `import type` of `FaultCodeName`, no runtime import cycle). Tests in `worker/api-timing.test.mjs` run `handleSonos` and `timeRequest` together (retry row, unexpected error, good answer, other route, thrown error) and pin the `index.ts` wiring by its source text. Docs: `ninjalog-queries.md` (the field and the alert query) and `worker/CLAUDE.md`. Item 3 was done after these, see its work item.
 
 ## Review
 
@@ -52,7 +53,7 @@ Review 1 (medium, `s816-medium.md`): Important findings 0. Small, not fixed:
 
 Check pass (medium, `s816-check.md`) over the merge with main, where `worker/api-timing.ts` was resolved by hand (`fault` beside main's `schema`, `book`, `language` and `copy`): 0 findings, both sides kept, no test lost. After it `npm run typecheck` passed and `worker/api-timing.test.mjs` passed (24).
 
-*resume:* the wait is gone (2027-01-02): the Worker was deployed from 0cbde956a, which holds PR #3027 (Workers Builds success 2027-01-02T01:10:16Z), so item 3 and the live checks can be done now. Before item 3, read a live `api_requests` row of a Sonos fault from after the deploy and see `fault` on it; saving the alert earlier changes nothing, since rows without `fault` still count.
+*resume:* nothing open (2027-01-02): the Worker was deployed from 0cbde956a, which holds PR #3027 (Workers Builds success 2027-01-02T01:10:16Z), and the alert is saved (item 3). The open episode is a Watch line in `plan.md`.
 
 **Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.
 

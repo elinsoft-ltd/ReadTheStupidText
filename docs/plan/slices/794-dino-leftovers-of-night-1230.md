@@ -4,9 +4,9 @@
 
 *Plan-cleanup check 2027-01-02 (run 20270102-0920, origin/main f0cbb201c): keep open, one own-work box is left (the Korean spoken lines of Love from Seagull Island). Read: both parts are released (`git tag --contains`: 2d8d806f8 first in dino-v1.152.5, ceb50bd38 in dino-v1.152.6); no open PR holds this slice. The four iPhone Duo boxes are dropped (the owner accepted the pictures), the Portuguese and Polish listen is dropped, the push topic check moved to Not yet verified, the "!"/"?" title ending moved to Outstanding work. The status and `resume:` lines below were rewritten (before: "not released yet", 8 boxes open).*
 
-*In progress: both parts merged 2026-12-31 (PR #2919, 2d8d806f8; PR #2931, ceb50bd38) and released (dino-v1.152.5 and dino-v1.152.6). Open: the Korean spoken ending and "now, the story" lines of Love from Seagull Island.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*Built 2027-01-02, no work item open: both parts merged 2026-12-31 (PR #2919, 2d8d806f8; PR #2931, ceb50bd38) and released (dino-v1.152.5 and dino-v1.152.6); the last box (the Korean spoken ending and "now, the story" lines of Love from Seagull Island) merged as PR #3102 (04cb2036f, 2027-01-02; private content PR dino-content #98). The Korean change reaches the store through `dino-store.yml` (`content.lock` changed; merged with the CI skip marker during an open release batch, so the batch release or the daily 03:30 UTC run uploads it); not uploaded yet at the index pass of 2027-01-02.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
 
-resume: (plan cleanup, 2027-01-02; any session may take it) 1 Part B box is open, the `love-from-seagull-island/audio/ko/manifest.json` one: a PC session with the private content store (`spoken` forms, 2 new clips by Google batch, book and ko pack version bumps). The small findings left under *Review* are in `docs/plan/small-findings.md`.
+resume: nothing open (2027-01-02): the last Part B box is ticked. The small findings left under *Review* are in `docs/plan/small-findings.md`.
 
 **Untried:** none
 
@@ -155,7 +155,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 - [x] tools/dino/content/shared.mjs:228 `makeReadOnlyPosix` sits between the Windows doc comment and `makeReadOnly`, so that comment reads as the wrong function's (reviews/s750f-high.md #7) **fixed:** shared.mjs: the Windows doc comment sits on makeReadOnly (node --check ok)
 - [x] src/Dino/DinoReader.App/AudioPackStore.cs:933 the `audio_unpack` time is now also recorded for a pack thrown away as not fitting (reviews/s750f-high.md #8) **dropped:** the time recorded is the unpack time, correct for a pack thrown away afterwards
 - [x] tools/phone/check-flow-ids.mjs:78 an id built at run time from a value never written out in the source is now reported missing; no shipped flow changes (reviews/s750f-high.md #9) **dropped:** no shipped flow changes; speculative
-- [ ] content/dino/love-from-seagull-island/audio/ko/manifest.json:1382 a third Korean book still speaks its ending and now-story lines with a phrase-like title bare (older than part F); it needs `spoken` forms with the title quoted and followed by 라는, 2 new clips, and the book and ko pack version bumps (reviews/s750f-content-high.md #1) **Left, not done:** needs content/dino (private store). Still so on 2027-01-02: the manifest's `ending` and `nowStory` texts (lines 1382 and 1390) name the title bare
+- [x] content/dino/love-from-seagull-island/audio/ko/manifest.json:1382 a third Korean book still speaks its ending and now-story lines with a phrase-like title bare (older than part F); it needs `spoken` forms with the title quoted and followed by 라는, 2 new clips, and the book and ko pack version bumps (reviews/s750f-content-high.md #1) **fixed 2027-01-02:** two `spoken` entries (`ending`, `nowStory`, ko) in the book's `audio-cast.json` with ‘갈매기 섬에서 사랑을 담아’라는; 2 new clips by Google batch (nobody listened; no native-read step); book version 10 to 11, ko pack 4 to 5, track `listen-ko-v5-t1.m4a`; the 2 old clips and the old ko tracks left `files.json`. `reader-fields` was also run for the book: it adds reader 1 and `zipSchema` to the other languages' pack records and changes no clip or version of theirs. Private PR https://github.com/elinsoft-ltd/dino-content/pull/98, public PR #3102. Passed: `check-audio` (22 manifests), `check-schema`, `check` (text, pictures, audio stages), `check-reader-schema`. The whole-library `check` at the end of `render_all.py` reported 37 problems (exit 10); those read were other books' pictures not pulled into that worktree. It goes out through `dino-store.yml`, which starts on the merge's `content.lock` change (or its daily run if the merge carries the skip marker)
 - [x] .github/workflows/dinoreader-ios-sim.yml:621 the retry reserve keeps room for flows 2 to 7 only, and since A8 the one-try sum is the whole 14400 s, so a retry can cut the record-language flows short (reviews/s750a-high.md #2) **dropped:** same as the 141 item (deliberate reserve)
 - [x] .github/workflows/dinoreader-ios-sim.yml:711 a `simctl list devices booted` that hangs past 20 s makes a healthy simulator count as lost (reviews/s750a-high.md #3) **dropped:** a hung list counting as not booted is documented in ios-sim-replace.sh; the fix is guesswork
 - [x] .github/workflows/dinoreader-ios-sim.yml:716 a simulator lost on the second try is replaced only before the next flow's second try, and a replacement skips the Maestro driver warm-up (reviews/s750a-high.md #4) **dropped:** needs a redesign of the replacement flow; costs more than the fault
@@ -442,7 +442,7 @@ Fix or drop each with a reason. Lines that concern only RTST are dropped.
 
 Cloud batch 1 (session s794-b1):
 
-- Part A: A1 (one lock per commit folder in `FrozenReader`, with a test), A3 (a 404 on `gh run view` is read again; the commit e3e6d0833 did not fix it), A4 (already covered by `privacy.html:111` and `STORE.md:880`), A6 (rule in `tools/CLAUDE.md`; no script drives a speaker), A7 (likely cause: the test store gives no cover unless `books=rich`). The cloud batch gave A2 and A8 a likely cause and left A5 and A9 for the PC. On the PC (2026-12-31) A5, A8 and A9 were done (A8's likely cause was wrong); A2 stays open.
+- Part A: A1 (one lock per commit folder in `FrozenReader`, with a test), A3 (a 404 on `gh run view` is read again; the commit e3e6d0833 did not fix it), A4 (already covered by `privacy.html:111` and `STORE.md:880`), A6 (rule in `tools/CLAUDE.md`; no script drives a speaker), A7 (likely cause: the test store gives no cover unless `books=rich`). The cloud batch gave A2 and A8 a likely cause and left A5 and A9 for the PC. On the PC (2026-12-31) A5, A8 and A9 were done (A8's likely cause was wrong); A2 was still open then and was closed in the second part.
 - Part B: each item is ticked with `fixed`, `already fixed` or `dropped` and a reason, or left with `Left, not done` and the reason (device, VM, another repository, private store, or an open PR: #2911 to #2916).
 Second part (cloud batch 1, session s794-2-b1): the site texts (`privacy.html`, `index.html`) now match the app; the phone, caption and preflight scripts, the VM `dino-keyboard` dead-app guard and five Maestro flows are fixed; `shelf-columns` takes `orientation=landscape`; the shelf's store-book download takes the busy guard only to open the landed book and shows a toast on failure. The cloud session left the boxes that need a device or the VM unticked and could not build the MAUI app (`GalleryPage.ShelfPreview.cs`, `GalleryPage.xaml.cs` `ShelfFreeForSwap(bool)`, `Testing/DinoTestCommands.ShelfColumns.cs`); on the PC the Android, Windows and iOS compile passed.
 
@@ -492,6 +492,7 @@ Second part, results on the PC, 2026-12-31:
 - [phone] A long translation in the end page's icon row: does it wrap (`PreviewEndSheet.cs:353`)?
 - [session] VM: revert the fix and run `dino-old-user-tour`; the hidden-Store step must be shown failing.
 - [phone] That the push topic subscriptions go with the deleted token is assumed, not proven (`NewBooksPush.cs`, `FinishCleanUp`): check with a test topic, never a `dino-new-books-*` topic real readers are on.
+- [session] After the next `dino-store.yml` upload, the store serves Love from Seagull Island at book version 11 and Korean pack version 5 (PR #3102; not uploaded at the index pass of 2027-01-02).
 
 ## Review
 
@@ -507,7 +508,7 @@ Second part (PR #2931), 2026-12-31. Findings files:
 
 #### From review
 
-No important findings, so there was no fixer and no second pass. The 2 small findings stay open.
+No important findings, so there was no fixer and no second pass. The 2 small findings were left then and are fixed since (below).
 
 - review read: D:/ReadTheStupidText-worktrees/reviews/s794-high.md findings 2/2 "the new second alternative can never match"
 - [x] small `tools/phone/checks/pack-no-ask.ps1:104`: the new suffix `gingerbr` never matches, because the app's log names a book by its id (`bee62232`), not its test stem. The line above is unticked again. (`reviews/s794-high.md` #1) fixed with line 43 above.
@@ -532,21 +533,21 @@ Fixed or checked:
 - [x] Applied el #1, #3 and #4 (fixer report, `reviews/s794-2-el-medium.md`): all three are in the elinsoft-site page, per `reviews/s794-2-el-medium-3.md`.
 - [x] Applied el-2 #4 (this docs pass, `reviews/s794-2-el-medium-2.md`): the note on the privacy item now says only the lock sentence has the addition (read in `site/dino/privacy.html:111`).
 
-Small findings, not fixed:
+Small findings, not fixed (no open work here: they are listed in `docs/plan/small-findings.md` under Slice 794):
 
-- [ ] Skipped #2 (`reviews/s794-2-b1-high.md`): "it switches the app's language, not the packs on the phone" - small, left under the triage rule. `tools/phone/checks/kept-free-books.ps1:165`.
-- [ ] Skipped #4 (`reviews/s794-2-b1-high.md`): "no longer exercises the path CI runs" - small, left under the triage rule. `.github/scripts/mac-preflight.mjs:74`.
-- [ ] Skipped #5 (`reviews/s794-2-b1-high.md`): "a download line of its own would need 15 translations" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:273`.
-- [ ] Skipped #6 (`reviews/s794-2-b1-high.md`): "a book downloaded from the shelf is not counted as a store download" - small and older than the change, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:270`.
-- [ ] Skipped #1 (`reviews/s794-2-b2-medium.md`): "a landed download opens even if the child read another book meanwhile" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:296`.
-- [ ] Skipped #2 (`reviews/s794-2-b2-medium.md`): "download-failed toast can show to a grown-up who unlocked meanwhile" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:271`.
-- [ ] Skipped #2 (`reviews/s794-2-b3-medium.md`): "the window insets are re-read only when the sheet reshapes" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:128`.
-- [ ] Skipped #3 (`reviews/s794-2-b3-medium.md`): "is set before the read and never cleared" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:236`.
+- Skipped #2 (`reviews/s794-2-b1-high.md`): "it switches the app's language, not the packs on the phone" - small, left under the triage rule. `tools/phone/checks/kept-free-books.ps1:165`.
+- Skipped #4 (`reviews/s794-2-b1-high.md`): "no longer exercises the path CI runs" - small, left under the triage rule. `.github/scripts/mac-preflight.mjs:74`.
+- Skipped #5 (`reviews/s794-2-b1-high.md`): "a download line of its own would need 15 translations" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:273`.
+- Skipped #6 (`reviews/s794-2-b1-high.md`): "a book downloaded from the shelf is not counted as a store download" - small and older than the change, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:270`.
+- Skipped #1 (`reviews/s794-2-b2-medium.md`): "a landed download opens even if the child read another book meanwhile" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:296`.
+- Skipped #2 (`reviews/s794-2-b2-medium.md`): "download-failed toast can show to a grown-up who unlocked meanwhile" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:271`.
+- Skipped #2 (`reviews/s794-2-b3-medium.md`): "the window insets are re-read only when the sheet reshapes" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:128`.
+- Skipped #3 (`reviews/s794-2-b3-medium.md`): "is set before the read and never cleared" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:236`.
 - moved to Slice 833: Skipped #2 (`reviews/s794-2-el-medium.md`): "which opens the browser with no gate of its own" - small, left under the triage rule. `site/dino/privacy.html:64` does not name the paperback link.
 - moved to Slice 833: Skipped #1 (`reviews/s794-2-el-medium-3.md`): "but no caller sends those three" - small and older than the change, left under the triage rule. `site/dino/privacy.html:111`.
-- [ ] Skipped #1 (`reviews/s794-2-uk-medium.md`): "the card never says the other books need the subscription" - small, left under the triage rule. sirous.uk `src/data/products.ts:372`.
-- [ ] `.claude/test-map.json` has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes.
+- Skipped #1 (`reviews/s794-2-uk-medium.md`): "the card never says the other books need the subscription" - small, left under the triage rule. sirous.uk `src/data/products.ts:372`.
+- `.claude/test-map.json` has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes.
 
 #### Small review findings (not fixed)
 
-- 12 lines, moved to docs/plan/small-findings.md (the boxes above stay as the record of each skip)
+- 13 lines, moved to docs/plan/small-findings.md (the lines above stay as the record of each skip)

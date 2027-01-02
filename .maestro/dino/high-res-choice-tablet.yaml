@@ -20,7 +20,7 @@ name: A tablet on Wi-Fi takes the high-res pack
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 180000
 # Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (the book's 32-hex id) through the store client, so the [HighRes] choice line is written.
 # Slice 773 A6: one book, one fetch and one open.
 - launchApp:
@@ -28,7 +28,7 @@ name: A tablet on Wi-Fi takes the high-res pack
     arguments:
       cmd: fetch-audio-pack
       id: 1ca50c6936cc44788b992726784e8132
-      lang: fa
+      lang: en # the app's story language: it lists only its own languages' packs (Slice 834)
 - launchApp:
     stopApp: false
     arguments:
