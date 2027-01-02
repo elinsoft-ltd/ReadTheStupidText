@@ -86,6 +86,7 @@ internal sealed class PasscodeMakePage : ContentPage
 		_skip.GestureRecognizers.Add(skip);
 		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 		Refresh();
+		DinoFonts.ApplyBoldTree(this); // the board draws the title, pad keys and Skip in the SemiBold face (Android showed them regular); the subtitle is not bold there, so it stays as built
 	}
 
 	private readonly PasscodePad _pad = new() { MaximumWidthRequest = PadMaxWidth, HorizontalOptions = LayoutOptions.Fill };

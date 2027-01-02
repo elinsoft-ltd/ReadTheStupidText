@@ -25,6 +25,26 @@ public sealed class PasscodeRequestSourceTests
 	}
 
 	[Fact]
+	public void The_make_page_gives_its_bold_text_the_SemiBold_face_after_the_content_is_built()
+	{
+		string page = File.ReadAllText(Path.Combine(App, "Lock", "PasscodeMakePage.cs"));
+		int content = page.IndexOf("Content = Layout(step);", StringComparison.Ordinal);
+		int bold = page.IndexOf("DinoFonts.ApplyBoldTree(this);", StringComparison.Ordinal);
+		Assert.True(content > 0 && bold > content, "the bold pass runs after the content is built, so it reaches the title, the pad keys and Skip");
+		string sub = page.Substring(page.IndexOf("private readonly Label _sub", StringComparison.Ordinal), 200);
+		Assert.DoesNotContain("FontAttributes", sub); // the board draws the subtitle regular
+		Assert.Contains("FontAttributes = FontAttributes.Bold", File.ReadAllText(Path.Combine(App, "Lock", "PasscodePad.cs"))); // the pad keys are bold buttons the walk reaches
+	}
+
+	[Fact]
+	public void The_Windows_check_finds_the_gate_ring_by_its_name_not_the_phone_layouts_id()
+	{
+		string check = Read("tools", "desktop-vm", "checks", "dino-passcode.ps1");
+		Assert.DoesNotContain("'GateHoldRing'", check);
+		Assert.Contains("Press and hold for 1 second", check);
+	}
+
+	[Fact]
 	public void The_passcode_hooks_are_compiled_out_of_store_builds()
 	{
 		string hooks = File.ReadAllText(Path.Combine(App, "Testing", "DinoTestCommands.Passcode.cs"));

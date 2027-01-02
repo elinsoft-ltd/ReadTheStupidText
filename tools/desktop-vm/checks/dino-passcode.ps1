@@ -12,6 +12,7 @@ $HoldMs = 3600
 $RepeatMs = 250
 $FirstFour = '1357'; $OtherFour = '2468'
 $BackId = 'GrownUpBack'
+$HoldRingName = 'Press and hold for 1 second'   # Gate_HoldDescription on the card's ring
 $script:Lang = 'en'
 
 function ConvertFrom-Utf8Base64 {
@@ -152,8 +153,16 @@ function Test-PageInLanguage {
 function Unlock-Shelf {
     # Through the gate with real keys: hold Space, type the sum, Enter.
     Enter-KidsShelf
+    $back = Find-UiaById (Get-DinoWindow) 'ReadingBack'
+    if ($back) { Invoke-Uia $back }
     Invoke-Uia (Wait-VisibleId 'GalleryLock' 15 'FAIL the lock is not on the shelf')
-    Wait-VisibleId 'GateHoldRing' 15 'FAIL the gate did not open' | Out-Null
+    # The Windows card layout names its ring GateCardHoldRing, so it is found by its spoken name, as dino-gate-focus does (the label above it has a full stop: exact lookup only).
+    $ring = $null
+    try { $ring = Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 5 'gate not up' } catch { $ring = $null }
+    if (-not $ring) {   # a tap can be lost: tap once more, as dino-gate does
+        Invoke-Uia (Wait-VisibleId 'GalleryLock' 5 'FAIL the lock vanished before the retry')
+        Wait-Until { Find-UiaExact (Get-DinoWindow) $HoldRingName } 15 'FAIL the gate did not open from the lock' | Out-Null
+    }
     Focus-DinoWindow
     $until = (Get-Date).AddMilliseconds($HoldMs)
     try {
