@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using DinoReader.Core;
 using Windows.Security.Credentials.UI;
 using WinRT;
@@ -6,10 +7,12 @@ using WinRT.Interop;
 namespace DinoReader;
 
 // Slice 826 part A: Windows Hello (face, fingerprint or PIN). Windows does not tell an app which was used, so there is no "changed" answer (owner's answer 2027-01-01): the stamp is always null.
+// The window-owned ask is the classic COM-style interop interface (IUnknown, raw pointers), the shape CsWinRT's own interop samples use; it is written without a build or run here and is checked on the Windows VM.
 internal sealed partial class DeviceUnlockService
 {
-	// IUserConsentVerifierInterop (below) is the window-owned variant of UserConsentVerifier.RequestVerificationAsync, for a desktop app; the riid names the async operation it returns.
-	private static readonly Guid AsyncOperationIid = typeof(Windows.Foundation.IAsyncOperation<UserConsentVerificationResult>).GUID;
+	private const string VerifierClass = "Windows.Security.Credentials.UI.UserConsentVerifier";
+
+	private static readonly Guid InteropIid = new("39E050C3-4E74-441A-8DC0-B81104DF949C");
 
 	private partial async Task<DeviceUnlockState> PlatformStateAsync()
 	{
@@ -27,25 +30,88 @@ internal sealed partial class DeviceUnlockService
 
 	private static async Task<DeviceUnlockResult> AskHelloAsync()
 	{
-		IntPtr hwnd = WindowNative.GetWindowHandle(Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView as Microsoft.UI.Xaml.Window ?? throw new InvalidOperationException("no window for Hello"));
-		IUserConsentVerifierInterop interop = UserConsentVerifier.As<IUserConsentVerifierInterop>();
-		var operation = interop.RequestVerificationForWindowAsync(hwnd, "Unlock Dino", AsyncOperationIid);
-		UserConsentVerificationResult result = await operation;
-		BringWindowBack(hwnd);
+		if (Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window window)
+		{
+			return DeviceUnlockResult.Error;
+		}
+
+		IntPtr hwnd = WindowNative.GetWindowHandle(window);
+		UserConsentVerificationResult result = await RequestForWindowAsync(hwnd, "Unlock Dino");
+		SetForegroundWindow(hwnd); // the box only deactivates the window; the probe saw it not regain focus within 4 seconds
 		return DeviceUnlockRules.FromWindowsVerification(result.ToString());
 	}
 
-	// The box only deactivates the window; the probe saw it not regain focus within 4 seconds, so put it back in front.
-	private static void BringWindowBack(IntPtr hwnd) => SetForegroundWindow(hwnd);
+	private static Windows.Foundation.IAsyncOperation<UserConsentVerificationResult> RequestForWindowAsync(IntPtr hwnd, string message)
+	{
+		IntPtr factory = GetFactory();
+		IntPtr hstring = IntPtr.Zero;
+		try
+		{
+			Marshal.ThrowExceptionForHR(WindowsCreateString(message, message.Length, out hstring));
+			var interop = (IUserConsentVerifierInterop)Marshal.GetTypedObjectForIUnknown(factory, typeof(IUserConsentVerifierInterop));
+			Guid operationIid = GuidGenerator.GetIID(typeof(Windows.Foundation.IAsyncOperation<UserConsentVerificationResult>));
+			Marshal.ThrowExceptionForHR(interop.RequestVerificationForWindowAsync(hwnd, hstring, ref operationIid, out IntPtr operation));
+			return MarshalInterface<Windows.Foundation.IAsyncOperation<UserConsentVerificationResult>>.FromAbi(operation);
+		}
+		finally
+		{
+			if (hstring != IntPtr.Zero)
+			{
+				WindowsDeleteString(hstring);
+			}
 
-	[System.Runtime.InteropServices.DllImport("user32.dll")]
-	[return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+			Marshal.Release(factory);
+		}
+	}
+
+	private static IntPtr GetFactory()
+	{
+		IntPtr classId = IntPtr.Zero;
+		try
+		{
+			Marshal.ThrowExceptionForHR(WindowsCreateString(VerifierClass, VerifierClass.Length, out classId));
+			Guid iid = InteropIid;
+			Marshal.ThrowExceptionForHR(RoGetActivationFactory(classId, ref iid, out IntPtr factory));
+			return factory;
+		}
+		finally
+		{
+			if (classId != IntPtr.Zero)
+			{
+				WindowsDeleteString(classId);
+			}
+		}
+	}
+
+	[DllImport("user32.dll")]
+	[return: MarshalAs(UnmanagedType.Bool)]
 	private static extern bool SetForegroundWindow(IntPtr hwnd);
 
-	[System.Runtime.InteropServices.Guid("39E050C3-4E74-441A-8DC0-B81104DF949C")]
-	[System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIInspectable)]
+	[DllImport("combase.dll", ExactSpelling = true)]
+	private static extern int WindowsCreateString([MarshalAs(UnmanagedType.LPWStr)] string source, int length, out IntPtr hstring);
+
+	[DllImport("combase.dll", ExactSpelling = true)]
+	private static extern int WindowsDeleteString(IntPtr hstring);
+
+	[DllImport("combase.dll", ExactSpelling = true)]
+	private static extern int RoGetActivationFactory(IntPtr activatableClassId, ref Guid iid, out IntPtr factory);
+
+	[ComImport]
+	[Guid("39E050C3-4E74-441A-8DC0-B81104DF949C")]
+	[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	private interface IUserConsentVerifierInterop
 	{
-		Windows.Foundation.IAsyncOperation<UserConsentVerificationResult> RequestVerificationForWindowAsync(IntPtr appWindow, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.HString)] string message, in Guid riid);
+		// The three IInspectable methods (GetIids, GetRuntimeClassName, GetTrustLevel) come first in the table.
+		[PreserveSig]
+		int GetIids(out int count, out IntPtr iids);
+
+		[PreserveSig]
+		int GetRuntimeClassName(out IntPtr className);
+
+		[PreserveSig]
+		int GetTrustLevel(out int trustLevel);
+
+		[PreserveSig]
+		int RequestVerificationForWindowAsync(IntPtr appWindow, IntPtr message, ref Guid riid, out IntPtr asyncOperation);
 	}
 }

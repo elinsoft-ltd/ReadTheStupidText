@@ -14,13 +14,12 @@ internal sealed partial class DeviceUnlockService
 	private partial Task<DeviceUnlockState> PlatformStateAsync()
 	{
 		using var context = new LAContext();
-		bool saved = context.CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, out NSError? error);
-		if (!saved && error is not null && DeviceUnlockRules.FromAppleError((int)error.Code) != DeviceUnlockResult.NotAvailable)
-		{
-			saved = false; // an unreadable answer is treated as nothing saved; the phone code and the sum remain
-		}
+		bool canNow = context.CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, out NSError? error);
+		// A locked-out face or finger is still saved: the phone says -8, and the phone's own code unlocks it again.
+		bool saved = canNow || (error is not null && DeviceUnlockRules.FromAppleError((int)error.Code) == DeviceUnlockResult.LockedOut);
 
-		bool hasCode = new LAContext().CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthentication, out _);
+		using var codeContext = new LAContext();
+		bool hasCode = codeContext.CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthentication, out _);
 		BiometricName apple = context.BiometryType switch
 		{
 			LABiometryType.TouchId => BiometricName.TouchId,

@@ -88,8 +88,28 @@ internal sealed partial class DeviceUnlockService
 
 		var done = new TaskCompletionSource<DeviceUnlockResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var callback = new PromptCallback(done);
-		activity.RunOnUiThread(() => new BiometricPrompt(activity, ContextCompat.GetMainExecutor(activity), callback).Authenticate(info));
+		activity.RunOnUiThread(() => StartPrompt(activity, info, callback, done));
 		return done.Task;
+	}
+
+	// A prompt that cannot start (the fragment manager already saved its state, or the library threw) ends the ask at once: a task no callback ever completes would hold the visit guard open for good.
+	private static void StartPrompt(FragmentActivity activity, BiometricPrompt.PromptInfo info, PromptCallback callback, TaskCompletionSource<DeviceUnlockResult> done)
+	{
+		try
+		{
+			if (activity.SupportFragmentManager.IsStateSaved)
+			{
+				done.TrySetResult(DeviceUnlockResult.Error);
+				return;
+			}
+
+			new BiometricPrompt(activity, ContextCompat.GetMainExecutor(activity), callback).Authenticate(info);
+		}
+		catch (Java.Lang.Exception)
+		{
+			// no-fallback: the phone's box could not open; the caller gets Error and offers another way
+			done.TrySetResult(DeviceUnlockResult.Error);
+		}
 	}
 
 	private static async Task<DeviceUnlockResult> ConfirmCredentialAsync()
