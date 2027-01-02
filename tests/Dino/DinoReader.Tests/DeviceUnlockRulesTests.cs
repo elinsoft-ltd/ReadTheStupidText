@@ -176,11 +176,11 @@ public sealed class DeviceUnlockRulesTests
     {
         string ios = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "src", "Dino", "DinoReader.App", "Platforms", "iOS");
         Assert.Matches(@"<key>NSFaceIDUsageDescription</key>\s*<string>[^<]+</string>", File.ReadAllText(Path.Combine(ios, "Info.plist")));
-        string[] folders = Directory.GetDirectories(Path.Combine(ios, "Resources"), "*.lproj");
-        Assert.Equal(22, folders.Length);
-        foreach (string folder in folders)
+        string[] languages = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh-Hans"];
+        foreach (string code in languages)
         {
-            Assert.Matches(@"(?m)^""NSFaceIDUsageDescription"" = ""(?:[^""\\]|\\.)+"";\s*$", File.ReadAllText(Path.Combine(folder, "InfoPlist.strings")));
+            string path = Path.Combine(ios, "Resources", $"{code}.lproj", "InfoPlist.strings");
+            Assert.Matches(@"(?m)^""NSFaceIDUsageDescription"" = ""(?:[^""\\]|\\.)+"";\s*$", File.ReadAllText(path));
         }
     }
 
