@@ -452,6 +452,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - `OnboardingLockPage.cs` `IDinoKeyTarget.Handle`: Windows Enter counts a `continue` tap before `ContinueAsync` checks `_left`, enabled and busy, so a press that did nothing is counted (#2).
 - `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `Save`: a kill between Continue's save and the next step's saved step resumes at the lock step, and `lock_method_set` and `setup:continue` then fire a second time for one install (#3).
 - `tools/desktop-vm/checks/_lib.ps1` `Complete-SetupLockStep`: waits on the page id `OnboardingLock`, which UI Automation may not expose for a layout (the Windows rule: find such an element by its accessible name); unverified without a Windows run (#5).
+- The lock warning on the setup page is Settings' yellow left-aligned box; board SetupLock shows centred grey text right above Continue, with the cards centred vertically. Fixed in part G.
 
 *Not yet verified (part F):*
 - [phone] `lock-setup` and `lock-setup-fa` on the S21 and the iPhone simulator, every changed setup flow (they now press through the lock step), and the contact sheet against SetupLock, SetupFinger and PassMake.
