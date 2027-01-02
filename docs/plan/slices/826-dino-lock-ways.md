@@ -445,6 +445,20 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - **Not done, held by another PR:** `tests/Dino/DinoReader.Tests/OnboardingPairedTests.cs` (`Every_step_of_the_path_is_counted_with_and_without_the_notifications_step`) hard-codes 4 and 5 setup steps and fails until it says 5 and 6; PR #3110 (Slice 829 D) holds the tests folder as a whole. `ios-two-picture-sizes.yaml` was already stale (it goes from the languages step to the Store) and is left alone.
 - Not built here: the Android, iOS and Windows app heads; every Maestro flow and the VM checks were only written.
 
+*Small review findings of part F (not fixed; reviews/s826f-1-high.md, 0 important):*
+- `src/Dino/DinoReader.App/OnboardingLockPage.cs` `LoadAsync`: Continue stays off if the session load never returns (a throw is handled by the `finally`; no shipped input is known to hang) (#1).
+- `OnboardingLockPage.cs` `IDinoKeyTarget.Handle`: Windows Enter counts a `continue` tap before `ContinueAsync` checks `_left`, enabled and busy, so a press that did nothing is counted (#2).
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `Save`: a kill between Continue's save and the next step's saved step resumes at the lock step, and `lock_method_set` and `setup:continue` then fire a second time for one install (#3).
+- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs` `Refresh`: the warning line and the extra sentence are joined with an ASCII space, which reads wrongly in Japanese and Chinese (#4).
+- `tools/desktop-vm/checks/_lib.ps1` `Complete-SetupLockStep`: waits on the page id `OnboardingLock`, which UI Automation may not expose for a layout (the Windows rule: find such an element by its accessible name); unverified without a Windows run (#5).
+
+*Not yet verified (part F):*
+- [phone] `lock-setup` and `lock-setup-fa` on the S21 and the iPhone simulator, every changed setup flow (they now press through the lock step), and the contact sheet against SetupLock, SetupFinger and PassMake.
+- [session] `dino-onboarding-keys`, `dino-onboarding-skip` and `dino-lock-setup` on the Windows VM (the step is found by its page id; a switch is pressed through UI Automation).
+- [owner] On a real iPhone: the hold and the sum before Face ID at Continue, Face ID cancelled staying on the page, and no rate card after that sum; a native read of the 21 new translations of the step's words.
+- [session] The Worker with the `lock` intro step deployed through the release pipeline before an app that sends it is released.
+- [session] Windows Release build (`Build-TestPackage.ps1 -App dino`), Android and iOS compiles: none was run in the cloud session.
+
 **G. People who already have the app: the page after the first unlock**
 **Touches, part G:** `src/Dino/DinoReader.App/Lock/LockWaysUpdatePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.SeedOldInstall.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/LockWaysUpdateTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** E (shows its control), C (takes the first place in its queue)
