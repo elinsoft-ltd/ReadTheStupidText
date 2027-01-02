@@ -14,6 +14,22 @@ public class CornerTabsLabelFitTests
     [InlineData("FitBarLabel(LockIndex);")]
     public void A_bar_label_is_fitted_after_layout_and_after_its_words_change(string call) => Assert.Contains(call, Source());
 
+    [Theory]
+    [InlineData("WatchRailLabel(i, label);")]
+    [InlineData("WatchRailLabel(LockIndex, _lockLabel);")]
+    [InlineData("LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines")]
+    public void A_side_menu_label_wraps_to_two_lines_and_is_fitted_when_its_own_width_is_known(string text) => Assert.Contains(text, Source()); // Slice 821 item 2
+
+    [Fact]
+    public void A_rail_label_needs_its_one_line_width_over_the_lines_but_never_less_than_its_longest_word()
+    {
+        Assert.Equal(75, LabelFit.RailNeed(150, "Aaaa Bbbb", 2)); // equal words: the half
+        Assert.Equal(150.0 * 8 / 11, LabelFit.RailNeed(150, "Abcdefgh Ij", 2), 3); // the long word's share (8 of 11 letters incl. the gap) is above the half
+        Assert.Equal(150, LabelFit.RailNeed(150, "Bookshelf", 2)); // one word cannot split
+        Assert.Equal(100, LabelFit.RailNeed(100, "  ", 2)); // nothing to split
+        Assert.Equal(0, LabelFit.RailNeed(0, "Books", 2));
+    }
+
     [Fact]
     public void A_label_that_fits_keeps_its_full_size()
     {

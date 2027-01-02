@@ -14,6 +14,20 @@ public static class LabelFit
     public const double DefaultSpare = 1;
 
     /// <summary>
+    /// Slice 821: the column width a wrapping label needs. Its one-line width split over <paramref name="lines"/> lines, but never less than its longest word (a word does not split), the word's share taken by its letters.
+    /// </summary>
+    public static double RailNeed(double natural, string? text, int lines)
+    {
+        if (!(natural > 0) || string.IsNullOrWhiteSpace(text) || lines < 1)
+        {
+            return natural;
+        }
+
+        int longest = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Max(w => w.Length);
+        return Math.Max(natural / lines, natural * longest / text.Length);
+    }
+
+    /// <summary>
     /// The size for a label whose text is <paramref name="natural"/> wide at <paramref name="full"/> size in a column <paramref name="room"/> wide. The full size when the text fits, when nothing was measured yet
     /// (natural or room not above 0) or when it is not a size; else the proportional size, rounded down to 0.1, and never below <see cref="FloorShare"/> of the full size.
     /// </summary>

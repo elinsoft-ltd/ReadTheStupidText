@@ -171,7 +171,21 @@ internal sealed partial class CornerTabs : Grid
 		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
 		label.FontSize = full; // measured at full size each time, so a wider rail grows it back
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		label.FontSize = LabelFit.SizeFor(full, natural / RailLabelLines, room);
+		label.FontSize = LabelFit.SizeFor(full, LabelFit.RailNeed(natural, label.Text, RailLabelLines), room);
+	}
+
+	// Review 1 #2: the label's own width is known only after its arrangement, so the fit also runs when the label's width changes (once per width, so the font change cannot loop).
+	private void WatchRailLabel(int i, Label label)
+	{
+		double fitted = -1;
+		label.SizeChanged += (_, _) =>
+		{
+			if (IsCurrent(i, _roots[i]) && label.Width > 0 && Math.Abs(label.Width - fitted) > 0.5)
+			{
+				fitted = label.Width;
+				FitRailLabel(i);
+			}
+		};
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -508,6 +522,7 @@ internal sealed partial class CornerTabs : Grid
 	{
 		var icon = new IconView { Kind = Icons[i], Size = _sizes.TabIcon, StrokeWidth = 2.2, VerticalOptions = LayoutOptions.Center };
 		var label = new Label { Text = name, FontSize = _sizes.TabLabelSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines }; // Slice 821 item 2: two lines, then smaller (FitRailLabel), never cut with dots
+		WatchRailLabel(i, label);
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		row.Add(icon, 0);
 		row.Add(label, 1);
@@ -528,6 +543,7 @@ internal sealed partial class CornerTabs : Grid
 		_hits[LockIndex].Text = AppResources.Lock_Locked;
 		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailLockGlyphSize);
 		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines };
+		WatchRailLabel(LockIndex, _lockLabel);
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
 		row.Add(_lockBox, 0);
