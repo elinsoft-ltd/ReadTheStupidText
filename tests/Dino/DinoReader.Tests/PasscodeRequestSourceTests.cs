@@ -67,7 +67,7 @@ public sealed class PasscodeRequestSourceTests
 	public void The_passcode_keys_are_real_buttons_that_count_no_tap()
 	{
 		string pad = File.ReadAllText(Path.Combine(App, "Lock", "PasscodePad.cs"));
-		Assert.Contains("new Button", pad); // UI Automation exposes a Button as a pressable control with its AutomationId
+		Assert.Contains("new TightButton", pad); // a Button without Android's 48 dp minimum height (Slice 830 B); UI Automation exposes a Button as a pressable control with its AutomationId
 		Assert.DoesNotContain("TapGestureRecognizer", pad);
 		Assert.Contains("AutomationId = $\"PasscodeKey{number}\"", pad);
 		Assert.Contains("AutomationId = \"PasscodeDelete\"", pad);
