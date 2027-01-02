@@ -20,11 +20,12 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $route = if ($skip) { 'Skip on the voice step' } else { 'the Store setup ended in, then a tap on the lock' }
     if ($skip) {
         # Slice 701 part E, board win_O5: the voice step is the last of four, and Skip has a row of its own under the record button.
-        if (-not (Find-UiaExact (Get-DinoWindow) 'Step 4 of 4')) { throw "FAIL the voice step's bar does not read 'Step 4 of 4'" }
+        if (-not (Find-UiaExact (Get-DinoWindow) 'Step 4 of 5')) { throw "FAIL the voice step's bar does not read 'Step 4 of 5'" }   # Slice 826 part F: the lock step follows it
         $record = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord'
         if (-not $record) { throw 'FAIL the voice step has no record button' }
         if ($skip.Current.BoundingRectangle.Top -lt $record.Current.BoundingRectangle.Bottom) { throw 'FAIL Skip is not under the record button on the voice step' }
         Invoke-Uia $skip
+        Complete-SetupLockStep { Get-DinoWindow }   # Slice 826 part F: the lock step comes between the voice step and the end of setup
         Wait-Until { (Test-UnlockedCornerShown (Get-DinoWindow)) -or (Test-LockedShelfShown (Get-DinoWindow)) } 60 'FAIL Skip on the voice step did not end setup' | Out-Null
     }
     Assert-NoNotificationsStep (Get-DinoWindow)

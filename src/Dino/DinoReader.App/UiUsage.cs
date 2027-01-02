@@ -100,6 +100,7 @@ internal static class UiScreen
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,
 		SonosLinkPage => UiScreens.SonosLink,
+		GrownUpLockPage => UiScreens.GrownUpLock,
 		_ => null,
 	};
 
@@ -175,6 +176,9 @@ internal static class UiUsage
 
 	/// <summary>Slice 826 D6: the counts of a failed face or fingerprint and of "Forgot the passcode?", closed words only.</summary>
 	public static LockWayCounts LockWayCounts() => new(next => RecordLock(UsageEventName.GateFaceFailed, next), end => RecordLock(UsageEventName.PasscodeForgot, end));
+
+	/// <summary>Slice 826 E4: <c>lock_method_set</c>, <c>lock_ways_page</c> and the Settings row's <c>settings_row</c>, closed words only (the ways on, the default, where, how the page ended); never the passcode.</summary>
+	public static LockWaysEvents LockWaysEvents() => new(RecordLock);
 
 	private static void RecordLock(string name, string detail)
 	{

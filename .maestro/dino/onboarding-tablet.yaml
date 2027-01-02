@@ -17,8 +17,8 @@ name: First run on a tablet held upright, one centred column
     visible:
       id: FirstRunLanguage
     timeout: 25000
-# "of 4": a test install has no push, so the notifications step is not counted.
-- assertVisible: "Step 1 of 4"
+# "of 5": a test install has no push, so the notifications step is not counted (Slice 826 part F: the lock step is the fifth).
+- assertVisible: "Step 1 of 5"
 - assertVisible: "Choose your language"
 - takeScreenshot: shot-NT1-language
 - tapOn:
@@ -32,7 +32,7 @@ name: First run on a tablet held upright, one centred column
     visible:
       id: OnboardingLanguages
     timeout: 15000
-- assertVisible: "Step 2 of 4"
+- assertVisible: "Step 2 of 5"
 - assertVisible: "Stories in"
 - assertVisible: "English is always on.*"
 - assertVisible:

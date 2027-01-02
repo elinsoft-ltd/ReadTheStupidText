@@ -64,6 +64,9 @@ onFlowComplete:
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # duo_T1: the Free books row on the left screen, the card on the right one; the Store is not in its two panes.
 - extendedWaitUntil:
     visible: "Tap a free book to put it on your shelf."

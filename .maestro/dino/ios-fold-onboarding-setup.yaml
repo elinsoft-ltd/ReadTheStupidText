@@ -73,6 +73,14 @@ name: iOS first run on an unfolded Duo, the picture on one screen and the step o
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step (an open foldable is a phone: the logo pane and the step side by side), then on to the notifications question.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLock
+    timeout: 15000
+- takeScreenshot: shot-ios-fold-lock
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # duo_O6: the timing as rows.
 - extendedWaitUntil:
     visible: "Tell you about new books\\?"

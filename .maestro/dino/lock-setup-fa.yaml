@@ -1,0 +1,120 @@
+# Slice 826 part F: the setup lock step in Persian, on Android and the iPhone simulator: the words and the look (never mirrored, Decision 100; only the text runs right to left) and a passcode MADE in setup (the English twin, lock-setup.yaml, skips it).
+# Written in a cloud session that could not run it: the first run is the PC's. The pictures are the look check against the boards SetupLock and PassMake. Ends with no ways saved, no passcode and the real phone back, in onFlowComplete.
+# A face is saved on the phone and its box matches: every way is on at the start; Continue goes on to Make a passcode, the code 1 2 3 4 is typed twice (the numbers never reach the log), Continue saves, the lock then opens by face, the default.
+# expect-log: [LockUsage] lock_ways_page setup:shown
+# expect-log: [LockUsage] lock_method_set face-passcode-sum:face:setup
+# expect-log: [LockUsage] lock_ways_page setup:continue
+# expect-log: [Onboarding] route lock done
+appId: uk.sirous.dinoreader.dbg
+name: Setup, how to unlock Dino, in Persian
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is a fresh install's first run. The test book is put on the shelf so that setup ends there.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-fa
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+- runFlow:
+    file: helpers/device-unlock.yaml
+    env:
+      UNLOCK: matched
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLock
+    timeout: 30000
+- assertVisible:
+    id: LockWaysCard_face
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible:
+    id: LockWaysCard_sum
+- assertVisible:
+    id: LockWaysWarning
+- takeScreenshot: 826f-setup-lock-fa
+- runFlow:
+    file: helpers/setup-lock-continue-tap.yaml
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- takeScreenshot: 826f-setup-passcode-fa
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey2
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey3
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey4
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeContinue
+    timeout: 15000
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
+# The lock opens by the saved default, face or fingerprint: the phone's box has not answered yet.
+- runFlow:
+    file: helpers/device-unlock.yaml
+    env:
+      UNLOCK: waits
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- takeScreenshot: 826f-setup-lock-opens-by-face-fa

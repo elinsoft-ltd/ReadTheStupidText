@@ -64,6 +64,9 @@ name: First run, Yes to notifications on a phone that blocks them shows the way 
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step comes between the voice step and the notifications question.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: NotifyAskPage

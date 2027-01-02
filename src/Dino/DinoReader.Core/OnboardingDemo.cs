@@ -162,6 +162,9 @@ public enum OnboardingStep
     Listen = 3,
     Voice = 4,
     Notifications = 6,
+
+    /// <summary>Slice 826 F: how the grown-up lock opens. Saved as 7, and placed before <see cref="Notifications"/> in the path: the saved numbers are names, not an order.</summary>
+    Lock = 7,
 }
 
 /// <summary>Pure rules of the onboarding path: the step bar, the usage names and what comes after which step.</summary>
@@ -169,9 +172,12 @@ public static class OnboardingFlow
 {
     // The path in order. The saved numbers have gaps (removed steps), so the place in this list, never the number, says where a step is.
     private static readonly OnboardingStep[] Path =
-        [OnboardingStep.Language, OnboardingStep.StoryLanguages, OnboardingStep.Listen, OnboardingStep.Voice, OnboardingStep.Notifications];
+        [OnboardingStep.Language, OnboardingStep.StoryLanguages, OnboardingStep.Listen, OnboardingStep.Voice, OnboardingStep.Lock, OnboardingStep.Notifications];
 
-    /// <summary>The bar has one segment per step the install really has: the notifications step counts only where push is available.</summary>
+    /// <summary>The steps in the order a person goes through them (the enum's numbers are saved names, not an order).</summary>
+    public static IReadOnlyList<OnboardingStep> InOrder => Path;
+
+    /// <summary>The bar has one segment per step the install really has: the notifications step, always the last one on the path, counts only where push is available (phones 6, Windows 5).</summary>
     public static int Count(bool withNotifications) => Path.Length - (withNotifications ? 0 : 1);
 
     /// <summary>"Step {0}" of the bar's screen-reader text: counted from 1.</summary>
@@ -187,6 +193,7 @@ public static class OnboardingFlow
         OnboardingStep.StoryLanguages => IntroSteps.StoryLanguages,
         OnboardingStep.Listen => IntroSteps.Listen,
         OnboardingStep.Voice => IntroSteps.Voice,
+        OnboardingStep.Lock => IntroSteps.Lock,
         _ => IntroSteps.Notifications,
     };
 
@@ -207,7 +214,8 @@ public static class OnboardingFlow
     {
         OldBooksStep or (int)OnboardingStep.Listen => OnboardingStep.Listen,
         (int)OnboardingStep.Voice => OnboardingStep.Voice,
-        (int)OnboardingStep.Notifications => OnboardingStep.Notifications,
+        (int)OnboardingStep.Lock => OnboardingStep.Lock,
+        (int)OnboardingStep.Notifications => OnboardingStep.Notifications, // an install saved here (an update came before the lock step existed) finishes without the lock step; the page after the update comes at its first unlock (part G)
         _ => null,
     };
 

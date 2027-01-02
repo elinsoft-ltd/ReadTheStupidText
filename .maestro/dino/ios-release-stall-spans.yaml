@@ -41,6 +41,9 @@ name: iOS Release spans, Store tab and two background returns
       - tapOn:
           id: OnboardingSkipStep
           waitToSettleTimeoutMs: 800
+      # Slice 826 part F: the lock step follows the voice step.
+      - runFlow:
+          file: helpers/lock-setup-continue.yaml
       - extendedWaitUntil:
           visible:
             id: TourCard

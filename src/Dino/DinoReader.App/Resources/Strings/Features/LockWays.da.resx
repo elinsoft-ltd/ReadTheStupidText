@@ -13,4 +13,25 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>De to passede ikke sammen. Start forfra.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} af {1} tal skrevet</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Spring adgangskoden over</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Voksenlås</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Sådan åbner du butikken, indstillingerne og optagelsen.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Hold nede og et regnestykke</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Hurtigt, ligesom når du låser din telefon op</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>En kode af tal, som kun voksne kender</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Hold nede i 1 sekund, og svar så på et lille regnestykke</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Gør til standard</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Slået fra</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Skift adgangskode</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Ethvert ansigt, der er gemt på denne telefon, åbner låsen. Hvis dit barns er gemt, så slå {0} fra.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Ethvert fingeraftryk, der er gemt på denne telefon, åbner låsen. Hvis dit barns er gemt, så slå {0} fra.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Ethvert ansigt eller fingeraftryk, der er gemt på denne telefon, åbner låsen. Hvis dit barns er gemt, så slå {0} fra.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Alle, der kan logge ind på denne computer med {0}, åbner låsen. Hvis dit barn kan, så slå {0} fra.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Tillad {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Gør {0} til standard</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} er standard</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Et øjeblik…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan ændre det når som helst i Indstillinger.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Hvordan vil du låse Dino op?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Butikken, indstillinger og optagelse er for voksne, bag en lås.</value></data>
 </root>

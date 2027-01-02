@@ -32,4 +32,16 @@ public sealed class GrownUpGate(GrownUpMode mode)
 
 		return passed;
 	}
+
+	/// <summary>
+	/// Slice 826 F3 (iPhone setup): the hold and the sum once, whatever ways are saved (none are yet). Unlike <see cref="RequestAsync"/> it is asked even when the visit is open, it brings no rate card (<c>RateReminderHost.GatePassed</c>) and
+	/// never touches <see cref="GrownUpMode"/>: the caller only learns whether the sum was passed. The gate counts its own events as usual (origin <see cref="GateOrigin.Other"/>).
+	/// </summary>
+	public async Task<bool> RequestSumOnlyAsync(INavigation navigation)
+	{
+		var page = new GatePage(ScreenReader.IsOn(), GateOrigin.Other);
+		page.UseWays(null); // no ways are saved during setup: the lock is the hold and the sum
+		await page.Pushed.ShowAsync(() => navigation.PushModalAsync(page, animated: false));
+		return await page.Result;
+	}
 }

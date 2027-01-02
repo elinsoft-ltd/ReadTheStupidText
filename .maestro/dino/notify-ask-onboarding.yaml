@@ -60,6 +60,9 @@ name: First run, the notification question is the last step and Not now is kept
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step comes between the voice step and the notifications question.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: NotifyAskPage

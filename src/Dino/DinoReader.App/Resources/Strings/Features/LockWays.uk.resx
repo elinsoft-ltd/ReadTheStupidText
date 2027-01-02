@@ -13,4 +13,25 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Коди не збіглися. Почніть спочатку.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>Введено цифр: {0} з {1}</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Пропустити код</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Замок для дорослих</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Як ви відкриваєте магазин, налаштування та запис.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Утримання і сума</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Швидко, як під час розблокування телефона</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Код із цифр, який знають лише дорослі</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Утримуйте 1 секунду, а потім розв’яжіть невеликий приклад на додавання</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Типовий</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Зробити типовим</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Вимкнено</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Змінити код</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Будь-яке обличчя, збережене на цьому телефоні, відкриває замок. Якщо обличчя вашої дитини збережено, вимкніть {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Будь-який відбиток, збережений на цьому телефоні, відкриває замок. Якщо відбиток вашої дитини збережено, вимкніть {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Будь-яке обличчя чи відбиток, збережені на цьому телефоні, відкривають замок. Якщо дані вашої дитини збережено, вимкніть {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Будь-хто, хто може увійти на цей комп’ютер через {0}, відкриває замок. Якщо ваша дитина може, вимкніть {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Дозволити: {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Зробити типовим: {0}</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}: типовий спосіб</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Хвилинку…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Це можна змінити будь-коли в Налаштуваннях.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Як ви хочете розблокувати Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Магазин, налаштування та запис призначені для дорослих і закриті замком.</value></data>
 </root>

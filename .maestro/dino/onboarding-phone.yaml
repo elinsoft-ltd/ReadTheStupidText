@@ -14,6 +14,10 @@
 # expect-log: [Onboarding] voice recording
 # expect-log: [Onboarding] voice recorded
 # expect-log: [Onboarding] route voice done tried=True
+# expect-log: [LockUsage] lock_ways_page setup:shown
+# expect-log: [LockUsage] lock_method_set sum:sum:setup
+# expect-log: [LockUsage] lock_ways_page setup:continue
+# expect-log: [Onboarding] route lock done
 # Slice 701 part D: the tour is set to done at the start (helpers/tour-done.yaml), so setup ends as this flow expects; the tour has its own flows (onboarding-tour, ios-onboarding-tour).
 appId: uk.sirous.dinoreader.dbg
 name: First run on a phone, language to the locked shelf
@@ -26,14 +30,14 @@ name: First run on a phone, language to the locked shelf
     arguments:
       cmd: import-test-book
       id: three-little-pigs
-# O1: the step bar (thin segments, read out as "Step 1 of 4": a test install has no push, so the notifications step is not counted) and the heading; there is no Continue, a tap on a language saves it and moves on.
+# O1: the step bar (thin segments, read out as "Step 1 of 5": a test install has no push, so the notifications step is not counted; Slice 826 part F added the lock step, so it is five) and the heading; there is no Continue, a tap on a language saves it and moves on.
 - runFlow:
     file: helpers/tour-done.yaml
 - extendedWaitUntil:
     visible:
       id: FirstRunLanguage
     timeout: 60000
-- assertVisible: "Step 1 of 4"
+- assertVisible: "Step 1 of 5"
 - assertVisible: "Choose your language"
 - assertNotVisible: "Continue"
 - takeScreenshot: shot-N1-language
@@ -50,7 +54,7 @@ name: First run on a phone, language to the locked shelf
     visible:
       id: OnboardingLanguages
     timeout: 15000
-- assertVisible: "Step 2 of 4"
+- assertVisible: "Step 2 of 5"
 - assertVisible: "Stories in"
 - assertVisible: "English is always on.*"
 - takeScreenshot: shot-N2-languages
@@ -68,7 +72,7 @@ name: First run on a phone, language to the locked shelf
     visible:
       id: OnboardingListen
     timeout: 60000
-- assertVisible: "Step 3 of 4"
+- assertVisible: "Step 3 of 5"
 - assertVisible: "Hear Dino read"
 - assertVisible:
     id: OnboardingPageText
@@ -91,7 +95,7 @@ name: First run on a phone, language to the locked shelf
     visible:
       id: OnboardingVoice
     timeout: 15000
-- assertVisible: "Step 4 of 4"
+- assertVisible: "Step 4 of 5"
 - assertVisible: "Read Pip’s line"
 - assertVisible:
     id: OnboardingLine
@@ -113,6 +117,20 @@ name: First run on a phone, language to the locked shelf
 - tapOn:
     id: OnboardingRecord
     waitToSettleTimeoutMs: 500
+# Slice 826 part F (board SetupLock): the lock step, step 5 of 5: the heading, the cards (no face is saved on the emulator, so that card is out), then face and passcode off and Continue.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLock
+    timeout: 30000
+- assertVisible: "Step 5 of 5"
+- assertVisible: "How do you want to unlock Dino?"
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible:
+    id: LockWaysCard_sum
+- takeScreenshot: shot-N7-lock
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # Straight on the locked shelf, with no card and no tour: the lock, no chip, no "..." on the covers.
 - extendedWaitUntil:
     visible:

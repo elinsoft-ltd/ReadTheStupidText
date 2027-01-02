@@ -13,4 +13,25 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Cele două nu se potrivesc. Începe din nou.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} din {1} cifre scrise</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Sari peste cod</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Blocaj pentru adulți</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Cum deschizi magazinul, setările și înregistrarea.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Ține apăsat și o adunare</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Rapid, ca atunci când îți deblochezi telefonul</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un cod din cifre pe care îl știu doar adulții</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Ține apăsat 1 secundă, apoi rezolvă o adunare simplă</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Implicit</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Fă-l implicit</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Oprit</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Schimbă codul</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Orice față salvată pe acest telefon deschide blocajul. Dacă fața copilului tău e salvată, oprește {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Orice amprentă salvată pe acest telefon deschide blocajul. Dacă amprenta copilului tău e salvată, oprește {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Orice față sau amprentă salvată pe acest telefon deschide blocajul. Dacă cele ale copilului tău sunt salvate, oprește {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Oricine se poate conecta la acest computer cu {0} deschide blocajul. Dacă o poate face și copilul tău, oprește {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Permite {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Fă {0} implicit</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} este cel implicit</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Un moment…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Poți schimba asta oricând în Setări.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Cum vrei să deblochezi Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Magazinul, setările și înregistrarea sunt pentru adulți, în spatele unui blocaj.</value></data>
 </root>

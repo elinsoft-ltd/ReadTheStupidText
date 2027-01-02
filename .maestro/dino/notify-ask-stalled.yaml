@@ -61,6 +61,9 @@ name: First run, Yes to notifications moves on at once while the push service ne
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step comes between the voice step and the notifications question.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: NotifyAskPage
