@@ -1,7 +1,7 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
 
-*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress (wave 2027-01-02), draft PR.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; this row is useful without the lock (Slice 826) and the message (Slice 828).
 
@@ -11,7 +11,7 @@ split-ok: the owner listed three things on 2027-01-01 and asked to "split the wo
 
 **Analytics:** `settings_row` on a tap of the row (`row` = rate_dino): how many people go to rate from Settings; the store page opening or failing is counted by the rating card's own events, reused.
 
-**Touches:** `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderSchedule.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/RateReminder*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/RateReminder/RateReminderScheduleTests.cs`, `tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs` (new), `.claude/test-map.json` (generated)
+**Touches:** `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderSchedule.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/RateReminder*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/RateReminder/RateReminderScheduleTests.cs`, `tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs` (new), `.claude/test-map.json` (generated) (under 20 lines)
 
 ## Decisions (the owner's order, 2027-01-01, word for word)
 
