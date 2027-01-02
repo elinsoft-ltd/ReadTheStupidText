@@ -41,6 +41,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
+- [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
+- [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
+- [phone] Part C: nothing was run on the S21.
+- [session] Part C: nothing was run on the Windows VM.
+
 ### Slice 789: Dino: the book list lives in a database on the phone (part C) ([slice](slices/789-dino-book-database-on-the-phone.md))
 - [phone] The update from the released build itself (1.152.10) to this one on a real phone, offline.
 - [session] `dino-book-database` in the Windows VM (needs a probe build).
@@ -476,8 +482,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part D on Android: the network wait was proven with the hook, not with a real connection turned off. (live check 2026-12-29: release not live)
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part M) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
-- [cloud] iPhone simulator: the edited flows (`open-store-book`, `locks-by-itself`, `ios-notify-ask-unlock`, `lock-store`) have no green run yet. Run 52172669268 attempt 2 (feat/s750m@fb816d37b) failed all three flows run, none at a line this part changed the behaviour of; the same three were queued on `main` for comparison as #98 to #100 (`node tools/dino/ios-queue/queue.mjs status`). Closes when `lock-store` and `ios-notify-ask-unlock` pass; a failure that comes back on `main` needs its cause found in the flow. (live check 2026-12-29: release not live)
-- [phone] Android emulator: `lock-store.yaml` was stopped at the 10-minute limit on 2026-12-27 with no failing step seen; its last loop and its log markers were not checked, so it is not a pass. (live check 2026-12-29: release not live)
+- [cloud] iPhone simulator: the edited flows (`open-store-book`, `locks-by-itself`, `ios-notify-ask-unlock`, `lock-store`) have no green run yet. Run 52172669268 attempt 2 (feat/s750m@fb816d37b) failed all three flows run, none at a line this part changed the behaviour of; the same three were queued on `main` for comparison as #98 to #100 (`node tools/dino/ios-queue/queue.mjs status`). Closes when `lock-store` and `ios-notify-ask-unlock` pass; a failure that comes back on `main` needs its cause found in the flow. Since Slice 826 part C (PR #3057) at most one of our pages shows per unlock; these flows' steps did not change. (live check 2026-12-29: release not live)
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part I) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [phone] Android and iOS, Store: buy a book and press Buy again while the first sheet is up; the first call ends as unanswered and its late answer still settles it. The emulator flows use the pretend store, so the real Play sheet and Apple's are unseen. (live check 2026-12-29: release not live)
@@ -666,7 +671,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The offline subscription banner date on a device after a language change. (live check 2026-12-29: release not live)
 
 ### Slice 701: Dino: onboarding redesign (parts A, B, C) ([slice](slices/701-dino-onboarding-redesign.md))
-- [phone] `notify-ask-blocked-unlock` on Android: never started (three runs had no time left, the fourth could not install on a freshly booted emulator). `notify-ask-blocked-onboarding` and `notify-ask-unlock` passed separately. (live check 2026-12-29: release not live)
 - [session] The notifications page on a 375x667 phone in the longest language. (live check 2026-12-29: release not live)
 - [phone] The notifications page with large text. (live check 2026-12-29: release not live)
 - [session] The notifications page's column on an iPad. (live check 2026-12-29: release not live)
@@ -881,7 +885,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare. (live check 2026-12-29: release not live)
 
 ### Slice 692: Dino: no phone notification pop-up when a story starts ([slice](slices/692-dino-no-notification-popup-during-story.md))
-- [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook).
+- [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook). Since Slice 826 part C one of our pages shows per unlock; once its part G is built, the choose-your-ways page comes first and the notification page waits for the next unlock.
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
 
 ### Slice 671: Dino: fast feature reels with music ([slice](slices/671-dino-feature-reels-with-music.md))
