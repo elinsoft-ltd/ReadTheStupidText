@@ -33,6 +33,7 @@ internal sealed partial class CornerTabs : Grid
 	private const double RailGlyph = 26;
 	private const double RailLockHeight = 52;
 	private const double RailTipSize = 13;
+	private const double TipSlack = 8; // Slice 830 F4: the tip's measure may be short of what is drawn at a large text size (cause not proven), so the tip shows only with this much to spare
 	private const double RailLockSize = 16;
 	private const int RailLabelLines = LabelFit.RailLines;
 
@@ -208,6 +209,21 @@ internal sealed partial class CornerTabs : Grid
 		{
 			_hintWidths[i] = hint.Width;
 		}
+		else if (hint is { IsVisible: false, Handler: not null })
+		{
+			MeasureHiddenHint(i, hint); // Slice 830 F5: a width kept from another text size would keep the hint hidden after the size went back down
+		}
+	}
+
+	private void MeasureHiddenHint(int i, Label hint)
+	{
+		hint.IsVisible = true; // made visible only for the measure; no layout pass runs in between (as TipFitsNow does)
+		double width = hint.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		hint.IsVisible = false;
+		if (width > 0)
+		{
+			_hintWidths[i] = width;
+		}
 	}
 
 	private void ApplyRailHint(int i, Label label, Label? hint, bool show)
@@ -346,7 +362,7 @@ internal sealed partial class CornerTabs : Grid
 		double height = tip.Measure(Width, double.PositiveInfinity).Height;
 		tip.IsVisible = wasVisible;
 		double lockRow = Math.Max(Math.Max(_sizes.TabHeight, RailLockHeight), _roots[LockIndex].Height);
-		return CornerLayout.RailTipFits(Height, _sizes, lockRow, height, _roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
+		return CornerLayout.RailTipFits(Height, _sizes, lockRow, Math.Ceiling(height) + TipSlack,_roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>

@@ -91,6 +91,45 @@ public static class ShelfTitleRules
     private const double MediumTextScale = 1.3;
     private const double LargeTextScale = 1.75;
 
+    /// <summary>The smallest share of the full size a tile title is drawn at before its words must simply fit.</summary>
+    public const double TitleFloorShare = 0.6;
+
+    private const double TitleSizeStep = 1;
+
+    /// <summary>A tile title's fitted size and whether the system's text size applies on top of it.</summary>
+    public readonly record struct TitleSize(double Size, bool FollowSystem);
+
+    /// <summary>Whether the title, drawn at <paramref name="size"/> with (<paramref name="followSystem"/>) or without the system's text size, wraps within its lines with every word whole.</summary>
+    public delegate bool TitleFits(double size, bool followSystem);
+
+    /// <summary>
+    /// Slice 830 F1/F2: the size a tile title is drawn at. It keeps <paramref name="full"/> with the system's text size when it fits (its lines, no word broken in the middle); else the largest size, drawn WITHOUT the
+    /// system's scale (so the width really follows the size, Slice 821), from what the system would have drawn (<paramref name="full"/> times <paramref name="textScale"/>) down to <see cref="TitleFloorShare"/> of
+    /// <paramref name="full"/> at which it fits; the floor when none does. The caller measures each guess on the attached label.
+    /// </summary>
+    public static TitleSize TitleSizeFor(double full, double textScale, TitleFits fits)
+    {
+        if (!(full > 0) || fits(full, true))
+        {
+            return new TitleSize(full, true);
+        }
+
+        double floor = Math.Floor(full * TitleFloorShare * 10) / 10;
+        for (double size = Math.Floor(full * Math.Max(1, textScale) * 10) / 10; size > floor; size -= TitleSizeStep)
+        {
+            if (fits(size, false))
+            {
+                return new TitleSize(size, false);
+            }
+        }
+
+        return new TitleSize(floor, false);
+    }
+
+    /// <summary>The longest word of <paramref name="title"/> (the one most likely to be cut in the middle); empty when there is none.</summary>
+    public static string LongestWord(string? title) =>
+        (title ?? "").Split([' ', '\n', '\u00A0'], StringSplitOptions.RemoveEmptyEntries).OrderByDescending(word => word.Length).FirstOrDefault() ?? "";
+
     /// <summary>The grid sizes of <paramref name="shape"/> on a foldable's screen: the closed Duo's are mock F's (Slice 714), every other screen's <see cref="SizesOf(ChromeShape)"/>. The header's sizes are <see cref="HeaderSizesOf"/>.</summary>
     public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay) =>
         FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);

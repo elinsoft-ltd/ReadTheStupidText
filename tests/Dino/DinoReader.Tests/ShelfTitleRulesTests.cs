@@ -221,6 +221,42 @@ public class ShelfTitleRulesTests
         Assert.Equal(normal with { TitleLines = large.TitleLines }, large);
     }
 
+    // Slice 830 F1/F2: a title that fits keeps its size with the system's text size; one that does not is drawn at the largest size, without the scale, at which it fits.
+    [Fact]
+    public void A_title_that_fits_keeps_its_full_size_and_follows_the_system()
+    {
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 2.25, (_, _) => true);
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(16, true), size);
+    }
+
+    [Fact]
+    public void A_title_with_a_long_word_gets_the_largest_size_that_fits_without_the_scale()
+    {
+        var asked = new List<(double Size, bool Follow)>();
+
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 2.25, (s, follow) => { asked.Add((s, follow)); return !follow && s <= 20; });
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(20, false), size);
+        Assert.Equal((16d, true), asked[0]);
+        Assert.Equal((36d, false), asked[1]); // what the system would have drawn, then one step down each time
+    }
+
+    [Fact]
+    public void A_title_no_size_fits_is_drawn_at_the_floor()
+    {
+        ShelfTitleRules.TitleSize size = ShelfTitleRules.TitleSizeFor(16, 1, (_, _) => false);
+
+        Assert.Equal(new ShelfTitleRules.TitleSize(9.6, false), size);
+    }
+
+    [Theory]
+    [InlineData("The Gingerbread Man", "Gingerbread")]
+    [InlineData("Goldilocks and the Three Bears", "Goldilocks")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void The_longest_word_is_the_one_checked_for_a_cut(string? title, string expected) => Assert.Equal(expected, ShelfTitleRules.LongestWord(title));
+
     [Fact]
     public void The_header_sizes_follow_frames_K1_to_K4()
     {

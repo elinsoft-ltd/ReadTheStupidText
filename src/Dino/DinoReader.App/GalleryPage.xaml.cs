@@ -1564,6 +1564,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		SetResourceIfChanged(TileMenuRadiusKey, new CornerRadius(_tileSizes.MenuCircle / 2));
 		SetResourceIfChanged(TileMenuMarginKey, new Thickness(0, _tileSizes.MenuInset, _tileSizes.MenuInset, 0));
 		SetResourceIfChanged(TileMenuGlyphKey, _tileSizes.MenuGlyph);
+		ConfigureTitles();
 		TitleProbe.Text = string.Join('\n', Enumerable.Repeat(ProbeLine, _tileSizes.TitleLines)); // another line count (a fold or unfold) measures again: OnTitleProbeSizeChanged
 		SetResourceIfChanged(TileSpacingKey, s.TileGap);
 		SetResourceIfChanged(TileShadowOpacityKey, ShelfCoverShadowOpacity);
@@ -2553,12 +2554,17 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
+	// Slice 830 F1-F3: every tile title fits its words to its lines (FitTitleLabel) from these sizes.
+	private void ConfigureTitles() =>
+		FitTitleLabel.Configure(new FitTitleLabel.Setup(_tileSizes.TitleSize, _tileSizes.TitleLines, _textScale, (double)Resources[TileTitleHeightKey]));
+
 	private void OnTitleProbeSizeChanged(object? sender, EventArgs e)
 	{
 		if (TitleProbe.Height > 0 && Math.Abs(TitleProbe.Height - (double)Resources[TileTitleHeightKey]) > 0.5)
 		{
 			double height = Math.Ceiling(TitleProbe.Height);
 			Resources[TileTitleHeightKey] = height;
+			ConfigureTitles();
 			_reorder.ResizeTitles(height, _tileSizes.TitleLines); // folded or unfolded while the mode is open
 		}
 	}
@@ -3050,4 +3056,121 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
+}
+
+/// <summary>
+/// Slice 830 F1/F2/F3: a shelf tile's title, wrapped at word boundaries within its lines and never ended in dots. It is measured on the attached label (<see cref="ShelfTitleRules.TitleSizeFor"/>): the full size with the
+/// system's text size when it fits, else the largest size, drawn without the system's scale, at which every word is whole. On Windows the line height and the box are scaled by the text size by hand, because MAUI
+/// makes <c>LineHeight</c> a fixed multiple of the unscaled font size (<see cref="DesktopTips.LineHeight"/>), so lines at 225% drew over each other.
+/// </summary>
+internal sealed class FitTitleLabel : Label
+{
+	/// <summary>What the shelf tells every title: the full size and lines of a tile, the system's text size and the height of the unscaled title box (from the probe).</summary>
+	internal readonly record struct Setup(double FullSize, int Lines, double TextScale, double BoxHeight);
+
+	private const double LineHeightMultiplier = 1.25; // the TileTitleFont style's
+	private static Setup _setup = new(14, 2, 1, 0);
+	private string? _key;
+	private bool _measuring;
+
+	public FitTitleLabel() => SizeChanged += (_, _) => Fit();
+
+	private static event Action? SetupChanged;
+
+	/// <summary>Called by the shelf page whenever its tile sizes, the system's text size or the probe's height change; every title fits again.</summary>
+	public static void Configure(Setup setup)
+	{
+		if (setup != _setup)
+		{
+			_setup = setup;
+			SetupChanged?.Invoke();
+		}
+	}
+
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		SetupChanged -= OnSetupChanged;
+		if (Handler is not null)
+		{
+			SetupChanged += OnSetupChanged;
+			Fit();
+		}
+	}
+
+	protected override void OnPropertyChanged(string? propertyName = null)
+	{
+		base.OnPropertyChanged(propertyName);
+		if (!_measuring && (propertyName == nameof(Text) || propertyName == nameof(FontFamily)))
+		{
+			Fit(); // a recycled tile gets another title; its width may not change
+		}
+	}
+
+	private void OnSetupChanged()
+	{
+		_key = null;
+		Fit();
+	}
+
+	private void Fit()
+	{
+		if (_measuring || Handler is null || Width <= 0 || string.IsNullOrWhiteSpace(Text))
+		{
+			return;
+		}
+
+		Setup s = _setup;
+		string text = Text;
+		string key = $"{text}|{FontFamily}|{Width:0.#}|{s}";
+		if (key == _key)
+		{
+			return;
+		}
+
+		_key = key;
+		_measuring = true;
+		try
+		{
+			string word = ShelfTitleRules.LongestWord(text);
+			ShelfTitleRules.TitleSize pick = ShelfTitleRules.TitleSizeFor(s.FullSize, s.TextScale, (size, follow) => Fits(size, follow, text, word, s));
+			Text = text;
+			Draw(pick.Size, pick.FollowSystem, s);
+			MaxLines = s.Lines;
+			LineBreakMode = LineBreakMode.WordWrap;
+			HeightRequest = s.BoxHeight > 0 ? Math.Ceiling(s.BoxHeight * (DesktopTips.IsWindows ? s.TextScale : 1)) : -1;
+		}
+		finally
+		{
+			_measuring = false;
+		}
+	}
+
+	private void Draw(double size, bool follow, Setup s)
+	{
+		FontSize = size;
+		FontAutoScalingEnabled = follow;
+		LineHeight = follow && DesktopTips.IsWindows ? LineHeightMultiplier * s.TextScale : LineHeightMultiplier;
+		Handler?.UpdateValue(nameof(Label.LineHeight)); // a FontSize set after the line height needs it again (Windows)
+	}
+
+	// The title drawn at this size: on one line, or wrapped to the page's lines with its longest word whole. Always measured on this attached label, with the box and the line limit lifted.
+	private bool Fits(double size, bool follow, string text, string word, Setup s)
+	{
+		HeightRequest = -1;
+		MaxLines = -1;
+		LineBreakMode = LineBreakMode.WordWrap;
+		Draw(size, follow, s);
+		Size one = Measure(double.PositiveInfinity, double.PositiveInfinity);
+		if (one.Width <= Width)
+		{
+			return true;
+		}
+
+		double wrapped = Measure(Width, double.PositiveInfinity).Height;
+		Text = word;
+		double wordWidth = Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		Text = text;
+		return wordWidth <= Width && wrapped <= one.Height * (s.Lines + 0.5);
+	}
 }

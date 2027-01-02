@@ -88,7 +88,7 @@
                 </Grid>
                 <!-- Slice 596 (mock SD3): the thin bar of a book that is being fetched again; it hides itself on every other tile. -->
                 <local:UpdatingBar />
-                <Label Style="{StaticResource TileTitle}" Text="{Binding Title}" FontFamily="{Binding TitleFont}" FlowDirection="{Binding Title, Converter={x:Static local:TextFlowConverter.Instance}}" AutomationId="StoryTileTitle">
+                <local:FitTitleLabel Style="{StaticResource TileTitle}" Text="{Binding Title}" FontFamily="{Binding TitleFont}" FlowDirection="{Binding Title, Converter={x:Static local:TextFlowConverter.Instance}}" AutomationId="StoryTileTitle">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnStoryTapped" />
                     </Label.GestureRecognizers>
@@ -100,7 +100,7 @@
                             <Setter Property="TextColor" Value="{StaticResource Body}" />
                         </DataTrigger>
                     </Label.Triggers>
-                </Label>
+                </local:FitTitleLabel>
                 <!-- Slice 398 (mock SB6): a locked book's two full-width pills, 32 high: Subscribe again (opens the Store tab) and Buy · price (the store sheet). Parents' shelf only. -->
                 <Label AutomationId="LapsedFinishing" IsVisible="{Binding IsFinishing}" Text="{Binding FinishingLabel}" FontSize="12.5" LineHeight="1.4" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
                 <VerticalStackLayout IsVisible="{Binding ShowPills}" Spacing="5">
