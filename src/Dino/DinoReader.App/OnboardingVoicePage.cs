@@ -171,8 +171,17 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		}
 	});
 
+	// Slice 834 B1: the Windows VM runs a Release package where Debug output is invisible, so the finish path also writes to window-trace.log (read back by dino-onboarding-keys.ps1).
+	private static void Trace(string line)
+	{
+#if WINDOWS
+		WindowTrace.Write($"Dino voice step: {line}");
+#endif
+	}
+
 	private async Task StartAsync()
 	{
+		Trace("start begin");
 		ShowState(RecorderState.Starting);
 		if (!await EnsureMicrophoneAsync())
 		{
@@ -181,6 +190,7 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		}
 
 		RecorderStart start = await RecordRecorderRun.StartAsync(_recorder.StartAsync, TryPath);
+		Trace($"start result {start.Kind}");
 		if (start.Kind == RecorderStartKind.MicRefused)
 		{
 			await RefusedAsync();
@@ -191,7 +201,9 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 		{
 			ShowState(RecorderState.Idle);
 			Log($"recorder failed {start.Error}");
+			Trace("alert shown");
 			await DisplayAlertAsync(AppResources.Record_Title, AppResources.Rec_Failed, AppResources.Common_Ok);
+			Trace("alert closed");
 			return;
 		}
 
@@ -277,7 +289,17 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 
 	// ---- Skip, the end of the step and the keys ----
 
-	private Task SkipAsync() => _busy.RunWhenFreeAsync(async () =>
+	private Task SkipAsync()
+	{
+		Trace("skip pressed");
+		return _busy.RunWhenFreeAsync(async () =>
+		{
+			Trace("skip got the guard");
+			await SkipWhenFreeAsync();
+		});
+	}
+
+	private async Task SkipWhenFreeAsync()
 	{
 		if (_left)
 		{
@@ -291,12 +313,22 @@ internal sealed class OnboardingVoicePage : OnboardingSamplePage
 
 		Log("skip");
 		await LeaveAsync(tried: false);
-	});
+	}
 
-	private Task LeaveAsync(bool tried)
+	private async Task LeaveAsync(bool tried)
 	{
 		_left = true;
-		return _done(tried);
+		Trace($"leave tried={tried}");
+		try
+		{
+			await _done(tried);
+			Trace("done returned");
+		}
+		catch (Exception ex)
+		{
+			Trace($"done threw {ex.GetType().Name}: {ex.Message}");
+			throw;
+		}
 	}
 
 	// Windows: Enter records and stops, with Record focused too: the keyboard hook sees the key first and marks it used, so the button does not act again. Skip, focused with Tab, takes Enter itself; Space is the focused button's.

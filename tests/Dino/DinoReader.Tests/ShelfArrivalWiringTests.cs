@@ -71,6 +71,16 @@ public class ShelfArrivalWiringTests
     }
 
     [Fact]
+    public void The_dark_face_asks_for_no_size_so_it_cannot_be_taller_than_the_picture()
+    {
+        string cover = App("ArrivingCover.cs");
+
+        Assert.Contains("_face = new FaceView {", cover);
+        Assert.Contains("private sealed class FaceView : GraphicsView", cover);
+        Assert.Contains("return Size.Zero;", Member(cover, "protected override Size MeasureOverride(double widthConstraint, double heightConstraint)\n\t\t{"));
+    }
+
+    [Fact]
     public void Playlist_play_waits_for_a_swap_and_reads_the_shelf_and_the_playlist_again()
     {
         string gallery = App("GalleryPage.xaml.cs").ReplaceLineEndings("\n");

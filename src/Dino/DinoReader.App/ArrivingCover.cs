@@ -130,8 +130,50 @@ internal sealed class ArrivingCover : Grid
 		ShowOnly(_badge!, failed);
 		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
 			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
-		SemanticProperties.SetDescription(this, spoken);
+		SemanticProperties.SetDescription(_face, spoken); // Slice 832: on the dark face, not on this grid: a cover that is one spoken element hides the badge inside it from VoiceOver
 		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
+		LogAccessibility(bookId, failed);
+		LogSize(bookId);
+	}
+
+	// Slice 832 item 3: the laid-out height of the picture's cover (this grid's parent) and of the dark part, so the simulator run can compare them (the dark part was about 18 pt taller on some iOS covers).
+	private void LogSize(string bookId)
+	{
+#if DEBUG
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+		{
+			if (_face is { } face && Parent is VisualElement cover)
+			{
+				Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverSize] id={bookId} cover={cover.Height:0.#} dark={face.Height:0.#}");
+			}
+		});
+#endif
+	}
+
+	/// <summary>Slice 832 item 3: this layer never asks the shared cell for height (on iOS a child's own desired height made the cell, and so the dark part, taller than the picture); it fills whatever the picture's cover decides.</summary>
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		Size measured = base.MeasureOverride(widthConstraint, heightConstraint);
+		return new Size(measured.Width, 0);
+	}
+
+	// Slice 832 item 1: says, once the platform views exist, whether the cover and its "Try again" badge are each their own VoiceOver element and whether the badge sits inside the cover's view.
+	private void LogAccessibility(string bookId, bool failed)
+	{
+#if DEBUG && IOS
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+		{
+			if (Handler?.PlatformView is not UIKit.UIView coverView)
+			{
+				return;
+			}
+
+			UIKit.UIView? badgeView = _badge?.Handler?.PlatformView as UIKit.UIView;
+			string retry = badgeView is null ? "none" : badgeView.IsAccessibilityElement.ToString();
+			string inside = badgeView is not null && badgeView.IsDescendantOfView(coverView) ? "True" : "False";
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverA11y] id={bookId} failed={failed} cover={coverView.IsAccessibilityElement} retry={retry} retryInside={inside}");
+		});
+#endif
 	}
 
 	// Slice 801: in the cover only while it shows. On iOS a hidden view stays in the accessibility tree, so VoiceOver (and a simulator flow's tap) found "Try again" on every dark cover.
@@ -159,11 +201,11 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
+		SemanticProperties.SetDescription(_face, null);
 		Children.Clear();
 		_face = null;
 		_badge = null;
 		_words = null;
-		SemanticProperties.SetDescription(this, null);
 	}
 
 	private void Build()
@@ -173,7 +215,7 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
-		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
+		_face = new FaceView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
 		_words = NewUpdateWords(AppResources.Update_Title);
 		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
@@ -279,6 +321,16 @@ internal sealed class ArrivingCover : Grid
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}{(reason is { } why ? $" reason={BookDoor.Word(why)}" : string.Empty)}");
 #endif
+	}
+
+	/// <summary>Slice 832 item 3: the dark face asks for no size (as <c>SentenceMarkerView</c> does). An iOS view answers a measure with the frame it already has, which kept the grid's star row at that height, so the face stayed taller than the picture; Fill still stretches it over the cover.</summary>
+	private sealed class FaceView : GraphicsView
+	{
+		protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+		{
+			base.MeasureOverride(widthConstraint, heightConstraint); // the platform view is still measured, as WinUI expects before an arrange
+			return Size.Zero;
+		}
 	}
 
 	// The mock darkens the cover itself (brightness .35, saturate .7). No head can filter a picture live, so the dark part is a near-black layer that lets the same share of the picture's light through.

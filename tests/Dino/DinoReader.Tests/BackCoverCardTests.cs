@@ -64,17 +64,31 @@ public class BackCoverCardTests
 
     [Theory]
     [InlineData(700, 393)]
-    [InlineData(360, 700)]
     [InlineData(300, 400)]
-    public void The_picture_fills_the_stage_and_loses_40_percent_of_the_cut_from_the_top(double stageW, double stageH)
+    [InlineData(300, 399)]
+    public void A_stage_as_wide_as_the_picture_is_filled_and_loses_40_percent_of_the_cut_from_the_top(double stageW, double stageH)
     {
         BackCoverPictureFrame frame = BackCoverPicture.Frame(stageW, stageH);
 
-        Assert.True(frame.Width >= stageW - 1e-9);
+        Assert.Equal(stageW, frame.Width, 9);
         Assert.True(frame.Height >= stageH - 1e-9);
         Assert.Equal(0.75, frame.Width / frame.Height, 9);
         double cut = frame.Height - stageH;
         Assert.Equal(-cut * 0.4, frame.OffsetY, 9);
+    }
+
+    [Theory]
+    [InlineData(360, 700, 0)]
+    [InlineData(393, 852, 896.0 / 1200)]
+    public void A_stage_narrower_than_the_picture_shows_the_whole_width_centred_vertically(double stageW, double stageH, double aspect)
+    {
+        BackCoverPictureFrame frame = BackCoverPicture.Frame(stageW, stageH, aspect);
+
+        double expectedAspect = aspect > 0 ? aspect : 0.75;
+        Assert.Equal(stageW, frame.Width, 9);
+        Assert.Equal(stageW / expectedAspect, frame.Height, 9);
+        Assert.True(frame.Height < stageH);
+        Assert.Equal((stageH - frame.Height) / 2, frame.OffsetY, 9);
     }
 
     [Fact]
@@ -93,10 +107,15 @@ public class BackCoverCardTests
     [Fact]
     public void A_picture_of_another_aspect_gets_its_own_frame()
     {
-        BackCoverPictureFrame frame = BackCoverPicture.Frame(300, 400, 1.5);
+        BackCoverPictureFrame frame = BackCoverPicture.Frame(300, 150, 1.5);
 
         Assert.Equal(1.5, frame.Width / frame.Height, 9);
-        Assert.True(frame.Height >= 400 - 1e-9);
+        Assert.True(frame.Height >= 150 - 1e-9);
+
+        BackCoverPictureFrame whole = BackCoverPicture.Frame(300, 400, 1.5);
+
+        Assert.Equal(1.5, whole.Width / whole.Height, 9);
+        Assert.Equal(300, whole.Width, 9);
     }
 
     [Theory]
