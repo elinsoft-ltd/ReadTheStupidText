@@ -21,8 +21,12 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 **Touches, part A:** `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.Core/ShelfTitleRules.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: title rule tests) (over 20 lines)
 **Waits for:** none
 
-- [x] **A1.** Book titles under the covers are whole at 225% on Windows and at the largest phone text size.
-- [x] **A2.** A side-menu name that was made smaller returns to full size when the system text size is lowered while the app is open (`CornerTabs.cs:178`).
+- [ ] **A1.** Book titles under the covers are whole at 225% on Windows and at the largest phone text size.
+- [ ] **A2.** A side-menu name that was made smaller returns to full size when the system text size is lowered while the app is open (`CornerTabs.cs:178`).
+
+resume: part A stopped on 2027-01-02 after three cloud fix batches (PR #3087, head c6fe0ef, not merged). Device run at 1cfbf555b: long titles still end in dots at 225% on Windows (cut after three lines), the "Tap to lock." line is cut off at the window's foot, and the shortcut hints Ctrl+2, Ctrl+4 and Ctrl+L stay hidden after 225% is lowered to 100% with the app open. Passed: names return to full size, Android tablet and phone titles at font scale 2.0, app start on both. No cause is proven; next step is a logged Windows run before any further fix.
+
+**Open, older than this slice:** at 100% text size the Windows shelf shows long titles as one dotted line ("Jack and the..."), also on `origin/main` (f3f15a3a6, 2027-01-02).
 
 **B. The grown-ups' gate**
 **Touches, part B:** `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: gate layout tests) (over 20 lines)
