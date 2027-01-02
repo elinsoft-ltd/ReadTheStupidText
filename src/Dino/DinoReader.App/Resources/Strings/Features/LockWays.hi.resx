@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} को डिफ़ॉल्ट बनाएँ</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} डिफ़ॉल्ट है</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>एक पल…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>आप इसे कभी भी सेटिंग्स में बदल सकते हैं।</value></data>
 </root>

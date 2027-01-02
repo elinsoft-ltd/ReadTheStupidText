@@ -33,4 +33,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Make {0} the default</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is the default</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>One moment…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>You can change this any time in Settings.</value></data>
 </root>

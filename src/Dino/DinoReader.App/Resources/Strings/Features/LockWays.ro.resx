@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Fă {0} implicit</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} este cel implicit</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Un moment…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Poți schimba asta oricând în Setări.</value></data>
 </root>

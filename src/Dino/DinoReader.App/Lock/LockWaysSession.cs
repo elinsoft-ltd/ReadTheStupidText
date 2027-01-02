@@ -12,9 +12,11 @@ namespace DinoReader;
 /// </summary>
 internal static class PasscodeMaker
 {
-	public static async Task<PasscodeMakeResult> MakeAsync(INavigation navigation, GrownUpMode mode, PasscodeHow how, PasscodeWhere where)
+	/// <param name="step">The setup step this is (1-based) for the step bar; 0 outside setup.</param>
+	/// <param name="steps">How many setup steps there are; 0 outside setup, where the page has no step bar.</param>
+	public static async Task<PasscodeMakeResult> MakeAsync(INavigation navigation, GrownUpMode mode, PasscodeHow how, PasscodeWhere where, int step = 0, int steps = 0)
 	{
-		var page = new PasscodeMakePage(how, where);
+		var page = new PasscodeMakePage(how, where, step, steps);
 		bool wasOpen = mode.IsGrownUp;
 		void OnMode(object? sender, PropertyChangedEventArgs e)
 		{
@@ -121,7 +123,7 @@ internal sealed class LockWaysSession
 		Phone = await ReadPhoneAsync();
 		bool passcode = await ReadPasscodeAsync();
 		LockWaysRow.Remember(Phone, passcode);
-		Ways = LockWaysPlan.Start(LockWaysStore.Read(), _firstShown, Phone.BiometricSaved, passcode);
+		Ways = LockWaysPlan.Start(LockWaysStore.Read(), _firstShown, Phone.BiometricSaved, passcode, keepPasscodeWithoutCode: !_saveAtOnce); // saved at Continue: the code is made there, so passcode starts on
 	});
 
 	/// <summary>The switch of <paramref name="way"/> was pressed to <paramref name="on"/>.</summary>
@@ -129,6 +131,12 @@ internal sealed class LockWaysSession
 	{
 		if (on == Ways.IsOn(way) || !LockWaysPlan.SwitchMayChange(Ways, way))
 		{
+			return;
+		}
+
+		if (!_saveAtOnce)
+		{
+			Ways = Ways.Turn(way, on); // saved at Continue: a switch only flips; the phone's box and Make a passcode come at ContinueAsync
 			return;
 		}
 
@@ -171,6 +179,114 @@ internal sealed class LockWaysSession
 	{
 		LockWaysStore.Save(Ways);
 		_events.MethodSet(Ways, _where);
+	}
+
+	/// <summary>
+	/// Continue, for a session that saves at Continue (setup, the update page): the phone's own box if face or fingerprint is on, then Make a passcode if passcode is on, then <see cref="Save"/>. Returns true when the page may go on.
+	/// A box that does not match switches face off and the page stays; a passcode left (Back, a failed save) keeps the page with nothing saved; "Skip the passcode" switches it off and goes on. Nothing is saved before all of it has ended,
+	/// and a second press while it runs does nothing (false). In a session that saves at once (Settings) there is nothing to do and it returns true.
+	/// </summary>
+	/// <param name="beforeFaceBox">Asked only when face is on, before the phone's box (iPhone setup: the hold and the sum); false keeps the page with face still on and asks no box. Null asks nothing.</param>
+	public async Task<bool> ContinueAsync(Func<Task<bool>>? beforeFaceBox = null)
+	{
+		if (_saveAtOnce)
+		{
+			return true;
+		}
+
+		bool mayGoOn = false;
+		await RunAsync(async () => mayGoOn = await ContinueStepsAsync(beforeFaceBox));
+		return mayGoOn;
+	}
+
+	private async Task<bool> ContinueStepsAsync(Func<Task<bool>>? beforeFaceBox)
+	{
+		if (Ways.IsOn(LockWay.Face) && !await FaceStepAsync(beforeFaceBox))
+		{
+			return false;
+		}
+
+		if (Ways.IsOn(LockWay.Passcode) && !await PasscodeStepAsync())
+		{
+			return false;
+		}
+
+		Save();
+		await ClearUnusedPasscodeAsync();
+		return true;
+	}
+
+	private async Task<bool> FaceStepAsync(Func<Task<bool>>? beforeFaceBox)
+	{
+		if (beforeFaceBox is not null && !await BeforeBoxAsync(beforeFaceBox))
+		{
+			return false;
+		}
+
+		LockContinueChange change = LockWaysPlan.AtFace(Ways, await AskFaceAsync());
+		if (change.TrustFaces)
+		{
+			await TrustFacesAsync();
+		}
+
+		Ways = change.Ways;
+		return change.Proceed;
+	}
+
+	private static async Task<bool> BeforeBoxAsync(Func<Task<bool>> beforeFaceBox)
+	{
+		try
+		{
+			return await beforeFaceBox();
+		}
+		catch (Exception)
+		{
+			// no-fallback: a step before the box that throws keeps the page with face still on; Continue or the switch is then usable again
+			return false;
+		}
+	}
+
+	private async Task<bool> PasscodeStepAsync()
+	{
+		LockContinueChange change = LockWaysPlan.AtPasscode(Ways, await MakeEndAsync());
+		Ways = change.Ways;
+		return change.Proceed;
+	}
+
+	private async Task<LockMakeEnd> MakeEndAsync()
+	{
+		try
+		{
+			return await _makePasscode(PasscodeHow.Made) switch
+			{
+				PasscodeMakeResult.Made => LockMakeEnd.Made,
+				PasscodeMakeResult.Skipped => LockMakeEnd.Skipped,
+				_ => LockMakeEnd.Left,
+			};
+		}
+		catch (Exception)
+		{
+			// no-fallback: the page could not save the code (it reports its own failure); the page stays and the passcode switch can be turned off
+			return LockMakeEnd.Left;
+		}
+	}
+
+	// A code made on an earlier try of Continue is not kept when the way ended up off.
+	private async Task ClearUnusedPasscodeAsync()
+	{
+		if (Ways.IsOn(LockWay.Passcode))
+		{
+			return;
+		}
+
+		try
+		{
+			await PasscodeStore.ClearAsync();
+		}
+		catch (Exception)
+		{
+			// no-fallback: the way is saved off, so a leftover code opens nothing
+		}
 	}
 
 	private async Task TurnFaceOnAsync()

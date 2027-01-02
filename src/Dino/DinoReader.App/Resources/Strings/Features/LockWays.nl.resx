@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} standaard maken</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is de standaard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Een ogenblik…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Je kunt dit altijd wijzigen in Instellingen.</value></data>
 </root>

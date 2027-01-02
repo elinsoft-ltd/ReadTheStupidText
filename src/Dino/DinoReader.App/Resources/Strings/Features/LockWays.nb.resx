@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Gjør {0} til standard</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} er standard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Et øyeblikk…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan endre dette når som helst i Innstillinger.</value></data>
 </root>

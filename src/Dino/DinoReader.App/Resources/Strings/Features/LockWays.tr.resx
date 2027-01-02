@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} seçeneğini varsayılan yap</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} varsayılandır</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Bir saniye…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.</value></data>
 </root>

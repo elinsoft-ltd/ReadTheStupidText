@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Зробити типовим: {0}</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}: типовий спосіб</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Хвилинку…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Це можна змінити будь-коли в Налаштуваннях.</value></data>
 </root>

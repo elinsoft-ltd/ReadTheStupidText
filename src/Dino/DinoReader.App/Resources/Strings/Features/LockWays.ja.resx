@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0}を標準にする</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}が標準です</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>しばらくおまちください…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>これはいつでも「設定」で変更できます。</value></data>
 </root>

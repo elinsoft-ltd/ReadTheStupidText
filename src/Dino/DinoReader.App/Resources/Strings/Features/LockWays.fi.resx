@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Tee {0} oletukseksi</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} on oletus</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Hetki…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Voit muuttaa tämän milloin tahansa Asetuksissa.</value></data>
 </root>

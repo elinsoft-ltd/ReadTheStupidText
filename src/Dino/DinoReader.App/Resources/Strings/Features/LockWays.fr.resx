@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Mettre {0} par défaut</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} est par défaut</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Un instant…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Vous pouvez changer cela à tout moment dans Réglages.</value></data>
 </root>

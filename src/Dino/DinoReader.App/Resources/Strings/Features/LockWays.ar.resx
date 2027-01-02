@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>اجعل {0} الافتراضي</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} هو الافتراضي</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>لحظة…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>يمكنك تغيير ذلك في أي وقت من الإعدادات.</value></data>
 </root>

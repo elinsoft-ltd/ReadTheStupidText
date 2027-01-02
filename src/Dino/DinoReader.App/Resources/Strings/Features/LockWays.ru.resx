@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Сделать основным: {0}</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}: основной способ</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Минутку…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Это можно изменить в любой момент в Настройках.</value></data>
 </root>

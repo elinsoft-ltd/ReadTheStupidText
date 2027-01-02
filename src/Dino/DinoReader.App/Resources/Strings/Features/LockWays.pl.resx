@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Ustaw {0} jako domyślny</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} jest domyślny</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Chwileczkę…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Możesz to zmienić w dowolnej chwili w Ustawieniach.</value></data>
 </root>

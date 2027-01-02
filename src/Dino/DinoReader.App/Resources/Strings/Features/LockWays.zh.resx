@@ -31,4 +31,5 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>将{0}设为默认</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}是默认方式</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>请稍等…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>你可以随时在“设置”中更改。</value></data>
 </root>
