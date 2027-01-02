@@ -123,13 +123,15 @@ public static class PreviewCache
     /// <summary>
     /// What a fresh open fetches for <paramref name="item"/> read in <paramref name="language"/> (the book-translation key of the spoken language). A listed version that changed replaces the kept story; the sound pack is fetched
     /// when the list offers one in that language that the kept copy does not hold at the listed version (a replaced story keeps no old sound).
+    /// <paramref name="mayFetchSound"/> false (Slice 806 D1: the saved list is an older app's and could not be read again) fetches no sound: nothing is downloaded from that list.
     /// </summary>
-    public static PreviewFetchPlan Plan(PreviewCacheRecord? kept, StoreItem item, string language)
+    public static PreviewFetchPlan Plan(PreviewCacheRecord? kept, StoreItem item, string language, bool mayFetchSound = true)
     {
         bool holdsStory = kept?.HoldsStoryOf(item) == true;
         AudioPackInfo? listed = item.PreviewAudioIn(language);
         bool packKept = holdsStory && listed is not null && kept!.Packs.TryGetValue(BundledTranslations.Key(language), out int version) && version == listed.Version;
-        return new PreviewFetchPlan(!holdsStory, listed is not null && !packKept ? listed : null, listed is not null && !packKept ? BundledTranslations.Key(language) : null);
+        bool fetchPack = mayFetchSound && listed is not null && !packKept;
+        return new PreviewFetchPlan(!holdsStory, fetchPack ? listed : null, fetchPack ? BundledTranslations.Key(language) : null);
     }
 
     /// <summary>

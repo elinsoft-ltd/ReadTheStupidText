@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>Retour</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Formule</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Renouvellement le</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Se termine le</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Votre abonnement se termine le {0}. Vous ne serez plus débité.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Livres inclus</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Tous, et chaque nouveau</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Gérer dans l'App Store</value></data>

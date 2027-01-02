@@ -24,6 +24,8 @@ public static partial class AppResources
 	public static string DinoPlus_MemberBody => GetFrom(DinoPlusSet);
 	public static string DinoPlus_MemberPlan => GetFrom(DinoPlusSet);
 	public static string DinoPlus_MemberRenewsOn => GetFrom(DinoPlusSet);
+	public static string DinoPlus_MemberEndsOn => GetFrom(DinoPlusSet); // Slice 829 A2
+	public static string DinoPlus_StateEnds => GetFrom(DinoPlusSet); // Slice 829 A2
 	public static string DinoPlus_MemberBooks => GetFrom(DinoPlusSet);
 	public static string DinoPlus_MemberBooksAll => GetFrom(DinoPlusSet);
 	public static string DinoPlus_ManageApple => GetFrom(DinoPlusSet);

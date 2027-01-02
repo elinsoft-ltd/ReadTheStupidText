@@ -1,6 +1,8 @@
 # Slice 663 — Dino: remove every trace of the old on-device voice packs, and fix the wrong language counts
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (Outstanding work line for this slice): still open, line 3 of both files still says "with the apps' own packs" (f3f15a3a6).*
+
 *Plan-cleanup check 2026-12-31 (Outstanding work line for this slice): still open, `git grep -n "own packs" origin/main -- .claude` prints line 3 of both files (4c07268b8).*
 
 *Plan-cleanup check 2026-12-27 (Outstanding work line for this slice): still open, `git grep -n "own packs" origin/main` on the two files prints line 3 of both (c7438ef5a).*

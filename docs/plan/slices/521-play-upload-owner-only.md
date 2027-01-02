@@ -1,6 +1,8 @@
 ### Slice 521 — No release commits to Google Play by itself; Play uploads run only on the owner's ask
 **Product:** Shared
 
+*Plan-cleanup check 2027-01-02 (origin/main f3f15a3a6, medium finding only; other items not re-read): still open (only environment `github-pages`; both Play secrets repo-level in `gh secret list`; no workflow has an `environment:` line). The workflows that read `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` are now six: `dino-book-prices`, `dino-new-books-push`, `play-alpha-catch-up`, `play-submit`, `release-dino` and `release-shared`. `dino-store.yml` no longer reads it and `dino-book-store-products.yml` is gone, so the longer lists in the older notes below are out of date.*
+
 *Plan-cleanup check 2026-12-31 (origin/main 4c07268b8, medium finding only): still open (only environment `github-pages`; `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` repo-level in `gh secret list`). One more reader since the last check: `dino-book-prices.yml` (line 37), so its job needs the Environment too.*
 
 *Plan-cleanup check 2026-12-23: the medium finding is still open (only environment: `github-pages`; `PLAY_SERVICE_ACCOUNT_JSON` and `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` are repo-level in `gh secret list`). Correction to the recorded fix: `environment:` on `play-submit.yml` alone is not enough. The Dino secret is also read by `release-dino.yml`, `dino-store.yml`, `play-alpha-catch-up.yml`, `dino-new-books-push.yml` and `dino-book-store-products.yml`, so each of those jobs needs it too before the repo-level secret is removed.*

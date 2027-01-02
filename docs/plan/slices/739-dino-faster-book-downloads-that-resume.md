@@ -1,6 +1,8 @@
 ### Slice 739 — Dino: book downloads are not held back by the store page, and carry on after a dropped connection
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02, the Watch line: read, no new slice, line removed. `dino_usage` (Analytics Engine SQL API, weighted, rows since 2026-12-27, without version 99.0.0 and x64 Android): every stage time is under 5 s (`book_fetch` mostly 0.5-2 s, `audio_fetch` mostly under 1 s, `book_import` and `audio_unpack` under 1 s); `store_download_ended` is 17 `done` (PL Android 7, US iPhone 6, DE Android 4), none `failed` or `cancelled`; no `store_download_resume` row at all, so no `gave_up`. Iran has one `purchase_check` row and no download; Afghanistan has none, so nothing is known about downloads there. The sample is small and may hold test phones.*
+
 *Plan-cleanup check 2026-12-31, the Watch line: fired, the counts not yet read. App Store (GB) serves 1.150.6, the public Play page 1.150.18, the Microsoft Store 1.152.3, so all three are 1.150 or later. The Ninjalog query was blocked by the permission check in the cleanup agent's session, so nothing is known about download times or resumes yet; the read is due.*
 
 *Plan cleanup 2026-12-27, the Watch line: not fired for the phones. Read today: App Store (GB) 1.149.1, public Play page 1.148.0; only the Microsoft Store serves 1.150 or later (1.150.11).*

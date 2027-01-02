@@ -168,6 +168,16 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `.github/scripts/older-editions.mjs:103` readers added by the reader verdict are not in the committed record, so a gap can be reported where a working copy exists (reviews/s806a-fill-high.md #8)
 - `.github/scripts/older-editions.mjs:207` a book with one edition file from a normal publish never gets its older editions (reviews/s806a-fill-medium.md #3)
 - `.github/scripts/older-editions.test.mjs:143` the integration test of an older id below an existing edition is now a direct `olderIds` assertion; the early-return and order cases the finding also named were added in `395b0438f` (reviews/s806a-fill-medium.md #4)
+- src/Dino/DinoReader.Core/BookPagePlan.cs:104 Buy is held still for a lapsed or unbought book already on the shelf (reviews/s806d-high.md #2)
+- src/Dino/DinoReader.Core/BookPagePlan.cs:133 The Dino Plus button stays live on a book only a newer app reads, asked under Waiting on the user (reviews/s806d-high.md #3)
+- src/Dino/DinoReader.App/Store/StorePage.Search.cs:317 A Store search result shows the cover with no update words (reviews/s806d-high.md #5)
+- src/Dino/DinoReader.App/Store/StoreCardView.cs:82 A card counts as shown when loaded, not when scrolled into view (reviews/s806d-high.md #6)
+- src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs:83 Only the first caller after an update drops what it planned from the old list (reviews/s806d-high.md #8)
+- src/Dino/DinoReader.App/StorePage.xaml.cs:2049 Restore purchases can end with no message when the only book to fetch needs a newer app (reviews/s806d-high.md #9)
+- src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs:156 The tappable words are a Label with a gesture, not a button (reviews/s806d-high.md #10)
+- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:152 A preview opened from the kept copy fetches no sound until it is closed (reviews/s806d-medium.md #1)
+- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:58 A kept preview can open silent offline although another language's sound is kept (reviews/s806d-medium.md #2)
+- site/dino/privacy.html:87 A space is lost: "from fixed lists);whether" (reviews/s806d-privacy-medium.md #1)
 
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store
 

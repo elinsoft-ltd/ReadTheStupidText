@@ -232,6 +232,15 @@ public class FreePreviewTests
     }
 
     [Fact]
+    public void Plan_NoSoundMayBeFetched_TheKeptStoryOpensWithNothingDownloaded()
+    {
+        PreviewFetchPlan plan = PreviewCache.Plan(Kept(3, ("fa", 1)), Book(3, PreviewAddress, ("fa", 2)), "fa", mayFetchSound: false); // Slice 806 D1: the newer pack is on an older app's list
+
+        Assert.True(plan.NothingToFetch);
+        Assert.Null(plan.PackLanguage);
+    }
+
+    [Fact]
     public void Plan_AnotherBookKept_IsReplaced()
     {
         PreviewFetchPlan plan = PreviewCache.Plan(Kept() with { BookId = "ffffffffffffffffffffffffffffffff" }, Book(), "en");

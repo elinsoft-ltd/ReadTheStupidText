@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*Built 2027-01-02, not yet fully verified: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D done (D1 to D5), merged as PR #3071 (1381204e2). What is left to check is under Not yet verified, and one question is under Waiting on the user. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -107,14 +107,22 @@ The [phone] test-book break is still under *Not yet verified*.
 - [x] **B4.** *(Built in PR #3070: the job `no-store-deletes` in `pr-gate.yml` runs `.github/scripts/check-no-store-deletes.mjs` on every pull request, and `all-checks` waits for it. The skip rule no longer leaves out `tools/dino/content/` (only the root folders `docs/` and `content/`), Python and the other script endings are judged, and so is a helper that takes the method as an argument (`call('DELETE', path)`).)* A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
-**Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*Built 2027-01-02, merged as PR #3071 (1381204e2): D1 to D5 done; what is left to check is under Not yet verified.*
+**Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/books-api.ts` (under 20 lines), `worker/books-api.test.mjs` (over 20 lines), `src/Dino/DinoReader.Core/BookListPlan.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookListSyncTests.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.VisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StoreRow.Pill.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines)
 **Waits for:** none
 
-- [ ] **D1.** Every request to our store carries `schema=<ReaderSchema.Version>`, from one place in the code. A list saved by an older app is read again after an update before anything is downloaded from it. Tests: each request kind; no request goes without it.
-- [ ] **D2.** **The book page:** when the book's sound in the language it would open in needs a newer app, Get is disabled, with the text beside it: "Get the new version of the app to listen to this book", in all 22 languages. The same for Buy, so nobody pays for a book the app cannot read, and for the preview. Tapping the text opens the app's store page, through the grown-ups' gate as Slice 801's update tap does.
-- [ ] **D3.** **The cover** of such a book in the Store says "Update the app", with the look Slice 801 gives the shelf.
-- [ ] **D4.** The check sits in `GetAsync` as well as on the button: the automatic download, the check after buying, the thank-you page and the tour use it too. Tests: each of them fetches nothing for such a book.
-- [ ] **D5.** The two events, each with a test that it fires once with its fields, and the saved query for sessions per schema and platform (the store of events holds no device number, so it counts sessions, not people).
+The server half of D2 (`/api/books` marks a sound or preview sound this reader cannot read with `needsNewerApp: true`; the mark is only added, every other field and answer stays) is live only after a Worker build of a merge without the skip marker. Until then, and for a list saved before the app's update, a missing mark means "readable", and the sound's own schema fields still stop the download in `GetAsync`.
+
+- [x] **D1.** Every request to our store carries `schema=<ReaderSchema.Version>`, from one place in the code. A list saved by an older app is read again after an update before anything is downloaded from it. Tests: each request kind; no request goes without it.
+- [x] **D2.** **The book page:** when the book's sound in the language it would open in needs a newer app, Get is disabled, with the text beside it: "Get the new version of the app to listen to this book", in all 22 languages. The same for Buy, so nobody pays for a book the app cannot read, and for the preview. Tapping the text opens the app's store page, through the grown-ups' gate as Slice 801's update tap does.
+- [x] **D3.** **The cover** of such a book in the Store says "Update the app", with the look Slice 801 gives the shelf.
+- [x] **D4.** The check sits in `GetAsync` as well as on the button: the automatic download, the check after buying, the thank-you page and the tour use it too. Tests: each of them fetches nothing for such a book.
+- [x] **D5.** The two events, each with a test that it fires once with its fields, and the saved query for sessions per schema and platform (the store of events holds no device number, so it counts sessions, not people).
+
+*Changed while building (part D):* the Store cover says "Update the app" (new string `BookPage_UpdateApp`), while the shelf cover keeps Slice 801's "Dino needs an update"; `/api/books` now sends `needsNewerApp`; a kept preview still opens when the older list cannot be read again; the Store cover's dark layer did not show on Windows and was fixed in `75b539cfd`. Built on the PC: the cloud run could not be started (RemoteTrigger create denied in the headless claude-b session).
+
+*Checked on devices (part D):* the S21 (Android Debug) flow passed in English and Farsi, and the Windows VM passed with a throwaway test-only patch (the harness has no hook to mark such a book). After the dark-layer fix (`75b539cfd`) both were checked again and passed in English and Farsi: on the S21 and on the Windows VM the cover is dimmed with the words, and one tap on them opens the book page. On the phone the dimming was only seen over the test store's blank beige covers; on Windows it was over real cover art. Screenshots: `D:/ReadTheStupidText-worktrees/reviews/806d-*.png`.
 
 Android, iPhone and Windows share all of part D.
 
@@ -130,6 +138,10 @@ Android, iPhone and Windows share all of part D.
 - Live after part A: `/api/stories` without a schema, and with 1, 2, 3 and 4: every book each of them had before is there, with sound in the same languages. Compared by script with the list saved just before the deploy; a difference is explained here.
 - Android (S21 or emulator), iPhone simulator and Windows VM: a test book that needs a newer app shows the cover text, the disabled Get and the text beside it in English and Farsi; nothing downloads; the tap opens the store page.
 - `check-no-store-deletes` passes on `main`.
+
+#### Waiting on the user
+
+- The Dino Plus button stays live on a book only a newer app can read (`src/Dino/DinoReader.Core/BookPagePlan.cs:132-133`). Should it be hidden there?
 
 #### Not yet verified
 
@@ -148,11 +160,25 @@ Part B (after the release's deploy; all read-only, nothing here writes). `FREE=b
 - [x] `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 405.
 - [x] `curl -s -o /dev/null -w '%{http_code}\n' -I "https://dinoreader.sirous.uk/api/stories/$FREE/download?v=36"` gives 200 (read 2027-01-02 05:38 UTC). That the Worker log has no `free_files fallback` line was not read then.
 - [ ] After the first publish run that withdraws a book `W`: `curl -s 'https://dinoreader.sirous.uk/api/stories?schema=latest' | grep -c "<W>"` gives 0, `https://dinoreader.sirous.uk/api/stories/<W>/cover` and `https://files.elinsoft.co.uk/dinoreader/stories/<W>/story-v<n>.dino` give 404.
+
+Part D:
+
+- [cloud] iPhone simulator: nothing of part D was run.
+- [phone] A tap on the words on the book page reaches the app's store page through the grown-ups' gate (on the S21 it opened Android's store chooser with the app unlocked).
+- [phone] The dimmed Store cover over real cover art (seen only over the test store's blank covers).
+- [phone] A kept preview opens offline after an update.
+- [session] Windows VM: nothing downloads for a book that needs a newer app.
+- [session] The Worker's `needsNewerApp` on `/api/books` is live only after a Worker deploy.
+
 #### Small review findings (not fixed)
 
 Part A:
 
 - 14 lines, moved to docs/plan/small-findings.md (`reviews/s806a-high.md` #5 was fixed before the merge)
+
+Part D:
+
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
@@ -199,3 +225,21 @@ Part A, A6 (PR #3031). No fixer report file was read; the fixes were read in the
 - Skipped #8 (`reviews/s806a-fill-high.md`): "rebuilds readers from the committed record only" - triage rule: only important findings go to a fixer.
 - Skipped #3 (`reviews/s806a-fill-medium.md`): "This is what the brief asked for" - triage rule: only important findings go to a fixer.
 - Skipped #4 (`reviews/s806a-fill-medium.md`): "Test gap only" - triage rule: only important findings go to a fixer.
+
+Part D (PR #3071).
+
+- review read: reviews/s806d-high.md findings 11/11 "A free preview kept on the phone no longer opens offline after an update"
+- review read: reviews/s806d-medium.md findings 2/2 "A preview opened from the kept copy fetches no sound until it is closed"
+- review read: reviews/s806d-device-medium.md findings 0/0 "The dark BoxView is added before the update words, so the words draw over it."
+- Suite run: `reviews/s806d-tests.md` (head 780f65e14, before the review and device fixes): the four groups it lists were recorded from GitHub as success.
+- Applied: reviews/s806d-high.md #1, #4, #7 and #11 in `f8b0bbcde` (no fixer report file was read), checked by reviews/s806d-medium.md (0 important).
+- Device fix: the Windows dark layer in `75b539cfd`, checked by reviews/s806d-device-medium.md (0 important).
+- Skipped #2 (`reviews/s806d-high.md`): "Buy is held still for a lapsed or unbought book" - triage rule: only important findings go to a fixer.
+- Skipped #3 (`reviews/s806d-high.md`): "The Dino Plus button stays live on a book only a newer app reads" - owner question, under Waiting on the user.
+- Skipped #5 (`reviews/s806d-high.md`): "A Store search result shows the cover with no update words" - triage rule: only important findings go to a fixer.
+- Skipped #6 (`reviews/s806d-high.md`): "A card counts as shown when it is loaded" - triage rule: only important findings go to a fixer.
+- Skipped #8 (`reviews/s806d-high.md`): "Only the first caller after an update drops what it planned from the old list" - triage rule: only important findings go to a fixer.
+- Skipped #9 (`reviews/s806d-high.md`): "Restore purchases can end with no message" - triage rule: only important findings go to a fixer.
+- Skipped #10 (`reviews/s806d-high.md`): "The tappable words are a" - triage rule: only important findings go to a fixer.
+- Skipped #1 (`reviews/s806d-medium.md`): "A preview opened from the kept copy fetches no sound until it is closed" - triage rule: only important findings go to a fixer.
+- Skipped #2 (`reviews/s806d-medium.md`): "A kept preview can open silent offline" - triage rule: only important findings go to a fixer.

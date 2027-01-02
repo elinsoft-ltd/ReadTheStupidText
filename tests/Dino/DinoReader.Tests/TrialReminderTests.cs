@@ -234,6 +234,37 @@ public class TrialReminderTests
         Assert.Contains("Preferences.Default.Remove(PostedKey);", MethodBody(host, "internal static async Task CancelForTestAsync()"));
     }
 
+    [Fact]
+    public void ARefusedMovedReminder_DropsTheSavedSetTheSystemNoLongerHolds()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string host = File.ReadAllText(Path.Combine(app, "Purchases", "TrialReminderHost.cs")); // Slice 829 B4
+        Assert.Matches(@"TellScheduleFailedOnce\(end\);\s*await DropSavedSetIfSystemLostItAsync\(\);\s*return mark;", host);
+        string drop = MethodBody(host, "private static async Task DropSavedSetIfSystemLostItAsync()");
+        Assert.Contains("!await TrialReminderPlatform.IsPendingAsync()", drop);
+        Assert.Contains("Preferences.Default.Remove(SetKey);", drop);
+    }
+
+    [Fact]
+    public void ATapOnTheReminder_OpensThePlansAlsoWhenTheStoreTabIsAlreadyOpen()
+    {
+        string app = Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App");
+        string tap = MethodBody(File.ReadAllText(Path.Combine(app, "App.xaml.cs")), "private async Task OpenTrialReminderAsync()"); // Slice 829 B1
+        Assert.Matches(@"mode\.SelectTab\(CornerTab\.Store\);\s*StorePage\.RequestPlansNow\(\);", tap);
+        string store = File.ReadAllText(Path.Combine(app, "Store", "StorePage.DinoPlus.cs"));
+        Assert.Contains("public static void RequestPlansNow() => _onScreenStore?.ShowPlansIfRequested();", store);
+        Assert.DoesNotContain("RequestPlansNow()\n\t{\n\t\tRequestPlans();", store); // it must not re-arm the request an Appearing already took (two opens)
+        Assert.Matches(@"StorePage\.RequestPlans\(\);[^\r\n]*\r?\n\s*mode\.SelectTab\(CornerTab\.Store\);", tap); // the request is made before the switch
+    }
+
+    [Fact]
+    public void TheItalianNotice_SaysByWhenToCancel()
+    {
+        string it = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", "TrialReminder.it.resx")); // Slice 829 B2
+        Assert.Contains("prima di quella data", it);
+        Assert.DoesNotContain("apri prima il tuo account", it);
+    }
+
     [Theory]
     [InlineData("2027-01-01T00:00:10Z", 2)]
     [InlineData("2027-01-01T09:58:30Z", 2)]

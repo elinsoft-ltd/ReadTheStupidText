@@ -1,6 +1,8 @@
 ### Slice 712 — Dino: count the new-books pop-up, how many books it held, and taps on the notification
 **Product:** Dino
 
+*Plan cleanup 2027-01-02 (Watch): half seen. `dino_usage` (SQL API, 11:32 UTC, `blob6 <> '99.0.0'`) has 6 `new_books_shown` rows on 1.150.6, all detail `start`, with `count` (`double3`) 1 to 10. No `new_books_notification_opened` row and no `notification` pop-up yet, about two hours after the first send (run 53279738475, 09:40 UTC). The Watch stays for the notification tap only.*
+
 *Plan cleanup 2026-12-31 (Watch): the store condition is met (App Store 1.150.6, public Play page 1.150.18), and `dino_usage` (SQL API, last 10 days) has no `new_books_shown` or `new_books_notification_opened` row. No notification has gone out since (run 52817249570, 2026-12-30: "no new books this week ... nothing sent"). Not seen; the Watch stays, read again after the next notification that announces a book (first chance: Saturday 2027-01-02).*
 
 *Plan cleanup 2026-12-27 (Watch): not due. App Store 1.149.1, public Play page 1.148.0 (Microsoft Store 1.150.11). 1.150.6, which has the change, is waiting for Apple's review (Slice 444 check, 16:01 UTC). `dino_usage` was not queried.*

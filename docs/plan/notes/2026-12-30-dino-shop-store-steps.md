@@ -23,6 +23,6 @@ The repo's setup (`.github/scripts/store-products.mjs`) says £1.99 a month and 
 In this order, each step only after the one before is checked live:
 
 1. The release with Slice 773 parts A and B is out on Google Play, the App Store and the Microsoft Store.
-2. The minimum app version is raised to it, so no old app locks the 4 books. This is the owner's step (`dinoreader/config.json`).
-3. The Gingerbread Man, The Three Little Pigs, The Lion and the Mouse and X Marks the Treasure! have a product on sale in all three stores. A book without one shows as Plus only.
-4. On the owner's go: the list changes. These 4 become paid; The Little Red Hen and The Tortoise and the Hare become free. Their existing products can stay, since the app no longer offers them for sale. People who bought them keep them.
+2. The minimum app version is raised to it, so no old app locks the books that become paid. This is the owner's step (`dinoreader/config.json`).
+3. The Gingerbread Man and The Lion and the Mouse have a product on sale in all three stores (owner, 2027-01-02: only these two). A book without one shows as Plus only.
+4. On the owner's go: the list changes. These 2 become paid; The Three Little Pigs and X Marks the Treasure! stay free; The Little Red Hen and The Tortoise and the Hare stay paid. People who bought them keep them.

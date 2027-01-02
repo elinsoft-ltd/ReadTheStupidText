@@ -1,6 +1,8 @@
 # Slice 458 — Dino: count trial conversions, renewals, cancellations and refunds from the stores' server notifications
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (first real trial outcome Watch): not due before 2027-01-06. `dino_usage`, 90 days, `blob1='store'`: still only `ios.trial_started.trial` (2026-12-30 15:00 hour) and `ios.subscribed.code` (2026-12-11 14:00 hour). Apple's SUBSCRIPTION_EVENT report was not read.*
+
 *Plan-cleanup check 2026-12-31 (first real trial start Watch): FIRED. `dino_usage` has one `store` row `ios.trial_started.trial` at 2026-12-30 15:36:15 UTC (production dataset; sandbox notifications go to `dino_usage_beta`), so the Apple trial-start reading works on a real notification. No converted, renewed, cancelled or expired row yet, so the conversion heuristics, review follow-ups 1-5 and skipped #5/#6 still wait: the 7-day trial ends about 2027-01-06. Apple's SUBSCRIPTION_EVENT report was not read.*
 
 *Plan-cleanup check 2026-12-27 (first real trial start Watch): unfired. `dino_usage` (40582 rows, latest 14:48 UTC, 90 days, test builds left out) has no `trial_started` row; the only `store` row is `ios.subscribed.code` of 2026-12-11. The one non-store `started.trial` time is a Windows app `purchase` row of 2026-12-05 09:53 (1.137.2.0).*

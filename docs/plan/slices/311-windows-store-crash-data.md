@@ -1,6 +1,8 @@
 # Slice 311 — Crash data for the Windows apps from the Microsoft Store
 **Product:** Shared
 
+*Plan-cleanup check 2027-01-02 (Outstanding work line; origin/main f3f15a3a6): no file under `.github/workflows` names `pull-store`, so the pull has not run. `gh variable list` no longer has `DINOREADER_STORE_APP_ID` (deleted 2027-01-01 on purpose, to hold the Store submit until the owner's go for Slice 807): the crash job passes the Dino Store id 9N9VHRLCZXN5 as a literal and does not restore the variable. Secret names not re-read.*
+
 *Plan-cleanup check 2026-12-31 (Outstanding work line for this slice; origin/main 4c07268b8): still no file under `.github/workflows` names `pull-store`, so the pull has not run; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` (9N9VHRLCZXN5) exist. The line in `plan.md` stays.*
 
 *Plan-cleanup check 2026-12-27 (origin/main c7438ef5a): still no workflow runs `pull-store`; the three `AZURE_AD_*` secrets and `DINOREADER_STORE_APP_ID` are set (`gh secret list`, `gh variable list`). The Outstanding work line in `plan.md` stays.*

@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>वापस</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>प्लान</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>आगे बढ़ने की तारीख</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>समाप्ति की तारीख</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>आपकी योजना {0} को समाप्त हो रही है। दोबारा शुल्क नहीं लिया जाएगा।</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>शामिल किताबें</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>सभी, और हर नई किताब भी</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store में सँभालें</value></data>

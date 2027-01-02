@@ -1,6 +1,8 @@
 ### Slice 601 — Dino: the app freezes and is killed right after a subscription is bought (iOS), and dies again after a cancel
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02: `git ls-remote --heads origin fix/s601-before` still gives 55a3f844 and `user-says` finds no owner word about deleting it. The Watch line stays; nothing deleted.*
+
 *Plan-cleanup check 2026-12-31: `git ls-remote --heads origin fix/s601-before` still gives 55a3f844, no open PR, and `user-says` (terms `s601-before,s601`) finds no owner message. The Watch line stays.*
 
 *Plan-cleanup check 2026-12-27: `fix/s601-before` is still on origin at 55a3f844, has no PR, PR #1846 is MERGED, and `user-says` finds no owner word about deleting it. The Watch line stays.*

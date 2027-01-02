@@ -59,8 +59,8 @@ public sealed class PreviewStore
 	/// <summary>Rule 7: whether the cache holds the listed version of <paramref name="item"/>'s preview (it then opens with no network).</summary>
 	public bool Holds(StoreItem item) => ReadRecord()?.HoldsStoryOf(item) == true;
 
-	/// <summary>Opens the preview of <paramref name="item"/> read in <paramref name="language"/> (<see cref="PreviewCache.ReadingLanguage(StoreItem, string, string, IEnumerable{string})"/>): the kept copy when it is the listed version, else a download that replaces it; a second open in another language fetches only that language's sound (Slice 693 B3). Never throws.</summary>
-	public async Task<PreviewOpened> OpenAsync(StoreItem item, string language, CancellationToken cancel)
+	/// <summary>Opens the preview of <paramref name="item"/> read in <paramref name="language"/> (<see cref="PreviewCache.ReadingLanguage(StoreItem, string, string, IEnumerable{string})"/>): the kept copy when it is the listed version, else a download that replaces it; a second open in another language fetches only that language's sound (Slice 693 B3). <paramref name="keptOnly"/> (a kept copy the caller saw with <see cref="Holds"/>) fetches nothing at all (Slice 806 D1). Never throws.</summary>
+	public async Task<PreviewOpened> OpenAsync(StoreItem item, string language, CancellationToken cancel, bool keptOnly = false)
 	{
 		try
 		{
@@ -74,7 +74,7 @@ public sealed class PreviewStore
 
 		try
 		{
-			return await OpenLockedAsync(item, language, cancel);
+			return await OpenLockedAsync(item, language, keptOnly, cancel);
 		}
 		finally
 		{
@@ -82,10 +82,10 @@ public sealed class PreviewStore
 		}
 	}
 
-	private async Task<PreviewOpened> OpenLockedAsync(StoreItem item, string language, CancellationToken cancel)
+	private async Task<PreviewOpened> OpenLockedAsync(StoreItem item, string language, bool keptOnly, CancellationToken cancel)
 	{
 		SweepLeftParts(); // a download a kill cut short left its part file; nothing else uses the folder while the gate is held
-		PreviewFetchPlan plan = PreviewCache.Plan(KeptFor(item, language), item, language);
+		PreviewFetchPlan plan = PreviewCache.Plan(KeptFor(item, language), item, language, mayFetchSound: !keptOnly);
 		Mark($"open id={item.Id} v={item.Version} story={(plan.FetchStory ? "download" : "kept")} sound={(plan.FetchPack is null ? "none" : "download")} language={language}");
 		if (plan.FetchStory && await FetchStoryAsync(item, cancel) is { } stopped)
 		{
