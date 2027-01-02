@@ -29,6 +29,8 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 
 **Dino's phone apps never reference `Sirous.Reading.Documents`:** it pulls PdfPig and OpenXml (about 8 MB of IL, plus their precompiled iOS code) that Dino does not use. (Slice 432: docs/plan/slices/432-dino-drop-pdf-word-libraries.md)
 
+**A Debug-only method that uses the `Testing` namespace keeps its body under `#if DEBUG`:** `[Conditional("DEBUG")]` drops only the calls, the body still compiles, and Release removes that namespace. (Slice 830: docs/plan/slices/830-dino-large-text-and-tall-windows.md)
+
 ## Data, store, books
 
 - Stories are `AppDataDirectory/stories/<guid>/story.json` via `FileStoryLibrary`, images only through `TryResolveFile`; grown-up pages implement `IGrownUpPage`, app-launched activities are wrapped in `ExternalActivityGuard`; tokens come from `DinoTokens`. (Slice 61: docs/plan/slices/61-gallery-grownup-gate.md)
@@ -73,6 +75,8 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 - Grown-up mode is a `GalleryPage` state (`GrownUpMode` singleton, never persisted) with a `TileOverlay` per tile; Android back leaves it for the kids' shelf. `DinoApp` closes it for the app's own reasons: `CloseGrownUpPagesAsync` (calls `GrownUpMode.Leave()`) on a window stop (not while a store sheet is open), after a late sheet end and after too long away; `GrownUpMode.Background()` on a new window (a store sheet blocks it); `Leave()` for the update page. Every grown-up action re-checks `GrownUpMode` after each await. (Slice 80: docs/plan/slices/80-grownup-gallery-overlay.md)
 - A notification tap that opens a grown-ups page calls `GrownUpMode.Enter()` after the lock, before it selects the tab. (Slice 777: docs/plan/slices/777-dino-plus-growing-library.md)
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
+- The passcode never leaves `PasscodeStore` (`src/Dino/DinoReader.App/Lock/PasscodeStore.cs`); the typed digits never go into a log, a usage event or a screen-reader text. (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
+- Never give up on a pending phone box by a time limit or a press: the abandoned ask keeps the visit guard held, so Dino no longer locks on leaving the app (`GatePage.Ways.cs`, `ExternalActivityGuard.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
 - An after-unlock page that can move the tab (the one-time message's "Make a backup", `ChangesMessage/ChangesMessageHost.cs`) waits while `TourSession.IsPending`, or the tour's next poll pulls the person off the page it led them to. (Slice 828: docs/plan/slices/828-dino-changes-message.md)
 - `ChangesMessageHost.WriteInstallMark` runs at app start before anything can store a language, and the mark is never rewritten; else a new install counts as "had the app before". (Slice 828: docs/plan/slices/828-dino-changes-message.md)
 - On Windows a label's `LineHeight` goes through `DesktopTips.LineHeight(...)`, and a `FontSize` set later needs `Handler?.UpdateValue(nameof(Label.LineHeight))`, or wrapped lines draw over each other (`ChangesMessage/ChangesMessagePage.cs`). (Slice 828: docs/plan/slices/828-dino-changes-message.md)

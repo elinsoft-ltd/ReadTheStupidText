@@ -3,7 +3,7 @@
 # A member (the pretend yearly subscription): the Store's first line shows the Dino Plus member badge at the right; it opens the member sheet with Plan, Renews on, Books included ("All, and every new one"), the manage button named for the store, and Close.
 # Against the old behaviour (two plan pills on a card, no page, no badge, no sheet) the book page's Dino Plus button, the page and the badge all fail.
 # Android and iOS alike (the hooks go through the shared dispatcher; iOS sends them as openLink through helpers/ios-hook.yaml). The gate is not tapped: the enter-grown-up hook stands in for it.
-# Slice 777 part A: the pretend store gives no answer about the free trial (trial=unknown, set before any answer), so the page has no timeline and no trial word, the button says "Start Dino Plus", and the renewal and how-to-cancel line stays.
+# Slice 777 part A: the pretend store gives no answer about the free trial (trial=unknown; the hook forgets the trial answer the earlier store gave, so it is unknown on iPhone too), so the page has no timeline and no trial word, the button says "Start Dino Plus", and the renewal and how-to-cancel line stays.
 # expect-log: analytics-event dino_plus_left detail=yearly
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=

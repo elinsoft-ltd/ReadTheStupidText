@@ -1,6 +1,8 @@
 // Slice 756 part B: did this iPhone install come from an Apple ad? The app sends the one-day AdServices token (plain text, POST); this asks Apple
 // and answers only "apple-ads" or "organic". The token and Apple's reply are never stored, logged or forwarded: nothing here writes anywhere, and
-// the route is not a counted event, so the Ninjalog tee never sees the body. Any failure is an error status, so the app asks again at a later launch.
+// the route is not a counted event, so the Ninjalog tee never sees the body. Any failure is an error status, so the app asks again at a later launch:
+// Apple still saying 404 ("no record yet") after the last attempt is answered 404, because that is Apple's answer and not a server fault (Slice 837); every other failure, a thrown fetch included, stays 502.
+// The app reads any non-success status as "ask again later", so it treats the two alike.
 
 export const APPLE_ADS_PATH = "/api/apple-ads-source";
 export const APPLE_ADS_URL = "https://api-adservices.apple.com/api/v1/";
@@ -71,13 +73,16 @@ function sourceOf(body: unknown): "apple-ads" | "organic" | null {
   return attribution === false ? "organic" : null;
 }
 
-async function askApple(token: string, deps: AppleAdsDeps): Promise<"apple-ads" | "organic" | null> {
+const NOT_YET = "not-yet";
+
+async function askApple(token: string, deps: AppleAdsDeps): Promise<"apple-ads" | "organic" | typeof NOT_YET | null> {
   const fetcher = deps.fetcher ?? ((input, init) => fetch(input, init));
   const sleep = deps.sleep ?? ((milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const response = await fetcher(APPLE_ADS_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: token, signal: AbortSignal.timeout(APPLE_CALL_MILLISECONDS) });
     if (response.status === 200) return sourceOf(await response.json().catch(() => null));
-    if (response.status !== 404 || attempt === MAX_ATTEMPTS) return null;
+    if (response.status !== 404) return null;
+    if (attempt === MAX_ATTEMPTS) return NOT_YET;
     await sleep(RETRY_MILLISECONDS);
   }
   return null;
@@ -91,6 +96,7 @@ export async function handleAppleAdsSource(request: Request, deps: AppleAdsDeps 
   if (token === "" || !TOKEN_SHAPE.test(token)) return answer(400);
   try {
     const source = await askApple(token, deps);
+    if (source === NOT_YET) return answer(404);
     return source === null ? answer(502) : answer(200, source);
   } catch {
     // no-fallback: a slow or refused Apple is an error status, so the app asks again at a later launch; nothing of the token or Apple's reply is kept

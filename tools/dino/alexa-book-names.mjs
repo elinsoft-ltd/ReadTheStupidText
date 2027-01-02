@@ -52,7 +52,7 @@ export function shortNames(title) {
 }
 
 /** Words that are never a name on their own (item 9: "the", "and", "from" ...). */
-const STOP_WORDS = new Set(["the", "a", "an", "and", "of", "from", "with", "to", "in", "on", "for", "my", "me"]);
+const STOP_WORDS = new Set(["the", "a", "an", "and", "of", "from", "with", "to", "in", "on", "for", "my", "me", "his", "who", "cried"]);
 const MIN_WORD_LENGTH = 3;
 
 /**
@@ -61,6 +61,7 @@ const MIN_WORD_LENGTH = 3;
  */
 export const GENERIC_WORDS = new Set([
   "man", "good", "enough", "love", "island", "town", "country", "little", "red", "big", "three", "ugly", "marks", "riding", "billy", "goats",
+  "new", "happy", "magic", "north", "forty",
 ]);
 
 /** Every distinctive single word of a title ("goldilocks", "gingerbread", "pigs", "treasure"), lower case. */
