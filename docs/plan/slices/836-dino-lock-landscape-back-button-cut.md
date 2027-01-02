@@ -5,6 +5,8 @@
 
 *Planned 2027-01-02 from the night's live checks.*
 
+**Order:** built together with Slice 830 part B, after Slice 826 part D, because all three edit the same lock screen.
+
 **Untried:** none
 
 **Analytics:** none: only the layout of an existing screen changes
