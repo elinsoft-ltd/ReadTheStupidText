@@ -133,6 +133,60 @@ jobs:
       - name: Check that no book file or moved marketing or book-note file is tracked
         run: node .github/scripts/check-no-tracked-books.mjs
 
+  # Slice 806 B4: nothing deletes from a store bucket (owner, 2027-01-01). A script, tool, workflow or Worker file that does fails here and is named with its line.
+  # `all-checks` below waits for this job like any other check.
+  no-store-deletes:
+    name: no-store-deletes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        id: co1
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 1 of 3 failed, trying again in 20 s"
+          echo "- retry: checkout try 1 of 3 failed, trying again in 20 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 20
+
+      - name: Checkout (try 2)
+        if: ${{ steps.co1.outcome == 'failure' }}
+        id: co2
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Wait before checkout try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::warning::retry: checkout try 2 of 3 failed, trying again in 40 s"
+          echo "- retry: checkout try 2 of 3 failed, trying again in 40 s" >> "$GITHUB_STEP_SUMMARY"
+          sleep 40
+
+      - name: Checkout (try 3)
+        if: ${{ steps.co2.outcome == 'failure' }}
+        id: co3
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+
+      - name: Checkout failed
+        if: ${{ steps.co3.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "- retry: checkout failed after 3 tries" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::checkout failed after 3 tries"
+          exit 1
+
+      - name: Check that nothing deletes from a store bucket
+        run: node .github/scripts/check-no-store-deletes.mjs
+
   # Slice 699 part C3: on every pull request: each tracked file needs a line in .claude/test-map.json (what tests it needs, or "none"). A file no line matches fails here and is named;
   # fix it by adding a line to the list. Part E: the area groups are held to the source too (test-map-areas.mjs), since a test or source change alone can leave them stale.
   # Checkout only, no setup: node is on the runner. `all-checks` below waits for this job like any other check.

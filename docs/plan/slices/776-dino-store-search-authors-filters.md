@@ -145,7 +145,7 @@ Decided by this session (the first two were in the plan the owner answered with 
 
 - `node .github/scripts/test-map.mjs run` and the Worker tests; `store-search.yaml` on the S21 and an iPhone build; typing in Farsi and with a keyboard on the Windows VM.
 - Live: `GET /api/stories` carries the Farsi name of Ashkan Sirous.
-- The owner reads the Farsi author names once.
+- The owner reads the Farsi author names once. Done: the owner, 2027-01-02: "776 they are right".
 
 *Results, part A (2027-01-01):*
 
@@ -264,7 +264,7 @@ Part C. The findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 #### Not yet verified
 
 - Done (read 2027-01-01): `GET https://dinoreader.sirous.uk/api/stories` returned 200 with `authorNames` / `writerNames`, 22 languages for each of 5 writers, and `node tools/dino/authors/author-names.mjs show` gave the same five `fa` names.
-- [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
+- [x] ~~[owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.~~ Done: the owner, 2027-01-02: "776 they are right".
 - [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).
 - [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
 - [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards (the test store's data shows only a price and "On your shelf").

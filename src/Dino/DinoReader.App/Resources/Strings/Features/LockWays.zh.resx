@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Passcode_Title" xml:space="preserve"><value>设置密码</value></data>
+  <data name="Passcode_TitleAgain" xml:space="preserve"><value>请再输入一次</value></data>
+  <data name="Passcode_TitleSaved" xml:space="preserve"><value>密码已保存</value></data>
+  <data name="Passcode_Sub" xml:space="preserve"><value>{0}位孩子不知道的数字。</value></data>
+  <data name="Passcode_SubAgain" xml:space="preserve"><value>再输入一遍同样的{0}位数字。</value></data>
+  <data name="Passcode_SubSaved" xml:space="preserve"><value>随时可以用它解锁 Dino。</value></data>
+  <data name="Passcode_Mismatch" xml:space="preserve"><value>两次不一致。请重新开始。</value></data>
+  <data name="Passcode_Typed" xml:space="preserve"><value>已输入{0}位，共{1}位</value></data>
+  <data name="Passcode_Skip" xml:space="preserve"><value>跳过密码</value></data>
+</root>

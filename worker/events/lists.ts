@@ -60,6 +60,9 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 789 part D: `book_list_sync`, "<how>:<result>": whether a read of the book list was the first (whole) one or a changes-only one, and how it ended (the app's UsageDetail BookListSync* constants; a test keeps the lists the same).
+export const BOOK_LIST_SYNC_HOW = ["first", "changes"] as const;
+export const BOOK_LIST_SYNC_RESULTS = ["ok", "failed", "count_differs"] as const;
 // Slice 698: `shop_language_pick`, "<where>:<outcome>": where a shop language choice was made and how it ended (the app's UsageDetail Shop* constants; a test keeps the lists the same).
 export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search", "author", "author_pick"] as const;
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;
@@ -85,6 +88,11 @@ export const RECORD_SAVE_WHERE = ["first", "next", "back_swipe", "leave"] as con
 export const RECORD_SAVE_OUTCOMES = ["shown", "retry_saved", "retry_failed", "left_unsaved"] as const;
 export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
 export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
+// Slice 814: the covers of a book in the reader (the app's UsageDetail Cover* and Ending* constants; a test keeps the lists the same): `cover_shown`, `cover_left`, `back_cover_shown` and `ending_done`.
+export const COVER_SOUNDS = ["title", "silent"] as const;
+export const COVER_TURNS = ["itself", "next", "swipe"] as const;
+export const COVER_LEFT_HOW = ["itself", "next", "swipe", "closed"] as const;
+export const ENDING_ENDS = ["whole", "left"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;

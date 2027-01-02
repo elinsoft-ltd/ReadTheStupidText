@@ -56,9 +56,9 @@ public class AutoPlayRulesTests
 
         Assert.Contains("sessionStarts != _session.StartRequests", page); // 8: a start made straight on the session
         Assert.Contains("StartRequests++;", session);
-        // 11: only a skip that moves the mark counts; Slice 720 C1: a skip taken by a read waiting for its pack does not count, so that read stays pending
-        Assert.Contains("bool moved = _session.CurrentSentence != plan.Target; _session.MoveTo(plan.Target); bool joined = _packWaiter.TryJoin(plan.Target);", page);
-        Assert.Contains("if (!joined && moved) { _readRequests++;", page);
+        // 11: a page jump counts; Slice 720 C1: one taken by a read waiting for its pack does not, so that read stays pending (Slice 814: in Reading/ReadingPage.Covers.cs; a jump that moves nothing never gets there)
+        Assert.Contains("if (mark < 0 || !_packWaiter.TryJoin(mark)) { _readRequests++;", Flat(ReadingSources.Page()));
+        Assert.Contains("default: return; } RenderChrome();", Flat(ReadingSources.Page()));
         Assert.Contains("if (SuppressAutoPlay)", page); // 9: per page, set through StoryActions.ReadAsync's beforeLoad
         Assert.DoesNotContain("SuppressAutoPlayForTests", page);
         string actions = Flat(File.ReadAllText(Path.Combine(root, "src", "Dino", "DinoReader.App", "StoryActions.cs")));

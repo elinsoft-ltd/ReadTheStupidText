@@ -40,7 +40,7 @@ public partial class ReadingPage
 	private bool PreviewSplit => PreviewSplitAt(_layoutSize.Width, _layoutSize.Height);
 
 	// Slice 648 F3 (D6, D7): the free preview on an unfolded fold-out phone's two panes (the open book): picture left, header, words panel and controls right, the end choices replacing the right pane.
-	private bool PreviewDuo => _preview is not null && _book is not null && StoreLayout.PreviewIsTwoPane(_layoutSize.Width, _layoutSize.Height, FoldState.Screen);
+	private bool PreviewDuo => _preview is not null && _book is not null && !OnFrontCoverPage && StoreLayout.PreviewIsTwoPane(_layoutSize.Width, _layoutSize.Height, FoldState.Screen); // Slice 814: the front cover is one picture across both panes
 
 	private static readonly Thickness DuoHeaderPadding = new(StoreLayout.DuoPreviewPadX, 0, StoreLayout.DuoPreviewPadX, 4); // Slice 698 C4: the title and the chip on a 64 high row, sides 22
 
@@ -98,7 +98,9 @@ public partial class ReadingPage
 	private bool Sideways => _layoutKind is not (ReadingLayout.Upright or ReadingLayout.Stacked);
 
 	// Slice 232 (mock Batch 44): the back button, view switch and flag are a chip over the picture (or in the card's corner), in every sideways view; Slice 234: and in the stacked view (frames 134, 135).
-	private bool FloatingHeader => (Sideways || Stacked) && !PreviewSplit; // the Windows split preview has the board's single header row, not a chip over the picture
+	private bool FloatingHeader => (Sideways || Stacked || BookCover) && !PreviewSplit; // the Windows split preview has the board's single header row, not a chip over the picture
+
+	private bool BookCover => _book is not null && OnFrontCoverPage; // Slice 814: an open book's front cover, the chip in its card's corner
 
 	// Under 480 dp tall (a phone held sideways) the controls stand in a rail at the right; taller (a tablet) they are a row under the text.
 	private bool ControlsInRail => _railApplied;
@@ -142,6 +144,11 @@ public partial class ReadingPage
 		if (PreviewDuo && !OnBackCoverPage)
 		{
 			return default; // Slice 648 F3 (DuoPreview): the picture fills the whole left pane, edge to edge
+		}
+
+		if (BookCover)
+		{
+			return SurfaceMargin; // Slice 814: the same card edges as the book's other pages
 		}
 
 		ReadingLayoutRules.SurfaceInsets inset = Stacked ? ReadingLayoutRules.StackedSurface : SideInsets();
@@ -454,6 +461,7 @@ public partial class ReadingPage
 		PreviewSwitchKind kind = split && !duo ? PreviewSwitchKind.None : LanguagePick.PreviewSwitchOf(_readable.Count);
 		ShowPreviewTwoWay(kind == PreviewSwitchKind.TwoWay, duo);
 		_languageOnPicture = kind == PreviewSwitchKind.Menu && !split;
+		// Off the picture the margin is reset wherever the button is: leaving an open book's front cover, PlacePreviewTrailing has already taken it from the picture.
 		if (_languageOnPicture)
 		{
 			SurfaceHost.MoveInto(_languageButton);
@@ -461,9 +469,13 @@ public partial class ReadingPage
 			_languageButton.HorizontalOptions = LayoutOptions.End;
 			_languageButton.Margin = new Thickness(0, PreviewSwitchInset, PreviewSwitchInset, 0);
 		}
-		else if (_languageButton.Parent == SurfaceHost)
+		else
 		{
-			HeaderControls.MoveInto(_languageButton, 0);
+			if (_languageButton.Parent == SurfaceHost)
+			{
+				HeaderControls.MoveInto(_languageButton, 0);
+			}
+
 			_languageButton.Margin = new Thickness(0);
 			_languageButton.VerticalOptions = LayoutOptions.Center;
 		}
@@ -551,6 +563,12 @@ public partial class ReadingPage
 		{
 			ReadingLayoutRules.SurfaceInsets chip = ReadingLayoutRules.StackedChip;
 			return new Thickness(chip.Left, chip.Top, 0, 0);
+		}
+
+		if (BookCover)
+		{
+			const double inset = ReadingLayoutRules.StackedChipInset; // Slice 814: the chip this far in from the cover card's top start corner, the header's own padding counted
+			return new Thickness(SurfaceMargin.Left + inset - DefaultHeaderPadding.Left, SurfaceMargin.Top + inset - DefaultHeaderPadding.Top, 0, 0);
 		}
 
 		return _layoutKind == ReadingLayout.TextRow ? CardHeaderMargin : Sideways ? new Thickness(SideInsets().Left, ReadingLayoutRules.SidewaysTop, 0, 0) : default;

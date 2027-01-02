@@ -124,10 +124,12 @@ public class ListCompressionTests
     [Fact]
     public void Only_the_list_call_uses_the_list_client()
     {
-        MatchCollection uses = Regex.Matches(Client, @"\bListHttp\b");
+        string redirect = SourceText.Read("src/Dino/DinoReader.App/StoreClient.Redirect.cs");
+        MatchCollection uses = Regex.Matches(Client + redirect, @"\bListHttp\b");
 
-        Assert.Equal(2, uses.Count); // its declaration and the one list call
-        Assert.Contains("RequestFor(ListPath, withProof), timeout.Token, ListHttp)", Client);
+        Assert.Equal(3, uses.Count); // its declaration, and the two list calls of part D: a page of the books API and the one-time read of the old list
+        Assert.Contains("RequestFor(address, withProof), timeout.Token, ListHttp)", redirect);
+        Assert.Contains("RequestFor(ListPath, withProof), timeout.Token, ListHttp)", redirect);
         Assert.Matches(@"HttpClient\? client = null\)", Client); // every other call passes none and gets Http
     }
 

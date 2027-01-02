@@ -1,0 +1,79 @@
+# Slice 814, the iPhone twin of page-buttons-and-front-cover.yaml: Next and Previous turn one whole page, and the front cover is the page before page 1. Nothing plays, so every press only turns the page.
+# The app fetches the test book's English sound pack by itself at launch (or an earlier flow of the batch left it), so the book may have a title sound and open on its cover, or none and open on page 1; either way the hook's page=1 shows page 1.
+# It fails against the build before this slice: one press of the old button moved one sentence, and there is no FrontCover.
+# The picture ios-page-buttons-front-cover is for the owner: there is no mock of the cover page.
+# iOS only: hooks go through helpers/ios-hook.yaml (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id.
+appId: uk.sirous.dinoreader.dbg
+name: iOS Next and Previous turn whole pages, from the front cover to the back cover
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://open-book?id=three-little-pigs&page=1"
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 120000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Pip was in a big hurry.*"
+    timeout: 20000
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 20000
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: FrontCover
+    timeout: 20000
+- assertNotVisible:
+    id: StoryText
+- assertNotVisible:
+    id: ReadingModes
+- assertVisible:
+    text: "Play"
+- takeScreenshot: ios-page-buttons-front-cover
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 20000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://open-book?id=three-little-pigs&page=16"
+- extendedWaitUntil:
+    notVisible: ".*Once upon a time.*"
+    timeout: 30000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 20000
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+    timeout: 20000
+- assertNotVisible:
+    id: BackCover

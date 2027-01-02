@@ -303,8 +303,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>Selectat</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>Redă</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>Pauză</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>Propoziția anterioară</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>Propoziția următoare</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Pagina anterioară</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Pagina următoare</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>Se încarcă…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>Textul nu a putut fi citit</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>Ceva nu a mers în timpul citirii.</value></data>

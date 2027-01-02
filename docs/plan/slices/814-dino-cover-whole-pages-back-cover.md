@@ -1,15 +1,15 @@
 ### Slice 814 — Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 **Product:** Dino
 
-*Planned 2027-01-01; the owner gave the go to build the same day. The go to merge comes later (see "Hold before the merge").*
+*Built 2027-01-01, device checks 2027-01-02, merged as PR #3040 (c402f1db8) on 2027-01-02 on the owner's "814 ok"; see Not yet verified.*
 
-**Go to build:** owner, 2027-01-01: "814! start it". The merge still waits for the owner's look at the cover screenshots (see "Hold before the merge").
+**Go to build:** owner, 2027-01-01: "814! start it". The merge waited for the owner's look at the cover screenshots; that hold was lifted 2027-01-02 (see "Hold before the merge").
 
 **Untried:** none
 
 **Analytics:** `cover_shown` when the front cover is on screen, once per opening (book, source, language, whether a title sound plays): how many openings start on the cover; `cover_left` when the cover goes (`how`: `itself`, `next`, `swipe`, `closed`): whether children wait for the title; `back_cover_shown` when the back cover is on screen (`how`: `itself`, `next`, `swipe`): how many reach it and how; `ending_done` when the ending line stops (`how`: `whole`, `left`): whether the ending is heard to the end; `read_again` when "Read again" is pressed (book, source, language): how many books are read twice in a row; the existing `next_page`, `previous_page`, `spoken_line` and `book_finished` keep their names and moments
 
-**Touches:** `src/Dino/DinoReader.App/FrontCoverPages.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingSurface.cs` (over 20 lines), `src/Dino/DinoReader.App/SpreadPages.cs` (over 20 lines), `src/Dino/DinoReader.App/BackCoverPages.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingSession.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.ReadEnd.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/OpenBookLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingCounts.cs` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/TransportRow.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/SkipPlanner.cs` (over 20 lines), `src/Dino/DinoReader.Core/LeftStepBack.cs` (over 20 lines), `src/Dino/DinoReader.Core/PageFollower.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/CoverPagesTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/PageSkipTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/LeftStepBackTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-left-back.ps1` (over 20 lines), `tools/desktop-vm/checks/dino-page-turn.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/FrontCoverPages.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/ReadingSurface.cs` (over 20 lines), `src/Dino/DinoReader.App/SpreadPages.cs` (over 20 lines), `src/Dino/DinoReader.App/BackCoverPages.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingSession.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Steps.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.ReadEnd.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Recordings.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/SpokenTitleAndEnding.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/OpenBookLayout.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingCounts.cs` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/TransportRow.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources*.resx` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.Core/SkipPlanner.cs` (over 20 lines), `src/Dino/DinoReader.Core/LeftStepBack.cs` (over 20 lines), `src/Dino/DinoReader.Core/PageFollower.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/CoverPagesTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/PageSkipTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/LeftStepBackTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/TitleEndingPiecesTests.cs` (under 20 lines), `.maestro/dino/*.yaml` (over 20 lines), `tools/desktop-vm/checks/dino-left-back.ps1` (over 20 lines), `tools/desktop-vm/checks/dino-page-turn.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-store.ps1` (under 20 lines), `.claude/test-map.json` (under 20 lines), `src/Dino/DinoReader.Core/CoverCounts.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/OpeningTitle.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Beat.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/ReadingSession.Premade.cs` (under 20 lines), `src/Dino/DinoReader.App/Reading/PlaylistReading.cs` (over 20 lines), `src/Dino/DinoReader.App/Reading/StoryLanguageChoice.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingText.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/AutoPlayRulesTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ReadingModesTests.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `STORE.md` (under 20 lines), `tools/desktop-vm/checks/_lib.ps1` (under 20 lines), `tools/desktop-vm/checks/dino-animal-sound.ps1` (under 20 lines), `tools/desktop-vm/README.md` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 
 #### The owner's words (2027-01-01)
 
@@ -85,11 +85,20 @@ Decision 184 records it. It replaces Slice 485 decision 3 (title and ending over
 
 #### Work (one branch, tests first in each item)
 
-- [ ] **1. Cover.** The front cover page in the single page and the spread, the title start and end signals, the turn to page 1, rotation, the hidden switch, unchanged page numbers.
-- [ ] **2. Whole pages.** Jumps by the shown page for the buttons and the arrow keys, with the settled cases above; `LeftStepBack` per page or removed; the labels in all 22 `AppResources` files.
-- [ ] **3. Back cover.** Turn at the end of the story, the ending line, then "Read again" from the cover; the playlist hand-over; a child who swiped away is left alone.
-- [ ] **4. Events.** The five new events, each with a test for its moment, once, with its fields; the covers never count as pages read.
-- [ ] **5. Test scripts.** The Maestro flows and VM checks that press "Next sentence" / "Previous sentence" or expect page 1 on opening; `dino-left-back.ps1` is rewritten for pages.
+- [x] **1. Cover.** The front cover page in the single page and the spread, the title start and end signals, the turn to page 1, rotation, the hidden switch, unchanged page numbers.
+- [x] **2. Whole pages.** Jumps by the shown page for the buttons and the arrow keys, with the settled cases above; `LeftStepBack` per page or removed; the labels in all 22 `AppResources` files.
+- [x] **3. Back cover.** Turn at the end of the story, the ending line, then "Read again" from the cover; the playlist hand-over; a child who swiped away is left alone.
+- [x] **4. Events.** The five new events, each with a test for its moment, once, with its fields; the covers never count as pages read.
+- [x] **5. Test scripts.** The Maestro flows and VM checks that press "Next sentence" / "Previous sentence" or expect page 1 on opening; `dino-left-back.ps1` is rewritten for pages.
+
+Built 2027-01-01 in a cloud session, which did not build the app heads or run a flow or VM check; the device runs came on 2027-01-02 (below). Done 2027-01-02, after #3039 merged: the sentence about the cover counts is in `site/dino/privacy.html` and `STORE.md` (`PRIVACY.md` had it), and the effective date in `site/dino/privacy.html` and `PRIVACY.md` is 2 January 2027. The same sentence and date go to `elinsoft-ltd/elinsoft-site` (`src/pages/dino/privacy.astro`) in its PR #36, merged (5b1ec03); the live https://elinsoft.co.uk/dino/privacy shows the sentence.
+
+#### Device checks (2027-01-02)
+
+- S21, by hand, English and Persian: passed (cover, page 1 by itself, Next and Previous, silent cover; in English, the ending with Pause and then "Read again"). The Persian back cover flow passed.
+- Windows VM: the cover, the page turns and `dino-left-back` passed, with no sound; Persian not run.
+- Open foldable emulator, English and Persian: passed after the fix (cover, page 1 and back, back cover; the free preview's cover in English).
+- Found and fixed: the foldable's cover had the title and buttons over it; two log markers in the Android flow were wrong.
 
 #### Tests
 
@@ -101,6 +110,8 @@ Decision 184 records it. It replaces Slice 485 decision 3 (title and ending over
 - Playlist and free preview as written above.
 - Page numbers and usage counts don't change.
 
+**With the merge (worker/CLAUDE.md, Slice 737), done 2027-01-02:** `elinsoft-site` `src/pages/dino/privacy.astro` got the same cover-count sentence (with "and whether its title was said over the front cover") and date as `site/dino/privacy.html`, in its PR #36 (5b1ec03). Its draft PR #17 edits the same page.
+
 #### Verification
 
 - Android phone, iPhone simulator, Windows and one open foldable, in English and Persian: open a book, let it read the title, press Next and Previous, let it end.
@@ -109,3 +120,41 @@ Decision 184 records it. It replaces Slice 485 decision 3 (title and ending over
 #### Hold before the merge (owner, 2027-01-01)
 
 "Send me screenshots of the cover page on each: there is no mock for it, so I want to see it before release. Don't send anything to a store until I say so." A merge sends the app to Google Play's internal testing and TestFlight by itself (`release-dino.yml`), so the PR stays a draft until the owner has seen the cover screenshots and says go.
+
+Lifted 2027-01-02: the owner saw the cover pictures and answered "814 ok". The coloured bands beside the cover on wide screens are accepted as they are. The merge ships to Play internal testing and TestFlight only; no store write.
+
+#### From review
+
+- Device check, 2027-01-02: `page-buttons-and-front-cover.yaml` now expects `[Usage] cover_shown` and `[Usage] cover_left` without `silent` / `next`. Both details depend on whether the test book's English sound pack, fetched by the app at launch, has arrived before the book is opened (on the S21 it had: `title`, then `itself` when the hook's `page=1` moved past the cover). `CoverPagesTests` still pins each detail.
+- Skipped #2 (`reviews/s814-medium.md`): "On an open foldable's preview cover the language control now sits on the picture." - small: the phone's preview cover already carries the same control on the picture (Slice 698 B4); show it to the owner in the cover screenshots.
+- Fixed finding #1 (s814-medium.md): src/Dino/DinoReader.Core/FoldLayout.cs, .maestro/dino/page-buttons-and-front-cover.yaml - tests/Dino/DinoReader.Tests/CoverPagesTests.cs
+- Fixed finding #3 (s814-medium.md): src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs - tests/Dino/DinoReader.Tests/CoverPagesTests.cs
+- Fixed finding #4 (`reviews/s814-medium.md`, its Outcome section): the flow's clearState comment in `.maestro/dino/page-buttons-and-front-cover.yaml`.
+- review read: `reviews/s814-high.md` findings 4/4 "Next on the last page while playing counts the book as finished."
+- review read: `reviews/s814-medium.md` findings 4/4 "In the free preview the cover's buttons always sit on the right page."
+- Skipped #1 (`reviews/s814-high.md`): "Next on the last page while playing counts the book as finished." - small: the owner decides whether a finish reached that way should count; not changed in this pull request.
+- Skipped #2 (`reviews/s814-high.md`): "An ending-only or silent-beat read counts as a new `read_started`." - small: not promoted to important, so left unfixed.
+- Skipped #3 (`reviews/s814-high.md`): "the hook now logs `page=0` for the front cover." - small: a Debug test hook, not promoted to important, so left unfixed.
+- third review: the cover-count privacy sentence was added after both earlier reviews (`reviews/s814-third-medium.md`, 1 important, fixed).
+- Fixed finding #1 (s814-third-medium.md): site/dino/privacy.html, PRIVACY.md, STORE.md - tests/Dino/DinoReader.Tests/CoverPagesTests.cs
+- Applied in the docs pass (`reviews/s814-high.md` #4, the five events had no catalogue rows): `docs/analytics/events/slice-814.md`.
+- Suite run (`reviews/s814-tests.md`): `scripts-node-owner` exit 0 at head f17ea75c7bf0.
+
+#### Small review findings (not fixed)
+
+- 4 lines, moved to docs/plan/small-findings.md
+
+#### For CLAUDE.md (lifted 2027-01-02)
+
+For `src/Dino/DinoReader.App/CLAUDE.md`:
+
+- The front cover is one page before page 0 (`FrontCoverPages`, `SkipPlanner.FrontCoverPage`) with no sentences: story page numbers, progress and counts never include it, so code that turns a surface page into a sentence or a page number allows for it. Next and Previous jump from the page on screen, never from `CurrentSentence` (it stays on the last sentence during the ending line). (Slice 814: docs/plan/slices/814-dino-cover-whole-pages-back-cover.md)
+
+#### Not yet verified
+
+- [session] iPhone simulator: `ios-page-buttons-and-front-cover.yaml` passed on 7a6a87336 (run 53244093056, silent cover in English only); Persian, the title and ending sound and "Read again" were not run on iPhone.
+- [phone] No device run on the code after the last merge of main (7a6a87336); its build and GitHub checks are green.
+- [session] Windows VM: the title and ending sound; Persian on Windows.
+- [phone] Leaving the front cover by a swipe and by closing the book.
+- [phone] A real fold phone (only the open foldable emulator was run).
+- [phone] The page-buttons-and-front-cover flows were not re-run after their log marker fix.

@@ -123,14 +123,14 @@ onFlowComplete:
     waitToSettleTimeoutMs: 500
 - assertVisible:
     text: "Play"
-# Back to page 1, so both switches happen there: with the read paused, "Previous sentence" moves the mark one sentence back, turns the page back with it and starts no read (ReadingPage.xaml.cs SkipAsync). On page 1 already: no tap. The two pages have fewer than 10 sentences.
+# Back to page 1, so both switches happen there: with the read paused, "Previous page" turns one page back and starts no read (Reading/ReadingPage.Covers.cs JumpPageAsync, Slice 814). On page 1 already: no tap, since the next page back is the front cover.
 - repeat:
     while:
       notVisible: ".*Det var en gång.*"
-    times: 10
+    times: 2
     commands:
       - tapOn:
-          text: "Previous sentence"
+          text: "Previous page"
           waitToSettleTimeoutMs: 500
 - assertVisible:
     text: "Play"
@@ -152,7 +152,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*Once upon a time.*"
     timeout: 60000
-# What a switch does when no read is playing: paused, or stopped by "Previous sentence" above (ReadingPage.Preview.cs ApplyPreviewSwitchAsync, then StoryLanguageChoice.cs SwitchLanguageAsync): it drops a paused read and shows the page again in the new language; the read starts again only
+# What a switch does when no read is playing: paused, or stopped by "Previous page" above (ReadingPage.Preview.cs ApplyPreviewSwitchAsync, then StoryLanguageChoice.cs SwitchLanguageAsync): it drops a paused read and shows the page again in the new language; the read starts again only
 # when it was playing before the switch (restart = wasActive). So here no read runs: "Play" shows and "Pause" does not. The app has no separate paused state to see afterwards: this proves "no read started", not "still paused".
 - assertVisible:
     text: "Play"
@@ -230,7 +230,7 @@ onFlowComplete:
     visible:
       id: ReadingPreviewChip
     timeout: 60000
-# Read on to the end: the sheet opens when the last sentence is done (a tap on "Next sentence" moves it along; a sentence read out may open it first).
+# Read on to the end: the sheet opens when the last sentence is done (a tap on "Next page" moves it along, and opens the sheet on the last page; a sentence read out may open it first).
 - repeat:
     while:
       notVisible:
@@ -238,7 +238,7 @@ onFlowComplete:
     times: 25
     commands:
       - tapOn:
-          text: "Next sentence"
+          text: "Next page"
           optional: true
           waitToSettleTimeoutMs: 800
 - assertVisible:

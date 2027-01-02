@@ -151,7 +151,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*2 of 2"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
@@ -163,7 +163,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*2 of 2"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd

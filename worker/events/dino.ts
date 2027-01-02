@@ -12,7 +12,7 @@ import {
   STORE_OFFERS, STORE_PLAN_SOURCES, STORE_DOWNLOAD_STAGES, STORE_DOWNLOAD_RESUME_FILES, STORE_DOWNLOAD_RESUME_OUTCOMES, DOWNLOAD_CANCEL_STAGES, DOWNLOAD_ENDED_OUTCOMES, KEPT_FREE_DETAILS, STORE_PLATFORMS, STORE_SEPARATOR, STORE_SUBSCRIPTION_KINDS, STORY_LANGUAGE_COUNTS, WINDOWS_STORE_PLATFORM, STORY_LANGUAGE_WHERE, WAIT_DETAIL_SEPARATOR, WAIT_STAGES,
   AFTER_PURCHASE_CHOICES, BOOK_OFFER_STATES, BOOK_PAGE_ORIGINS, FILTER_AGE_PATTERN, FILTER_IDS, PLUS_OPENED_FROM, PLUS_PLANS, PREVIEW_END_CHOICES, PREVIEW_STARTED_FROM, STORE_ROW_OPENED, STORE_SEARCH_FROM, STORE_SEARCH_RESULTS, STORE_SEARCH_TAPS, AUTHOR_OPENED_FROM, AUTHOR_SORTS, AUTHOR_PICK_FROM, AUTHOR_PICK_LEFT, TRIAL_REMINDER_DETAILS,
   RECORD_LINES, RECORD_LINE_ACTIONS, RECORD_SAVE_WHERE, RECORD_SAVE_OUTCOMES, SPOKEN_LINES, SPOKEN_LINE_VOICES, SHOP_LANGUAGE_OUTCOMES, SHOP_LANGUAGE_WHERE,
-  INSTALL_CAMPAIGN_WORDS,
+  INSTALL_CAMPAIGN_WORDS, BOOK_LIST_SYNC_HOW, BOOK_LIST_SYNC_RESULTS,
   BOOK_QUALITIES, DOWNLOAD_PLANS, FIRST_DOWNLOAD_RESULTS, PLAN_DEVICES, SHELF_READY, UPGRADE_FROM, UPGRADE_RESULTS, UPGRADE_TO, START_PICTURE_DETAILS,
   isRecord, matches, oneOf,
 } from "./lists.ts";
@@ -21,6 +21,7 @@ import {
   MAX_HTTP_STATUS, MIN_HTTP_STATUS, PURCHASE_CODED_OUTCOMES, PURCHASE_EVENT, PURCHASE_FINISHING_KINDS, PURCHASE_FINISHING_STATES,
   STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES, STORE_LIST_SOURCES, STORE_OFFER_STATES,
 } from "./lists.ts"; // Slice 754 part E
+import { COVER_LEFT_HOW, COVER_SOUNDS, COVER_TURNS, ENDING_ENDS } from "./lists.ts"; // Slice 814
 
 /** What an event name allows: the sources it may come from and the one extra value (`detail`) it carries. */
 interface EventRule {
@@ -196,6 +197,10 @@ const GATE_ORIGINS = ["lock", "store_tab", "settings_tab", "playlists_tab", "pre
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
 
+// Slice 826 part B: the Make a passcode page's counts; the word lists mirror PasscodeUsage.Hows and PasscodeUsage.Wheres in the app.
+const PASSCODE_HOWS = ["made", "skipped", "changed", "reset", "left"] as const;
+const PASSCODE_WHERES = ["setup", "update", "settings"] as const;
+
 // Slice 352: "<left>:<right>", both halves on closed lists.
 const pairDetail = (left: readonly string[], right: readonly string[]) => (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -242,7 +247,11 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   intro_step: { sources: [NO_BOOK], detail: introStepDetail },
   intro_ended: { sources: [NO_BOOK], detail: detailIn(INTRO_ENDS) },
   notify_ask: { sources: [NO_BOOK], detail: notifyAskDetail },
+  book_list_sync: { sources: [NO_BOOK], detail: pairDetail(BOOK_LIST_SYNC_HOW, BOOK_LIST_SYNC_RESULTS), counts: true, deviceCount: false, seconds: true, language: NO_LANGUAGE }, // Slice 789 part D: `count` is the books the read received, `seconds` the whole seconds it took
   tour_step: { sources: [NO_BOOK], detail: detailIn(TOUR_STEPS) }, // Slice 701 part D
+  passcode_shown: { sources: [NO_BOOK], detail: detailIn(PASSCODE_WHERES) }, // Slice 826 part B
+  passcode_set: { sources: [NO_BOOK], detail: pairDetail(PASSCODE_HOWS, PASSCODE_WHERES) }, // Slice 826 part B: "<how>:<where>", never the numbers
+  passcode_wait: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 826 part B: the 5th wrong try starts the wait
   // Slice 596: the background downloads; about no book, so no title and no id, and no language.
   shelf_arrived: { sources: [NO_BOOK], detail: pairDetail(SHELF_READY, BOOK_QUALITIES), language: NO_LANGUAGE },
   download_plan: { sources: [NO_BOOK], detail: pairDetail(PLAN_DEVICES, DOWNLOAD_PLANS), language: NO_LANGUAGE },
@@ -270,6 +279,12 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
   record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
   spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
+  // Slice 814: the front cover shown (with the title said over it, or silent) and left, the back cover shown, the ending line over, and "Read again".
+  cover_shown: { sources: BOOK_SOURCES, detail: detailIn(COVER_SOUNDS) },
+  cover_left: { sources: BOOK_SOURCES, detail: detailIn(COVER_LEFT_HOW) },
+  back_cover_shown: { sources: BOOK_SOURCES, detail: detailIn(COVER_TURNS) },
+  ending_done: { sources: BOOK_SOURCES, detail: detailIn(ENDING_ENDS) },
+  read_again: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 735: a take of the Record screen did not save, and whether it was saved in the end.
   record_save_failed: { sources: BOOK_SOURCES, detail: recordSaveFailedDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.
