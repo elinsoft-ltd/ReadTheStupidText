@@ -273,4 +273,25 @@ public class CornerTabsLabelFitTests
         int restore = source.IndexOf("SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.None, SafeAreaRegions.Container, SafeAreaRegions.None, SafeAreaRegions.Container); // after Apply", StringComparison.Ordinal);
         Assert.True(apply >= 0 && restore > apply);
     }
+
+    private static string GalleryFile(string file) => File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", file));
+
+    // Slice 830 C1: the word probe was added to the page's Grid from ConfigureTitles, which runs inside an arrange pass ("Collection was modified" on the first layout). It is declared in the XAML now.
+    [Fact]
+    public void The_shelfs_word_probe_is_declared_in_the_xaml_and_handed_over_in_the_constructor()
+    {
+        Assert.Contains("x:Name=\"WordProbeLabel\"", GalleryFile("GalleryPage.xaml"));
+        Assert.Contains("FitTitleLabel.WordProbe = WordProbeLabel;", GalleryFile("GalleryPage.xaml.cs"));
+    }
+
+    [Fact]
+    public void Configuring_the_titles_never_changes_the_pages_children()
+    {
+        string source = GalleryFile("GalleryPage.xaml.cs").ReplaceLineEndings("\n");
+        int start = source.IndexOf("private void ConfigureTitles()", StringComparison.Ordinal);
+        string body = source[start..source.IndexOf("private void OnTitleProbeSizeChanged", start, StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("GalleryRoot.Add", body);
+        Assert.DoesNotContain("new Label", body);
+    }
 }
