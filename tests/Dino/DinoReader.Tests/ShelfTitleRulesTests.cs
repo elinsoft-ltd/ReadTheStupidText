@@ -292,6 +292,18 @@ public class ShelfTitleRulesTests
         Assert.Equal(5, ShelfTitleRules.SizesOf(CornerLayout.ChromeOf(820, 1180, false)).ShadowOffset);
     }
 
+    [Theory]
+    [InlineData(14, 2, 35)]
+    [InlineData(16, 2, 40)]
+    [InlineData(14, 4, 70)]
+    [InlineData(16, 3, 60)]
+    [InlineData(16, 4, 80)]
+    [InlineData(13, 3, 49)] // 48.75 rounds up
+    public void A_title_box_is_never_lower_than_its_lines_times_size_times_1_25(double size, int lines, double expected)
+    {
+        Assert.Equal(expected, ShelfTitleRules.MinTitleBox(size, lines));
+    }
+
     [Fact]
     public void The_shelf_geometry_beside_a_rail_has_the_content_padding()
     {

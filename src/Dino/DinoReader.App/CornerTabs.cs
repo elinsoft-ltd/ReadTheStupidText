@@ -33,7 +33,6 @@ internal sealed partial class CornerTabs : Grid
 	private const double RailGlyph = 26;
 	private const double RailLockHeight = 52;
 	private const double RailTipSize = 13;
-	private const double TipSlack = 8; // Slice 830 F4: the tip's measure may be short of what is drawn at a large text size (cause not proven), so the tip shows only with this much to spare
 	private const double RailLockSize = 16;
 	private const int RailLabelLines = LabelFit.RailLines;
 
@@ -56,7 +55,8 @@ internal sealed partial class CornerTabs : Grid
 	private Label? _lockLabel;
 	private Label? _tip;
 	private Label? _lockHint;
-	private readonly double[] _hintWidths = new double[LockIndex + 1]; // the rail hints' drawn widths, kept for after a hint is hidden (0 = not known yet)
+	private Label? _hintProbe; // Slice 830 D2: one always laid out, invisible label with the widest hint text; its drawn width is the room every hint needs, shown or hidden
+	private CornerLayout.TipKey? _tipCutAt; // Slice 830 D3: what the tip was drawn with when it was found cut off at the rail's foot
 	private Border? _lockBox;
 
 	public CornerTabs()
@@ -177,8 +177,7 @@ internal sealed partial class CornerTabs : Grid
 		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
 		Label? hint = RailHintOf(i);
 		string name = label.Text ?? "";
-		RememberRailHint(i, hint);
-		var fit = LabelFit.RailFit(full, name, room, hint is not null, hint?.IsVisible ?? false, _hintWidths[i], _sizes.TabIconGap, (line, size, followSystem) => DrawnWidth(label, line, size, followSystem)); // from the full size each time, so a wider rail grows it back
+		var fit = LabelFit.RailFit(full, name, room, hint is not null, hint?.IsVisible ?? false, _hintProbe?.Width ?? 0, _sizes.TabIconGap, (line, size, followSystem) => DrawnWidth(label, line, size, followSystem)); // from the full size each time, so a wider rail grows it back
 		(label.Text, label.FontSize, label.FontAutoScalingEnabled) = (name, fit.FontSize, fit.FollowSystem);
 		if (!fit.Known)
 		{
@@ -201,30 +200,6 @@ internal sealed partial class CornerTabs : Grid
 	}
 
 	private Label? RailHintOf(int i) => i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
-
-	// The hint's width is taken while it is drawn (an attached, visible view) and kept for after it is hidden; 0 stays "not known".
-	private void RememberRailHint(int i, Label? hint)
-	{
-		if (hint is { IsVisible: true } && hint.Width > 0)
-		{
-			_hintWidths[i] = hint.Width;
-		}
-		else if (hint is { IsVisible: false, Handler: not null })
-		{
-			MeasureHiddenHint(i, hint); // Slice 830 F5: a width kept from another text size would keep the hint hidden after the size went back down
-		}
-	}
-
-	private void MeasureHiddenHint(int i, Label hint)
-	{
-		hint.IsVisible = true; // made visible only for the measure; no layout pass runs in between (as TipFitsNow does)
-		double width = hint.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		hint.IsVisible = false;
-		if (width > 0)
-		{
-			_hintWidths[i] = width;
-		}
-	}
 
 	private void ApplyRailHint(int i, Label label, Label? hint, bool show)
 	{
@@ -254,18 +229,25 @@ internal sealed partial class CornerTabs : Grid
 		};
 	}
 
-	// The hint's width is known only once it is drawn: the fit runs again then (only when the width is new, so it cannot loop).
-	private Label WatchRailHint(int i, Label hint)
+	// Slice 830 D2: the room the hints need comes from one probe that is always laid out (never from a hidden hint, which raises no event when the text size changes); its SizeChanged fits every row again.
+	private Label NewHintProbe()
 	{
-		hint.SizeChanged += (_, _) =>
+		string widest = Hints.Append(DinoKeyHint).OrderByDescending(hint => hint.Length).First();
+		var probe = new Label { Text = widest, FontSize = 12, Opacity = 0, InputTransparent = true, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start };
+		AutomationProperties.SetIsInAccessibleTree(probe, false);
+		double fitted = -1;
+		probe.SizeChanged += (_, _) =>
 		{
-			if (IsCurrent(i, _roots[i]) && hint.IsVisible && hint.Width > 0 && Math.Abs(hint.Width - _hintWidths[i]) > 0.5)
+			if (ReferenceEquals(probe, _hintProbe) && probe.Width > 0 && Math.Abs(probe.Width - fitted) > 0.5)
 			{
-				_hintWidths[i] = hint.Width;
-				FitRailLabel(i);
+				fitted = probe.Width;
+				for (int i = 0; i <= LockIndex; i++)
+				{
+					FitRailLabel(i);
+				}
 			}
 		};
-		return hint;
+		return probe;
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -338,12 +320,27 @@ internal sealed partial class CornerTabs : Grid
 		}
 
 		bool want = !_locked && ShowsLockTip;
-		bool fits = want && Width > 0 && Height > 0 && TipFitsNow();
+		CornerLayout.TipKey key = default;
+		bool fits = want && Width > 0 && Height > 0 && TipFitsNow(out key) && CornerLayout.TipShown(true, _tipCutAt, key);
+		if (fits && _tip.IsVisible && CornerLayout.TipIsCut(DrawnTipBottom(), Height))
+		{
+			_tipCutAt = key; // Slice 830 D3: drawn below the rail's foot: hidden until the rail's height, the text size or the lock state changes
+			fits = false;
+		}
+
+		LogTip(fits);
 		if (_tip.IsVisible != fits)
 		{
 			_tip.IsVisible = fits;
 		}
 	}
+
+	// The tip's bottom as drawn, in the rail's own coordinates (the tip sits in the foot stack, which sits in the rail's last row).
+	private double DrawnTipBottom() => (_tip!.Parent as View)?.Y + _tip.Y + _tip.Height ?? 0;
+
+	[System.Diagnostics.Conditional("DEBUG")]
+	private void LogTip(bool shown) =>
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Rail] tip height={_tip!.Height:0.#} bottom={DrawnTipBottom():0.#} rail={Height:0.#} shown={shown}");
 
 	// The tip got its native side. During a build nothing is measured: the build's own Restyle asks when it is done. A replaced build's tip asks nothing.
 	private void AskTipFitOnceBuilt(Label tip)
@@ -354,15 +351,16 @@ internal sealed partial class CornerTabs : Grid
 		}
 	}
 
-	private bool TipFitsNow()
+	private bool TipFitsNow(out CornerLayout.TipKey key)
 	{
 		Label tip = _tip!;
 		bool wasVisible = tip.IsVisible;
 		tip.IsVisible = true;
 		double height = tip.Measure(Width, double.PositiveInfinity).Height;
 		tip.IsVisible = wasVisible;
+		key = new CornerLayout.TipKey(Height, Math.Ceiling(height), _locked);
 		double lockRow = Math.Max(Math.Max(_sizes.TabHeight, RailLockHeight), _roots[LockIndex].Height);
-		return CornerLayout.RailTipFits(Height, _sizes, lockRow, Math.Ceiling(height) + TipSlack,_roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
+		return CornerLayout.RailTipFits(Height, _sizes, lockRow, Math.Ceiling(height), _roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
@@ -456,7 +454,8 @@ internal sealed partial class CornerTabs : Grid
 
 		Children.Clear();
 		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind
-		Array.Clear(_hintWidths);
+		_hintProbe = null;
+		_tipCutAt = null;
 		NewItems();
 		bool railShape = _rail || _sizes.TabStacked;
 		RowDefinitions = [new RowDefinition(railShape ? GridLength.Star : GridLength.Auto)]; // the rail fills its column, the bar is as high as its items
@@ -528,10 +527,17 @@ internal sealed partial class CornerTabs : Grid
 			build.Add(_roots[i], 0, i);
 		}
 
+		if (_sizes.TabHints)
+		{
+			_hintProbe = NewHintProbe();
+			build.Add(_hintProbe, 0, 0); // over the first row, smaller than it: it takes no room from the rows
+		}
+
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
 		var tip = new Label { Text = TipText(), FontSize = RailTipSize, TextColor = DinoTokens.Get(DinoTokens.Body), Padding = new Thickness(14, 0), IsVisible = false, AutomationId = "LockTip" };
 		tip.HandlerChanged += (_, _) => AskTipFitOnceBuilt(tip);
+		tip.SizeChanged += (_, _) => AskTipFitOnceBuilt(tip); // Slice 830 D3: what is really drawn is checked when the tip gets a size; one hide per key, so no loop
 		_tip = tip;
 		foot.Children.Add(tip);
 		build.Add(foot, 0, 5);
@@ -610,7 +616,7 @@ internal sealed partial class CornerTabs : Grid
 		row.Add(label, 1);
 		if (_sizes.TabHints)
 		{
-			row.Add(WatchRailHint(i, new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }), 2);
+			row.Add(new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }, 2);
 		}
 
 		row.Add(_hits[i], 0);
@@ -630,7 +636,7 @@ internal sealed partial class CornerTabs : Grid
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
 		row.Add(_lockBox, 0);
 		row.Add(_lockLabel, 1);
-		_lockHint = _sizes.TabHints ? WatchRailHint(LockIndex, new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }) : null;
+		_lockHint = _sizes.TabHints ? new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center } : null;
 		if (_lockHint is not null)
 		{
 			row.Add(_lockHint, 2);

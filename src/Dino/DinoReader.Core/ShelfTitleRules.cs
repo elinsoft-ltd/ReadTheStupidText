@@ -126,6 +126,12 @@ public static class ShelfTitleRules
         return new TitleSize(floor, false);
     }
 
+    /// <summary>The line height of a tile title, times its size (the TileTitleFont style's 1.25).</summary>
+    public const double TitleLineHeight = 1.25;
+
+    /// <summary>Slice 830 D1: the least height of a title box of <paramref name="lines"/> lines at <paramref name="size"/>, rounded up: the box is never lower than what the lines draw.</summary>
+    public static double MinTitleBox(double size, int lines) => Math.Ceiling(Math.Max(0, lines) * Math.Max(0, size) * TitleLineHeight);
+
     /// <summary>The longest word of <paramref name="title"/> (the one most likely to be cut in the middle); empty when there is none.</summary>
     public static string LongestWord(string? title) =>
         (title ?? "").Split([' ', '\n', '\u00A0'], StringSplitOptions.RemoveEmptyEntries).OrderByDescending(word => word.Length).FirstOrDefault() ?? "";
