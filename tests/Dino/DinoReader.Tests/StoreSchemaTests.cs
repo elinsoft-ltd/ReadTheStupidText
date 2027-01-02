@@ -157,6 +157,17 @@ public class StoreSchemaTests
     }
 
     [Fact]
+    public void TheStoreCardsDarkLayerIsNotTheBackgroundOfAnInputTransparentLayout()
+    {
+        string draw = Member(App("Store", "StoreCardView.cs"), "private void DrawUpdateWords(StoreRow row)");
+
+        Assert.DoesNotContain("BackgroundColor", draw); // MAUI on Windows drops the background of an input-transparent layout
+        Assert.Contains("new BoxView { Color = ArrivingCover.DarkLayer, InputTransparent = true }", draw);
+        Assert.Contains("AutomationId = \"StoreCardNeedsUpdate\", InputTransparent = true", draw); // taps still reach the card
+        AssertInOrder(draw, "new BoxView", "ArrivingCover.NewUpdateWords("); // the words are drawn over the layer
+    }
+
+    [Fact]
     public void TheStoreCoverSaysUpdateTheApp()
     {
         XElement words = XDocument.Load(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", "BookPage.resx")).Root!;

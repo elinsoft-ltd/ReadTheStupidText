@@ -196,7 +196,9 @@ public sealed class StoreCardView : ContentView
 	{
 		if (row.NeedsNewerApp && _updateWords is null)
 		{
-			_updateWords = new Grid { AutomationId = "StoreCardNeedsUpdate", BackgroundColor = ArrivingCover.DarkLayer, InputTransparent = true, Children = { ArrivingCover.NewUpdateWords(AppResources.BookPage_UpdateApp) } };
+			// The dark colour is a BoxView's, not the Grid's: MAUI on Windows drops the background of an input-transparent layout.
+			var dark = new BoxView { Color = ArrivingCover.DarkLayer, InputTransparent = true };
+			_updateWords = new Grid { AutomationId = "StoreCardNeedsUpdate", InputTransparent = true, Children = { dark, ArrivingCover.NewUpdateWords(AppResources.BookPage_UpdateApp) } };
 			_coverLayers.Children.Add(_updateWords);
 		}
 		else if (!row.NeedsNewerApp && _updateWords is { } words)
