@@ -274,7 +274,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The next Dino release run uses the changed `release-dino.yml`, with the Mac job gone, and its `testflight-submit-dino` upload is green.
 
 ### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
-- [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
+- [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`. (Seen 2027-01-02: iPhone rows of 1.152.3 on 31 Dec and 1.152.5 on 1 Jan, US, one session each, are in production `dino_usage` while the App Store shows 1.150.6; not checked whether the Worker with Slice 790 was live then.)
 - [phone] The `.dbg` rule reads the real package id on a phone (no device check was run; the pure rule is covered in `UsageEligibilityTests`).
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E) ([slice](slices/775-dino-shelf-preview-book-page.md))
@@ -572,8 +572,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows: no run of the part D or E states is recorded; the Release package build passed before the part D review. (live check 2026-12-29: release not live)
 
 ### Slice 756: Dino: usage counts say which campaign an install came from ([slice](slices/756-dino-install-campaign.md))
-- [owner] **You:** **(after release)** Part B: a token read from a real iPhone. Once a Dino release holds PR #3039, install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435) with usage counts on; an agent then reads `install_source` (`apple-ads` or `organic`) in Ninjalog. Nothing of part B has run on an iPhone or a simulator.
-- [cloud] Part B: the usage flow on an iOS simulator (one `install_source` and the field on the next count) was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [session] **(after release)** Part B: after a version holding PR #3039 (first `dino-v1.152.12`) is public on the App Store, read `install_source` rows from iPhones in Ninjalog (project `dino-book-reader`, index `dino_usage`): `apple-ads` or `organic` shows a token was read on a real iPhone, `unavailable` shows it was not. Real users' installs answer it; no owner step (owner, 2027-01-02: "756, why the fuck so you srop the work for me to just open the fucking app?! you have the fucking tests on github!"). TestFlight installs do not help: their counts go to `dino_usage_beta`, which is not in Ninjalog. (live check 2027-01-02: App Store public version 1.150.6; no iPhone `install_source` row in Ninjalog yet)
 - [phone] **(after release)** The text from a real campaign link, which needs the public Play version: install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`. (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 - [session] **(after release)** What a Google ad and a Facebook ad send: it can only be read from a real ad, on the first day of the ad test in the private marketing repo (read `install_source` in Ninjalog). (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 
