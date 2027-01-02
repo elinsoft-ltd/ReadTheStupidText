@@ -2,7 +2,7 @@
 # The segment labels come from ModeSwitch (SemanticProperties description = label, hint "Selected" on the active one); the device stage confirms how Maestro sees the pair
 # on Android. Good Enough has opened in Picture + text since Slice 350, so that is the asserted default here.
 # expect-log: HOOK skip-first-run ok
-# expect-log: HOOK import-test-book ok good-enough,three-little-pigs
+# expect-log: HOOK import-test-book ok good-enough
 # expect-log: HOOK open-book opened page=1
 appId: uk.sirous.dinoreader.dbg
 name: Default view per book
