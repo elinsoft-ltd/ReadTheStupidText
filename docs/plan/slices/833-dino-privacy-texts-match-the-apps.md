@@ -7,7 +7,7 @@
 
 **Analytics:** none: privacy text only, nothing in the app changes
 
-**Touches:** `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines). In `elinsoft-ltd/elinsoft-site`: `src/pages/dino/privacy.astro`, the live page the stores link (https://elinsoft.co.uk/dino/privacy), with the same words. Open now in the same files: Slice 826 part H adds lines to site/dino/privacy.html; neither waits.
+**Touches:** `PRIVACY.md` (under 20 lines), `site/dino/privacy.html` (under 20 lines). In the repo elinsoft-ltd/elinsoft-site: its file src/pages/dino/privacy.astro, the live page the stores link (https://elinsoft.co.uk/dino/privacy), with the same words. Open now in the same files: Slice 826 part H adds lines to site/dino/privacy.html; neither waits.
 
 `PRIVACY.md` is titled for Read The Stupid Text and also holds the Dino sections; only Dino text is changed. "Your text ... never transmitted" (line 93) is about reading aloud and scans and is right; it stays.
 
