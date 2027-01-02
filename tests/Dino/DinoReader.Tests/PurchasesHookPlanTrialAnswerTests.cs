@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DinoReader.Tests;
 
 /// <summary>Slice 829 part D: switching the pretend store forgets the trial answer the earlier store gave.</summary>
-public class PretendStoreTrialAnswerTests
+public class PurchasesHookPlanTrialAnswerTests
 {
     [Fact]
     public void Switching_the_pretend_store_forgets_the_earlier_trial_answer()
