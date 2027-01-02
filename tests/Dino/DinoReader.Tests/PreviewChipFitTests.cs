@@ -64,5 +64,8 @@ public class PreviewChipFitTests
     public void A_column_span_past_the_last_column_stops_there() => Assert.Equal(500, PreviewChipFit.ColumnsWidth(1000, [500, null], 1, 5));
 
     [Fact]
+    public void The_rails_auto_column_is_its_width_plus_its_margin_and_the_header_gets_the_rest() => Assert.Equal(614, PreviewChipFit.ColumnsWidth(700, [null, 60 + 26], 0, 1));
+
+    [Fact]
     public void Room_is_the_page_less_the_other_parts_and_the_padding() => Assert.Equal(86, PreviewChipFit.RoomFor(360, 250, 24));
 }

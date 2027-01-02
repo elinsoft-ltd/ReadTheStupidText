@@ -315,7 +315,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 	private double? FixedColumnWidth(ColumnDefinition column)
 	{
 		GridLength width = column.Width;
-		return width.IsAbsolute ? width.Value : width.IsAuto ? Math.Max(Transport.Width, 0) : null;
+		return width.IsAbsolute ? width.Value : width.IsAuto ? Math.Max(Transport.Width, 0) + Transport.Margin.HorizontalThickness : null; // the rail's own margin (26) is part of its column
 	}
 
 	// Everything else in the header's row: its padding, the back button, the gaps between the three columns and the controls (the view switch and the story-language button) or, in the split and two-pane previews, the story-language button beside the chip.
