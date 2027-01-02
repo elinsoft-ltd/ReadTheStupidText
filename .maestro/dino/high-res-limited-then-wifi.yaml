@@ -21,10 +21,11 @@ name: A tablet on a limited connection takes the standard pack and waits for Wi-
     arguments:
       cmd: skip-first-run
       lang: en
+# Slice 773 A7: 180 s, not 60 s: the first start after clearState draws the shelf slowly on a busy PC (2026-12-31: first frame after 31 s, the books after more than 60 s).
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 180000
 # Slice 530: open-book never downloads a book; fetch-audio-pack downloads it from the live listing (the book's 32-hex id) through the store client, so the [HighRes] choice line is written.
 # Slice 773 A6: one book, one fetch and one open.
 - launchApp:
