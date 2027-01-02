@@ -81,7 +81,8 @@ public sealed record BookPageInput(
     PriceNotice Notice = PriceNotice.None,
     bool PreviewListed = false,
     bool PreviewReachable = true,
-    bool? TrialAvailable = null);
+    bool? TrialAvailable = null,
+    bool NeedsNewerApp = false);
 
 /// <summary>What a press of the main button does (Slice 648c review #2): decided from the same plan that drew the button, never from a row state that may lag behind it.</summary>
 public enum BookTap
@@ -97,8 +98,12 @@ public enum BookTap
 }
 
 /// <summary>Slice 648 C2: what the book page's buttons show. <see cref="PlusMonthlyPrice"/> is the store's own monthly string, or null (the Dino Plus button then reads without a price).</summary>
-public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false, BookPriceLook? BuyLook = null, bool PlusTrialWords = false)
+public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool IncludedLine, bool DinoPlusButton, string? PlusMonthlyPrice, bool PreviewButton = false, BookPriceLook? BuyLook = null, bool PlusTrialWords = false, bool NeedsNewerApp = false)
 {
+    /// <summary>Slice 806 D2: a book that is on the phone, or on its way there, never says it needs a newer app here (the shelf's own cover says what it needs).</summary>
+    private static bool AsksForNewerApp(BookPageInput input, BookMain main) => input.NeedsNewerApp && main is not (BookMain.OnShelf or BookMain.Downloading or BookMain.None);
+
+
     /// <summary>The paid, not-subscribed book that can still be bought, or is Plus only: the cases the Dino Plus button is offered in.</summary>
     private static bool Purchasable(BookMain main) => main is BookMain.Buy or BookMain.ConnectToBuy or BookMain.PlusOnly or BookMain.PricesLoading or BookMain.PricesFailed;
 
@@ -111,8 +116,8 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         _ => null,
     };
 
-    /// <summary>What the main button does when pressed: the plan that drew it decides, so a press always matches the label that was on screen.</summary>
-    public BookTap Tap => Main switch
+    /// <summary>What the main button does when pressed: the plan that drew it decides, so a press always matches the label that was on screen. Slice 806 D2: a book for a newer app is neither bought nor downloaded.</summary>
+    public BookTap Tap => NeedsNewerApp ? BookTap.Nothing : Main switch
     {
         BookMain.Buy => BookTap.Buy,
         BookMain.Get or BookMain.GetForFree or BookMain.TryAgain => BookTap.Get,
@@ -125,12 +130,13 @@ public sealed record BookPagePlan(BookMain Main, string? BuyPrice, bool Included
         BookMain main = MainOf(input);
         bool included = main == BookMain.GetForFree;
         bool offered = !input.Free && !input.Member && Purchasable(main);
-        bool plus = offered && !NoPayments(input.Notice); // Slice 754 part D: where no payment can be taken, a plan can't be bought either
+        bool newer = AsksForNewerApp(input, main);
+        bool plus = offered && !newer && !NoPayments(input.Notice); // Slice 754 part D: where no payment can be taken, a plan can't be bought either; Slice 831 item 5: nor for a book only a newer app reads
         string? monthly = input.Prices == BookPagePrices.Loaded && BookAccess.HasPrice(input.MonthlyPrice) ? input.MonthlyPrice : null;
         bool preview = (offered || included) && input.PreviewListed && input.PreviewReachable; // Slice 648 E3 (rule 7): the Dino Plus button's case, a listed preview, and a way to get it (the network, or the copy already kept); Slice 693 B1: a member's "Get for free" case too
         BookPriceLook? look = main == BookMain.Buy ? BookPriceLook.Of(input.Card.Price, input.Card.Detail) : null;
         bool trial = plus && input.TrialAvailable == true; // Slice 775 D3: the trial words only when the store says this person can have a trial; no answer (null) and "no" say none
-        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview, look, trial); // Slice 775 C3: the end of a preview has no Buy or plan button any more, so the plan has no end-sheet flags
+        return new BookPagePlan(main, main == BookMain.Buy ? input.Card.Price : null, included, plus, plus ? monthly : null, preview, look, trial, newer); // Slice 775 C3: the end of a preview has no Buy or plan button any more, so the plan has no end-sheet flags
     }
 
     // A paid book with no price: a page-wide failure shows the page's message with Try again; a store that answered in full and has no product for the book makes it Plus only (the card plan says so, and only after a price read ended);

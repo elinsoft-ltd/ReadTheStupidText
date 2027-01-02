@@ -1,6 +1,8 @@
 ### Slice 701 — Dino: onboarding redesign (5 setup steps, then a 5-step tour in the real app)
 **Product:** Dino
 
+*Plan cleanup 2027-01-02 (Watch for part C): seen, the Watch is over. Run 53279738475 (Saturday 09:40 UTC) logged "10 new book(s) since 2026-12-31T15:07:04.645Z; 594 topic(s) due; "New this week: Hans in Luck and 9 more"" and "sent 594, failed 0". `/api/stories` has exactly 10 books added after that time, so no older book was counted again. Zones that reach 17:00 later today are sent by later runs. The alert arriving on a phone was not read and stays in unverified.md.*
+
 *Plan cleanup 2026-12-31 (Watch for part C): not due. The newest `dino-new-books-push` run (52817249570, Wednesday 2026-12-30) says "no new books this week (2026-12-30): nothing sent"; the Saturday send is 2027-01-02, two days away.*
 
 *Plan cleanup 2026-12-27 (Watch for part C): not due. The newest `dino-new-books-push` runs (to 52101657611, 11:28 UTC) say "no new books this week (2026-12-26): nothing sent"; the next Saturday is 2027-01-02.*

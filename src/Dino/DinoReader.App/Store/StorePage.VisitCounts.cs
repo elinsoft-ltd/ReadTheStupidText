@@ -15,12 +15,14 @@ public partial class StorePage
 	private void BeginVisitCounts()
 	{
 		_visitCounts.Begin();
+		BeginCardUpdateCounts(); // Slice 806 D5
 		WatchWindow(Window);
 	}
 
 	private void EndVisitCounts()
 	{
 		_visitCounts.End();
+		_cardUpdates.End();
 		WatchWindow(null);
 		CloseAuthors(); // Slice 776 B: so does an author page
 		CloseSearch(); // Slice 776 A3: a search belongs to the visit

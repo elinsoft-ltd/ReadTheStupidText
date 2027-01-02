@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>بازگشت</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>طرح</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>تمدید در</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>پایان در</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>طرح شما در {0} به پایان می‌رسد. دیگر مبلغی کسر نمی‌شود.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>کتاب‌های شامل</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>همه، و هر کتاب تازه</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>مدیریت در App Store</value></data>

@@ -117,14 +117,57 @@ public class SubscriptionCardTests
     }
 
     [Fact]
-    public void AnEndedSubscription_ShowsThePlansWithNoTrialAndTheLockedCount()
+    public void AnEndedSubscription_ShowsThePlansWithNoTrialWhenTheStoreOffersNone()
     {
         SubscriptionRecord ended = Record(SubscriptionState.Expired, endsInDays: -1);
 
-        SubscriptionCardPlan plan = Choose(ended, trial: true, locked: 3);
+        SubscriptionCardPlan plan = Choose(ended, trial: false, locked: 3);
 
         Assert.Equal(SubscriptionCardKind.Ended, plan.Kind);
         Assert.False(plan.PlansHaveTrial || plan.TermsHaveTrial);
+        Assert.False(Choose(ended, trial: null, locked: 3).PlansHaveTrial);
+        Assert.True(plan.ShowPlans && plan.ShowTerms);
+        Assert.Equal(3, plan.LockedCount);
+        Assert.Equal(37, plan.SaveTag);
+    }
+
+    [Fact]
+    public void AnEndedSubscriptionTheStoreCallsTrialEligible_ShowsTheTrialNeverYouPayToday()
+    {
+        SubscriptionRecord ended = Record(SubscriptionState.Expired, endsInDays: -1);
+
+        SubscriptionCardPlan plan = Choose(ended, trial: true, locked: 3); // Slice 829 A1
+
+        Assert.Equal(SubscriptionCardKind.Ended, plan.Kind);
+        Assert.True(plan.PlansHaveTrial && plan.TermsHaveTrial);
+        Assert.True(DinoPlusPage.Choose(plan, Monthly, Yearly, false, null).PlansHaveTrial);
+        Assert.Equal(PlusLine.TodayEveryBookFree, PlusPageLines.Of(DinoPlusPlan.Yearly, DinoPlusPage.Choose(plan, Monthly, Yearly, false, null).TrialForLines)[0]);
+    }
+
+    [Fact]
+    public void ACancelledPlanThatStillRuns_SaysWhenItEndsOnTheSheetAndTheTrialLine()
+    {
+        SubscriptionRecord cancelled = Record(SubscriptionState.Active) with { AutoRenewOff = true };
+        SubscriptionRecord cancelledTrial = Record(SubscriptionState.Trial, endsInDays: 5) with { AutoRenewOff = true };
+
+        SubscriptionCardPlan active = Choose(cancelled);
+        SubscriptionCardPlan trialing = Choose(cancelledTrial);
+
+        Assert.Equal(SubscriptionStateLine.Ends, active.StateLine);
+        Assert.Equal(SubscriptionStateLine.Ends, trialing.StateLine);
+        Assert.True(MemberSheet.Of(active, SubscriptionProducts.Yearly).EndsNotRenews);
+        Assert.False(MemberSheet.Of(Choose(Record(SubscriptionState.Active)), SubscriptionProducts.Yearly).EndsNotRenews);
+        Assert.Equal(SubscriptionStateLine.RenewsYearly, Choose(Record(SubscriptionState.Active)).StateLine);
+    }
+
+    [Fact]
+    public void AnEndedSubscription_KeepsItsPlansTermsAndLockedCount()
+    {
+        SubscriptionRecord ended = Record(SubscriptionState.Expired, endsInDays: -1);
+
+        SubscriptionCardPlan plan = Choose(ended, trial: false, locked: 3);
+
+        Assert.Equal(SubscriptionCardKind.Ended, plan.Kind);
         Assert.True(plan.ShowPlans && plan.ShowTerms);
         Assert.Equal(3, plan.LockedCount);
         Assert.Equal(37, plan.SaveTag);

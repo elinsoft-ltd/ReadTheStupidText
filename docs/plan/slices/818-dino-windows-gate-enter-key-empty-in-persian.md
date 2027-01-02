@@ -86,6 +86,8 @@ Emulator `RTST_Tablet`, code of bb5970ae0: the gate card passes on the hold step
 
 On a tall window (portrait tablet, and the Windows window of the VM check) the gate card stretches to almost the full height, with a large empty area under "Back to my books". A build without this slice's gate changes does the same on the tablet.
 
+Moved (plan-cleanup 2027-01-02): planned as item B2 of [Slice 830](830-dino-large-text-and-tall-windows.md).
+
 #### For CLAUDE.md (lifted 2027-01-02)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:

@@ -1,6 +1,8 @@
 ### Slice 816 — Dino: the server-error alarm ignores Sonos's expected answers
 **Product:** Dino
 
+*Plan cleanup 2027-01-02: keep open, item 3 only. PR #3027 is merged, the Worker deploy from 0cbde956a succeeded (2027-01-02T01:10:16Z), and the live check recorded in `docs/plan/unverified.md` the same day saw `fault` on live rows and the saved alert still without `NOT fault=Client.*`. This cleanup could not read Ninjalog itself (no Ninjalog tool in its session). No wait is left.*
+
 *In progress: items 1, 2 and 4 merged as PR #3027 (9a9436e75); item 3 (save the alert) is open, and its wait for the Worker deploy is over (2027-01-02).*
 
 **Untried:** none left (the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field: probed, item 1)

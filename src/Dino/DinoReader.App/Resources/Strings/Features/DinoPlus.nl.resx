@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>Terug</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Abonnement</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Verlengt op</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Eindigt op</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Je abonnement eindigt op {0}. Er wordt niets meer afgeschreven.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Inbegrepen boeken</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Alle, en elk nieuw boek</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Beheren in de App Store</value></data>

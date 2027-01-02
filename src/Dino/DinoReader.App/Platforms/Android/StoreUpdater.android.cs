@@ -16,6 +16,7 @@ public static partial class StoreUpdater
 	private static bool _playFlowStarted;
 
 	private const string MarketUri = "market://details?id=" + AndroidPackageId;
+	private const string PlayStorePackage = "com.android.vending";
 	private const string WebUri = "https://play.google.com/store/apps/details?id=" + AndroidPackageId;
 
 	// Play's immediate update covers the screen until the new version is installed; a build that Play did not install (sideloaded
@@ -32,9 +33,10 @@ public static partial class StoreUpdater
 
 	public static async partial Task OpenStoreAsync()
 	{
-		foreach (string uri in new[] { MarketUri, WebUri })
+		// Slice 829 C1: Google Play itself first (the package on the intent), so the phone never asks "Open with"; without Play, today's choice stays.
+		foreach ((string uri, string? package) in new (string, string?)[] { (MarketUri, PlayStorePackage), (MarketUri, null), (WebUri, null) })
 		{
-			if (TryView(uri))
+			if (TryView(uri, package))
 			{
 				return;
 			}
@@ -104,11 +106,16 @@ public static partial class StoreUpdater
 		ManagerFor(activity).StartUpdateFlowForResult(info, activity, AppUpdateOptions.NewBuilder(AppUpdateType.Immediate).Build(), PlayUpdateRequestCode);
 	}
 
-	private static bool TryView(string uri)
+	private static bool TryView(string uri, string? package)
 	{
 		try
 		{
 			var intent = new Intent(Intent.ActionView, Android.Net.Uri.Parse(uri)).AddFlags(ActivityFlags.NewTask);
+			if (package is not null)
+			{
+				intent.SetPackage(package);
+			}
+
 			Android.App.Application.Context.StartActivity(intent);
 			return true;
 		}

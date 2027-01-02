@@ -88,6 +88,7 @@ public partial class StorePage
 			DrawRows([.. ordered.Select(item => LiveRow(item, shown, changed, onShelf, newCover))]);
 		}
 
+		MarkReaders(); // Slice 806 D3: the shop's own columns hold nothing about the sound, so a change of it alone leaves every row "unchanged" and is asked for here
 		StartCovers([.. _allRows.Where(row => row.Cover is null || newCover.Contains(row))], visit);
 	}
 
@@ -97,6 +98,12 @@ public partial class StorePage
 		if (!words.IsEmpty)
 		{
 			RedrawSearchPages();
+		}
+
+		if (_authorOpen && (!rows.IsEmpty || !words.IsEmpty))
+		{
+			_authors.RememberPlace(_authorFirstIndex); // Slice 831 item 2: the open author page shows the new list, at the cover it was at
+			RenderAuthor(keepPlace: true);
 		}
 
 		if (_bookOpen && _bookRow is { } open)
@@ -123,10 +130,6 @@ public partial class StorePage
 			RenderAuthorPick();
 		}
 
-		if (_authorOpen)
-		{
-			RenderAuthor();
-		}
 	}
 
 	private StoreRow LiveRow(StoreItem item, Dictionary<string, StoreRow> shown, HashSet<string> changed, HashSet<string> onShelf, HashSet<StoreRow> newCover)

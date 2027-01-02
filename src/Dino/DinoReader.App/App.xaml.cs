@@ -219,6 +219,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 					mode.Enter(); // the gate only answers yes; a shelf that is still locked shows no Store tab
 					StorePage.RequestPlans(); // before the tab switch, so the Store's Appearing finds it
 					mode.SelectTab(CornerTab.Store);
+					StorePage.RequestPlansNow(); // Slice 829 B1: the Store tab was already open, so no Appearing comes
 				}
 
 				return true; // a wrong answer or a closed gate ends the tap: nothing opens
