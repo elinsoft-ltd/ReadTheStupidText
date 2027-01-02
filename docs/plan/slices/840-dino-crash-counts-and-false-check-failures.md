@@ -40,6 +40,14 @@ Each part merges alone.
 - **F.** Shown first: with the loop delay raised to 100 ms the Standard case failed (expected StandardKept, got QuickSwitched). `FirstBookQuickRun.RunAsync` takes a test-only `clock` passed to `SlowLinkWatch`; the test uses a 60 s check time (the real timer never fires) and a fake clock read once at one `Observe` of 4,000,000 bytes, with `FirstBookSwitch.Decide` asserted for both totals. `AFastDownload_IsKept_EvenWithAQuickPackage` had the same race (a real 40 ms timer against its first `Observe`) and got the same fix. `FirstBookSwitchTests.ABookWithNoQuickPackage_IsJudgedSlowAndGoesOn` waits for the slow verdict for up to 5 s with zero bytes, so it has no stale-bytes race: left as it is.
 - **G.** With `UseArtifactsOutput=true` the lean variant's `OutputPath` is `<artifacts>/bin/<project>.lean/<pivots>/` and its `IntermediateOutputPath` `<artifacts>/obj/<project>.lean/<pivots>/` (the SDK's own pivots, written out because the SDK fixes the obj folder before the project file is read); without it exactly `obj\lean\...`. Checked with `dotnet msbuild -getProperty` for `net11.0-android` and `net11.0-ios` (with a runtime identifier), lean and full, with and without artifacts output, two artifacts paths: all as described. The restore assets file stays shared. The sentence in `tools/CLAUDE.md` (line 15) is now true and was left as it is.
 
+## Small review findings (review 1, high, no important finding; not fixed)
+
+- `CrashReporter.AttachTo`: the iOS `Destroying` marker clear is unproven on a real swipe (Dino has one scene only).
+- A frozen app the person swipes or force-stops (reasons 10 and 11) is now dropped as on purpose; a real ANR (6) is still reported.
+- `CheckSchema.ExactProblem` runs outside a try/catch (`ReaderFields.Run` has one): a pack that cannot be read ends the run with a poorer message.
+- `SaveUncleanExit` reads the system's exit record twice (`EndedOnPurposeReason`, then `LastExitDescription`).
+- No context7 id recorded for the csproj change and the `ApplicationExitInfo` use (context7 was not reachable in the cloud session).
+
 ## Not yet verified
 
 - **A:** the Android and iOS compile of the Mobile.Shared change (`CrashReporter.cs`, `AndroidCrashHooks.cs`) was checked by reading only (not built here); whether a swipe-away in front raises `Destroying` on a real iPhone; a real Android force stop, swipe and app update no longer reporting.
