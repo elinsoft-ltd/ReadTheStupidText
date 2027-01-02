@@ -145,7 +145,7 @@ By the planning session:
 
 **E. Windows asks for the list compressed**
 
-*In progress: part E built 2026-12-31, merged as PR #2923 (7c4e3f2e1), not yet verified by Windows VM `dino-store`, the two Android flows or the released app. Parts A to D are open.*
+*In progress: parts E (PR #2923), A (PR #3006), B (PR #3043) and C (PR #3028) are merged, with the unverified checks under each part; part D is being built (draft PR #3062).*
 
 ## Built (part D, batch 1, 2027-01-02, cloud)
 
@@ -373,20 +373,7 @@ review read: `reviews/s789c-medium-4.md` findings 1/1 "the iOS twin still assert
 - (fixed in batch 2) `BookList.cs` `WriteAndReadBack` is 34 lines, over the 3 to 30 rule (#6)
 - (fixed in batch 2) `StoreClient.cs:508` the comment on the flag overstates: it is also set when the answer is refused as empty (`reviews/s789c-medium.md` #1)
 - (fixed in batch 2) `BookListTests.cs` the order test matches the comment text and a variable name (`reviews/s789c-medium.md` #2)
-- `src/Dino/DinoReader.App/Books/BookList.cs:98` a failed shop query falls back to the small in-memory view, which lacks the shop's columns, and reports the fault on every ask (`reviews/s789c-high-2.md` #2)
-- `src/Dino/DinoReader.App/StoreClient.cs:113` a non-empty answer that `ReplaceAsync` refused is drawn from the old database list, not from the answer (`reviews/s789c-high-2.md` #3)
-- `src/Dino/DinoReader.App/StorePage.xaml.cs:92` a row that is downloading keeps its old entry until a later list change (`reviews/s789c-high-2.md` #4)
-- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:45` the redraw lock is held while waiting for All books to close (`reviews/s789c-high-2.md` #5)
-- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:96` changed writers' names do not refresh the filter's author row (`reviews/s789c-high-2.md` #6)
-- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:60` the search words are ordered with a later read of `SoldHere` than the rows (`reviews/s789c-medium-2.md` #1)
-- `tests/Dino/DinoReader.Tests/BookListTests.cs:593` the search order test checks source text only; no test runs the ordering (`reviews/s789c-medium-2.md` #2)
-- `src/Dino/DinoReader.App/StorePage.xaml.cs:1333` the ordering sits in the page's code-behind, out of the tests' reach (`reviews/s789c-medium-2.md` #3)
-- `tools/phone/checks/paid-shelf-kept-owned.ps1:75` the lookup hides why node failed (`reviews/s789c-medium-3.md` #1)
-- `tools/phone/checks/paid-shelf-kept-owned.ps1:75` no check of the Node version `node:sqlite` needs (`reviews/s789c-medium-3.md` #2)
-- `tools/phone/checks/paid-shelf-kept-owned.ps1:83` `books.db` and its `-wal` are copied by two separate reads while the app runs, so the copy can be stale (`reviews/s789c-medium-3.md` #3)
-- `tools/phone/checks/paid-shelf-kept-owned.ps1:74` `Get-ListedId` reads `$copyFolder` from the caller's scope, and the comment calls `book.title` the English title (`reviews/s789c-medium-3.md` #4)
-- `src/Dino/DinoReader.App/Testing/CLAUDE.md:17` and `Testing/TestStore.cs:402` still say "From the same author" where the app's heading is "More by" (`reviews/s789c-medium-3.md` #5)
-- `.maestro/dino/ios-store-story-language.yaml:82` the iOS flow still asserts "Just arrived" on the first screen, so it is likely to stop there (not run) (`reviews/s789c-medium-4.md` #1)
+- 14 open lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part C)
 
