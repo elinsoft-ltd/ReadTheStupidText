@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>تازه: انتخاب کنید قفل Dino را چطور باز کنید</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>از چهره، انگشت یا رمز استفاده کنید، یا همان جمعی را که همین الان زدید نگه دارید.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>هر وقت خواستید می‌توانید این را در تنظیمات تغییر دهید.</value></data>
 </root>

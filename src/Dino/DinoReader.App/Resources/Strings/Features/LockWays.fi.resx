@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Uutta: valitse, miten avaat Dinon lukituksen</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Käytä kasvojasi, sormea tai koodia, tai pidä juuri tekemäsi laskutehtävä.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Voit muuttaa tämän milloin tahansa Asetuksissa.</value></data>
 </root>

@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>新功能：选择如何解锁 Dino</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>可以用面部、手指或密码，也可以继续用刚才做的算术题。</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>你可以随时在“设置”中更改。</value></data>
 </root>

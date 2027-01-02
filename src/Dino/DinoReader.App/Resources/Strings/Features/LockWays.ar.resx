@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>جديد: اختر كيف تفتح قفل Dino</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>استخدم وجهك أو إصبعك أو رمز مرور، أو أبقِ مسألة الجمع التي حللتها للتو.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>يمكنك تغيير ذلك في أي وقت من الإعدادات.</value></data>
 </root>

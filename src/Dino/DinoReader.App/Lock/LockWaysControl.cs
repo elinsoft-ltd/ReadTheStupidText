@@ -46,15 +46,18 @@ internal sealed class LockWaysControl : VerticalStackLayout
 	private readonly Dictionary<LockWay, Card> _cards = [];
 	private readonly Label _working;
 	private readonly Label _warning;
+	private readonly string? _extraWarning;
 	private bool _syncing; // a property set from the state is not a press
 	private bool _wasWorking;
 	private int _workingRun;
 
 	/// <param name="session">The state behind the cards.</param>
 	/// <param name="belowCards">A view that goes between the cards and the warning line (Settings puts "Change passcode" there, as the board does); null for none.</param>
-	public LockWaysControl(LockWaysSession session, View? belowCards = null)
+	/// <param name="extraWarning">A sentence that follows the warning line, shown only where the warning shows (setup and the update page: "You can change this any time in Settings."); null for none (Settings).</param>
+	public LockWaysControl(LockWaysSession session, View? belowCards = null, string? extraWarning = null)
 	{
 		_session = session;
+		_extraWarning = extraWarning;
 		Spacing = 14;
 		FlowDirection = UiFlow.Screen;
 		_working = Line(WorkingId, AppResources.LockWays_Working, WarningInk);
@@ -92,7 +95,8 @@ internal sealed class LockWaysControl : VerticalStackLayout
 				Show(_cards[way], cards.FirstOrDefault(card => card.Way == way), name);
 			}
 
-			_warning.Text = AppResources.LockWaysWarning(name);
+			string warning = AppResources.LockWaysWarning(name);
+			_warning.Text = string.IsNullOrEmpty(_extraWarning) ? warning : $"{warning} {_extraWarning}";
 			_warning.FlowDirection = UiFlow.ForText(_warning.Text);
 			_warning.IsVisible = _session.FaceOffered;
 		}

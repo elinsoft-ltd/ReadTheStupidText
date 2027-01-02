@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>नया: चुनें कि Dino को कैसे अनलॉक करें</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>अपने चेहरे, उंगली या पासकोड का उपयोग करें, या अभी किया गया जोड़ वैसे ही रखें।</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>आप इसे कभी भी सेटिंग्स में बदल सकते हैं।</value></data>
 </root>

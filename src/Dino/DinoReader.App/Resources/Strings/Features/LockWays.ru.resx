@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Новое: выберите, как разблокировать Dino</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Используйте лицо, палец или код либо оставьте пример, который вы только что решили.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Это можно изменить в любой момент в Настройках.</value></data>
 </root>

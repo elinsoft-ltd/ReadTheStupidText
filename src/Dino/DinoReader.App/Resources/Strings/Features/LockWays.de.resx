@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Neu: Wähle, wie du Dino entsperrst</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Nutze dein Gesicht, einen Finger oder einen Code – oder bleib bei der Rechenaufgabe von eben.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kannst das jederzeit in den Einstellungen ändern.</value></data>
 </root>

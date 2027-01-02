@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nyt: vælg, hvordan du låser Dino op</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Brug dit ansigt, en finger eller en adgangskode, eller behold regnestykket, du lige har løst.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan ændre det når som helst i Indstillinger.</value></data>
 </root>

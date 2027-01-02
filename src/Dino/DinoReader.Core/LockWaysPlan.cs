@@ -47,6 +47,39 @@ public static class LockWaysPlan
         return passcodeExists ? ways : ways.WithoutPasscode();
     }
 
+    /// <summary>
+    /// The start state when a change is saved only at Continue (setup, the update page): the same as <see cref="Start(LockWays?, bool, bool, bool)"/>, except that a passcode stays on although no code exists yet, because the code is made at Continue
+    /// (<see cref="AtPasscode"/>). With <paramref name="keepPasscodeWithoutCode"/> false it is the plain start.
+    /// </summary>
+    public static LockWays Start(LockWays? saved, bool firstShown, bool faceSaved, bool passcodeExists, bool keepPasscodeWithoutCode)
+    {
+        LockWays ways = saved ?? (firstShown ? LockWays.AllOn : LockWays.SumOnly);
+        if (!faceSaved)
+        {
+            ways = ways.WithoutFace();
+        }
+
+        return passcodeExists || keepPasscodeWithoutCode ? ways : ways.WithoutPasscode();
+    }
+
+    /// <summary>
+    /// Continue, first check: face or fingerprint is on and the phone's box ended. Only a match lets Continue go on (and the phone's faces are then trusted); anything else switches the way off and the page stays, so nobody is stuck
+    /// behind a box that never matches.
+    /// </summary>
+    public static LockContinueChange AtFace(LockWays ways, DeviceUnlockResult result) =>
+        result == DeviceUnlockResult.Matched ? new LockContinueChange(ways, Proceed: true, TrustFaces: true) : new LockContinueChange(ways.WithoutFace(), Proceed: false, TrustFaces: false);
+
+    /// <summary>
+    /// Continue, second check: passcode is on and Make a passcode ended. Made goes on with the way on; "Skip the passcode" switches it off (the hold and the sum is on if that leaves no way) and goes on; Left (Back, a failed save) stays on
+    /// the page with nothing saved and the way still on, so a family can make the code or switch the way off.
+    /// </summary>
+    public static LockContinueChange AtPasscode(LockWays ways, LockMakeEnd end) => end switch
+    {
+        LockMakeEnd.Made => new LockContinueChange(ways, Proceed: true, TrustFaces: false),
+        LockMakeEnd.Skipped => new LockContinueChange(ways.WithoutPasscode(), Proceed: true, TrustFaces: false),
+        _ => new LockContinueChange(ways, Proceed: false, TrustFaces: false),
+    };
+
     /// <summary>The cards, in card order. The face card is left out when <paramref name="faceOffered"/> is false; the last switch left on is disabled.</summary>
     public static IReadOnlyList<LockWayCard> Cards(LockWays ways, bool faceOffered) =>
     [
@@ -82,6 +115,17 @@ public static class LockWaysPlan
         return new LockWayCard(way, on, isDefault, SwitchEnabled: !on || ways.CanTurnOff(way), label);
     }
 }
+
+/// <summary>How Make a passcode ended, as Continue sees it (the App's page result, in Core so the decisions are tested).</summary>
+public enum LockMakeEnd
+{
+    Made,
+    Skipped,
+    Left,
+}
+
+/// <summary>What a step of Continue decided: the ways now, whether Continue goes on to the next step (false: the page stays) and whether the phone's faces and fingers are now the trusted set.</summary>
+public readonly record struct LockContinueChange(LockWays Ways, bool Proceed, bool TrustFaces);
 
 /// <summary>The ways after a phone box, and whether the phone's faces and fingers are now the trusted set.</summary>
 public readonly record struct LockWaysChange(LockWays Ways, bool TrustFaces);

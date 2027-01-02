@@ -79,7 +79,7 @@ internal sealed class LockWaysUpdatePage : ContentPage
 		SemanticProperties.SetHeadingLevel(heading, SemanticHeadingLevel.Level1);
 		string intro = AppResources.LockWays_UpdateIntro;
 		var line = new Label { AutomationId = IntroId, Text = intro, FontSize = IntroSize, TextColor = Color.FromArgb(IntroInk), FlowDirection = UiFlow.ForText(intro), HorizontalTextAlignment = TextAlignment.Start };
-		var column = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(20, 40, 20, 16), MaximumWidthRequest = ColumnWidth, HorizontalOptions = LayoutOptions.Center, Children = { heading, line, new LockWaysControl(_session) } };
+		var column = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(20, 40, 20, 16), MaximumWidthRequest = ColumnWidth, HorizontalOptions = LayoutOptions.Center, Children = { heading, line, new LockWaysControl(_session, belowCards: null, extraWarning: AppResources.LockWays_ChangeAnyTime) } };
 		var grid = new Grid { RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)] };
 		grid.Add(new ScrollView { Content = column }, 0, 0); // a short screen scrolls the cards; Continue stays in reach under it
 		_continue.Margin = new Thickness(20, 8, 20, 24);

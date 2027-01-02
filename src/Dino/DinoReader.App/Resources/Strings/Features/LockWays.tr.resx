@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Yeni: Dino’nun kilidini nasıl açacağını seç</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Yüzünü, parmağını ya da bir kod kullan; istersen az önce yaptığın toplamayı koru.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.</value></data>
 </root>

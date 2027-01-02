@@ -160,6 +160,8 @@ public sealed class LockWaysUpdateTests
         Assert.Contains("LockWaysWhere.Update, saveAtOnce: false, firstShown: true", page); // the session saves and counts lock_method_set (update) only at Continue
         Assert.Contains("PasscodeWhere.Update", page); // Make a passcode: passcode_shown and passcode_set with update, no step bar (no step given)
         Assert.DoesNotContain("step:", page);
+        Assert.Contains("extraWarning: AppResources.LockWays_ChangeAnyTime", page); // the board's last sentence, "You can change this any time in Settings."
+        Assert.Contains("_session.ContinueAsync()", page); // no iPhone sum before the box: beforeFaceBox stays null, they just passed it
     }
 
     // ---- The page's rules -----------------------------------------------------------------------------------------------------------

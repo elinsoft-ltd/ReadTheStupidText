@@ -34,4 +34,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Novidade: escolha como desbloquear o Dino</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Use o rosto, um dedo ou um código, ou mantenha a conta que acabou de fazer.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Você pode mudar isso a qualquer momento em Configurações.</value></data>
 </root>

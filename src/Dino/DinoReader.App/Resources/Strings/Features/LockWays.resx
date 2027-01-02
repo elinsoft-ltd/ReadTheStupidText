@@ -36,4 +36,5 @@
   <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
   <data name="LockWays_UpdateTitle" xml:space="preserve"><value>New: choose how you unlock Dino</value></data>
   <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Use your face, a finger or a passcode, or keep the sum you just did.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>You can change this any time in Settings.</value></data>
 </root>

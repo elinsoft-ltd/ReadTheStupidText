@@ -431,7 +431,7 @@ public sealed class LockWaysControlTests
         Assert.Contains("TrustCurrentAsync", session);
         Assert.Contains("page.DismissAsync", session);
         Assert.Contains("if (_saveAtOnce)", session);
-        Assert.Contains("new PasscodeMakePage(how, where)", session);
+        Assert.Contains("new PasscodeMakePage(how, where, step, steps)", session); // part F: the step bar comes through as parameters
         Assert.DoesNotContain("TestHookLog", session);
     }
 
