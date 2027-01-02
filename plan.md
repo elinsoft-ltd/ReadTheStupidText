@@ -34,7 +34,6 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 830 | Dino: large system text and tall windows keep every word and button in view | planned; part B starts after Slice 826 part D. It sizes the card that part rebuilds. | | | [830](docs/plan/slices/830-dino-large-text-and-tall-windows.md) |
 | 831 | Dino: the Store price notice and the author and book pages behave | planned | | | [831](docs/plan/slices/831-dino-store-notice-author-page-keyboard.md) |
 | 832 | Dino: covers, "Try again" for VoiceOver, no shifted title, no cut back cover | planned | | | [832](docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md) |
-| 833 | Dino: the privacy texts match what the apps send | planned | | | [833](docs/plan/slices/833-dino-privacy-texts-match-the-apps.md) |
 | 834 | Dino: flows, a Windows check and a test group that fail or may fail | planned | | | [834](docs/plan/slices/834-dino-flows-and-checks-that-fail.md) |
 ### Notes
 
@@ -100,6 +99,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - **Dino on iOS, VoiceOver probably cannot reach "Try again" on a failed closed cover, no slice yet (Slice 801; from MAUI docs, not tried):** the cover's spoken description likely hides its button (`src/Dino/DinoReader.App/ArrivingCover.cs`). ([slice](docs/plan/slices/801-dino-books-silent-wrong-audio-language.md))
 - **Server alerts `api-errors-24h` and `api-timeouts-24h` were firing at 2027-01-01 22:52Z, not read since, no slice yet** (the 5xx one is Slice 816). ([slice](docs/plan/slices/813-dino-alarms-on-app-failures.md))
 - **`.maestro/dino/default-view-per-book.yaml` still opens `good-enough`, which is locked without a subscription (not run), no slice yet:** kept on purpose by Slice 794, which moved the two leave-book flows to `gingerbread-man`. ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
+- **Dino privacy texts, no slice yet (found by Slice 833's reviews):** the "Today it counts" list names no `paperback_shown` or `paperback_opened` count (all three texts); a family with only the Alexa weekly-reminder row has no detail to name in a deletion request; the header comment of `worker/api-timing.ts` still says "no book id", which is no longer true; "from fixed lists);whether" lacks a space (`site/dino/privacy.html` and the elinsoft-site page). ([slice](docs/plan/slices/833-dino-privacy-texts-match-the-apps.md))
 
 - **`play-alpha-catch-up.yml` ends red while Play has a submission in review, no slice yet (read 2026-12-31):** on purpose in the code. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 

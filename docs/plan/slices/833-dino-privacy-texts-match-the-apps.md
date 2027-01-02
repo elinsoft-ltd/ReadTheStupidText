@@ -1,7 +1,7 @@
 ### Slice 833: Dino: the privacy texts match what the apps send
 **Product:** Dino
 
-*Planned (2027-01-02), from bugs the helpers of the 2027-01-02 run found and no slice held. Not decided when it is built.*
+*Built (2027-01-02): merged as PR #3090 (309c7c818), with elinsoft-site PR #38 (b304cfa38); the live page was checked the same day. Planned 2027-01-02, from bugs the helpers of that day's run found and no slice held.*
 
 **Untried:** none
 
@@ -21,6 +21,8 @@
 
 **Verification:** each claim read again in the code; `node` tests of `worker/` that read the privacy page; after the site's deploy, fetch https://elinsoft.co.uk/dino/privacy and find the new sentences.
 
+*Live check (2027-01-02):* https://elinsoft.co.uk/dino/privacy was fetched, `check-elinsoft-privacy.mjs` says in step (56 paragraphs), and the new sentences are on it. A second elinsoft-site PR added the sentence Slice 806 part D had put in `site/dino/privacy.html` while this slice was open; without it the page was out of step.
+
 **Read in the code before the build (2027-01-02); these win over the item they name:**
 
 - **Item 2, the paragraph is not copied word for word.** `worker/api-timing.ts` (`bookFieldsOf`, `rowFields`) also records the reader number sent (`schema`), for a book file the book and language and whether the newest or an older copy was sent (`copy`), and for a Sonos error its code (`fault`). So "no book" in that paragraph of `site/dino/privacy.html` is wrong and is corrected in all three texts. The middle of the paragraph becomes: "... and whether the app is a store build, a test build or not known. A request for the book list or for a book's files can also hold the reader version number the app sent; a request for a book's files also holds the book's code, the language asked for and whether the newest or an older copy was sent; a Sonos request answered with an error also holds the error's code. These records hold no IP address, no device or install identifier, no session number and no text. They are sent to Ninjalog ..." (the rest unchanged). In `PRIVACY.md` the paragraph starts "For Dino: Kids Books & Stories only: besides Cloudflare's log, its server itself records ..." (only the Dino host writes these rows).
@@ -31,3 +33,11 @@
 **Built (2027-01-02):** items 1 to 7 in one cloud run (PR #3090), two `medium` reviews, and the same words in elinsoft-site. Changed from the items after the review: item 6 drops "and roughly when you saved them" for Alexa (`alexa_favourites` holds no time); the new request-record sentence says "book-reading format number" and "for some requests, the language asked for".
 
 **Small findings, not fixed** (`s833-site-medium.md`): a family with only the Alexa weekly-reminder row has no detail to name in a deletion request; the "Today it counts" list names no `paperback_shown` or `paperback_opened` count (older than this slice, all three texts); builds up to dino-v1.152.10 still send `preview_end` from the gate, which "or elsewhere" covers only loosely.
+
+*From review:* (written at the index pass from the three findings files)
+
+- Applied #1, #2, #3 and the wording part of #4 of `reviews/s833-medium.md`; the check pass `reviews/s833-medium-2.md` found nothing.
+- Skipped #4, the header comment only (`reviews/s833-medium.md`): "is now stale" - the slice touches only the privacy texts, not `worker/api-timing.ts`; listed under *Outstanding work* in `plan.md`.
+- Skipped #1 (`reviews/s833-site-medium.md`): "a family with only the weekly-reminder row gets no detail" - small, so not fixed in this slice; listed under *Outstanding work* in `plan.md`.
+- Skipped #2 (`reviews/s833-site-medium.md`): "the counts list does not name the paperback row" - small and older than this slice; listed under *Outstanding work* in `plan.md`.
+- Skipped #3 (`reviews/s833-site-medium.md`): "is looser than what older builds send" - small, so not fixed in this slice.
