@@ -144,6 +144,9 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [ ] **B5.** `passcode_set` (made, skipped, changed, reset; where) and `passcode_wait`, each with its test. Nothing reaches these pages yet except the Debug hook.
 
 **C. One of our pages per unlock**
+
+*In progress (wave 2027-01-02), draft PR.*
+
 **Touches, part C:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateCardLifecycle.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UnlockQueueTests.cs` (new), `tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs`, `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.claude/test-map.json` (generated)
 **Waits for:** none
 
