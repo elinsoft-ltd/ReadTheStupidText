@@ -21,7 +21,7 @@ internal enum PasscodeMakeResult
 
 /// <summary>
 /// Slice 826 B4: "Make a passcode", the board PassMake. 4 numbers typed twice on <see cref="PasscodePad"/>; a mismatch says so and starts again; Continue saves, "Skip the passcode" saves nothing. Inside setup the step bar shows
-/// (<paramref name="steps"/> above 0); after the update and in Settings it does not. The screen reader hears how many numbers are typed ("1 of 4 numbers typed"), never which. Counts <c>passcode_set</c> once, on Continue or Skip.
+/// (<c>steps</c> above 0); after the update and in Settings it does not. The screen reader hears how many numbers are typed ("1 of 4 numbers typed"), never which. Counts <c>passcode_set</c> once, on Continue or Skip.
 /// </summary>
 internal sealed class PasscodeMakePage : ContentPage
 {

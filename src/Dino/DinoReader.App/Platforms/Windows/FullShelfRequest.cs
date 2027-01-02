@@ -36,6 +36,9 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the day-5 reminder's probe (Slice 777 part B): <c>set-ahead &lt;minutes&gt;</c>, <c>state</c> or <c>cancel</c>, through the same platform calls as the real reminder.</summary>
 	internal const string TrialReminderFileName = "trial-reminder.request";
 
+	/// <summary>The request file of the passcode hooks (Slice 826 part B): its text is <c>passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]</c>, <c>passcode-state</c> or <c>passcode-clear</c>.</summary>
+	internal const string PasscodeFileName = "passcode.request";
+
 	private const string FullScreenHookName = "fullscreen";
 	private const string TrialReminderHookName = "trial-reminder";
 
@@ -108,6 +111,11 @@ internal static class FullShelfRequest
 				WindowTrace.Write($"HOOK {TrialReminderHookName} {await TrialReminderAsync(TrialReminderRequestPlan.Parse(reminder))}"); // the toast notifier needs no UI thread
 			}
 
+			if (TakeRequest(PasscodeFileName) is { } passcode)
+			{
+				WindowTrace.Write($"HOOK {await PasscodeAsync(passcode)}");
+			}
+
 			if (TakeRequest(OpenBookFileName) is { } bookId)
 			{
 				string outcome = await MainThread.InvokeOnMainThreadAsync(() => OpenBookRequestHook.OpenAsync(bookId.Trim(), WindowTrace.Write)); // the navigation stack belongs to the UI thread
@@ -119,6 +127,14 @@ internal static class FullShelfRequest
 			// no-fallback: test-only watcher; the fault is written to the trace and the next poll goes on
 			WindowTrace.Write($"HOOK request fault {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}");
 		}
+	}
+
+	// Slice 826 part B: one passcode request; "<name> ok ..." or "<name> failed ...", the same words as the Debug hook. The page is built on the UI thread; the hook then works in the background.
+	private static async Task<string> PasscodeAsync(string text)
+	{
+		(string name, Func<string, string> get) = DinoTestCommands.ParsePasscodeRequest(text);
+		string? outcome = await MainThread.InvokeOnMainThreadAsync(() => DinoTestCommands.RunPasscodeRequest(name, get));
+		return $"{name} {outcome ?? "failed unknown hook"}";
 	}
 
 	// Slice 777 part B: one request of the reminder's probe. Returns "ok ..." or "failed ...", the same words as the Debug hook; a system that refused the toast is the finding, so its fault is the outcome.

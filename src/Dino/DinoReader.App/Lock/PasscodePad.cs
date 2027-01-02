@@ -71,14 +71,19 @@ internal sealed class PasscodePad : Grid
 		label.HorizontalOptions = LayoutOptions.Center;
 		label.VerticalOptions = LayoutOptions.Center;
 		label.FlowDirection = UiFlow.ForText(label.Text);
-		return new Border
+		var face = new Border
 		{
 			HeightRequest = KeyHeight,
 			StrokeThickness = 0,
 			BackgroundColor = white ? Colors.White : Colors.Transparent,
 			StrokeShape = new RoundRectangle { CornerRadius = KeyCorner },
-			Shadow = white ? new Shadow { Brush = new SolidColorBrush(Color.FromArgb(EdgeColour)), Offset = new Point(0, KeyEdge), Radius = 0, Opacity = 1 } : null,
 			Content = label,
 		};
+		if (white)
+		{
+			face.Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb(EdgeColour)), Offset = new Point(0, KeyEdge), Radius = 0, Opacity = 1 };
+		}
+
+		return face;
 	}
 }
