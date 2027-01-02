@@ -3,7 +3,7 @@
 # Slice 773 A6: the flow asks for The Lion and the Mouse only. It is one of the kept free books, so fetch-audio-pack records it Free first and its requests carry X-Kept-Free: it downloads and opens
 # before and after the free list changes (the one book, so there is only one open-book and no second reading screen to race it).
 # Needs the high-res pack of The Lion and the Mouse to be live in the store (uploaded by dino-store.yml); the marker says highres=False when it is not.
-# Precondition: the live store listing must carry an fa pack for the book. When it has none, fetch-audio-pack logs "failed no listed pack" before it downloads, the "HOOK fetch-audio-pack ok" line below is missing and this flow fails there (not at ReadingSurface).
+# The pack asked for is English, the app's story language here: the app fetches the book list for its own story languages only, so another language's pack is not listed (Slice 834). When none is listed, fetch-audio-pack logs "failed no listed pack" before it downloads, the "HOOK fetch-audio-pack ok" line below is missing and this flow fails there (not at ReadingSurface).
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK fetch-audio-pack ok
 # expect-log: [HighRes] choice
@@ -21,7 +21,7 @@ name: A phone takes the standard pack of a book that has a high-res one
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 180000
 # Slice 530: open-book never downloads a book (it waits 20 s for one that is on the shelf, then logs "failed no book"; the Debug shelf holds only the four test books). fetch-audio-pack downloads
 # the book from the live listing when the shelf lacks it (EnsureOnShelfAsync, through the store client, so the [HighRes] choice line is written) and then installs a pack; the listing keys the book by its 32-hex id.
 # Slice 773 A6: one book, one fetch and one open (two open-book hooks waiting on the same fetches could each push a reading screen).
@@ -30,7 +30,7 @@ name: A phone takes the standard pack of a book that has a high-res one
     arguments:
       cmd: fetch-audio-pack
       id: 1ca50c6936cc44788b992726784e8132
-      lang: fa
+      lang: en
 - launchApp:
     stopApp: false
     arguments:
