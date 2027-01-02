@@ -10,8 +10,9 @@
 //                                     Slice 463: add &size=quick for the small first-book package (story-v<n>.quick.dino), same rules as hd
 //   GET /api/stories/<id>/audio/<lang>?v=<n>   (Slice 463 item 6: an audio pack has no quick copy, `size=quick` is a 400)   Slice 246 B2: the audio pack of that book language (audio-<lang>-v<n>.zip), only when meta.json's `audio` lists exactly
 //                                     that language and version and the zip is in the folder; a missing or different ?v= is a 404. Immutable per version, cached for a day
-//   GET /api/stories/<id>/listen/<lang>?v=<n>   Slice 281: the one listening track of that book language (listen-<lang>-v<n>.m4a, audio/mp4, inline, Range for smart speakers), only when meta.json's
-//                                     `audio` lists that language at that version WITH `listenSeconds` and the .m4a is in the folder; same 404 rules as the audio route
+//   GET /api/stories/<id>/listen/<lang>?v=<n>[&t=<k>]   Slice 281: the one listening track of that book language (listen-<lang>-v<n>.m4a, or listen-<lang>-v<n>-t<k>.m4a for a track rebuilt at the same pack version
+//                                     (Slice 771 E3: the list's `listenUrl` carries `&t=<k>` then; a `t` that is not the entry's take, or one that is not a positive whole number, is a 404; no `t` gets the entry's current track),
+//                                     audio/mp4, inline, Range for smart speakers), only when meta.json's `audio` lists that language at that version WITH `listenSeconds` and the .m4a is in the folder; same 404 rules as the audio route
 // A folder counts only when its meta.json and at least one package are both there (meta.json goes up
 // last, the APK-manifest convention), so a half upload is never offered. Nothing about the caller is
 // read or stored. Only Dino Reader's host and its /dino/ prefix on workers.dev route here (index.ts).

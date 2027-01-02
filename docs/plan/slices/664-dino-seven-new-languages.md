@@ -1,7 +1,7 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
-*Plan cleanup 2027-01-02 (part H, step b): still due, not done. GitHub API: elinsoft-site PR 17 is an open draft with conflicts (`mergeable_state` dirty: rebase first), sirous.uk PR 16 is an open draft and mergeable. This check changed neither PR.*
+*Part H step b done 2027-01-02: elinsoft-site PR #17 (2c6a349) and sirous.uk PR #16 (1a82b48) merged and deployed. The stores were read first (App Store 1.150.6 with 22 languages, Play listing with 22). The live pages read that day say "22 languages": elinsoft.co.uk/, elinsoft.co.uk/dino and sirous.uk/dino-reader.*
 
 *Plan cleanup 2026-12-31 (Watch for part H): due. The condition is met: the iTunes lookup lists App Store 1.150.6 with 22 languages (`HI` among them, public since 2026-12-29), the public Play page serves 1.150.18, and `/api/stories` has `hi`. Step a is on main (`site/dino/index.html` says 22). Step b is now this slice's next step: sirous.uk PR 16 (open draft, mergeable) and elinsoft-site PR 17 (open draft, conflicting: rebase first), then read both live pages (neither says "22 languages" today). Step b is not done by this check.*
 
@@ -13,7 +13,7 @@
 
 *Plan-cleanup check 2026-12-23 (origin/main f79253957): keep open for G and H only. A-F are built. G: no `hi` resx, listing, Devanagari font or Dino rules on `origin/main`; its "Waits for: A, D" is met. H: `appstore.md` still says FIFTEEN LANGUAGES. Audio is now published: `https://dinoreader.sirous.uk/api/stories` lists `it`, `pl`, `uk`, `ko`, `tr` and `ro` audio on all 23 stories, so the "no sound until the pack is published" notes below no longer hold as a reason; the flow reruns stay unverified. Sonos: `subscribe/en.m4a` is served, `it`, `uk`, `ko`, `tr` and `ro` are not in the bucket (`wrangler r2 object get`); rendering them is not an owner step (Slice 439 note, `docs/plan/notes/2026-12-10-outstanding-detail-moved.md:24`) and is moved to Outstanding work. Reading the live store listings and sites back after a release is a Watch line, not part of closing.*
 
-*Built: all parts A-H merged. A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21; D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73); G (Hindi) merged as PR #2459 (8271df747) and H (22 languages) as PR #2481 (66c891b), both 2026-12-24. Not fully verified on devices (see the Not yet verified lists); nothing sent to any store; the site lines are held for a release with Hindi (see After the release with Hindi (part H)).*
+*Built: all parts A-H merged. A (Italian), B (Polish) and C (Ukrainian) built 2026-12-18; E (Turkish) and F (Romanian) built 2026-12-20 and merged 2026-12-21; D (Korean) built 2026-12-22, merged as PR #2291 (beeef3a73); G (Hindi) merged as PR #2459 (8271df747) and H (22 languages) as PR #2481 (66c891b), both 2026-12-24. Not fully verified on devices (see the Not yet verified lists); nothing sent to any store; the site lines went live 2027-01-02 (see After the release with Hindi (part H)).*
 
 *State of the pull requests, read with `gh pr view` 2026-12-21: #2339 (part F, Romanian) MERGED (57fed6ab8), dino-content #15 MERGED (0a98fcfd0), `release-dino` run 50820204566 success; #2293 (the first part F attempt) CLOSED unmerged, replaced by #2339; #2292 (part E, Turkish) MERGED (c9c26c914), dino-content #9 MERGED (fc094d60b); #2291 (part D, Korean) MERGED (beeef3a73) and dino-content #16 (Korean books) MERGED (c427533), both 2026-12-22.*
 
@@ -469,6 +469,7 @@ a. `site/dino/index.html`:
    - The small line becomes "The app, the books and the audio are in all 22. Farsi and Arabic read right to left."
 
 b. Mark ready and merge sirous.uk PR #16 and elinsoft-site PR #17, then read both live pages.
+   - Done 2027-01-02: merged as 1a82b48 (sirous.uk) and 2c6a349 (elinsoft-site), deployed, and the live pages say "22 languages".
 
 c. Only after the owner's go for Microsoft: in the 13 files move `## Description, 22 languages (waits for the owner's go)` into `## Description`, and add it, pl, uk, ko, tr, ro, hi to `LANGUAGES` in `.github/scripts/store-listings.mjs`.
 

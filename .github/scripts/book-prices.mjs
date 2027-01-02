@@ -337,7 +337,7 @@ export function microsoftMarket(answer, market) {
         const offer = list < msrp && end !== null;
         found.set(String(product.ProductId).toUpperCase(), {
             country: market, currency: price.CurrencyCode,
-            normal: { micros: offer ? msrp : list, from: null },
+            normal: { micros: Math.max(list, msrp), from: null }, // Slice 839 D: MSRP is the normal price whenever it is above ListPrice, with or without an end date
             offers: offer ? [{ from: dayOf(availability.Conditions?.StartDate), to: end, micros: list }] : [],
         });
     }
