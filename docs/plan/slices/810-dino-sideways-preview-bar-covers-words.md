@@ -1,7 +1,7 @@
 ### Slice 810 — Dino: sideways, the free preview's buttons never cover the first line
 **Product:** Dino
 
-*Built 2027-01-01, PR #3003 (not merged yet).*
+*Built 2027-01-01, merged as PR #3003 (9a6d5dd45).*
 
 **Untried:** none
 
@@ -56,13 +56,7 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:260` the chip's position used for the overlap test is approximate (padding counted on the right, header top padding and playlist row left out at the bottom) (`reviews/s810-high.md` #4)
-- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:249` each rotation or first layout lays the pages out twice, which may flash (`reviews/s810-high.md` #5)
-- `tests/Dino/DinoReader.Tests/ReadingLayoutCardRoomTests.cs:109` three tests assert nothing about the rule, and `ButtonRoom`'s own logic is untested (`reviews/s810-high.md` #6)
-- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:162` the "Text only" inset uses the fixed 44 dp height, never the control's measured one (`reviews/s810-medium.md` #1)
-- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:254` in "Text only" the chip's real bottom is not measured; only the fixed 40 dp top inset clears it (`reviews/s810-medium.md` #2)
-- `.maestro/dino/ios-preview-sideways.yaml:74` the Farsi screenshot does not wait for the language switch to finish (`reviews/s810-flow.md` #1)
-- `.maestro/dino/ios-preview-sideways.yaml:10` leaves Farsi state on the simulator for later flows in the same batch, with no run-alone mark (`reviews/s810-flow.md` #2)
+- 7 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
@@ -79,7 +73,7 @@ Owner, 2027-01-01: "I have not changed your dimentions". Upright, the picture ke
 - Skipped #1 (`reviews/s810-flow.md`): "nothing checks that the switch finished" - small finding, not promoted: the pictures of the run show the Farsi words.
 - Skipped #2 (`reviews/s810-flow.md`): "The flow leaves app state behind for later flows on the same simulator" - small finding, not promoted: only important findings went to the fix pass.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 - `src/Dino/DinoReader.App/CLAUDE.md`: a control that floats over the reading card on a phone held sideways must be counted in `Reading/ReadingScreenLayout.cs`, in `ButtonRoom` (picture + words, through `PreviewControlView`) and in `TextStyleOf` ("Text only" takes no card margin); one shown after the first layout also calls `FitOverlayTransport`. Otherwise it covers the first line. (Slice 810: docs/plan/slices/810-dino-sideways-preview-bar-covers-words.md)
 

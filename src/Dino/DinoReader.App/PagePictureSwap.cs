@@ -30,6 +30,12 @@ public sealed class PagePictureSwap
 		_layout = default;
 	}
 
+	/// <summary>The reading mode changed (Slice 822): the first page drawn after it keeps the old page until its picture is there, also when the card changes size a lot.</summary>
+	public void ModeChanged() => _rules.MarkModeChange();
+
+	/// <summary>The layout that followed a mode change was adopted: the mark is spent, so a later rotation swaps at once again.</summary>
+	public void ModeChangeDrawn() => _rules.EndModeChange();
+
 	/// <summary>Empties the layer at once (a page out of range, or a page the renderer does not draw).</summary>
 	public void Clear(AbsoluteLayout layer)
 	{
@@ -47,7 +53,7 @@ public sealed class PagePictureSwap
 		bool mine = _current is not null && layer.Children.Contains(_current);
 		Unwatch();
 		LayoutChange change = mine ? PageSwap.Classify(_layout.Width, _layout.Height, layout.Width, layout.Height) : LayoutChange.Far;
-		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds);
+		bool keep = _rules.Begin(page, images.Count > 0, change, _clock.ElapsedMilliseconds, oldOnScreen: mine); // nothing of ours on screen: nothing to keep
 		int generation = _rules.Generation;
 		if (keep)
 		{

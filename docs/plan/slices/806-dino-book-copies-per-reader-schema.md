@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*Planned (2027-01-01), refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*In progress: part A merged (#3009, probe #3015), parts B and D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** a Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket: that it runs before R2 and the cache, and that our Worker's own read of a free file still arrives (the two hosts are in different zones, so that read passes the route too)
 
@@ -60,7 +60,7 @@ Decided by the planning session:
 
 **A. The server keeps the editions and gives each app its own**
 
-*In progress: part A built in PR #3009, not merged (2027-01-01): A2 to A5 done; A1 (live read of the probe) and A6 (older editions, live fill) open.*
+*In progress: part A merged as PR #3009 (705fa27e1), its probe as PR #3015 (05b135e3e), 2027-01-01: A2 to A5 done; A1 (live read of the probe) and A6 (older editions, live fill) open.*
 **Touches, part A:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `.github/scripts/check-hidden-packs.mjs` (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (over 20 lines), `.github/scripts/check-schema-packs.mjs` (under 20 lines), `.github/scripts/fetch-live-audio-packs.mjs` (under 20 lines), `.github/scripts/fetch-shelf-packages.mjs` (under 20 lines), `.github/workflows/release-dino.yml` (under 20 lines), `.github/workflows/dino-store.yml` (under 20 lines), `tools/dino/DinoReader.BookBuilder/ReaderCompatibility.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/ReaderSchemaTests.cs` (over 20 lines), `worker/book-editions.ts` (new) (over 20 lines), `worker/book-editions.test.mjs` (new) (over 20 lines), `worker/schema/books.sql` (over 20 lines), `worker/book-sync.ts` (over 20 lines), `worker/book-sync.test.mjs` (over 20 lines), `worker/book-tables.ts` (over 20 lines), `worker/book-list.ts` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/stories-audio.test.mjs` (over 20 lines), `worker/api-timing.ts` (under 20 lines), `site/dino/books.html` (under 20 lines), `site/dino/stats.html` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/skills/reader-schema-bump/SKILL.md` (over 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `.github/scripts/first-app-schemas.mjs` (new) (over 20 lines), `.github/scripts/first-app-schemas.test.mjs` (new) (over 20 lines), `.github/scripts/fill-editions.mjs` (new) (over 20 lines), `.github/scripts/fill-editions.test.mjs` (new) (over 20 lines), `worker/sonos/catalogue.ts` (under 20 lines), `worker/alexa.ts` (under 20 lines), `tools/dino/DinoReader.BookBuilder/CheckSchema.cs` (under 20 lines), `.github/scripts/compare-live-store.mjs` (under 20 lines), `tools/dino/DinoReader.BookBuilder/LiveAudioCheck.cs` (under 20 lines), `tools/dino/paperbacks/paperbacks.mjs` (under 20 lines), `tools/dino/new-books-push/send.mjs` (under 20 lines), `.github/scripts/upload-worker-secrets.mjs` (under 20 lines)
 **Waits for:** none
 
@@ -119,12 +119,7 @@ Part A:
 
 Part A:
 
-- `worker/stories.ts:1394` `serveAudio` answers 404 for a language the newest `meta.json` dropped, even if an older edition holds it (reviews/s806a-high.md #4)
-- Fixed before the merge: the kept list file written before editions still answers an outage between the deploy and the first book update (reviews/s806a-high.md #5)
-- `worker/stories.ts:1206` `sameFiles` compares versions only (reviews/s806a-high.md #7)
-- `worker/stories.ts:852` every book update re-reads all edition files (reviews/s806a-high.md #8)
-- `worker/api-timing.ts:162` `api_requests` rows now carry the book id, while `docs/analytics/ninjalog-queries.md` and the header comment of `worker/api-timing.ts` still say no book id; `worker/CLAUDE.md` already names the `book` field (reviews/s806a-high.md #9)
-- `.github/scripts/compare-live-store.mjs:60` the slice comment is placed before the statement's `;` (reviews/s806a-medium-2.md #1)
+- 5 lines, moved to docs/plan/small-findings.md (`reviews/s806a-high.md` #5 was fixed before the merge)
 
 #### From review
 
