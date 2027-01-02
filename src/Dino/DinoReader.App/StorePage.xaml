@@ -590,6 +590,8 @@
                             <Label Text="{x:Static res:AppResources.Store_OnShelf}" FontSize="17" FontAttributes="Bold" TextColor="{StaticResource StoreGreen}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <Label x:Name="BookWaiting" AutomationId="StoreBookWaiting" Text="{x:Static res:AppResources.Store_Waiting}" FontSize="14" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                        <!-- Slice 806 D2: the words of a book only a newer app can read, when neither a main button nor the preview shows for them to stand beside (Store/StorePage.NeedsUpdate.cs). -->
+                        <ContentView x:Name="BookNeedsUpdateSlot" IsVisible="False" />
                         <VerticalStackLayout x:Name="BookStrips" BindableLayout.ItemTemplate="{StaticResource BookStripsTemplate}" />
                         <!-- Slice 647 / 648c: the prices did not load: the list's message and Try again on the book page too (a PricesLoading book shows the row's own "Checking prices..." strip above). -->
                         <Border x:Name="BookPricesFailed" AutomationId="StoreBookPricesFailed" IsVisible="False" Padding="12,10" BackgroundColor="{StaticResource StripSandFill}" StrokeThickness="0">

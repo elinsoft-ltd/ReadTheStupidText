@@ -689,7 +689,12 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	{
 		using (BookDownloadSignal.Shared.Begin())
 		{
-			return await RunDownloadAsync(item, progress, cancel, waitingForStore, packLanguages, first, userStarted);
+			if (await KeepFromFetchingAsync(item, cancel) is { } ended)
+			{
+				return ended; // Slice 806 D4: only a newer app reads this book (or its list could not be read again after an update): nothing is asked for
+			}
+
+			return await RunDownloadAsync(EntryToFetch(item), progress, cancel, waitingForStore, packLanguages, first, userStarted);
 		}
 	}
 
@@ -1040,6 +1045,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		string? heldId = HoldKeptForUpdate(downloadUrl); // Slice 773 A2: decided before the request; released in the finally below
 		try
 		{
+			if (await ReadAgainIfOlderAsync(cancel))
+			{
+				return new PackageFetch(null, false); // Slice 806 D1: this update was planned from an older app's list; the next check plans it from the one just read
+			}
+
 			await SettlePurchasesAsync(cancel);
 			await FetchPackageAsync(downloadUrl, part, new Progress<double>(), cancel, (done, total) => fraction?.Invoke(total is > 0 ? (double)done / total.Value : 0), refusalCodes: RefusalCodes);
 			return new PackageFetch(part, false);
@@ -1220,6 +1230,16 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	{
 		try
 		{
+			if (await ReadAgainIfOlderAsync(cancel)) // Slice 806 D1: this pack was picked from an older app's list
+			{
+				if (_books.Find(bookId)?.AudioIn(language) is not { } listed)
+				{
+					return PackInstall.NotFound;
+				}
+
+				pack = listed;
+			}
+
 			await SettlePurchasesAsync(cancel);
 			return await packs.InstallAsync(bookId, language, pack, bytes ?? (summed is null ? null : new SyncProgress<long>(summed.Pack)), cancel, fits: fits, counted: counted, resumeCounted: resumeCounted); // Slice 463 item 6: a quick book gets the standard audio pack, there is no quick copy
 		}
@@ -1555,13 +1575,13 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	}
 
 	/// <summary>The absolute address of a server path. Only paths under <c>/api/stories</c> on the store's own host are accepted, so a
-	/// list that named another host could not make the app fetch from it.</summary>
+	/// list that named another host could not make the app fetch from it. Slice 806 D1: this is the one place every store request gets its address from, so every one carries this app's reader schema.</summary>
 	public static Uri Resolve(string path)
 	{
 		var uri = new Uri(new Uri(BaseAddress), path);
 		bool ownHost = uri.Host == new Uri(BaseAddress).Host && uri.Scheme == Uri.UriSchemeHttps;
 		bool ownPath = uri.AbsolutePath == ListPath || uri.AbsolutePath.StartsWith(StoryPathPrefix, StringComparison.Ordinal) || IsBooksUri(uri); // Slice 789 part D: the books API, of the same host
-		return ownHost && ownPath ? uri : throw new HttpRequestException("The address is not one of the store's.");
+		return ownHost && ownPath ? StoreSchema.On(uri) : throw new HttpRequestException("The address is not one of the store's.");
 	}
 
 	// Local file trouble (a full disk, say) is told apart from a network one, so it is never shown as "offline".

@@ -42,6 +42,13 @@ public partial class StorePage
 		SetPreviewFailed(false);
 		try
 		{
+			DownloadOutcome list = await ReadOwnListBehindWaitAsync(row, AppResources.Preview_Waiting); // Slice 806 D1
+			if (list != DownloadOutcome.Done || KeptForNewerApp(row))
+			{
+				SetPreviewFailed(list == DownloadOutcome.Failed);
+				return;
+			}
+
 			if (!row.HasDetails)
 			{
 				await LoadBookDetailsAsync(row); // Slice 789 C2: a tap before the page's own read ended: the preview needs the languages it can be heard in

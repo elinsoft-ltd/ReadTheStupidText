@@ -152,6 +152,10 @@ public static class UsageEventName
     public const string PaperbackShown = "paperback_shown";
     public const string PaperbackOpened = "paperback_opened";
 
+    // Slice 806 part D: a store card, a book page or a shelf cover said the book needs a newer app, and that text was tapped (detail: NeedsAppUpdateUsage.Places; blob3: the language the book would open in). Both name a store book.
+    public const string NeedsAppUpdateShown = "needs_app_update_shown";
+    public const string NeedsAppUpdateTapped = "needs_app_update_tapped";
+
     public const string DinoPlusOpened = "dino_plus_opened";
 
     // Slice 777 part A: dino_plus_plan, a plan picked by hand on the Dino Plus page (never the first selection); dino_plus_left, the page closed without buying, once per visit. Both about no book, detail StoreUsage.PlusPlans.
@@ -841,4 +845,78 @@ public static class UsageBatch
     /// <paramref name="telemetry"/>: the switch is on and the roll is under the sample rate. No id is involved, so the roll is made once per app launch.
     /// </summary>
     public static bool Samples(TelemetryConfig telemetry, double roll) => telemetry.Enabled && roll < telemetry.SampleRate;
+}
+
+/// <summary>Slice 806 D5: the closed words of <c>needs_app_update_shown</c> and <c>needs_app_update_tapped</c>; <c>worker/events/lists.ts</c> holds the same list and a test compares them.</summary>
+public static class NeedsAppUpdateUsage
+{
+    public const string StoreCard = "store_card";
+    public const string BookPage = "book_page";
+    public const string Shelf = "shelf";
+
+    public static IReadOnlyList<string> Places { get; } = [StoreCard, BookPage, Shelf];
+}
+
+/// <summary>
+/// Slice 806 D5: counts a card's "update the app" words once for each book a shop visit really shows. A card can be drawn while the shop is hidden, and one book can stand on several cards (a home row, All books), so the
+/// cards say when they come and go and the visit says when it begins: what is up then counts, what comes later counts then. Main thread only.
+/// </summary>
+public sealed class CardUpdateWatch
+{
+    private readonly Dictionary<string, int> _up = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _counted = new(StringComparer.OrdinalIgnoreCase);
+    private bool _visiting;
+
+    /// <summary>A card with the words came up; true when this visit has not counted its book yet.</summary>
+    public bool CameUp(string bookId)
+    {
+        _up[bookId] = _up.GetValueOrDefault(bookId) + 1;
+        return _visiting && _counted.Add(bookId);
+    }
+
+    /// <summary>A card with the words went away, or lost them.</summary>
+    public void WentAway(string bookId)
+    {
+        if (_up.TryGetValue(bookId, out int cards) && cards > 1)
+        {
+            _up[bookId] = cards - 1;
+        }
+        else
+        {
+            _up.Remove(bookId);
+        }
+    }
+
+    /// <summary>The shop is on screen; the books to count now. A visit that is already open counts nothing again.</summary>
+    public IReadOnlyList<string> Begin()
+    {
+        if (_visiting)
+        {
+            return [];
+        }
+
+        _visiting = true;
+        _counted.Clear();
+        _counted.UnionWith(_up.Keys);
+        return [.. _up.Keys];
+    }
+
+    public void End() => _visiting = false;
+}
+
+/// <summary>Slice 806 D5: the book page's own words, once for each opening of the page and each language it would open in, never on a redraw.</summary>
+public sealed class PageUpdateCounter
+{
+    private (int Visit, string Language)? _last;
+
+    public bool Take(int visit, string language)
+    {
+        if (_last == (visit, language))
+        {
+            return false;
+        }
+
+        _last = (visit, language);
+        return true;
+    }
 }

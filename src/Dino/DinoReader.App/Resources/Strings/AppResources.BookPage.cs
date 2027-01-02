@@ -26,6 +26,7 @@ public static partial class AppResources
 	public static string BookPage_OnYourShelf => GetFrom(BookPageSet);
 	public static string BookPage_LoadingPicture => GetFrom(BookPageSet);
 	public static string BookPage_About => GetFrom(BookPageSet);
+	public static string BookPage_NeedsUpdate => GetFrom(BookPageSet); // Slice 806 D2: the owner's words beside a Get that only a newer app can do
 
 	// Slice 775 part D (mocks Book, Offer, Thanks): the "This book" and Dino Plus cards, the offer tag, and "Thank you!" after a purchase.
 	public static string BookPage_KeepGoing => GetFrom(BookPageSet);

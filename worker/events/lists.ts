@@ -308,6 +308,7 @@ export const PURCHASE_OFFERS = ["trial", "paid", "code"] as const;
 export const PREVIEW_STARTED_FROM = ["shelf", "book_page"] as const; // Slice 775: where a free preview was started (preview_started's detail; none from an app before it)
 export const PREVIEW_END_CHOICES = ["back_to_books", "for_grown_ups", "buy", "dino_plus", "back"] as const; // Slice 775: the last three are the older apps' end sheet
 export const BOOK_OFFER_STATES = ["buy", "offer", "plus_only", "connect"] as const; // Slice 775 part D: what a paid book's page showed about buying it (book_offer_state's detail)
+export const NEEDS_APP_UPDATE_PLACES = ["store_card", "book_page", "shelf"] as const; // Slice 806 part D: where a book said it needs a newer app, and where its text was tapped (needs_app_update_shown and _tapped's detail)
 export const AFTER_PURCHASE_CHOICES = ["shelf", "store"] as const; // Slice 775 part D: what a person picked on "Thank you!" (after_purchase_choice's detail)
 export const PLUS_OPENED_FROM = ["book_page", "preview_end", "member_badge", "store_home", "plans_link"] as const;
 export const PLUS_PLANS = ["yearly", "monthly"] as const; // Slice 777: the plan picked by hand (dino_plus_plan) or selected when the Dino Plus page closed without buying (dino_plus_left)

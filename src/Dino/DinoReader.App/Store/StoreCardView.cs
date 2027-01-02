@@ -45,6 +45,10 @@ public sealed class StoreCardView : ContentView
 
 	private readonly Border _coverBox;
 	private readonly Image _cover = new() { Aspect = Aspect.AspectFill };
+	private readonly Grid _coverLayers = new(); // Slice 806 D3: the cover, and over it the shelf's dark layer with the update words while only a newer app reads the book
+	private View? _updateWords;
+	private bool _onScreen; // between Loaded and Unloaded
+	private StoreRow? _wordsRow; // the book those words were said up for, so their going is told for the same one
 	private readonly Label _title;
 	private readonly VerticalStackLayout _words = new() { Spacing = WordsGap }; // the title and the pill under the cover
 	private readonly ContentView _pillHost = new() { HorizontalOptions = LayoutOptions.Start };
@@ -59,8 +63,9 @@ public sealed class StoreCardView : ContentView
 			StrokeThickness = 0,
 			StrokeShape = new RoundRectangle { CornerRadius = DefaultCoverRadius },
 			Shadow = new Shadow { Brush = Ink, Offset = new Point(0, 3), Radius = 8, Opacity = 0.15f },
-			Content = _cover,
+			Content = _coverLayers,
 		};
+		_coverLayers.Children.Add(_cover);
 		_title = new Label { FontSize = DefaultTitleSize, FontAttributes = FontAttributes.Bold, LineHeight = 1.2, TextColor = Ink, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation };
 		// The height comes from the width in the measure pass, never from SizeChanged: Android's grid hands a cell widths one pixel apart (164.19, 164.57 dp), and a HeightRequest written for each of them laid the page out without end.
 		var cover = new AspectRatioView { HeightPerWidth = CoverAspect, Content = _coverBox };
@@ -72,8 +77,20 @@ public sealed class StoreCardView : ContentView
 		var tap = new TapGestureRecognizer();
 		tap.Tapped += (_, _) => Opened?.Invoke(this, EventArgs.Empty); // no-tap-count: opening a book is navigation, see StorePage.BookPage.cs
 		GestureRecognizers.Add(tap);
-		Loaded += (_, _) => Attach(Row);
-		Unloaded += (_, _) => Detach();
+		Loaded += (_, _) =>
+		{
+			_onScreen = true;
+			Attach(Row);
+			if (Row is { } shown)
+			{
+				DrawUpdateWords(shown); // a card given its book before it came on screen is attached already
+			}
+		};
+		Unloaded += (_, _) =>
+		{
+			_onScreen = false;
+			Detach();
+		};
 	}
 
 	/// <summary>Raised when the card is tapped; the sender is the card, its <see cref="Row"/> the book.</summary>
@@ -146,6 +163,7 @@ public sealed class StoreCardView : ContentView
 		}
 
 		_attached = null;
+		TellUpdateWords(null);
 		Attach(now);
 	}
 
@@ -169,6 +187,38 @@ public sealed class StoreCardView : ContentView
 			row.PropertyChanged -= OnRowChanged;
 			_attached = null;
 		}
+
+		TellUpdateWords(null);
+	}
+
+	// Slice 806 D3: the look Slice 801 gave the shelf's cover (ArrivingCover): the same dark layer, the same words. In the card only while it shows, as there.
+	private void DrawUpdateWords(StoreRow row)
+	{
+		if (row.NeedsNewerApp && _updateWords is null)
+		{
+			_updateWords = new Grid { AutomationId = "StoreCardNeedsUpdate", BackgroundColor = ArrivingCover.DarkLayer, InputTransparent = true, Children = { ArrivingCover.NewUpdateWords() } };
+			_coverLayers.Children.Add(_updateWords);
+		}
+		else if (!row.NeedsNewerApp && _updateWords is { } words)
+		{
+			_coverLayers.Children.Remove(words);
+			_updateWords = null;
+		}
+
+		TellUpdateWords(row.NeedsNewerApp && _onScreen ? row : null);
+	}
+
+	// Slice 806 D5: the page counts a card's words, once for each book and visit; a redraw says nothing again.
+	private void TellUpdateWords(StoreRow? now)
+	{
+		if (ReferenceEquals(_wordsRow, now))
+		{
+			return;
+		}
+
+		_wordsRow?.UpdateWordsOnCard?.Invoke(_wordsRow, false);
+		_wordsRow = now;
+		now?.UpdateWordsOnCard?.Invoke(now, true);
 	}
 
 	private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
@@ -209,6 +259,7 @@ public sealed class StoreCardView : ContentView
 		DinoFonts.ApplyBold(_title);
 		_coverBox.Stroke = row.EdgeBrush; // the warm gold edge of a just-arrived book (Slice 470)
 		_coverBox.StrokeThickness = row.EdgeThickness;
+		DrawUpdateWords(row);
 		ReserveWords();
 		_progressLabel = row.IsDownloading ? NewProgress(row) : null;
 		_pillHost.Content = (View?)_progressLabel ?? NewPill(row, CardWidth);

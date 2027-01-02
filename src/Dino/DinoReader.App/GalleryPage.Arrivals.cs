@@ -143,6 +143,10 @@ public partial class GalleryPage
 			if (byKey.TryGetValue(key, out Story? story))
 			{
 				usage.Record(UsageEventName.BookClosed, story, detail, packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+				if (detail == BookDoorUsage.Detail(BookDoorReason.NewerApp, BookDoorUsage.Shown) && story.SourceId is { } id)
+				{
+					usage.RecordShelfBook(UsageEventName.NeedsAppUpdateShown, id, packs.OpeningLanguage(story), NeedsAppUpdateUsage.Shelf); // Slice 806 D5: beside book_closed, so the shop and the shelf are counted under one name
+				}
 			}
 		}
 	}
@@ -287,6 +291,7 @@ public partial class GalleryPage
 		{
 			var packs = _services.GetRequiredService<ShelfAudioPacks>();
 			_services.GetRequiredService<UsageCounter>().Record(UsageEventName.BookClosed, story, BookDoorUsage.Detail(BookDoorReason.NewerApp, BookDoorUsage.Update), packs.OpeningLanguage(story), count: packs.PackLanguagesOnPhone(story));
+			_services.GetRequiredService<UsageCounter>().RecordShelfBook(UsageEventName.NeedsAppUpdateTapped, id, packs.OpeningLanguage(story), NeedsAppUpdateUsage.Shelf); // Slice 806 D5
 		}
 
 		await UpdatePage.GatedUpdateAsync(_gate, Navigation); // the grown-up gate first, then the update: the forced-update page's own path, never skipped
