@@ -204,7 +204,7 @@ function Test-VoiceKeys {
         $script:Notes.Add('Enter recorded and Enter stopped')
     }
     try { Wait-Until { -not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord') } 10 'the voice step to end by itself' | Out-Null } catch { $null = $_ }
-    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord')) { $script:Notes.Add('the voice step ended by itself'); return }
+    if (-not (Find-UiaVisibleById (Get-DinoWindow) 'OnboardingRecord')) { $script:Notes.Add("the voice step ended by itself (seen at $((Get-Date).ToString('HH:mm:ss.fff')))"); return }
     $ok = Find-UiaByName -Root (Get-DinoWindow) -Name 'OK'
     if (-not $ok) { throw 'FAIL after Enter on Record the voice step neither ended nor said that the recording did not work' }
     Invoke-Uia $ok
@@ -255,7 +255,8 @@ Invoke-Check -ResultFile $ResultFile -Body {
         Test-SetupEndsInStore
         'language: a press on English moved on; story languages: Space, Esc did nothing, Enter continued; listen: Space on the Swedish flag, Esc did nothing, a held Enter continued; voice: Esc did nothing, Enter is Record; the empty shelf ended setup in the unlocked Store; screenshots onboarding-wn1/wn2/wn3/wn4/store.png; ' + ($script:Notes -join '; ')
     } catch {
-        $tail = (Get-TraceLines $pkg | Select-Object -Last 25) -join ' | '
-        throw "$($_.Exception.Message) -- window-trace.log tail: $tail"
+        $tail = (Get-TraceLines $pkg | Select-Object -Last 40) -join ' | '
+        $voice = (Get-TraceLines $pkg | Where-Object { $_ -match 'Dino voice step:' } | Select-Object -Last 15) -join ' | '   # Slice 834 B1: the voice step's own finish-path lines
+        throw "$($_.Exception.Message) -- script notes: $($script:Notes -join '; ') -- voice step trace: $voice -- window-trace.log tail: $tail"
     }
 }

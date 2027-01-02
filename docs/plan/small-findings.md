@@ -6,6 +6,38 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 830: Dino: large system text and tall windows keep every word and button in view
+- src/Dino/DinoReader.App/CornerTabs.cs:123 the Slice 704e comment sits above `RefitLabels`, not the method it describes (reviews/s830a-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1095 Resumed and Activated both fire, so two quick events queue two passes (reviews/s830a-medium.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1062 `SystemTextScale()` duplicates the gate page's text scale helper (reviews/s830a-medium.md #4)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:89 a narrow phone tile can reach 5 title lines; not checked on a device (reviews/s830a-medium.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3136 the fit search measures many times per title on the UI thread (reviews/s830a-medium-2.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3141 on Windows the box is scaled even when the title is drawn unscaled, leaving spare space (reviews/s830a-medium-2.md #3)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3072 the title setup is process-wide and reorder titles do not use `FitTitleLabel` (reviews/s830a-medium-2.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3116 `Fit()` is about 30 lines doing several things (reviews/s830a-medium-2.md #6)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:121 at text scale 1 or less the first unscaled guess is measured twice (reviews/s830a-medium-2.md #8)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3198 `WordProbe` is a process-wide static that each shelf page replaces (reviews/s830a-medium-3.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 the probe does not copy character spacing or text transform (reviews/s830a-medium-3.md #3)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 each fit check writes five probe properties, so the page grid measures again (reviews/s830a-medium-3.md #4)
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:288 the "never changes the page's children" test reads only `ConfigureTitles` (reviews/s830a-medium-4.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:236 the hint probe has no `NoWrap` (reviews/s830a-medium-5.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3104 the static `SetupChanged` event holds each title label until its handler is set to null (reviews/s830a-high.md #4)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:137 only the word with the most characters is measured, not the widest (reviews/s830a-high.md #5)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:142 a title mixing a Latin word with kana or Han keeps no word whole (reviews/s830a-medium-7.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:99 a width-only root size change also forgets the cut tip, which may blink once (reviews/s830a-medium-7.md #2)
+- src/Dino/DinoReader.Core/LabelFit.cs:112 a bar column 6 dp wide or less gets the full size, not the floor (reviews/s830a-medium-7.md #3)
+- src/Dino/DinoReader.App/CornerTabs.cs:130 `FitAllBarLabels` fits all the bar names once per name (reviews/s830a-medium-7.md #4)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1189 no test covers the same-key branch calling `ApplyTileSizes`, and the reorder titles on it were not checked (reviews/s830a-medium-7.md #5)
+
+### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail
+- .maestro/dino/high-res-limited-then-wifi.yaml:36 still fetches the `fa` pack and likely fails the same way (read, not run) (reviews/s834-medium.md #1)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 a late live read could still replace the fixtures (reviews/s834-medium.md #2)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:73 the list call also runs in `offline` and `liststall` modes, once per book (reviews/s834-medium.md #3)
+- .claude/test-map.json:10 `dino-own` still runs `PremadeAudioTests` one case at a time (reviews/s834-medium.md #4)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:235 the Stop path and a dropped press write no trace line (reviews/s834-high.md #3)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:182 `StartAsync` is 35 lines; tools/test-test-targets.ps1:60 comment is stale (reviews/s834-high.md #5)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 in `offline` mode a held live list is not replaced by the fixtures (reviews/s834-high.md #4)
+
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
 - `src/Dino/DinoReader.App/ArrivingCover.cs:154` the height-0 `MeasureOverride` was a guess at review time, its comment states a cause as fact (reviews/s832-medium.md #2)
 - `src/Dino/DinoReader.App/ArrivingCover.cs:133` with the description on an input-transparent face, a double tap on a downloading cover may not reach the shake; not checked with VoiceOver or TalkBack (reviews/s832-medium.md #3)
