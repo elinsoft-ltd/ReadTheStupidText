@@ -60,6 +60,9 @@ export const INTRO_ENDS = ["finished", "skipped_all"] as const;
 // Slice 692: `notify_ask`, "<where>:<answer>": where the new-book news page was answered and what the grown-up chose (the app's UsageDetail Notify* constants; a test keeps the lists the same).
 export const NOTIFY_ASK_WHERE = ["onboarding", "unlock"] as const;
 export const NOTIFY_ASK_ANSWERS = ["yes_allowed", "yes_blocked", "not_now"] as const;
+// Slice 789 part D: `book_list_sync`, "<how>:<result>": whether a read of the book list was the first (whole) one or a changes-only one, and how it ended (the app's UsageDetail BookListSync* constants; a test keeps the lists the same).
+export const BOOK_LIST_SYNC_HOW = ["first", "changes"] as const;
+export const BOOK_LIST_SYNC_RESULTS = ["ok", "failed", "count_differs"] as const;
 // Slice 698: `shop_language_pick`, "<where>:<outcome>": where a shop language choice was made and how it ended (the app's UsageDetail Shop* constants; a test keeps the lists the same).
 export const SHOP_LANGUAGE_WHERE = ["home", "all_books", "book_page", "preview", "search", "author", "author_pick"] as const;
 export const SHOP_LANGUAGE_OUTCOMES = ["saved", "cancelled", "failed"] as const;

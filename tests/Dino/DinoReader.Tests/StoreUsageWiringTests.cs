@@ -95,7 +95,7 @@ public class StoreUsageWiringTests
     {
         // The list is counted when its retry run ends and a price problem when the schedule ends: by then an offline phone may be online again.
         Assert.Contains("ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind());", Method(Client, "private static StoreCallFacts FactsOf(", "private static StoreListFailure FailureOf("));
-        Assert.Equal(2, Regex.Matches(Client, @"Network: UsageCounter\.NetworkKind\(\)").Count); // a failed call, and a list that lost books
+        Assert.Equal(1, Regex.Matches(Client, @"Network: UsageCounter\.NetworkKind\(\)").Count); // a failed call (Slice 789 part D: the books API lists no malformed entries to lose, so the second, for a list that lost books, is gone)
         Assert.Contains("Network: UsageCounter.NetworkKind());", Method(Purchases, "private StoreCallFacts StoreFacts(", "private static int MillisecondsSince("));
         Assert.Equal(3, Regex.Matches(Purchases, @"Network: UsageCounter\.NetworkKind\(\)").Count); // the store's own calls, and the two plan end rows
         Assert.Contains("problem with { Call = StoreFacts(StoreCallSite.Prices, _storeAskMs, tryNo) }", Purchases);
