@@ -100,6 +100,9 @@ internal static class OnboardingRoute
 			case OnboardingStep.Voice:
 				ShowVoice(services, await OnboardingSampleFiles.LoadAsync(), await OnboardingSampleFiles.PictureAsync());
 				return;
+			case OnboardingStep.Lock:
+				ShowLock(services);
+				return;
 			case OnboardingStep.Notifications when NewBooksPushController.AskDue:
 				ShowNotifications(services);
 				return;
@@ -109,19 +112,39 @@ internal static class OnboardingRoute
 		}
 	}
 
-	// A step with nothing to show, or one that failed: the notification question still comes (Slice 629), then setup ends and onboarding is saved as done, so a restart never lands on a blank resume page.
+	// A step with nothing to show, or one that failed: the next one still comes (the lock step, Slice 826, then the notification question, Slice 629), then setup ends and onboarding is saved as done, so a restart never lands on a blank resume page.
+	// A lock step that cannot be built is passed over like the others: the lock then stays the hold and the sum, and nothing is saved.
 	private static Task MoveOnAsync(IServiceProvider services, OnboardingStep from)
 	{
 		OnboardingLog($"step {from} passed over");
-		return from == OnboardingStep.Notifications ? FinishSetupAsync(services) : NotificationsOrShelfAsync(services);
+		return from switch
+		{
+			OnboardingStep.Notifications => FinishSetupAsync(services),
+			OnboardingStep.Lock => NotificationsOrShelfAsync(services),
+			_ => ShowStepAsync(services, OnboardingStep.Lock),
+		};
 	}
 
-	// Slice 629: the last step, only where push works and nothing was answered yet.
+	// Slice 629: the last step, only where push works and nothing was answered yet (after the lock step, Slice 826).
 	private static Task NotificationsOrShelfAsync(IServiceProvider services)
 	{
 		bool due = NewBooksPushController.AskDue;
 		OnboardingLog($"notifications due={due}");
 		return due ? ShowStepAsync(services, OnboardingStep.Notifications) : FinishSetupAsync(services);
+	}
+
+	private static void ShowLock(IServiceProvider services)
+	{
+		var page = new OnboardingLockPage(services, () => LockDoneAsync(services));
+		((DinoApp)Microsoft.Maui.Controls.Application.Current!).ReplaceRoot(page);
+	}
+
+	// Slice 826 F: Continue saved the ways; the step is counted and the notification question follows where it is due.
+	private static Task LockDoneAsync(IServiceProvider services)
+	{
+		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Lock);
+		OnboardingLog("lock done");
+		return NotificationsOrShelfAsync(services);
 	}
 
 	private static void ShowNotifications(IServiceProvider services)
@@ -196,17 +219,17 @@ internal static class OnboardingRoute
 	}
 
 	/// <summary>
-	/// The voice step is over (Stop after a recording, Skip, or a refused microphone): the try is deleted, the notification step follows where it is due, and setup ends. <paramref name="tried"/>
+	/// The voice step is over (Stop after a recording, Skip, or a refused microphone): the try is deleted, the lock step follows (Slice 826), then the notification step where it is due, and setup ends. <paramref name="tried"/>
 	/// is false when nothing was recorded, so the step counts as passed over.
 	/// </summary>
 	public static async Task VoiceDoneAsync(IServiceProvider services, bool tried)
 	{
 		OnboardingUsage.StepDone(services.GetRequiredService<UsageCounter>(), OnboardingStep.Voice, tried);
-		OnboardingState.Clear(); // saved as finished before the try is deleted: a kill in between opens the shelf, and the gallery deletes the leftover try
-		OnboardingVoicePage.DeleteTry(); // the recording goes now; a failure is reported and the gallery tries again
+		OnboardingState.Begin(OnboardingStep.Lock); // saved as the lock step before the try is deleted: a kill in between resumes at the lock step (it used to open the shelf), which deletes the leftover try
+		OnboardingVoicePage.DeleteTry(); // the recording goes now; a failure is reported and the lock step tries again
 		await OnboardingTryStore.DeleteAsync(services.GetRequiredService<IStoryLibrary>());
 		OnboardingLog($"voice done tried={tried}");
-		await NotificationsOrShelfAsync(services);
+		await ShowStepAsync(services, OnboardingStep.Lock);
 	}
 
 	/// <summary>An abandoned try (the setup was left on the voice step or killed, or an earlier delete failed) is deleted at every onboarding step and every gallery appearing, unless onboarding is on the voice step. Nothing happens without a try.</summary>

@@ -61,6 +61,9 @@ name: First run with the microphone refused, setup goes on
     id: com.android.permissioncontroller:id/permission_deny_and_dont_ask_again_button
     optional: true
     waitToSettleTimeoutMs: 600
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # Setup ends straight on the locked shelf, with no panel and no card.
 - extendedWaitUntil:
     visible:

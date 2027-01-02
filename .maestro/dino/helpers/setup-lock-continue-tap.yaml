@@ -1,0 +1,18 @@
+# Slice 826 part F: taps Continue on the setup lock step while face or fingerprint is on (a helper, run only through `runFlow: file: helpers/setup-lock-continue-tap.yaml`).
+# On an iPhone the hold and the sum come first, before the phone's box (part F, F3): the Debug hook gate-solve answers the sum after this flow's real hold. Android goes straight to the box.
+appId: uk.sirous.dinoreader.dbg
+name: Continue on the setup lock step (helper)
+---
+- runFlow:
+    when:
+      platform: iOS
+    file: ios-hook.yaml
+    env:
+      URL: "dino-test://gate-solve"
+- tapOn:
+    id: OnboardingLockContinue
+    waitToSettleTimeoutMs: 800
+- runFlow:
+    when:
+      platform: iOS
+    file: hold-setup-sum-ios.yaml

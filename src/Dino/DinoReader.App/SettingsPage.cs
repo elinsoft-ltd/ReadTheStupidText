@@ -154,6 +154,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	private const string RestoreRowId = "SettingsRestoreRow";
 	private const string RateDinoRowId = "SettingsRateDinoRow";
 	private const string RedeemRowId = "SettingsRedeemRow";
+	private const string GrownUpLockRowId = "SettingsGrownUpLockRow"; // Slice 826 E2
 
 	private readonly IServiceProvider _services;
 	private readonly WaitController _wait;
@@ -201,6 +202,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 		Sales.Purchases.Changed -= OnPurchasesChanged; // Slice 399: the Subscription row follows the store's answer
 		Sales.Purchases.Changed += OnPurchasesChanged;
 		Rebuild();
+		Sirous.Reading.Application.BackgroundWork.Run(Sirous.Reading.Application.Usage.FallbackArea.Ui, WarmGrownUpLockRowAsync); // Slice 826 E2: the row's value, once the phone has answered
 		_open?.HostAppearing();
 	}
 
@@ -429,10 +431,29 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	private Grid[] DeviceRows()
 	{
 #if WINDOWS
-		return [BackupRow(), UsageRow(), AboutRow()];
+		return [GrownUpLockRow(), BackupRow(), UsageRow(), AboutRow()];
 #else
-		return [BackupRow(), UsageRow(), AboutRow(), ReportProblemRow()];
+		return [GrownUpLockRow(), BackupRow(), UsageRow(), AboutRow(), ReportProblemRow()];
 #endif
+	}
+
+	// Slice 826 E2: the first row of "This phone" (board Settings) shows the way that opens the lock by default; its page is GrownUpLockPage. The list is built again when the page closes, so the row shows a new default.
+	private Grid GrownUpLockRow() =>
+		SettingsRows.NavRow(AppResources.LockWays_Title, LockWaysRow.Value(), OpenGrownUpLockAsync, _busy, automationId: GrownUpLockRowId);
+
+	private Task OpenGrownUpLockAsync()
+	{
+		UiUsage.LockWaysEvents().SettingsRowTapped(); // settings_row: grown_up_lock (the row's own tap count stays as it is)
+		return ShowAsync(new GrownUpLockPage(_services.GetRequiredService<IDeviceUnlock>(), _services.GetRequiredService<GrownUpMode>()));
+	}
+
+	// The row's value needs the phone's own name for face or fingerprint and whether a face is saved, which are asked, not known: the list is drawn at once from what was last known, and drawn again when the answer differs.
+	private async Task WarmGrownUpLockRowAsync()
+	{
+		if (await LockWaysRow.WarmAsync(_services.GetRequiredService<IDeviceUnlock>()) && _open is null && _appeared)
+		{
+			Rebuild();
+		}
 	}
 
 	private Grid ReportProblemRow() =>

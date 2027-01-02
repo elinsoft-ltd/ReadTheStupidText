@@ -28,10 +28,11 @@ internal static class PasscodeStore
 		PasscodeFreshInstall.AfterSave(new PreferencesMark()); // this install wrote it: the next start never wipes it as a leftover
 	}
 
-	public static async Task ClearAsync()
+	/// <summary>Erases the passcode and its tries; false when it could not be erased (the old code then opens nothing until a new one is made).</summary>
+	public static async Task<bool> ClearAsync()
 	{
 		await _fresh;
-		await Vault.ClearAsync();
+		return await Vault.ClearAsync();
 	}
 
 	/// <summary>One try: right, wrong, the wait started, or waiting (part D's lock page).</summary>

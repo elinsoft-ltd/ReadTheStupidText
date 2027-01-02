@@ -14,7 +14,7 @@ param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 $TraceFileName = 'window-trace.log'
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B
 $KeyUp = 2
-$StepCount = 4   # Windows has no push, so the notifications step is not counted (OnboardingFlow, Slice 701)
+$StepCount = 5   # Windows has no push, so the notifications step is not counted (OnboardingFlow; Slice 826 part F added the lock step)
 $NoEffectWaitMs = 1500
 $script:Notes = [System.Collections.Generic.List[string]]::new()   # the harness collects only the string Invoke-Check's body returns (Write-Host goes nowhere), so notes ride on the pass message
 
@@ -214,6 +214,8 @@ function Test-VoiceKeys {
 }
 
 function Test-SetupEndsInStore {
+    # Slice 826 part F: the lock step follows the voice step (Windows has no notifications step), then setup ends in the Store.
+    Complete-SetupLockStep { Get-DinoWindow } 60 (Join-Path (Split-Path $script:ResultPath) '826f-setup-lock-win.png')
     # The Store's "All books" button may lie below the fold: it only has to be there. The rail's lock row says the corner is unlocked (the Windows Store tab hides the countdown chip).
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL the voice step did not end setup in the Store (no All books button)' | Out-Null
     Assert-NoNotificationsStep (Get-DinoWindow)

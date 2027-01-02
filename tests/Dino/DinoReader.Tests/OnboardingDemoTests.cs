@@ -176,21 +176,24 @@ public class OnboardingDemoTests
     [Fact]
     public void The_bar_has_one_segment_per_real_step_and_each_step_fills_up_to_itself()
     {
-        Assert.Equal(5, OnboardingFlow.Count(withNotifications: true));
-        Assert.Equal(4, OnboardingFlow.Count(withNotifications: false)); // Slice 629: no push (Windows), the step is left out and not counted
-        Assert.Equal([1, 2, 3, 4, 5], Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.FilledAt));
+        Assert.Equal(6, OnboardingFlow.Count(withNotifications: true));
+        Assert.Equal(5, OnboardingFlow.Count(withNotifications: false)); // Slice 629: no push (Windows), the step is left out and not counted; Slice 826: the lock step is the fifth
+        Assert.Equal([1, 2, 3, 4, 5, 6], OnboardingFlow.InOrder.Select(OnboardingFlow.FilledAt));
         Assert.Equal(1, OnboardingFlow.NumberOf(OnboardingStep.Language));
-        Assert.Equal(5, OnboardingFlow.NumberOf(OnboardingStep.Notifications));
+        Assert.Equal(5, OnboardingFlow.NumberOf(OnboardingStep.Lock));
+        Assert.Equal(6, OnboardingFlow.NumberOf(OnboardingStep.Notifications));
     }
 
     [Fact]
     public void Each_step_counts_under_its_own_closed_name_and_the_path_runs_in_order()
     {
-        Assert.Equal(IntroSteps.Onboarding.Take(OnboardingFlow.Count(withNotifications: true)), Enum.GetValues<OnboardingStep>().Select(OnboardingFlow.NameOf));
+        Assert.Equal(IntroSteps.Onboarding.Take(OnboardingFlow.Count(withNotifications: true)), OnboardingFlow.InOrder.Select(OnboardingFlow.NameOf));
         Assert.Equal(OnboardingStep.StoryLanguages, OnboardingFlow.After(OnboardingStep.Language, withNotifications: true));
         Assert.Equal(OnboardingStep.Listen, OnboardingFlow.After(OnboardingStep.StoryLanguages, withNotifications: true)); // Slice 701: no books step between them
-        Assert.Equal(OnboardingStep.Notifications, OnboardingFlow.After(OnboardingStep.Voice, withNotifications: true));
-        Assert.Null(OnboardingFlow.After(OnboardingStep.Voice, withNotifications: false)); // Slice 418: setup ends after the voice step, on the locked shelf
+        Assert.Equal(OnboardingStep.Lock, OnboardingFlow.After(OnboardingStep.Voice, withNotifications: true)); // Slice 826: the lock step sits between voice and notifications
+        Assert.Equal(OnboardingStep.Lock, OnboardingFlow.After(OnboardingStep.Voice, withNotifications: false));
+        Assert.Equal(OnboardingStep.Notifications, OnboardingFlow.After(OnboardingStep.Lock, withNotifications: true));
+        Assert.Null(OnboardingFlow.After(OnboardingStep.Lock, withNotifications: false)); // Slice 418: setup ends after the last step, on the locked shelf; Windows has no push, so the lock step is the last
         Assert.Null(OnboardingFlow.After(OnboardingStep.Notifications, withNotifications: true));
     }
 
@@ -211,8 +214,9 @@ public class OnboardingDemoTests
     [InlineData(4, OnboardingStep.Voice)]
     [InlineData(5, null)] // the removed corner tour step: an install saved on it has nothing left to resume
     [InlineData(6, OnboardingStep.Notifications)]
-    [InlineData(7, null)]
-    public void Only_the_listen_voice_and_notifications_steps_are_resumed_after_a_restart(int stored, OnboardingStep? expected)
+    [InlineData(7, OnboardingStep.Lock)] // Slice 826: killed on the lock step (or after the voice step ended): setup resumes there
+    [InlineData(8, null)]
+    public void Only_the_listen_voice_lock_and_notifications_steps_are_resumed_after_a_restart(int stored, OnboardingStep? expected)
     {
         Assert.Equal(expected, OnboardingFlow.Saved(stored));
     }

@@ -137,10 +137,10 @@ public class OnboardingPairedTests
     public void The_voice_stays_on_this_phone_ipad_tablet_or_computer(FoldDevice device, bool phone, bool tablet, bool ios, OnboardingDevice expected) =>
         Assert.Equal(expected, OnboardingLayout.DeviceOf(device == FoldDevice.None ? FoldScreen.None : new FoldScreen(device, true), phone, tablet, ios));
 
-    // Windows has no push, so its setup is four steps and the voice step is the last; a phone, also an open one, asks about new books after it.
+    // Windows has no push, so its setup is five steps and the lock step is the last; a phone, also an open one, asks about new books after it.
     [Theory]
-    [InlineData(false, 4)]
-    [InlineData(true, 5)]
+    [InlineData(false, 5)]
+    [InlineData(true, 6)]
     public void Every_step_of_the_path_is_counted_with_and_without_the_notifications_step(bool push, int count)
     {
         List<string> names = [];

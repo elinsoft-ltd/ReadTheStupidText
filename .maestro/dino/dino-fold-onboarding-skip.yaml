@@ -68,6 +68,9 @@ name: First run on a foldable's inner screen, Skip this step ends on the shelf
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: StoryTile

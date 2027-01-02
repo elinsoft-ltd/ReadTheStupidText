@@ -54,6 +54,9 @@ name: iOS first run, Skip on the voice step ends on the locked shelf
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # Straight on the locked shelf, no card. GalleryTitle first (the iOS flows wait on it, not StoryTile).
 - extendedWaitUntil:
     visible:

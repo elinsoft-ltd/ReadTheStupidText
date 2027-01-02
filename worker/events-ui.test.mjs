@@ -129,6 +129,26 @@ test("the lock's counts say which way was used, from closed words, and an older 
   }
 });
 
+test("the choose-your-ways counts carry closed words about no book, and nothing typed (Slice 826 E4)", () => {
+  for (const detail of ["face-passcode-sum:face:settings", "sum:sum:settings", "passcode-sum:sum:update", "face-sum:face:setup", "face:face:settings"]) {
+    assert.equal(parseEvent(ui("lock_method_set", detail))?.detail, detail, detail);
+  }
+  for (const bad of ["", "face:face", "sum:face:settings", "face-passcode-sum:sum:home", "sum-face:sum:settings", "none:sum:settings", "1357:sum:settings", "face-sum:passcode:settings", "sum:sum:settings:1"]) {
+    assert.equal(parseEvent(ui("lock_method_set", bad)), null, `method ${bad}`);
+  }
+  for (const where of ["settings", "setup", "update"]) {
+    for (const end of ["shown", "continue", "left"]) assert.equal(parseEvent(ui("lock_ways_page", `${where}:${end}`))?.detail, `${where}:${end}`, `${where} ${end}`);
+  }
+  for (const bad of ["", "settings", "settings:done", "home:shown", "shown:settings", "settings:shown:1"]) assert.equal(parseEvent(ui("lock_ways_page", bad)), null, `page ${bad}`);
+  assert.equal(parseEvent(ui("settings_row", "grown_up_lock"))?.detail, "grown_up_lock");
+  for (const bad of ["", "language", "Grown_up_lock", "grown_up_lock:1"]) assert.equal(parseEvent(ui("settings_row", bad)), null, `row ${bad}`);
+  assert.equal(parseEvent(ui("tap", "grown_up_lock:toggle"))?.detail, "grown_up_lock:toggle", "the new screen is a closed screen name");
+  for (const [name, detail] of [["lock_method_set", "sum:sum:settings"], ["lock_ways_page", "settings:shown"], ["settings_row", "grown_up_lock"]]) {
+    assert.equal(parseEvent({ ...shelf, name, detail }), null, `${name} about a book`);
+    assert.ok(!JSON.stringify(toDataPoint(parseEvent(ui(name, detail, { passcode: "1357", typed: "1357", count: 1357 })))).includes("1357"), `${name} keeps nothing typed`);
+  }
+});
+
 test("book_opened and read_started carry a read origin, an older build's empty detail still works", () => {
   for (const name of ["book_opened", "read_started"]) {
     for (const origin of READ_ORIGINS) assert.equal(parseEvent({ ...shelf, name, detail: origin })?.detail, origin);

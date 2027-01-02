@@ -142,6 +142,11 @@ public static class UsageEventName
     public const string GateFaceFailed = "gate_face_failed";
     public const string PasscodeForgot = "passcode_forgot";
 
+    // Slice 826 part E (LockWaysUsage): lock_method_set ("<ways>:<default>:<where>"), lock_ways_page ("<where>:<end>") and settings_row ("grown_up_lock"), all about no book.
+    public const string LockMethodSet = LockWaysUsage.MethodSetEvent;
+    public const string LockWaysPage = LockWaysUsage.PageEvent;
+    public const string SettingsRow = LockWaysUsage.SettingsRowEvent;
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";
@@ -582,8 +587,11 @@ public static class IntroSteps
     public const string Corner = "corner";
     public const string Notifications = "notifications";
 
-    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
-    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Notifications, Corner];
+    /// <summary>Slice 826 F: the lock step, between voice and notifications.</summary>
+    public const string Lock = "lock";
+
+    /// <summary>The names of the first run's steps in path order (Slice 362; Slice 629 added notifications, Slice 826 the lock; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
+    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Lock, Notifications, Corner];
 
     /// <summary>The retired add-your-own-book step (Slice 278): no longer shown, but apps released before it still send <c>add:tried</c> and <c>add:skipped</c>, so the Worker keeps the name.</summary>
     public const string Add = "add";

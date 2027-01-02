@@ -13,4 +13,25 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>De twee kwamen niet overeen. Begin opnieuw.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} van {1} cijfers getypt</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Toegangscode overslaan</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Ouderslot</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Zo open je de winkel, de instellingen en het opnemen.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Ingedrukt houden en een som</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Snel, zoals je je telefoon ontgrendelt</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Een cijfercode die alleen volwassenen kennen</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Houd 1 seconde ingedrukt en beantwoord een kleine som</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Standaard</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Standaard maken</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Uitgezet</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Code wijzigen</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Elk gezicht dat op deze telefoon is opgeslagen, opent het slot. Is dat van je kind opgeslagen, zet dan {0} uit.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Elke vingerafdruk die op deze telefoon is opgeslagen, opent het slot. Is die van je kind opgeslagen, zet dan {0} uit.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Elk gezicht of elke vingerafdruk die op deze telefoon is opgeslagen, opent het slot. Is die van je kind opgeslagen, zet dan {0} uit.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Iedereen die met {0} op deze computer kan inloggen, opent het slot. Kan je kind dat, zet dan {0} uit.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0} toestaan</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} standaard maken</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is de standaard</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Een ogenblik…</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Je kunt dit altijd wijzigen in Instellingen.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Hoe wil je Dino ontgrendelen?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>De winkel, de instellingen en het opnemen zijn voor volwassenen, achter een slot.</value></data>
 </root>
