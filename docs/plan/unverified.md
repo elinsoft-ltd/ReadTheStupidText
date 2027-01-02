@@ -139,8 +139,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 810: Dino: sideways, the free preview's buttons never cover the first line ([slice](slices/810-dino-sideways-preview-bar-covers-words.md))
 - [session] Windows: the look in a small sideways window was not checked.
 
-### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A and B) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
+### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A, B and D) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
+- [cloud] Part D, iPhone simulator: nothing of part D was run; needs an iPhone simulator run on CI.
+- [phone] Part D: a tap on the words on the book page reaches the app's store page through the grown-ups' gate (on the S21 it opened Android's store chooser with the app unlocked).
+- [phone] Part D: the dimmed Store cover over real cover art (on the phone it was seen only over the test store's blank covers).
+- [phone] Part D: a kept preview opens offline after an update.
+- [session] Part D, Windows VM: nothing downloads for a book that needs a newer app.
+- [session] Part D: the Worker's `needsNewerApp` on `/api/books` is live only after a Worker deploy (PR #3071 was merged with `[skip ci]`).
 - [session] Part B: that the Worker log has no `free_files fallback` line for a free download through `dinoreader.sirous.uk` (the download gave 200 on 2027-01-02 05:38 UTC; the log was not read then).
 - [session] Part B, after the first publish run that withdraws a book: it is gone from `/api/stories?schema=latest`, and its cover and package give 404 (slice file, Not yet verified).
 - [x] ~~[owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031~~ Done: the owner, 2027-01-02: "806 ok"; filled the same day.
