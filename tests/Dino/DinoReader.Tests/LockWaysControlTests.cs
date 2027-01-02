@@ -477,9 +477,9 @@ public sealed class LockWaysControlTests
             "LockWays_WarnFace", "LockWays_WarnFinger", "LockWays_WarnEither", "LockWays_WarnHello", "LockWays_Allow", "LockWays_MakeDefaultFor", "LockWays_DefaultFor", "LockWays_Working",
         ];
         string folder = Path.Combine(App, "Resources", "Strings", "Features");
-        string[] files = Directory.GetFiles(folder, "LockWays*.resx");
+        string[] files = [Path.Combine(folder, "LockWays.resx"), .. UiLanguage.Supported.Where(code => code != "en").Select(code => Path.Combine(folder, $"LockWays.{code}.resx"))];
 
-        Assert.Equal(22, files.Length);
+        Assert.Equal(UiLanguage.Supported.Count, files.Length); // the English file and one per other app language
         foreach (string file in files)
         {
             string text = File.ReadAllText(file);
