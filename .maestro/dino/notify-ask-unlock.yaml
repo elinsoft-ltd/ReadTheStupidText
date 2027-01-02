@@ -99,3 +99,10 @@ name: First unlock asks about new book notifications
     timeout: 60000
 - assertNotVisible:
     id: NotifyAskPage
+# Slice 831 item 1: the tour card lies over the Store, so on this test build (prices fail) the layout check below read the price notice's "Try again" under the card as covered. The card is meant to be on top; the tour is set done so the check reads the Store itself.
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: TourCard
+    timeout: 15000

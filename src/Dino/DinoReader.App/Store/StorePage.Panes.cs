@@ -312,7 +312,7 @@ public partial class StorePage
 	// In two panes the pages reach the window's bottom (the bar no longer takes a row under them), so their last content keeps clear of the system gesture area itself. Only the bottom edge, written when it changes.
 	private void ApplyBottomSafeArea(bool two)
 	{
-		foreach (Layout page in new Layout[] { BookPage, PlusPage, AllBooksPage, SearchPage })
+		foreach (Layout page in new Layout[] { BookPage, PlusPage, AllBooksPage, SearchPage, AuthorPage })
 		{
 			SafeAreaEdges own = _ownSafeArea.TryGetValue(page, out SafeAreaEdges kept) ? kept : _ownSafeArea[page] = page.SafeAreaEdges; // what the page had before the panes touched it: phone, tablet and Windows keep it
 			SafeAreaEdges edges = two ? new SafeAreaEdges(own.Left, own.Top, own.Right, SafeAreaRegions.Container) : own;

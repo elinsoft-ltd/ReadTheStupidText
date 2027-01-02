@@ -85,6 +85,7 @@ public partial class StorePage
 			var tap = new TapGestureRecognizer();
 			tap.Tapped += (_, _) => OnBookAuthorLinkTapped(own); // no-tap-count: opening an author page is counted as author_opened (book_page)
 			link.GestureRecognizers.Add(tap);
+			KeyboardTap.Make(link, () => OnBookAuthorLinkTapped(own)); // Slice 831 item 4: Tab reaches it, Enter opens it
 			BookAuthorLinks.Children.Add(link);
 		}
 
@@ -388,6 +389,7 @@ public partial class StorePage
 		var tap = new TapGestureRecognizer();
 		tap.Tapped += OnBookPaperbackTapped; // no-tap-count: counted as paperback_opened inside OpenPaperbackAsync, not as a control
 		row.GestureRecognizers.Add(tap);
+		KeyboardTap.Make(row, () => OnBookPaperbackTapped(row, null!)); // Slice 831 item 4: Tab reaches it, Enter opens it
 		return row;
 	}
 

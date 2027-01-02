@@ -38,6 +38,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
+
+- [phone] Item 2: a long scrolling author list, and the list updating while the page is open (the tablet emulator run had 9 books).
+- [session] Item 3: an earlier author page keeping its place (no check scrolls an author page).
+- [session] Item 4: Tab and Enter on the writer links and the paperback row on Windows (no check does it).
+- [phone] Item 5: the page of a book only a newer app can read, not seen on any device (unit test only).
+
 ### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing ([slice](slices/829-dino-plus-and-reminder-say-the-right-thing.md))
 
 - [phone] A2: the "ends on" state line on the Settings/plan card on Android.
@@ -89,7 +96,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
-- [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
 - [session] Part C: nothing was run on the Windows VM.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part C) ([slice](slices/789-dino-book-database-on-the-phone.md))
