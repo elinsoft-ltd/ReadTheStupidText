@@ -1,7 +1,7 @@
 ### Slice 828 — Dino: a one-time message for people who already have the app (your books stay yours)
 **Product:** Dino
 
-*Planned (2027-01-01). Built only after the owner has seen the slices and says go ("show me the slices before building").*
+*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the message is useful without the new lock ways and needs only the one-page-per-unlock queue of Slice 826 part C.
 
