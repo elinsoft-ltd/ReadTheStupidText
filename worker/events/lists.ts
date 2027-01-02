@@ -206,6 +206,7 @@ export const SCREENS = [
   "sonos_link", // Slice 724 part D
   "new_books", // Slice 724 part A
   "slow_popup", // Slice 596
+  "grown_up_lock", // Slice 826 part E: the Settings page "Grown-up lock"
 ] as const;
 export const SCREEN_ACTIONS = [
   "shown", "next", "back", "skip", "close", "quick_upgraded",
