@@ -6,6 +6,19 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 821: Dino: the side menu's words are cut
+
+- `src/Dino/DinoReader.Core/LabelFit.cs:50` Hiding the hint is counted as freeing the column gap too, so the first pass can size for a room one gap too wide (`reviews/s821-high-3.md` #3, `reviews/s821-high-2.md` #6, `reviews/s821-medium-3.md` #3)
+- `src/Dino/DinoReader.App/CornerTabs.cs:178` A shrunk name stays large after the system text size is lowered while the app is open, until the menu is rebuilt or its row changes (`reviews/s821-high-3.md` #4)
+- `src/Dino/DinoReader.App/CornerTabs.cs:230` The `IsCurrent(i, _roots[i])` guard is always true, so a replaced build's label or hint is not dropped (`reviews/s821-high-3.md` #5, `reviews/s821-medium-2.md` #2)
+- `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:13` The wiring tests only check that a string is in the source file (`reviews/s821-high.md` #6, `reviews/s821-medium-3.md` #4, `reviews/s821-high-2.md` #7)
+- `src/Dino/DinoReader.Core/LabelFit.cs:60` A name with no spaces (Japanese, Chinese) counts as one word, so it shrinks instead of wrapping (`reviews/s821-medium-2.md` #1, `reviews/s821-high-2.md` #3)
+- `src/Dino/DinoReader.Core/FoldLayout.cs:169` The summary says the tour takes the menu's width from this rule; the tour uses its own (`reviews/s821-medium.md` #4)
+- `src/Dino/DinoReader.App/CornerTabs.cs:206` A hidden hint keeps its remembered width until the menu is rebuilt (`reviews/s821-high-2.md` #5)
+- `src/Dino/DinoReader.App/CornerTabs.cs:178` A fit with a size not yet known puts a shrunk label back to full size (`reviews/s821-high-2.md` #2)
+- `src/Dino/DinoReader.App/CornerTabs.cs:147` The fit runs on every root size change, with a measure and two font writes per row (`reviews/s821-high-2.md` #8)
+- `src/Dino/DinoReader.App/CornerTabs.cs:220` With the hint drawn, the row's tooltip only repeats its visible word (`reviews/s821-medium-4.md` #2)
+
 ### Slice 824: Dino: on a two-screen phone the "prices did not load" message lies across the fold
 
 - `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
