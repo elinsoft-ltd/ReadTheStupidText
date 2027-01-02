@@ -1,7 +1,7 @@
 ### Slice 830: Dino: large system text and tall windows keep every word and button in view
 **Product:** Dino
 
-*In progress: part A built 2027-01-02 (PR #3087), part B not built. Planned 2027-01-02 from bugs the helpers of that day's run found and no slice held.*
+*In progress: part A merged as PR #3087 (60a605f9d) on 2027-01-02, part B not built. Planned 2027-01-02 from bugs the helpers of that day's run found and no slice held.*
 
 **Untried:** none
 
@@ -50,7 +50,7 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 **Verification:** Windows VM at 225% and 100% (shelf, gate); Android tablet emulator upright, and a phone at the largest text size.
 
 *From review:*
-No findings skipped: no important finding is open, and the small ones are listed further down.
+No findings skipped: no important finding is open, and the small ones are in `docs/plan/small-findings.md`.
 - Fixed: the fit wrote `Text` on the bound title label (`reviews/s830a-medium-2.md` #1); `reviews/s830a-medium-3.md` reads it as resolved.
 - Fixed: a title could be fitted before the word probe could measure (`reviews/s830a-medium-3.md` #1); `Fit()` now waits for the probe.
 - Fixed: a missing space made `GalleryPage.xaml` invalid XML (`reviews/s830a-medium-5.md` #1); checked by `reviews/s830a-medium-6.md`.
@@ -65,11 +65,11 @@ No findings skipped: no important finding is open, and the small ones are listed
 - Fixed in 84421ded, with tests: a text size change inside one line band left the titles on the old scale (`reviews/s830a-high.md` #2). It is the same point as `reviews/s830a-medium.md` #3, which had found no wrong result.
 - Fixed in 84421ded, with tests: Japanese and Chinese titles were shrunk to fit one line (`reviews/s830a-high.md` #3).
 - `reviews/s830a-high.md` #6 (part A's Touches line missed `GalleryPage.xaml.cs`): the line lists it now.
-- The check pass over 84421ded, `reviews/s830a-medium-7.md`, found no important finding and 5 small ones, listed further down.
+- The check pass over 84421ded, `reviews/s830a-medium-7.md`, found no important finding and 5 small ones, in `docs/plan/small-findings.md`.
 - review read: reviews/s830a-high.md findings 6/6 "A shorter window hides the lock tip for good, although it fits."
 - review read: reviews/s830a-medium-7.md findings 5/5 "mixed-script title loses whole-word keep"
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 - (`src/Dino/DinoReader.App/CLAUDE.md`) A Debug-only method that uses the `Testing` namespace keeps its body under `#if DEBUG`: `[Conditional("DEBUG")]` drops only the calls, the body still compiles, and Release removes that namespace. (Slice 830: docs/plan/slices/830-dino-large-text-and-tall-windows.md)
 
 #### Not yet verified
@@ -81,24 +81,4 @@ No findings skipped: no important finding is open, and the small ones are listed
 - Part A: long titles at the largest text size on Android (that shelf had only 4 books).
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.App/CornerTabs.cs:123 the Slice 704e comment sits above `RefitLabels`, not the method it describes (reviews/s830a-medium.md #1)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1095 Resumed and Activated both fire, so two quick events queue two passes (reviews/s830a-medium.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1062 `SystemTextScale()` duplicates the gate page's text scale helper (reviews/s830a-medium.md #4)
-- src/Dino/DinoReader.Core/ShelfTitleRules.cs:89 a narrow phone tile can reach 5 title lines; not checked on a device (reviews/s830a-medium.md #5)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3136 the fit search measures many times per title on the UI thread (reviews/s830a-medium-2.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3141 on Windows the box is scaled even when the title is drawn unscaled, leaving spare space (reviews/s830a-medium-2.md #3)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3072 the title setup is process-wide and reorder titles do not use `FitTitleLabel` (reviews/s830a-medium-2.md #5)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3116 `Fit()` is about 30 lines doing several things (reviews/s830a-medium-2.md #6)
-- src/Dino/DinoReader.Core/ShelfTitleRules.cs:121 at text scale 1 or less the first unscaled guess is measured twice (reviews/s830a-medium-2.md #8)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3198 `WordProbe` is a process-wide static that each shelf page replaces (reviews/s830a-medium-3.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 the probe does not copy character spacing or text transform (reviews/s830a-medium-3.md #3)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 each fit check writes five probe properties, so the page grid measures again (reviews/s830a-medium-3.md #4)
-- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:288 the "never changes the page's children" test reads only `ConfigureTitles` (reviews/s830a-medium-4.md #1)
-- src/Dino/DinoReader.App/CornerTabs.cs:236 the hint probe has no `NoWrap` (reviews/s830a-medium-5.md #2)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3104 the static `SetupChanged` event holds each title label until its handler is set to null (reviews/s830a-high.md #4)
-- src/Dino/DinoReader.Core/ShelfTitleRules.cs:137 only the word with the most characters is measured, not the widest (reviews/s830a-high.md #5)
-- src/Dino/DinoReader.Core/ShelfTitleRules.cs:142 a title mixing a Latin word with kana or Han keeps no word whole (reviews/s830a-medium-7.md #1)
-- src/Dino/DinoReader.App/CornerTabs.cs:99 a width-only root size change also forgets the cut tip, which may blink once (reviews/s830a-medium-7.md #2)
-- src/Dino/DinoReader.Core/LabelFit.cs:112 a bar column 6 dp wide or less gets the full size, not the floor (reviews/s830a-medium-7.md #3)
-- src/Dino/DinoReader.App/CornerTabs.cs:130 `FitAllBarLabels` fits all the bar names once per name (reviews/s830a-medium-7.md #4)
-- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1189 no test covers the same-key branch calling `ApplyTileSizes`, and the reorder titles on it were not checked (reviews/s830a-medium-7.md #5)
+- 21 lines, moved to docs/plan/small-findings.md

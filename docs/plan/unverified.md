@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 830: Dino: large system text and tall windows keep every word and button in view ([slice](slices/830-dino-large-text-and-tall-windows.md))
+
+- [phone] Part A: Android tablet upright after the last changes (it passed before the last title change and was not rerun).
+- [phone] Part A: a Japanese or Chinese title long enough to wrap.
+- [phone] Part A: the S21.
+- [session] Part A: iOS.
+- [phone] Part A: the reorder view after the last change.
+- [phone] Part A: long titles at the largest text size on Android (that shelf had only 4 books).
+
 ### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail ([slice](slices/834-dino-flows-and-checks-that-fail.md))
 
 - [phone] Nothing here ran on a real phone.
