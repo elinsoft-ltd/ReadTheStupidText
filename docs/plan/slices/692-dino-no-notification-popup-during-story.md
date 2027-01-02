@@ -67,7 +67,7 @@ Owner, 2026-12-20: on a new install they said no to new-book news in onboarding,
 #### Not yet verified
 
 - Verified 2027-01-02, nothing needed from the owner: the real hold-and-sum gate leads to the notification page at first unlock on physical iPhones in released builds. Analytics Engine `dino_usage` (production counts, `notify_ask`, platform ios, arm64): `unlock:yes_allowed` and `unlock:not_now` from a phone on 2026-12-24 (app 1.149.1), `unlock:yes_allowed` from a tablet on 2026-12-29 (1.150.6). `unlock:*` is sent only by the page opened after the first grown-up unlock (`GalleryPage.NotifyAsk.cs` at dino-v1.149.1, `AfterFirstUnlock`; the unlock test hook is `#if DEBUG`).
-- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order (PR #3057, merged after these counts).
+- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order | Nothing to do yet. Once an iPhone build holding Slice 826 part G is on TestFlight (https://testflight.apple.com/v1/app/6825053435), update Dino over your current install, unlock the grown-up lock once and check that only the choose-your-ways page shows, with no notification question or rating card along with it; the agent then marks this done. (needs your iPhone; nothing on this PC drives a real iPhone)
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
 
 #### Small review findings (not fixed)

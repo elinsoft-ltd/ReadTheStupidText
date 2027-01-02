@@ -197,6 +197,10 @@ const GATE_ORIGINS = ["lock", "store_tab", "settings_tab", "playlists_tab", "pre
 // Slice 352: a read's origin (book_opened, read_started) is empty for an older build, else one of READ_ORIGINS.
 const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(READ_ORIGINS, value);
 
+// Slice 826 part B: the Make a passcode page's counts; the word lists mirror PasscodeUsage.Hows and PasscodeUsage.Wheres in the app.
+const PASSCODE_HOWS = ["made", "skipped", "changed", "reset", "left"] as const;
+const PASSCODE_WHERES = ["setup", "update", "settings"] as const;
+
 // Slice 352: "<left>:<right>", both halves on closed lists.
 const pairDetail = (left: readonly string[], right: readonly string[]) => (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -253,6 +257,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   notify_ask: { sources: [NO_BOOK], detail: notifyAskDetail },
   book_list_sync: { sources: [NO_BOOK], detail: pairDetail(BOOK_LIST_SYNC_HOW, BOOK_LIST_SYNC_RESULTS), counts: true, deviceCount: false, seconds: true, language: NO_LANGUAGE }, // Slice 789 part D: `count` is the books the read received, `seconds` the whole seconds it took
   tour_step: { sources: [NO_BOOK], detail: detailIn(TOUR_STEPS) }, // Slice 701 part D
+  passcode_shown: { sources: [NO_BOOK], detail: detailIn(PASSCODE_WHERES) }, // Slice 826 part B
+  passcode_set: { sources: [NO_BOOK], detail: pairDetail(PASSCODE_HOWS, PASSCODE_WHERES) }, // Slice 826 part B: "<how>:<where>", never the numbers
+  passcode_wait: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 826 part B: the 5th wrong try starts the wait
   // Slice 596: the background downloads; about no book, so no title and no id, and no language.
   shelf_arrived: { sources: [NO_BOOK], detail: pairDetail(SHELF_READY, BOOK_QUALITIES), language: NO_LANGUAGE },
   download_plan: { sources: [NO_BOOK], detail: pairDetail(PLAN_DEVICES, DOWNLOAD_PLANS), language: NO_LANGUAGE },

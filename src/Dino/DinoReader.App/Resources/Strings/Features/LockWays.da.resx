@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Passcode_Title" xml:space="preserve"><value>Lav en adgangskode</value></data>
+  <data name="Passcode_TitleAgain" xml:space="preserve"><value>Skriv den en gang til</value></data>
+  <data name="Passcode_TitleSaved" xml:space="preserve"><value>Adgangskoden er gemt</value></data>
+  <data name="Passcode_Sub" xml:space="preserve"><value>{0} tal, som dit barn ikke kender.</value></data>
+  <data name="Passcode_SubAgain" xml:space="preserve"><value>De samme {0} tal igen.</value></data>
+  <data name="Passcode_SubSaved" xml:space="preserve"><value>Brug den, når du vil låse Dino op.</value></data>
+  <data name="Passcode_Mismatch" xml:space="preserve"><value>De to passede ikke sammen. Start forfra.</value></data>
+  <data name="Passcode_Typed" xml:space="preserve"><value>{0} af {1} tal skrevet</value></data>
+  <data name="Passcode_Skip" xml:space="preserve"><value>Spring adgangskoden over</value></data>
+</root>
