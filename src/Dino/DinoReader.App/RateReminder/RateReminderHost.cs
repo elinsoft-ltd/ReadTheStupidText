@@ -265,8 +265,9 @@ internal static class RateReminderHost
 	/// Slice 827: the "Rate Dino" row in Settings. It stops the card for good at the tap (also when the store cannot open), then opens the same place as the card's button, inside the visit guard
 	/// so leaving for the store does not count as leaving the lock. Settings is only reachable by a parent, and the opener asks the lock again right before any link opens.
 	/// </summary>
-	public static async Task OpenFromSettingsAsync()
+	public static async Task OpenFromSettingsAsync(Sirous.Reading.Mobile.Shared.Waiting.WaitController wait)
 	{
+		UiUsage.Tap(UiControls.RateDino); // Slice 827: how many people go to rate from Settings
 		Schedule.OnRate();
 		Log($"settings row tapped {Schedule.Describe()}");
 		GrownUpMode? mode = IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
@@ -274,8 +275,15 @@ internal static class RateReminderHost
 		{
 			await VisitGuard.WhileAsync("rate-settings", async () =>
 			{
-				RateStoreWaitResult ended = await RateStoreWait.RunAsync(RateOpener.OpenAsync, () => mode is { IsGrownUp: true }, StoreWait, CancellationToken.None);
+				// Windows: the Store dialog can take seconds; over 500 ms the shared wait overlay shows and its Cancel cancels the token (nothing opens late).
+				RateStoreWaitResult ended = await wait.RunAsync(Sirous.Reading.Application.Reading.WaitStage.GettingFile, SettingsRowLine(), canCancel: true,
+					token => RateStoreWait.RunAsync(RateOpener.OpenAsync, () => mode is { IsGrownUp: true }, StoreWait, token));
 				Log($"settings store wait ended: {ended}");
+				if (ended == RateStoreWaitResult.TimedOut)
+				{
+					DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+				}
+
 				return ended;
 			});
 		}

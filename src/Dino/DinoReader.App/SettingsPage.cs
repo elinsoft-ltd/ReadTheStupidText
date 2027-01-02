@@ -440,7 +440,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 
 	// Slice 827: opens the store's rating place the card's button opens, and stops the card for good.
 	private Grid RateDinoRow() =>
-		SettingsRows.BuyRow(AppResources.RateReminder_Rate, RateReminderHost.SettingsRowLine(), BuyingRowIcons.ExternalLink(), RateReminderHost.OpenFromSettingsAsync, _busy, RateDinoRowId);
+		SettingsRows.BuyRow(AppResources.RateReminder_Rate, RateReminderHost.SettingsRowLine(), BuyingRowIcons.ExternalLink(), () => RateReminderHost.OpenFromSettingsAsync(_wait), _busy, RateDinoRowId);
 
 	private Grid BackupRow() => SettingsRows.NavRow(AppResources.Backup_Title, null, OpenAsync<BackupPage>, _busy);
 

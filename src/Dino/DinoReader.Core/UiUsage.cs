@@ -165,6 +165,9 @@ public static class UiControls
 
     /// <summary>Slice 724 part B: the three choices of the rate popup (a tap outside, Back and Esc count as <see cref="NotNow"/>).</summary>
     public const string Rate = "rate";
+
+    /// <summary>Slice 827: the "Rate Dino" row at the end of Settings.</summary>
+    public const string RateDino = "rate_dino";
     public const string NotNow = "not_now";
     public const string Never = "never";
 
@@ -195,7 +198,7 @@ public static class UiControls
     public static readonly IReadOnlyList<string> All =
     [
         Play, Pause, Stop, NextPage, PreviousPage, Sentence, Back, Close, Done, Cancel, Confirm, Next, Skip, SkipAll, TryIt, Continue, Retry, Save, Restore, Send, CopyCode, Update, Download, Delete,
-        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, NotNow, Never,
+        Filter, Language, Voice, Speed, Mode, Book, BookMore, ReadNow, Record, OpenCorner, TabBooks, TabStore, TabSettings, TabPlaylists, SettingsRow, Toggle, Reorder, Pick, Dismiss, GateKey, SeeStories, Rate, RateDino, NotNow, Never,
         PlusYearly, PlusMonthly, PlusContinue, Terms, Privacy, ManageSubscription, AllBooksOpen, AllBooksClose, FilterOpen, FilterClear,
         LikeSeeAll, Connect, More, Main, Ok, HighOnly, CoverRetry, NotReady,
     ];

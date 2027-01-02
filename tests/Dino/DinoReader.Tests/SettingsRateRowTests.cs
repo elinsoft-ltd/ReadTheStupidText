@@ -1,4 +1,5 @@
 using DinoReader.BookBuilder;
+using DinoReader.Core;
 using Xunit;
 
 namespace DinoReader.Tests;
@@ -38,13 +39,41 @@ public class SettingsRateRowTests
     public void A_tap_stops_the_card_first_then_opens_the_cards_own_opener_inside_the_visit_guard()
     {
         string host = Read("RateReminder", "RateReminderHost.cs");
-        int start = host.IndexOf("public static async Task OpenFromSettingsAsync()", StringComparison.Ordinal);
-        string method = host[start..host.IndexOf("Debug hook: make the next unlock", start, StringComparison.Ordinal)];
+        string method = SettingsMethod(host);
 
         int stop = method.IndexOf("Schedule.OnRate();", StringComparison.Ordinal);
         int guard = method.IndexOf("VisitGuard.WhileAsync", StringComparison.Ordinal);
         int open = method.IndexOf("RateOpener.OpenAsync", StringComparison.Ordinal);
         Assert.True(stop >= 0 && guard > stop && open > guard);
+    }
+
+    private static string SettingsMethod(string host)
+    {
+        int start = host.IndexOf("public static async Task OpenFromSettingsAsync(", StringComparison.Ordinal);
+        return host[start..host.IndexOf("Debug hook: make the next unlock", start, StringComparison.Ordinal)];
+    }
+
+    [Fact]
+    public void A_tap_on_the_row_is_counted_as_rate_dino_before_anything_else()
+    {
+        string method = SettingsMethod(Read("RateReminder", "RateReminderHost.cs"));
+
+        Assert.Equal("rate_dino", UiControls.RateDino);
+        Assert.Contains(UiControls.RateDino, UiControls.All);
+        Assert.True(method.IndexOf("UiUsage.Tap(UiControls.RateDino)", StringComparison.Ordinal) is >= 0 and var tap && tap < method.IndexOf("Schedule.OnRate();", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_store_wait_from_Settings_shows_the_shared_overlay_with_Cancel_wired_to_the_token()
+    {
+        string method = SettingsMethod(Read("RateReminder", "RateReminderHost.cs"));
+        string page = Read("SettingsPage.cs");
+
+        Assert.Contains("wait.RunAsync(", method);
+        Assert.Contains("canCancel: true", method);
+        Assert.Contains("token => RateStoreWait.RunAsync(RateOpener.OpenAsync", method);
+        Assert.DoesNotContain("CancellationToken.None", method);
+        Assert.Contains("RateReminderHost.OpenFromSettingsAsync(_wait)", page);
     }
 
     [Fact]
