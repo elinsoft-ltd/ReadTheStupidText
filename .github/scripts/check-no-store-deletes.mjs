@@ -27,7 +27,7 @@ export const DELETE_RULES = [
     { name: 'REST DELETE (PowerShell)', pattern: /-Method\s+['"]?Delete\b/i },
     { name: 'S3 delete', pattern: /DeleteObjects?(?:Command)?\b|\bdelete-objects?\b|\baws\s+s3\s+(?:rm|rb)\b|\bs3api\s+delete/ },
     { name: 'rclone delete', pattern: /\brclone\s+(?:delete|deletefile|purge|sync|move)\b/ },
-    { name: 'R2 binding delete', pattern: /\b(?:DOWNLOADS|bucket|r2|R2)\.delete\(/ },
+    { name: 'R2 binding delete', pattern: /(?:\b(?:DOWNLOADS|FREE_BUCKET|bucket|r2|R2)|\[\s*['"`](?:DOWNLOADS|FREE_BUCKET)['"`]\s*\])\s*[?!]?\.\s*delete\s*\(/ }, // `.`, `?.` and `!.`; the binding by name or as `env['NAME']`
 ];
 
 /** Not judged: the docs, the books (only the two folders at the root: tools/dino/content/ holds real bucket scripts), installed packages, tests, this check and generated types. */

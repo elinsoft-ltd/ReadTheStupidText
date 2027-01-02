@@ -31,6 +31,20 @@ test('a delete through a helper that takes the method as an argument, in any scr
     assert.deepEqual(found('tools/a.psm1', "$FreeBucket = 'dino-free-files'\nInvoke-RestMethod -Uri $u -Method Delete"), ['REST DELETE (PowerShell)']);
 });
 
+test('a binding delete in any spelling of the Worker\'s code is found', () => {
+    const spellings = [
+        'await env.DOWNLOADS?.delete(key);',
+        'await env.DOWNLOADS!.delete(key);',
+        'await env["DOWNLOADS"].delete(key);',
+        "await env['DOWNLOADS']?.delete(key);",
+        'await env.FREE_BUCKET.delete(key);',
+        'await env.FREE_BUCKET?.delete(key);',
+        'await env["FREE_BUCKET"]!.delete(key);',
+        'const bucket = env.DOWNLOADS;\nawait bucket?.delete(key);',
+    ];
+    for (const text of spellings) assert.deepEqual(found('w.ts', text), ['R2 binding delete'], text);
+});
+
 test('the line number is reported', () => {
     const [item] = findStoreDeletes([{ path: 'a.mjs', text: "// dino-free-files\n\nawait api({ method: 'DELETE' });" }]);
     assert.deepEqual(item, { path: 'a.mjs', line: 3, rule: 'REST DELETE (fetch)' });

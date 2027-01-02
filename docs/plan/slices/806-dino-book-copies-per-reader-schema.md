@@ -169,6 +169,17 @@ Part B, batch 1 (PR #3055). No fixer report file was read; the fix was read in t
 - Applied: reviews/s806b-high.md #1 in `611870195` (withdraw first, the public cleanup only reports), confirmed by reviews/s806b-medium.md (0 important).
 - Small, not fixed: s806b-high.md #2 to #7 and s806b-medium.md #1 to #3 (the CLAUDE.md wording before B3 and B4 are done, `withdrawnAt` rewritten by a second withdrawal, no cache of the not-found verdict in `files-gate.ts`, a broad skip regex in `check-no-store-deletes.mjs`, the cleanup error text "retried next run" and a missing mixed-failure test; B3 removes the cleanup).
 
+Part B, B3 and B4 (PR #3070). No fixer report file was read.
+
+- review read: reviews/s806b-b3-high.md findings 6/6 "A binding delete written in the Worker's own style (`env.DOWNLOADS?.delete(key)`) passes the new gate"
+- Applied: reviews/s806b-b3-high.md #1 (the binding-delete rule takes `?.`, `!.` and the bracket forms). Not caught still: `["delete"]` and a call split over two lines.
+- Skipped #2 (`reviews/s806b-b3-high.md`): "Other delete spellings also pass" - small.
+- Skipped #3 (`reviews/s806b-b3-high.md`): "The publish job still gets the purge token that nothing reads" - small.
+- Skipped #4 (`reviews/s806b-b3-high.md`): "The rule file still says a delisted story has its `meta.json` deleted" - small, reworded in the index pass.
+- Skipped #5 (`reviews/s806b-b3-high.md`): "The comment points to `freeBucketApi.remove`" - small.
+- Skipped #6 (`reviews/s806b-b3-high.md`): "Comments still speak of deletes that no longer happen" - small.
+- Known: if a book turns paid and its publish then fails, the public host serves its last free files until the paid `meta.json` is up (the book is still listed as free until then).
+
 Part A. Every important finding was applied; no fixer report file was read.
 
 - review read: reviews/s806a-high.md findings 9/9 "which drops listening tracks once an older edition is chosen"
