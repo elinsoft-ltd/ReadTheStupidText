@@ -1,5 +1,6 @@
 # Slice 735: a take that did not save is never dropped. The first take's save is made to fail once (record-state clips=fail-next-save, Debug only); the page says it was not saved and offers Try again; Try again saves it, and Next then moves on with one clip held.
-# Runs on Android and the iOS simulator (the text is the app's English words; no coordinates).
+# android-only: its test commands go to the running app as launch arguments, which do not arrive on the iPhone simulator, and the simulator has no microphone (Slice 825 part C; the iPhone half stays in docs/plan/unverified.md under Slice 735).
+# Runs on Android (the text is the app's English words; no coordinates).
 # To see it fail against the old behaviour: before this slice there was no "was not saved" message and no Try again, and the failed take was lost on Next.
 # expect-log: HOOK test-store ok offline
 # expect-log: HOOK record-state save-will-fail

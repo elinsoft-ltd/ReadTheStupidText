@@ -11,6 +11,14 @@ export const MAX_FLOWS = 12;
 /** The only flow a release_spans run may start: a Release build has no test hooks, and this flow needs none (Slice 672). */
 export const STALL_FLOW = `${FLOW_DIR}ios-release-stall-spans.yaml`;
 const RUN_ALONE = /^#\s*run-alone:\s*(\S.*?)\s*$/m;
+// Slice 825 part C: a flow that cannot run on the iPhone simulator carries one fixed comment line, `# android-only: <reason>`, and is refused in any list.
+const ANDROID_ONLY = /^#\s*android-only:\s*(\S.*?)\s*$/m;
+
+/** The reason a flow gives for running on Android only, or null when its text carries no marker. */
+export function androidOnlyReason(text) {
+    const match = ANDROID_ONLY.exec(String(text ?? ''));
+    return match ? match[1] : null;
+}
 
 /** The flows of the raw input: comma, space or newline separated, empty entries dropped. */
 export function splitFlows(input) {
@@ -32,6 +40,14 @@ function pathProblem(flow) {
 
 function entryProblem(flow, exists) {
     return pathProblem(flow) ?? (exists(flow) ? null : `no such flow file: ${flow}`);
+}
+
+function androidOnlyProblem(flows, read) {
+    for (const flow of flows) {
+        const reason = androidOnlyReason(read(flow));
+        if (reason) return `${flow} runs on Android only and is not run on the iPhone simulator: ${reason}. Take it out of the list.`;
+    }
+    return null;
 }
 
 function batchProblem(flows, read) {
@@ -57,7 +73,7 @@ export function checkFlows(input, { exists, read, releaseSpans = false }) {
     }
     if (flows.length === 0) return { error: 'no flow given' };
     if (flows.length > MAX_FLOWS) return { error: `at most ${MAX_FLOWS} flows per run, got ${flows.length}` };
-    const problem = (releaseSpans ? releaseSpansProblem(flows) : null) ?? batchProblem(flows, read);
+    const problem = androidOnlyProblem(flows, read) ?? (releaseSpans ? releaseSpansProblem(flows) : null) ?? batchProblem(flows, read);
     return problem ? { error: problem } : { flows };
 }
 

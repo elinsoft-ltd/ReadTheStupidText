@@ -6,6 +6,7 @@
 #   4 Esc -> back out of the Record screen (before R: R may raise the microphone consent prompt, a window outside the app)
 #   (Slice 701 part B: in a full run dino-onboarding-keys already denied the prompt on the voice step, so stage 5 finds consent decided; alone, stage 5 is the first use of the microphone and denies the prompt itself.)
 #   5 reopen, R last -> the trace line "Dino keyboard: R used" AND a recording state (Stop button) or the app's "Microphone is off" alert; the system consent prompt, if it shows, is denied through its UIA button first (Slice 319), the window that has focus after R is named; R again stops
+#   6 back to the plain shelf: Esc out, wait for the book's sheet that the app opens again, close it
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName, [Parameter(Position = 1)] [string] $AlertTextsBase64)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -193,13 +194,27 @@ function Add-Result {
         $script:Results += "FAIL $Name $($_.Exception.Message) UI: $ui RECORD TRACE: $recordLines"
     }
 }
+function Close-ReopenedSheet {
+    # Back from the Record intro opens the book's sheet again a moment later (GalleryPage, by design), and the shelf's lock is visible to UIA under it: the next check's first click would only close the sheet.
+    # Esc is pressed only while the sheet shows, since Esc on the plain shelf can ask to close the app. Returns a note naming what happened.
+    try { Wait-Until { Find-Visible 'BookSheetClose' } 5 'no sheet' | Out-Null } catch { return 'no book sheet reopened' }
+    foreach ($attempt in 1, 2) {
+        if (Find-Visible 'BookSheetClose') { Press-Key $VkEscape }
+        try {
+            Wait-Until { -not (Find-Visible 'BookSheetClose') -and (Find-Visible 'GalleryLock') } 5 'the sheet to close' | Out-Null
+            return "the reopened book sheet closed (Esc x$attempt)"
+        } catch { $null = $_ }
+    }
+    throw "the book's sheet (BookSheetClose) that reopened after the Record intro did not close with Esc, so the next check would not start on the plain shelf"
+}
 function Reset-ToGallery {
-    # A failed stage can leave the Record screen (mic live) or the intro open: Esc back out until a gallery button shows, so the next check starts from the shelf.
+    # A failed stage can leave the Record screen (mic live) or the intro open: Esc back out until the shelf's lock shows, then close the sheet that reopens, so the next check starts on the plain shelf.
     for ($i = 0; $i -lt 5; $i++) {
-        try { if (Find-Visible 'GalleryLock') { return } } catch { $null = $_ }   # the lock is on the one shelf, locked or not (Slice 418)
-        try { Press-Key $VkEscape } catch { return }
+        if (Find-Visible 'GalleryLock') { return Close-ReopenedSheet }   # the lock is on the one shelf, locked or not (Slice 418)
+        Press-Key $VkEscape
         Start-Sleep -Milliseconds 800
     }
+    throw 'the shelf (GalleryLock) did not show after 5 presses of Esc'
 }
 
 Invoke-Check -ResultFile $ResultFile -Body {
@@ -308,7 +323,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         }
         $detail
     }
-    Reset-ToGallery # always, so the next check starts from the shelf with the mic off, even when every stage passed
+    Add-Result 'back-to-shelf' { Reset-ToGallery } # always, so the next check starts from the plain shelf with the mic off, even when every stage passed
     $trace = (Get-TraceLines | Select-Object -Last 15) -join ' | '
     $text = ($script:Results -join "`n") + "`nTRACE: $trace"
     if ($script:Results | Where-Object { $_ -like 'FAIL*' }) { throw $text }
