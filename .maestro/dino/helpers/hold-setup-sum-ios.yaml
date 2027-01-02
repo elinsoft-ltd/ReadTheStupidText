@@ -1,0 +1,14 @@
+# Slice 826 part F: holds the ring of the gate sheet that setup opens on an iPhone (a helper of setup-lock-continue-tap.yaml). The ring has no id on iOS, so it is pressed by a still swipe, as hold-grown-up-gate-ios.yaml does.
+appId: uk.sirous.dinoreader.dbg
+name: Hold the ring of the setup sum on iOS (helper)
+---
+- extendedWaitUntil:
+    visible: "Press and hold for 1 second.*|.*برای ۱ ثانیه.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 74%
+    end: 50%, 74%
+    duration: 3600
+- extendedWaitUntil:
+    notVisible: "Press and hold for 1 second.*|.*برای ۱ ثانیه.*"
+    timeout: 15000

@@ -75,9 +75,8 @@ onFlowComplete:
 - assertVisible:
     id: LockWaysWarning
 - takeScreenshot: 826f-setup-lock-fa
-- tapOn:
-    id: OnboardingLockContinue
-    waitToSettleTimeoutMs: 800
+- runFlow:
+    file: helpers/setup-lock-continue-tap.yaml
 - extendedWaitUntil:
     visible:
       id: PasscodeTitle
