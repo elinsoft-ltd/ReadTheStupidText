@@ -28,10 +28,10 @@
 
 **Built (2027-01-02, PR #3086):**
 - A1: `after-onboarding-shelf-store` imports `good-enough` as the family's book; passed twice on the Android emulator.
-- A2: passed on the iPhone simulator (run 53303715620); a second run is queued (queue #181).
+- A2: passed twice on the iPhone simulator (runs 53303715620, 53307697533).
 - A3: `ios-store-story-language` passed twice on the iPhone simulator (runs 53296830766, 53300922319).
 - A4: both `high-res-choice` flows wait 180 s; each passed twice on the emulator.
-- A5: the whole flow ran through the member badge and sheet once on Android, as a copy of the flow with the same change.
+- A5: the whole flow passed twice on the Android emulator.
 - B1: `OnboardingVoicePage.cs` writes `Dino voice step:` lines to `window-trace.log`, and the check's failure message carries them. `dino-onboarding-keys` passed 10 times in a row on the Windows VM. The failure did not come back, so its cause is still unknown.
 - B2: nine forced runs; medians: group 1 68 s (3441 cases), group 2 102 s (97), group 3 19 s (7357). GitHub's `suite` job passed (run 53297143908).
 
@@ -50,9 +50,11 @@
 - Skipped #3 (`reviews/s834-medium.md`): "once per imported book" - small, and the review gate fixes only important findings
 - Skipped #4 (`reviews/s834-medium.md`): "another group that picks the class" - small, and the review gate fixes only important findings
 
+**Checks after the record above:** A2 passed its second iPhone run too (run 53307697533). A5: `dino-plus-page.yaml` itself passed twice on the Android emulator, its markers checked.
+
 #### Not yet verified
-- [session] A2: the second iPhone run of `ios-shelf-new-books` (queue #181) has no result yet.
-- [phone] A5: `dino-plus-page.yaml` itself has not passed twice; one run of a copy with the same change, on Android.
+- [phone] Nothing here ran on a real phone.
+- [session] `high-res-limited-then-wifi.yaml` was not run.
 
 #### Small review findings (not fixed)
 - .maestro/dino/high-res-limited-then-wifi.yaml:36 still fetches the `fa` pack and likely fails the same way (read, not run) (reviews/s834-medium.md #1)
