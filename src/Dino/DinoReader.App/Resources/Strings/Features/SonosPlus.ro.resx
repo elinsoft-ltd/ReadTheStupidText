@@ -7,7 +7,7 @@
   <data name="SonosPlus_Offer" xml:space="preserve"><value>Sonos are nevoie de Dino Plus. Cu Dino Plus, toate cărțile se aud pe boxele tale, chiar și cele gratuite.</value></data>
   <data name="SonosPlus_SeePlans" xml:space="preserve"><value>Vezi Dino Plus</value></data>
   <data name="SonosPlus_StoreNotReached" xml:space="preserve"><value>Dino nu a putut verifica planul tău la magazin. Verifică conexiunea la internet și încearcă din nou.</value></data>
-  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: mai sunt {0} zile, până pe {1}.</value></data>
+  <data name="SonosPlus_DaysLeft" xml:space="preserve"><value>Dino Plus: zile rămase: {0}, până pe {1}.</value></data>
   <data name="SonosPlus_DayLeft" xml:space="preserve"><value>Dino Plus: mai este 1 zi, până pe {0}.</value></data>
   <data name="SonosPlus_EndsToday" xml:space="preserve"><value>Perioada ta actuală Dino Plus se termină astăzi.</value></data>
   <data name="SonosPlus_Reconnect" xml:space="preserve"><value>Sonos îți cere să te conectezi din nou la fiecare 3 luni.</value></data>

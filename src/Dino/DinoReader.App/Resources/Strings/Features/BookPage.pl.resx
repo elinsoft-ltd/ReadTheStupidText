@@ -19,7 +19,7 @@
   <data name="BookPage_SortAZ" xml:space="preserve"><value>A–Z</value></data>
   <data name="BookPage_SortBy" xml:space="preserve"><value>Sortuj: {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>Jeśli podoba Ci się ta</value></data>
-  <data name="BookPage_Pages" xml:space="preserve"><value>{0} stron</value></data>
+  <data name="BookPage_Pages" xml:space="preserve"><value>Stron: {0}</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>Na Twojej półce</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>Wczytywanie obrazka</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>O tej książce</value></data>

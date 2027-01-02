@@ -37,6 +37,15 @@ public static class UiFlow
 	/// <summary>The direction of a screen: always left to right.</summary>
 	public static readonly FlowDirection Screen = FlowDirection.LeftToRight;
 
+	/// <summary>The direction of an app text that can start with a Latin name (Slice 838 part B): from the app language, never from its first letter.</summary>
+	public static FlowDirection ForAppLanguage => UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+	/// <summary>
+	/// Android takes a paragraph's direction from its first strong letter even in a right-to-left label, so a Farsi or Arabic app text is also
+	/// isolated right to left (as the language card isolates a name). Other languages: the text as it is.
+	/// </summary>
+	public static string Directed(string text) => UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text;
+
 	/// <summary>The direction of one piece of text: right to left when its first strong letter is Arabic-script or Hebrew.</summary>
 	public static FlowDirection ForText(string? text) =>
 		TextDirection.StartsRightToLeft(text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;

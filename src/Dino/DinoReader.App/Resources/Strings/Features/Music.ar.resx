@@ -24,7 +24,7 @@
   <data name="Music_RepeatTitle" xml:space="preserve"><value>المقطوعة المراد تكرارها</value></data>
   <data name="Music_PlaylistTitle" xml:space="preserve"><value>قائمة التشغيل</value></data>
   <data name="Music_Reset" xml:space="preserve"><value>إعادة قائمة داينو</value></data>
-  <data name="Music_WholePlaylist" xml:space="preserve"><value>كل القائمة · {0} مقطوعات</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>كل القائمة · المقطوعات: {0}</value></data>
   <data name="Music_CreditsTitle" xml:space="preserve"><value>حقوق الموسيقى</value></data>
   <data name="Music_MoveTrack" xml:space="preserve"><value>نقل {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>تشغيل {0}</value></data>
@@ -47,6 +47,6 @@
   <data name="Music_TooBig" xml:space="preserve"><value>هذا الملف كبير جدًا (أكثر من {0} ميغابايت). استخدم ملف MP3 أو M4A.</value></data>
   <data name="Music_WrongKind" xml:space="preserve"><value>اختر ملف MP3 أو M4A أو WAV.</value></data>
   <data name="Music_CantPlay" xml:space="preserve"><value>لا يستطيع دينو تشغيل هذا الملف.</value></data>
-  <data name="Music_Full" xml:space="preserve"><value>لديك بالفعل {0} ملفات خاصة بك. أزل واحدًا لإضافة آخر.</value></data>
+  <data name="Music_Full" xml:space="preserve"><value>ملفاتك الخاصة: {0}، وهذا هو الحد. أزل واحدًا لإضافة آخر.</value></data>
   <data name="Music_Copying" xml:space="preserve"><value>جارٍ إضافة موسيقاك…</value></data>
 </root>

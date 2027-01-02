@@ -462,7 +462,8 @@ public sealed class SonosLinkWiringTests
             Assert.Matches($@"\b{name}\b", directed);
         }
 
-        Assert.Contains("UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight", directed);
+        Assert.Contains("FlowDirection direction = UiFlow.ForAppLanguage;", directed);
+        Assert.Contains("UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight", App("UiCulture.cs")); // Slice 838 part B: the rule moved to UiFlow
         Assert.DoesNotContain("FlowDirection=", App("SonosLinkPage.xaml"));
     }
 
@@ -472,7 +473,8 @@ public sealed class SonosLinkWiringTests
     {
         string page = App("SonosLinkPage.xaml.cs");
 
-        Assert.Contains("UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text", page);
+        Assert.Contains("UiFlow.Directed(text)", page);
+        Assert.Contains("UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text", App("UiCulture.cs")); // Slice 838 part B: the rule moved to UiFlow
         Assert.DoesNotMatch(@"\.Text = (?!Directed\()", page);
     }
 

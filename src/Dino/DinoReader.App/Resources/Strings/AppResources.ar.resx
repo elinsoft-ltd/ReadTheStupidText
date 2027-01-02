@@ -8,7 +8,7 @@
   <data name="Common_Cancel" xml:space="preserve"><value>إلغاء</value></data>
   <data name="ShelfAudio_Getting" xml:space="preserve"><value>جارٍ تحضير الصوت بلغة {0} لكتبك</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_NoneOne" xml:space="preserve"><value>{0} ليس له صوت بلغة {1} بعد. سيُقرأ بصوته الخاص بعد تنزيله.</value><comment>Machine draft: needs native review</comment></data>
-  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} و{2} كتب أخرى ليس لها صوت بلغة {1} بعد. ستُقرأ بصوتها الخاص بعد تنزيله.</value><comment>Machine draft: needs native review</comment></data>
+  <data name="ShelfAudio_NoneMany" xml:space="preserve"><value>{0} وكتب أخرى ({2}) ليس لها صوت بلغة {1} بعد. ستُقرأ بصوتها الخاص بعد تنزيله.</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_WaitingInternet" xml:space="preserve"><value>في انتظار الإنترنت…</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_Preparing" xml:space="preserve"><value>جارٍ التحضير…</value><comment>Machine draft: needs native review</comment></data>
   <data name="ShelfAudio_Failed" xml:space="preserve"><value>تعذّر تنزيل بعض الصوت بلغة {0} حتى الآن. سيحاول داينو مرة أخرى لاحقًا.</value><comment>Machine draft: needs native review</comment></data>
@@ -36,9 +36,9 @@
   <data name="Gallery_PagesSummary" xml:space="preserve"><value>{0} · ترتيب وإضافة وحذف</value></data>
   <data name="Gallery_DeleteTitle" xml:space="preserve"><value>حذف «{0}»؟</value></data>
   <data name="Gallery_PagesRead_One" xml:space="preserve"><value>تمت قراءة {0} صفحة</value></data>
-  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>تمت قراءة {0} صفحات</value></data>
+  <data name="Gallery_PagesRead_Other" xml:space="preserve"><value>الصفحات المقروءة: {0}</value></data>
   <data name="Gallery_CharactersFound_One" xml:space="preserve"><value>تم العثور على {0} شخصية</value></data>
-  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>تم العثور على {0} شخصيات</value></data>
+  <data name="Gallery_CharactersFound_Other" xml:space="preserve"><value>الشخصيات التي وُجدت: {0}</value></data>
   <data name="Delete_Body" xml:space="preserve"><value>ستُحذف صفحاتها وصورها وأصواتها من هذا الهاتف.</value></data>
   <data name="Delete_FailedTitle" xml:space="preserve"><value>تعذّر حذف هذه القصة</value></data>
   <data name="Delete_FailedBody" xml:space="preserve"><value>ما زال شيء ما يستخدم ملفاتها. حاول مرة أخرى بعد قليل.</value></data>
@@ -53,7 +53,7 @@
   <data name="Store_Tag_New" xml:space="preserve"><value>جديد</value></data>
   <data name="Store_Tag_KidsFavourite" xml:space="preserve"><value>المفضل لدى الأطفال</value></data>
   <data name="Store_Tag_Popular" xml:space="preserve"><value>شائع</value></data>
-  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} دقيقة</value></data>
+  <data name="Store_LengthMinutes" xml:space="preserve"><value>{0} د</value></data>
   <data name="Store_Footer" xml:space="preserve"><value>مجانية وبلا حساب. لا يُرسَل أي شيء عنك أو عن طفلك.</value></data>
   <data name="Store_OfflineTitle" xml:space="preserve"><value>أنت غير متصل بالإنترنت</value></data>
   <data name="Store_OfflineBody" xml:space="preserve"><value>يحتاج المتجر إلى الإنترنت. القصص الموجودة على الرف تُقرأ بدونه.</value></data>
@@ -80,7 +80,7 @@
   <data name="Backup_RestoreButton" xml:space="preserve"><value>اختيار ملف نسخة احتياطية</value></data>
   <data name="Backup_Footer" xml:space="preserve"><value>لا يذهب الملف إلا إلى حيث ترسله. لا يحتفظ Dino بأي نسخة على الإنترنت.</value></data>
   <data name="Backup_Restored_One" xml:space="preserve"><value>تمت استعادة {0} قصة</value></data>
-  <data name="Backup_Restored_Other" xml:space="preserve"><value>تمت استعادة {0} قصة</value></data>
+  <data name="Backup_Restored_Other" xml:space="preserve"><value>القصص المستعادة: {0}</value></data>
   <data name="Backup_Added" xml:space="preserve"><value>أُضيفت إلى الرف</value></data>
   <data name="Backup_Skipped" xml:space="preserve"><value>موجودة بالفعل، تم تخطيها</value></data>
   <data name="Backup_Damaged" xml:space="preserve"><value>تعذّرت قراءتها</value></data>
@@ -193,7 +193,7 @@
   <data name="Rec_Start" xml:space="preserve"><value>تسجيل</value></data>
   <data name="Rec_Redo" xml:space="preserve"><value>إعادة التسجيل</value></data>
   <data name="Rec_UseVoice" xml:space="preserve"><value>اقرأ بصوتي</value></data>
-  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>تم تسجيل {0} من {1} صفحات. باقي الصفحات تستخدم أصوات داينو.</value></data>
+  <data name="Rec_UseVoiceHint" xml:space="preserve"><value>الصفحات المسجّلة: {0} من {1}. باقي الصفحات تستخدم أصوات داينو.</value></data>
   <data name="Rec_NoMicTitle" xml:space="preserve"><value>الميكروفون مغلق</value></data>
   <data name="Rec_NoMic" xml:space="preserve"><value>اسمح بالميكروفون لتطبيق Dino: Kids Books &amp; Stories في إعدادات جهازك، ثم حاول مجدداً.</value></data>
   <data name="Rec_Failed" xml:space="preserve"><value>لم ينجح التسجيل. حاول مرة أخرى.</value></data>
@@ -214,7 +214,7 @@
   <data name="Record_ModePage" xml:space="preserve"><value>صفحات كاملة</value></data>
   <data name="Record_Who" xml:space="preserve"><value>من ستسجّل؟</value></data>
   <data name="Record_Storyteller" xml:space="preserve"><value>الراوي</value></data>
-  <data name="Record_Lines" xml:space="preserve"><value>{0} أسطر</value></data>
+  <data name="Record_Lines" xml:space="preserve"><value>الأسطر: {0}</value></data>
   <data name="Record_OfCount" xml:space="preserve"><value>{0} من {1}</value></data>
   <data name="Record_Language" xml:space="preserve"><value>التسجيل بلغة</value></data>
   <data name="Record_LanguagePages" xml:space="preserve"><value>{0} من {1}</value></data>
@@ -246,8 +246,8 @@
   <data name="Record_Rest" xml:space="preserve"><value>سجّل الباقي</value></data>
   <data name="Record_Again" xml:space="preserve"><value>سجّل من جديد من البداية</value></data>
   <data name="Record_YourRecordings" xml:space="preserve"><value>تسجيلاتك · {0} من {1}</value></data>
-  <data name="Record_LinesRecorded" xml:space="preserve"><value>تم تسجيل {0} من {1} أسطر</value></data>
-  <data name="Record_PagesRecorded" xml:space="preserve"><value>تم تسجيل {0} من {1} صفحات</value></data>
+  <data name="Record_LinesRecorded" xml:space="preserve"><value>الأسطر المسجّلة: {0} من {1}</value></data>
+  <data name="Record_PagesRecorded" xml:space="preserve"><value>الصفحات المسجّلة: {0} من {1}</value></data>
   <data name="Record_RestByDino" xml:space="preserve"><value>يقرأ داينو الباقي. يبقى صوتك على هذا الهاتف.</value></data>
   <data name="Record_RestByDinoDevice" xml:space="preserve"><value>يقرأ داينو الباقي. يبقى صوتك على هذا الجهاز.</value></data>
   <data name="Record_You" xml:space="preserve"><value>أنت</value></data>
@@ -356,7 +356,7 @@
   <data name="Store_NothingBought_Microsoft" xml:space="preserve"><value>لم يتم شراء أي شيء بحساب Microsoft هذا بعد.</value></data>
   <data name="Store_BoughtItAlready" xml:space="preserve"><value>اشتريته من قبل؟ استعادة المشتريات</value></data>
   <data name="Store_Restored_One" xml:space="preserve"><value>تمت استعادة كتاب واحد. إنه على الرف.</value></data>
-  <data name="Store_Restored_Other" xml:space="preserve"><value>تمت استعادة {0} كتب. أصبحت على الرف.</value></data>
+  <data name="Store_Restored_Other" xml:space="preserve"><value>الكتب المستعادة: {0}. أصبحت على الرف.</value></data>
   <data name="Store_ServerErrorTitle" xml:space="preserve"><value>المتجر يواجه مشكلة</value></data>
   <data name="Store_RestorePurchases" xml:space="preserve"><value>استعادة المشتريات</value></data>
   <data name="Store_RedeemCode" xml:space="preserve"><value>استبدال رمز</value></data>
@@ -395,9 +395,9 @@
   <data name="Sub_FixPayment" xml:space="preserve"><value>إصلاح الدفع</value></data>
   <data name="Sub_EndedTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
   <data name="Sub_EndedBody_One" xml:space="preserve"><value>كتاب واحد على رفّك مقفل ومخفي عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
-  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>{0} كتب على رفّك مقفلة ومخفية عن طفلك. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_EndedBody_Other" xml:space="preserve"><value>الكتب المقفلة والمخفية عن طفلك على رفّك: {0}. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerTitle" xml:space="preserve"><value>انتهى اشتراكك</value></data>
-  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>{0} كتب مقفلة. طفلك لا يراها. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
+  <data name="Sub_BannerBody_Other" xml:space="preserve"><value>الكتب المقفلة: {0}. طفلك لا يراها. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerBody_One" xml:space="preserve"><value>كتاب واحد مقفل. طفلك لا يراه. اشترك مرة أخرى. ويمكن أيضًا شراء بعض الكتب للاحتفاظ بها.</value></data>
   <data name="Sub_BannerPlans" xml:space="preserve"><value>عرض الخطط في المتجر</value></data>
   <data name="Sub_BuyPrice" xml:space="preserve"><value>شراء · {0}</value></data>
@@ -422,7 +422,7 @@
   <data name="SonosLink_TryAgain" xml:space="preserve"><value>حاول مرة أخرى</value></data>
   <data name="NewBooks_Tag" xml:space="preserve"><value>جديد</value></data>
   <data name="NewBooks_HeadingOne" xml:space="preserve"><value>وصل كتاب جديد!</value></data>
-  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>وصلت {0} كتب جديدة!</value></data>
+  <data name="NewBooks_HeadingMany" xml:space="preserve"><value>كتب جديدة وصلت: {0}!</value></data>
   <data name="NewBooks_Subtitle" xml:space="preserve"><value>طازجة في متجر دينو.</value></data>
   <data name="NewBooks_SeeOne" xml:space="preserve"><value>شاهده في المتجر</value></data>
   <data name="NewBooks_SeeMany" xml:space="preserve"><value>شاهدها في المتجر</value></data>
@@ -431,7 +431,7 @@
   <data name="NewBooks_MoreWord" xml:space="preserve"><value>أخرى</value></data>
   <data name="NewBooks_InStore" xml:space="preserve"><value>في المتجر</value></data>
   <data name="NewBooks_CoverLabel" xml:space="preserve"><value>جديد: {0}. يفتح قفل الكبار ثم المتجر.</value></data>
-  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>{0} كتب جديدة أخرى. يفتح قفل الكبار ثم المتجر.</value></data>
+  <data name="NewBooks_MoreLabel" xml:space="preserve"><value>كتب جديدة أخرى: {0}. يفتح قفل الكبار ثم المتجر.</value></data>
   <data name="NewBooks_Section" xml:space="preserve"><value>كتب جديدة</value></data>
   <data name="Store_JustArrived" xml:space="preserve"><value>وصل للتو</value></data>
   <data name="Store_AllBooks" xml:space="preserve"><value>كل الكتب</value></data>
