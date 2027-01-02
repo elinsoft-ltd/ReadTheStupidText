@@ -457,6 +457,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [x] **F3.** The card name is wrapped in a right-to-left isolate and takes the app language's direction (`LockWaysPlan.NameShown`), so "Windows Hello", "Face ID" and "Touch ID" read left to right but sit on the reading side of a Persian or Arabic page. The sub line, the pill words and the warning are unchanged (the warning is part G's).
 - The Windows check `dino-lock-settings.ps1` asserts the last switch is disabled through UI Automation, that pressing it leaves it On (TogglePattern), the new Windows Hello line and the isolated title; `LastSwitchUiaEnabled` is gone. UI Automation gives both lines the same bounds, so the side of the title is a picture check. First run is the PC's.
 
+- Review (`reviews/s826e2-1.md`, high): #1 fixed (the peer also raises the enabled change; check pass `reviews/s826e2-2.md` found nothing). Small, not fixed: the peer's `GetPatternCore` nullability (`object?`) against the WinAppSDK projection is unconfirmed until the Windows build; the peer classes are not `partial` (trimming is off); the check's Toggle press does not prove the disabled guard, which is source-tested; the peer test reads source text; the right-to-left isolate constants are a third copy (`LockWaysPlan`, `LanguageCard`, `SonosLinkPage`); the switch is not keyboard focusable (older).
+
 #### Not yet verified
 - [session] Follow-up F2/F3: the Windows Release build of `ToggleSwitchHandler.windows.cs` and `dino-lock-settings` on the VM (not compiled in the cloud session).
 - [phone] Part E: `lock-settings` and `lock-settings-fa` on the S21 (passed on an Android emulator only).
