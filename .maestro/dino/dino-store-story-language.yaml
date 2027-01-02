@@ -90,7 +90,7 @@ onFlowComplete:
     text: "فارسی"
     waitToSettleTimeoutMs: 300
 # App text stays English: the tab names and the home's headings. Store card titles are Arabic script.
-- assertVisible: "Just arrived"
+- assertVisible: "Free books"
 - assertVisible: "Settings"
 - extendedWaitUntil:
     visible:
@@ -99,6 +99,12 @@ onFlowComplete:
         id: StoreHome
     timeout: 60000
 - takeScreenshot: store-story-language-home
+# "Just arrived" is below the Paperbacks row, off the first screen. The helper below scrolls down to All books, so no scroll back.
+- scrollUntilVisible:
+    element: "Just arrived"
+    speed: 60
+    timeout: 60000
+- assertVisible: "Just arrived"
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
