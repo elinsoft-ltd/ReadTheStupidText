@@ -3,6 +3,10 @@
 
 **Go to build part B:** owner, 2027-01-01: "756, build it".
 
+third review: part B's tests and privacy texts changed after its check pass (two tests removed, the website copy's review found gaps), so the changed lines get their own passes
+
+*Seen 2027-01-02, not part B's code:* `FirstBookSwitchTests.ABookWithNoQuickPackage_IsJudgedSlowAndGoesOn` and `StoreClientQuickSwitchWiringTests.TheWatchIsSizedByThePackageFetched_NotByTheRewrittenListedBytes` each failed once on the PC and passed on the second run with no change (likely timing).
+
 *Plan cleanup 2026-12-27: keep open for part B only. Read: PR #2637 merged, release-dino run 52045640855 succeeded, elinsoft-site PR 23 merged and the live privacy page carries the install-campaign text; no iOS source code exists on `origin/main`; no answer to the part B question found in the decisions, ClaudeSkills or the owner's messages. Part A is built, so part B has no other slice or part ahead of it. The `Needs owner` line was added because the picker still offered part B (`756b`) despite the hold. The public Play page shows "Updated on Dec 21, 2026", so the two after-release checks in `unverified.md` cannot be run yet.*
 
 *Plan cleanup 2026-12-31: keep open for part B only. Part A is now public on Google Play: the production track reads 1.150.18, `completed` (tracks read in an uncommitted edit, then deleted), the public page shows 1.150.18, "Updated on 30 Dec 2026", and tag `dino-v1.150.18` holds 4743dc6a3. This replaces "Play production not submitted" and "cannot be run yet": the two after-release checks in `unverified.md` can be run now (not run here). The part B question has no answer in the decisions, ClaudeSkills, the ads slice in `D:\DinoMarketing` (which still records it as unanswered, with "Recommended: yes", skip) or the owner's messages; Apple's Guideline 1.3 sentence quoted under part B still reads the same.*
@@ -67,8 +71,6 @@ These five are also in `docs/plan/small-findings.md`.
 **B. iOS: installs from Apple Ads**
 
 *Built (PR #3039, 2027-01-02): iPhone installs are read as `apple-ads` or `organic`. A token from a real iPhone is not read yet.*
-
-third review: the 13 deleted lines of `AppleAdsClientTests.cs` (two tests that read source files) came after the check pass and no review covered them; then the privacy texts were fixed after the website copy's review
 
 Fixed finding #1 (s756b-privacy-fix-medium.md): PRIVACY.md - the "no other server" sentence names the Apple ad check, as `site/dino/privacy.html` does
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Dino/DinoReader.Core/AppleAdsClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/PrivacyInfo.xcprivacy` (under 20 lines), `STORE.md` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/analytics/events/slice-756b.md` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/AppleAdsClientTests.cs` (new) (over 20 lines)
