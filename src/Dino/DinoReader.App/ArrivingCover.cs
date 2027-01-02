@@ -130,9 +130,31 @@ internal sealed class ArrivingCover : Grid
 		ShowOnly(_badge!, failed);
 		string spoken = newerApp ? $"{tile.Title}. {AppResources.Update_Title}"
 			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
-		SemanticProperties.SetDescription(this, spoken);
+		SemanticProperties.SetDescription(_face, spoken); // Slice 832: on the dark face, not on this grid: a cover that is one spoken element hides the badge inside it from VoiceOver
 		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
 		LogAccessibility(bookId, failed);
+		LogSize(bookId);
+	}
+
+	// Slice 832 item 3: the laid-out height of the picture's cover (this grid's parent) and of the dark part, so the simulator run can compare them (the dark part was about 18 pt taller on some iOS covers).
+	private void LogSize(string bookId)
+	{
+#if DEBUG
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+		{
+			if (_face is { } face && Parent is VisualElement cover)
+			{
+				Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverSize] id={bookId} cover={cover.Height:0.#} dark={face.Height:0.#}");
+			}
+		});
+#endif
+	}
+
+	/// <summary>Slice 832 item 3: this layer never asks the shared cell for height (on iOS a child's own desired height made the cell, and so the dark part, taller than the picture); it fills whatever the picture's cover decides.</summary>
+	protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+	{
+		Size measured = base.MeasureOverride(widthConstraint, heightConstraint);
+		return new Size(measured.Width, 0);
 	}
 
 	// Slice 832 item 1: says, once the platform views exist, whether the cover and its "Try again" badge are each their own VoiceOver element and whether the badge sits inside the cover's view.
@@ -179,11 +201,11 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
+		SemanticProperties.SetDescription(_face, null);
 		Children.Clear();
 		_face = null;
 		_badge = null;
 		_words = null;
-		SemanticProperties.SetDescription(this, null);
 	}
 
 	private void Build()
