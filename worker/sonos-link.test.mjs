@@ -223,9 +223,10 @@ test("reportAccountAction answers a linked home with an empty result, without th
 test("getUserInfo and reportAccountAction with no login or an old token get the relink fault", async () => {
   const w = world();
   const { login } = await fullLink(w);
-  await fullLink(w); // a relink ends the first token
+  await fullLink(w); // Slice 837: a relink keeps the first login working, so a token that was never issued stands for "an old token"
+  const unknown = { ...login, token: "0".repeat(64) };
   for (const action of ["getUserInfo", "reportAccountAction"]) {
-    for (const stale of [null, login]) {
+    for (const stale of [null, unknown]) {
       const { status, text } = await w.soap(action, "", { login: stale });
       assert.equal(status, 500);
       assert.match(text, /<faultcode>Client\.AuthTokenExpired<\/faultcode>/);
@@ -1535,7 +1536,7 @@ for (const [name, callback, redirect, handBack] of [
     assert.equal(done.status, 200);
     const login = { token: between(done.text, "authToken"), key: between(done.text, "privateKey"), householdId: HOME_1 };
     assert.equal((await browse(w, login)).status, 200, "the new token browses");
-    assert.equal((await browse(w, before.login)).status, 500, "the old one no longer does");
+    assert.equal((await browse(w, before.login)).status, 200, "Slice 837: the replaced login is kept, so the other account still browses");
   });
 }
 
@@ -1790,4 +1791,104 @@ test("the new counts carry a reason name only: no household, token, proof or cla
   const everything = JSON.stringify(r.points);
   for (const secret of [HOME_1, HOME_2, code, login.token, login.key, PROOF]) assert.ok(!everything.includes(secret));
   assert.ok(r.points.length >= 4);
+});
+
+// Slice 837 items 3 and 4: the second Sonos account of one household. Sonos sends a household id, a token and a key, never an account id, so a second link of the same
+// household replaced the first account's login and the first account then showed "account access has expired". The replaced login is kept (table sonos_logins).
+test("Slice 837: a second login of one household leaves the first login working (browse, refresh), with one home row", async () => {
+  const w = world();
+  const first = (await fullLink(w, { language: "fa" })).login;
+  const second = (await fullLink(w, { language: "de" })).login;
+  assert.equal(rows(w.db, "sonos_homes").length, 1, "still one home");
+  assert.equal((await browse(w, second)).status, 200);
+  assert.equal((await browse(w, first)).status, 200, "the first account's login is not refused");
+  const refreshed = await w.soap("refreshAuthToken", "", { login: first });
+  assert.equal(refreshed.status, 200, "the first login refreshes");
+  const renewed = { ...first, token: between(refreshed.text, "authToken"), key: between(refreshed.text, "privateKey") };
+  assert.equal((await browse(w, renewed)).status, 200);
+  assert.equal((await browse(w, first)).status, 500, "the rotated login is gone");
+  assert.equal((await browse(w, second)).status, 200, "the other account's login was not rotated");
+  const stored = JSON.stringify(rows(w.db, "sonos_logins"));
+  for (const secret of [HOME_1, first.token, first.key, second.token, second.key]) assert.ok(!stored.includes(secret), "only hashes are stored");
+});
+
+test("Slice 837: a kept login plays on the media route with the home's proof, and its rotated token is taken for an hour", async () => {
+  const w = world();
+  const first = (await fullLink(w, { language: "en", proof: PROOF })).login;
+  await fullLink(w, { language: "de", proof: PROOF });
+  assert.equal((await w.get(PAID_MEDIA, { token: first.token, files: paidFiles() })).status, 200, "the kept login plays the paid book through the home's subscription");
+  const refreshed = await w.soap("refreshAuthToken", "", { login: first });
+  const next = between(refreshed.text, "authToken");
+  assert.equal((await w.get(PAID_MEDIA, { token: next, files: paidFiles() })).status, 200);
+  assert.equal((await w.get(PAID_MEDIA, { token: first.token, files: paidFiles() })).status, 200, "a track queued before the refresh still plays");
+  w.clock.now += 3_600_001;
+  assert.equal((await w.get(PAID_MEDIA, { token: first.token, files: paidFiles() })).status, 401, "after the hour the replaced token is refused");
+});
+
+test("Slice 837: at most 4 replaced logins are kept per home, the oldest go", async () => {
+  const w = world();
+  const logins = [];
+  for (let n = 0; n < 6; n++) {
+    logins.push((await fullLink(w)).login);
+    w.clock.now += 1000;
+  }
+  assert.equal(rows(w.db, "sonos_logins").length, 4);
+  const statuses = [];
+  for (const login of logins) statuses.push((await browse(w, login)).status);
+  assert.deepEqual(statuses, [500, 200, 200, 200, 200, 200], "the oldest login is the one that went; the newest is the home's own");
+});
+
+test("Slice 837: deleting a home deletes its kept logins (unlink by proof, the idle purge, one subscription one home), and a second login of the same home is never another home", async () => {
+  const w = world();
+  const first = (await fullLink(w, { proof: PROOF })).login;
+  const second = (await fullLink(w, { proof: PROOF })).login;
+  assert.equal(rows(w.db, "sonos_homes").length, 1, "the same household with the same proof replaced nothing");
+  assert.equal(rows(w.db, "sonos_logins").length, 1);
+  const other = (await fullLink(w, { household: HOME_2, proof: PROOF_THIRD })).login;
+  assert.equal(rows(w.db, "sonos_homes").length, 2);
+  // another household linking with HOME_1's proof replaces HOME_1: its home row and its kept login go, HOME_2's stay
+  await fullLink(w, { household: HOME_2, proof: PROOF });
+  assert.equal(rows(w.db, "sonos_homes").length, 1, "one subscription, one home");
+  assert.equal(rows(w.db, "sonos_logins").filter((row) => row.home_hash === rows(w.db, "sonos_homes")[0].home_hash).length, 1, "only HOME_2's own replaced login is kept");
+  assert.equal((await browse(w, first)).status, 500);
+  assert.equal((await browse(w, second)).status, 500);
+  assert.equal((await browse(w, other)).status, 200, "HOME_2's earlier login is kept and still works");
+  assert.deepEqual((await w.api({ op: "unlink", proof: PROOF })).json, { removed: 1 });
+  assert.equal(rows(w.db, "sonos_logins").length, 0, "unlink deleted the kept logins too");
+  assert.equal((await browse(w, other)).status, 500);
+});
+
+test("Slice 837: the idle purge deletes the kept logins of the homes it deletes, and a kept login's use keeps the home", async () => {
+  const w = world();
+  const first = (await fullLink(w)).login;
+  await fullLink(w);
+  await fullLink(w, { household: HOME_2 });
+  w.clock.now += 2 * 86_400_000;
+  assert.equal((await browse(w, first)).status, 200);
+  const seen = rows(w.db, "sonos_homes").find((row) => row.last_seen === w.clock.now);
+  assert.ok(seen !== undefined, "using a kept login notes the home as seen");
+  w.clock.now += 399 * 86_400_000;
+  await w.soap("getAppLink", `<ns:householdId>${HOME_2}</ns:householdId><ns:callbackPath>${CALLBACK}</ns:callbackPath>`);
+  assert.equal(rows(w.db, "sonos_homes").length, 1, "HOME_2 was idle for over 400 days, HOME_1 was seen");
+  const kept = rows(w.db, "sonos_logins");
+  assert.ok(kept.every((row) => row.home_hash === seen.home_hash), "no kept login outlives its home");
+});
+
+test("Slice 837: a database without the sonos_logins table behaves exactly as before (the old login is refused, everything else works)", async () => {
+  const w = world();
+  w.db.sqlite.exec("DROP TABLE sonos_logins");
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const first = (await fullLink(w, { proof: PROOF })).login;
+    const second = (await fullLink(w, { proof: PROOF })).login;
+    assert.equal((await browse(w, second)).status, 200);
+    assert.equal((await browse(w, first)).status, 500, "as before the table: the newest login alone works");
+    assert.equal((await w.get(PAID_MEDIA, { token: second.token, files: paidFiles() })).status, 200);
+    assert.equal((await w.soap("refreshAuthToken", "", { login: second })).status, 200);
+    assert.equal((await w.soap("refreshAuthToken", "", { login: first })).status, 500);
+    assert.deepEqual((await w.api({ op: "unlink", proof: PROOF })).json, { removed: 1 });
+  } finally {
+    console.warn = warn;
+  }
 });

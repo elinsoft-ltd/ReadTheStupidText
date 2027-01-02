@@ -34,6 +34,21 @@ CREATE INDEX IF NOT EXISTS sonos_homes_proof ON sonos_homes (proof_hash);
 -- Slice 439: the paid-book media route finds the home by the Sonos auth token the player sends (a hash lookup, not the primary key). Optional: without it the lookup scans the table.
 CREATE INDEX IF NOT EXISTS sonos_homes_token ON sonos_homes (token_hash);
 
+-- Slice 837: a household can be signed in with more than one Sonos account, and Sonos sends only the household id, a token and a key (never an account id), so each new link used to overwrite the
+-- other account's login. The home row above keeps the newest login (and the language, the proof and `created_at`); a login a later link replaces is kept here, at most 4 per home (the oldest go).
+-- `token_hash` and `key_hash` are SHA-256 as in `sonos_homes`; `prev_token_hash` and `prev_token_at` (epoch ms) are the token a refresh of this login just replaced (the media route takes it for an hour).
+-- Hashes only. Deleting a home deletes its rows here. Created by the deploy like every file in this folder (no hand step, no ALTER); a database without it behaves as before.
+CREATE TABLE IF NOT EXISTS sonos_logins (
+  token_hash      TEXT PRIMARY KEY,
+  home_hash       TEXT NOT NULL,
+  key_hash        TEXT NOT NULL,
+  prev_token_hash TEXT,
+  prev_token_at   INTEGER,
+  created_at      INTEGER NOT NULL
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS sonos_logins_home ON sonos_logins (home_hash);
+
 -- A link that Sonos has asked for and the Dino app has not finished: one row per link code (hashed), kept for an hour and deleted when used.
 -- `callback` is the Sonos URL the app opens afterwards; `story_language` stays null until the app confirms.
 CREATE TABLE IF NOT EXISTS sonos_pending_links (

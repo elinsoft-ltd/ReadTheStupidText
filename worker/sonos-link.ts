@@ -20,6 +20,10 @@ import type { LoginToken, SonosRequest } from "./sonos-soap.ts";
 
 const HOME_TABLE = "sonos_homes";
 const PENDING_TABLE = "sonos_pending_links";
+// Slice 837: the logins a later link of the same household replaced (a second Sonos account of one household sends the same household id and no account id). Hashes only, at most MAX_KEPT_LOGINS per home.
+const LOGIN_TABLE = "sonos_logins";
+const MAX_KEPT_LOGINS = 4;
+const MISSING_LOGINS_TABLE = /no such table:\s*(?:main\.)?sonos_logins/i; // a D1 error says this when the table was never created; MISSING_COLUMN does not match it
 const STATE_PREFIX = "state=";
 const LINK_CODE_BYTES = 16;
 const TOKEN_BYTES = 32;
@@ -467,10 +471,30 @@ export async function issueTokens(db: D1Database, householdId: string, linkCode:
 
 /** Expired pending links and homes idle for 400 days go; every link call runs this first, so nothing outlives its time by more than the gap to the next link call. */
 export async function purgeExpired(db: D1Database, now: number): Promise<void> {
-  await db.batch([
+  const idle = now - IDLE_HOME_MS;
+  await batchWithLogins(db, (withLogins) => [
     db.prepare(`DELETE FROM ${PENDING_TABLE} WHERE expires_at < ?1`).bind(now),
-    db.prepare(`DELETE FROM ${HOME_TABLE} WHERE last_seen < ?1`).bind(now - IDLE_HOME_MS),
+    ...(withLogins ? [db.prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE last_seen < ?1)`).bind(idle)] : []),
+    db.prepare(`DELETE FROM ${HOME_TABLE} WHERE last_seen < ?1`).bind(idle),
   ]);
+}
+
+function isMissingLoginsTable(error: unknown): boolean {
+  return error instanceof Error && MISSING_LOGINS_TABLE.test(error.message);
+}
+
+/**
+ * Slice 837: runs a batch that also touches `sonos_logins`. A database where that table was never created (the deploy applies the schema first, so only a hand-run or old database) gets the same batch without it, and every call
+ * behaves as before the table existed; a failing statement fails the whole D1 batch, so nothing of the first try is kept. Any other error is thrown.
+ */
+async function batchWithLogins(db: D1Database, build: (withLogins: boolean) => D1PreparedStatement[]): Promise<D1Result[]> {
+  try {
+    return await db.batch(build(true));
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+    console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
+  }
+  return db.batch(build(false));
 }
 
 function notLinked(code: typeof FaultCode.NotLinkedFailure | typeof FaultCode.NotLinkedRetry, info: string, sonosError: number): SoapFault {
@@ -497,20 +521,31 @@ type LinkKey = { readonly codeHash: string; readonly homeHash: string };
 
 // Review 2, finding 1: the batch writes the `proof` column; a database without it (the hand-run ALTER not done yet) gets the same batch without the column, so the link still works (with no proof).
 async function batchLink(db: D1Database, key: LinkKey, tokenHash: string, keyHash: string, now: number): Promise<D1Result[]> {
+  // Slice 837: the replaced login is kept in the same batch; a database without the `sonos_logins` table links as it did before.
+  try {
+    return await batchLinkColumns(db, key, tokenHash, keyHash, now, true);
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+    console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
+  }
+  return batchLinkColumns(db, key, tokenHash, keyHash, now, false);
+}
+
+async function batchLinkColumns(db: D1Database, key: LinkKey, tokenHash: string, keyHash: string, now: number, keep: boolean): Promise<D1Result[]> {
   // Slice 466: full columns, then proof without the claim (the Slice 466 ALTERs not run yet), then neither (as Review 2).
   try {
-    return await db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.WithClaim));
+    return await db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.WithClaim, keep));
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     warnFallback("no-claim-column", error);
   }
   try {
-    return await db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.ProofOnly));
+    return await db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.ProofOnly, keep));
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     warnFallback("no-proof-column", error);
   }
-  return db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.Plain));
+  return db.batch(linkStatements(db, key, tokenHash, keyHash, now, LinkColumns.Plain, keep));
 }
 
 const LinkColumns = { WithClaim: "claim", ProofOnly: "proof", Plain: "plain" } as const;
@@ -519,11 +554,10 @@ type LinkColumnSet = (typeof LinkColumns)[keyof typeof LinkColumns];
 // One home per subscription: a new home with the same proof replaces the old rows (Slice 415 decision 5). A relink now sets `created_at` again (Slice 771 B2; it was kept before).
 // A relink without a proof clears the stored proof and its hash (review 2, finding 4: the app forgets it too, so the two sides agree).
 // The statements read the confirmed pending row themselves, so a call that finds none changes nothing; the upsert is always second to last (issueTokens reads its `changes`).
-function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash: string, now: number, set: LinkColumnSet): D1PreparedStatement[] {
+function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash: string, now: number, set: LinkColumnSet, keep: boolean): D1PreparedStatement[] {
   const confirmed = `code_hash = ?1 AND home_hash = ?2 AND story_language IS NOT NULL AND expires_at >= ?3`;
-  const replace = db
-    .prepare(`DELETE FROM ${HOME_TABLE} WHERE home_hash <> ?2 AND proof_hash = (SELECT proof_hash FROM ${PENDING_TABLE} WHERE ${confirmed})`)
-    .bind(key.codeHash, key.homeHash, now);
+  const replaced = `home_hash <> ?2 AND proof_hash = (SELECT proof_hash FROM ${PENDING_TABLE} WHERE ${confirmed})`;
+  const replace = db.prepare(`DELETE FROM ${HOME_TABLE} WHERE ${replaced}`).bind(key.codeHash, key.homeHash, now);
   // Slice 466: the claim travels with the proof column (the hand-run ALTERs add both).
   const columns = { claim: "proof_hash, proof, claim_hash", proof: "proof_hash, proof", plain: "proof_hash" }[set];
   // Slice 771 B2: a Connect by the app sets `created_at` to the time of that Connect (the reconnect limit counts from it); a renew or an attach by claim never touches it.
@@ -536,17 +570,45 @@ function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash
     )
     .bind(key.codeHash, key.homeHash, now, tokenHash, keyHash);
   const consume = db.prepare(`DELETE FROM ${PENDING_TABLE} WHERE ${confirmed}`).bind(key.codeHash, key.homeHash, now);
-  return [replace, upsert, consume];
+  if (!keep) return [replace, upsert, consume];
+  // Slice 837: the logins of a replaced home go first (the replace reads the homes table), then the login this link replaces is kept, then the oldest beyond the cap go; all before the upsert, which stays second to last.
+  const dropLogins = db.prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE ${replaced})`).bind(key.codeHash, key.homeHash, now);
+  return [dropLogins, replace, ...keepLoginStatements(db, key, confirmed, now), upsert, consume];
+}
+
+/** Slice 837: copies the home's current login (the one the upsert is about to overwrite) into `sonos_logins`, only for a confirmed, unexpired pending link, then trims the home's kept logins to MAX_KEPT_LOGINS (newest first). Hashes only. */
+function keepLoginStatements(db: D1Database, key: LinkKey, confirmed: string, now: number): D1PreparedStatement[] {
+  const keepCurrent = db
+    .prepare(
+      `INSERT OR REPLACE INTO ${LOGIN_TABLE} (token_hash, home_hash, key_hash, created_at) SELECT token_hash, home_hash, key_hash, created_at FROM ${HOME_TABLE} ` +
+        `WHERE home_hash = ?2 AND EXISTS (SELECT 1 FROM ${PENDING_TABLE} WHERE ${confirmed})`,
+    )
+    .bind(key.codeHash, key.homeHash, now);
+  const trim = db
+    .prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash = ?2 AND token_hash NOT IN (SELECT token_hash FROM ${LOGIN_TABLE} WHERE home_hash = ?2 ORDER BY created_at DESC, token_hash LIMIT ?4)`)
+    .bind(key.codeHash, key.homeHash, now, MAX_KEPT_LOGINS);
+  return [keepCurrent, trim];
 }
 
 /** The home a request's login token belongs to, or null when the token is not (or no longer) one. Notes a use at most once a day. */
 export async function homeFor(db: D1Database, login: LoginToken, now: number, seal: ProofSeal | null = null): Promise<Home | null> {
   const homeHash = await hashHome(login.householdId);
-  const row = await homeRow(db, "home_hash = ?1 AND token_hash = ?2", [homeHash, await hashToken(login.token)]);
+  const row = await homeRowOfLogin(db, homeHash, await hashToken(login.token));
   if (row === null) return null;
   if (now - row.last_seen >= DAY_MS) await db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?2 WHERE home_hash = ?1`).bind(homeHash, now).run();
   await resealPlainProof(db, homeHash, row.proof, seal);
   return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof), linkedAt: row.created_at };
+}
+
+/** Slice 837: the home row whose current login, or a kept login of that household, has this token. A database without `sonos_logins` answers for the current login only, as before. */
+async function homeRowOfLogin(db: D1Database, homeHash: string, tokenHash: string): Promise<HomeRow | null> {
+  try {
+    return await homeRow(db, `home_hash = ?1 AND (token_hash = ?2 OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ?1 AND l.token_hash = ?2))`, [homeHash, tokenHash]);
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+    console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
+    return homeRow(db, "home_hash = ?1 AND token_hash = ?2", [homeHash, tokenHash]);
+  }
 }
 
 /**
@@ -575,13 +637,26 @@ export async function homeForToken(db: D1Database, token: string, now: number, s
 
 // Slice 466: the token a refresh just replaced is still taken here for PREVIOUS_TOKEN_MS (a track queued before the refresh must not get 401). Browse and the other SMAPI calls take only the current token.
 // A database without the previous-token columns (the hand-run ALTER not done yet) takes the current token only.
+// Slice 837: a kept login of the household (and its own previous token, after a refresh) is taken here too; the home row's language and proof answer.
 async function mediaRow(db: D1Database, tokenHash: string, now: number): Promise<HomeRow | null> {
   try {
-    return await homeRow(db, "(token_hash = ?1 OR (prev_token_hash = ?1 AND prev_token_at >= ?2))", [tokenHash, now - PREVIOUS_TOKEN_MS]);
+    return await mediaRowFor(db, tokenHash, now, true);
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+    console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
+  }
+  return mediaRowFor(db, tokenHash, now, false);
+}
+
+async function mediaRowFor(db: D1Database, tokenHash: string, now: number, logins: boolean): Promise<HomeRow | null> {
+  const kept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND (l.token_hash = ?1 OR (l.prev_token_hash = ?1 AND l.prev_token_at >= ?2)))` : "";
+  try {
+    return await homeRow(db, `(token_hash = ?1 OR (prev_token_hash = ?1 AND prev_token_at >= ?2)${kept})`, [tokenHash, now - PREVIOUS_TOKEN_MS]);
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     console.warn(`${D1_ERROR_LOG} fallback=no-previous-token-column`);
-    return homeRow(db, "token_hash = ?1", [tokenHash]);
+    const plainKept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND l.token_hash = ?1)` : "";
+    return homeRow(db, `(token_hash = ?1${plainKept})`, [tokenHash]);
   }
 }
 
@@ -619,7 +694,24 @@ export async function refreshTokens(db: D1Database, login: LoginToken, now: numb
   const tokens = { authToken: randomHex(TOKEN_BYTES), privateKey: randomHex(TOKEN_BYTES) };
   const bindings = [homeHash, oldToken, await hashKey(login.key), await hashToken(tokens.authToken), await hashKey(tokens.privateKey), now];
   const changes = await refreshRow(db, bindings);
-  return changes === 1 ? tokens : null;
+  if (changes === 1) return tokens;
+  return (await refreshKeptLogin(db, bindings)) ? tokens : null;
+}
+
+/** Slice 837: a refresh by a kept login rotates that login and no other (the home's current login is untouched); its old token is taken by the media route for an hour, and the home is marked seen so it is not purged as idle. False without the table. */
+async function refreshKeptLogin(db: D1Database, bindings: readonly (string | number)[]): Promise<boolean> {
+  const [homeHash, oldToken, oldKey, newToken, newKey, now] = bindings;
+  try {
+    const [rotated] = await db.batch([
+      db.prepare(`UPDATE ${LOGIN_TABLE} SET prev_token_hash = ?2, prev_token_at = ?6, token_hash = ?4, key_hash = ?5 WHERE home_hash = ?1 AND token_hash = ?2 AND key_hash = ?3`).bind(homeHash, oldToken, oldKey, newToken, newKey, now),
+      db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?3 WHERE home_hash = ?1 AND EXISTS (SELECT 1 FROM ${LOGIN_TABLE} WHERE home_hash = ?1 AND token_hash = ?2)`).bind(homeHash, newToken, now),
+    ]);
+    return rotated?.meta.changes === 1;
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+    console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
+    return false;
+  }
 }
 
 // Slice 466: the replaced token hash and the time go to prev_token_hash / prev_token_at in the same statement (the media route accepts it for PREVIOUS_TOKEN_MS); without those columns only the new token is written.
@@ -645,11 +737,12 @@ export async function saveStoryLanguage(db: D1Database, home: Home, language: st
 /** Deletes the homes linked with this subscription proof, and any confirmed pending link carrying it; returns how many homes went. */
 export async function unlinkProof(db: D1Database, proof: string): Promise<number> {
   const proofHash = await hashProof(proof);
-  const [homes] = await db.batch([
+  const results = await batchWithLogins(db, (withLogins) => [
+    ...(withLogins ? [db.prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?1)`).bind(proofHash)] : []),
     db.prepare(`DELETE FROM ${HOME_TABLE} WHERE proof_hash = ?1`).bind(proofHash),
     db.prepare(`DELETE FROM ${PENDING_TABLE} WHERE proof_hash = ?1`).bind(proofHash),
   ]);
-  return homes?.meta.changes ?? 0;
+  return results[results.length - 2]?.meta.changes ?? 0;
 }
 
 /** True when some home is linked with this subscription proof. */
@@ -795,8 +888,7 @@ async function linkedAtOf(db: D1Database, homeHash: string): Promise<number | nu
 
 /** Slice 771 B2: the connect time of the home whose current token this is (a refresh needs the same token it replaces), or null. */
 async function linkedAtOfLogin(db: D1Database, login: LoginToken): Promise<number | null> {
-  const row = await db.prepare(`SELECT created_at FROM ${HOME_TABLE} WHERE home_hash = ?1 AND token_hash = ?2`).bind(await hashHome(login.householdId), await hashToken(login.token)).first<{ created_at: number }>();
-  return row?.created_at ?? null;
+  return (await homeRowOfLogin(db, await hashHome(login.householdId), await hashToken(login.token)))?.created_at ?? null;
 }
 
 function isOverLimit(linkedAt: number | null, links: SonosLinks): boolean {

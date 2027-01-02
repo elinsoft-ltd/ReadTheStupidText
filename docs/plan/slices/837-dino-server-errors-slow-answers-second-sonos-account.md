@@ -19,21 +19,28 @@
 ## Work items
 
 ### A. The Apple Ads question is not a server error
-- [ ] 1. `worker/apple-ads-source.ts`: when Apple's last answer is 404, answer 404; every other failure stays 502. The app treats any non-200 as "ask again later", so nothing changes there. Test.
+- [x] 1. `worker/apple-ads-source.ts`: when Apple's last answer is 404, answer 404; every other failure stays 502. The app treats any non-200 as "ask again later", so nothing changes there. Test.
 
 ### B. One slow answer does not stop a book upload
-- [ ] 2. `.github/scripts/publish-store-books.mjs` `fetchLiveBody` (run 53173501977): several tries with a pause, like the remote config read in the same file; after the last, fail as today. Test.
+- [x] 2. `.github/scripts/publish-store-books.mjs` `fetchLiveBody` (run 53173501977): several tries with a pause, like the remote config read in the same file; after the last, fail as today. Test.
 
 ### C. A second Sonos account of one household keeps working
 Seen once, 2027-01-02: "Reauthorize account" on the second account, then the first showed "account access has expired". From the code: `sonos_homes` is keyed on the household alone and holds one token pair; Sonos sends no account id, so each link overwrites the other account's tokens. `sonos_link` rows of that day include `login_old_token` (2).
-- [ ] 3. A test that shows it first (link, link again for the same household, the first login is refused).
-- [ ] 4. Keep the replaced logins working: a new table of extra logins (`CREATE TABLE IF NOT EXISTS`, applied by the deploy, `D1_SCHEMA_GATE=1`), at most a few per home; browse, play and refresh take them; deleting a home deletes them; without the table everything behaves as today. The story language and the subscription proof stay one per home.
+- [x] 3. A test that shows it first (link, link again for the same household, the first login is refused).
+- [x] 4. Keep the replaced logins working: a new table of extra logins (`CREATE TABLE IF NOT EXISTS`, applied by the deploy, `D1_SCHEMA_GATE=1`), at most a few per home; browse, play and refresh take them; deleting a home deletes them; without the table everything behaves as today. The story language and the subscription proof stay one per home.
 
 ### D. A stale comment
-- [ ] 5. The route comment at the top of `worker/stories.ts` names `listen-<lang>-v<n>.m4a` without the take.
+- [x] 5. The route comment at the top of `worker/stories.ts` names `listen-<lang>-v<n>.m4a` without the take.
 
 ## Alert change proposed (not applied: a live setting)
 `api-timeouts-24h` counts rows, so one phone on a bad network fires it (5 rows from 2 sessions in Iran). Proposed query: `index=dino_usage name=fallback version!=99.0.0 version!=1.199.0 detail=store:store_timeout | stats dc(session) as phones | where phones > 4`, name "Dino API: timeouts on more than 4 phones in 24 hours". Backtest over 7 days (`test_alert`): 1 episode instead of 4.
+
+## Built (cloud batch s837-batch1, 2027-01-02)
+- A: `askApple` answers 404 (no body) when Apple's last answer is 404; every other failure, a thrown fetch included, stays 502. `AppleAdsClient.cs` read: any non-success is null, no app change.
+- B: `fetchLiveBody` (exported, `fetch` and `wait` injected) tries 3 times, 5 s apart, each with its own 30 s limit; a thrown fetch, non-200 and non-JSON body are retried; after the last it throws with the address, tries and last error. `--live-file` unchanged.
+- C: the new test failed first (the first login was refused after a second link). `sonos_logins` (hashes only, 4 kept per home, oldest go) is filled in the same D1 batch as the upsert; `homeFor`, `homeForToken`, `refreshTokens` (rotates only the login it matched) and `linkedAtOfLogin` take a kept login; purge, unlink by proof and the one-subscription-one-home replace delete a home's kept logins first; no table = as before. `refusedLoginStep` is unchanged: it runs only after a refusal, which a kept login no longer gets. Four older tests that asserted "a relink ends the first token" now assert the new behaviour. `docs/DEPLOYING.md` notes the table (no hand step).
+- D: the `stories.ts` route comment names `listen-<lang>-v<n>[-t<k>].m4a` and the `&t=<k>` part of the address.
+- The store-books publisher and the Worker deploy are untouched: no store write, no deploy, no wrangler call.
 
 ## Not yet verified
 - On real Sonos, both accounts of one household browse after one is reauthorized.

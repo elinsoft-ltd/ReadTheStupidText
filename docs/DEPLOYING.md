@@ -231,6 +231,8 @@ fails closed. In this order, once:
 
 The page Sonos opens is `https://dinoreader.sirous.uk/dino/sonos-link.html` (a static file; no Worker route and no `run_worker_first` entry). No secret and no new binding are needed.
 
+**The kept logins table `sonos_logins` (Slice 837):** a household signed in with a second Sonos account sends the same household id and no account id, so each link used to replace the other account's login. The replaced login is now kept (hashes only, at most 4 per home) in `sonos_logins`, created by `CREATE TABLE IF NOT EXISTS` in `worker/schema/sonos-homes.sql`. **No hand step and no ALTER:** the deploy applies every `worker/schema/*.sql` before the Worker goes live (`worker/apply-d1-schema.mjs`, build variable `D1_SCHEMA_GATE=1`). A database without the table behaves as before (the newest login alone works; log line `fallback=no-logins-table`). Deleting a home deletes its kept logins.
+
 ### The subscription proof column and the spoken message (Slice 439)
 
 A linked home that holds a Dino subscription plays the paid books; the Worker asks the store with the proof the app sent, so the row keeps it in a `proof` column. In this order, once:
