@@ -47,7 +47,21 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
 	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, HeightRequest = 52, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
 	private string _announced = string.Empty;
-	private bool _closing;
+	private int _claimed; // set before any await by the first of Continue, Skip or Back, so a second tap or a Back during the save does nothing
+	private bool _shown;
+
+	// One of Continue, Skip and Back wins; the rest do nothing.
+	private bool Claim() => Interlocked.Exchange(ref _claimed, 1) == 0;
+
+	protected override void OnAppearing()
+	{
+		base.OnAppearing();
+		if (!_shown)
+		{
+			_shown = true;
+			PasscodeUsageCounter.Events.Shown(_where); // the page was shown, once
+		}
+	}
 
 	/// <param name="how">What this page makes of the passcode if it is saved: made, changed or reset (a skip counts as skipped).</param>
 	/// <param name="where">Where the page was opened: setup, update or settings.</param>
@@ -80,8 +94,9 @@ internal sealed class PasscodeMakePage : ContentPage
 
 	protected override bool OnBackButtonPressed()
 	{
-		if (_steps == 0)
+		if (_steps == 0 && Claim())
 		{
+			PasscodeUsageCounter.Events.Set(PasscodeHow.Left, _where);
 			BackgroundWork.Run(FallbackArea.Ui, () => CloseAsync(PasscodeMakeResult.Left));
 		}
 
@@ -173,7 +188,7 @@ internal sealed class PasscodeMakePage : ContentPage
 
 	private async Task ContinueAsync()
 	{
-		if (_closing || _entry.Value is not { } digits)
+		if (_entry.Value is not { } digits || !Claim())
 		{
 			return;
 		}
@@ -195,7 +210,7 @@ internal sealed class PasscodeMakePage : ContentPage
 
 	private async Task SkipAsync()
 	{
-		if (_closing)
+		if (!Claim())
 		{
 			return;
 		}
@@ -210,12 +225,6 @@ internal sealed class PasscodeMakePage : ContentPage
 
 	private async Task CloseAsync(Func<bool> complete)
 	{
-		if (_closing)
-		{
-			return;
-		}
-
-		_closing = true;
 		if (Navigation.ModalStack.Contains(this))
 		{
 			await Navigation.PopModalAsync(false);

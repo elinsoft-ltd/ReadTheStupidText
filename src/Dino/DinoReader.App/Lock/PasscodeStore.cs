@@ -12,30 +12,46 @@ internal static class PasscodeStore
 	private static readonly PasscodeVault Vault = new(Secrets);
 	private static readonly PasscodeLock Gate = new(Vault, new PasscodeTries(Secrets, new SystemPasscodeClock(), PasscodeUsageCounter.Events.Wait));
 
-	public static Task<bool> ExistsAsync() => Vault.ExistsAsync();
+	private static Task _fresh = Task.CompletedTask; // the first-run clean-up; every call below waits for it
 
-	/// <summary>Keeps <paramref name="digits"/> (4 numbers) as a salted hash, replacing any earlier passcode and its try count.</summary>
+	public static async Task<bool> ExistsAsync()
+	{
+		await _fresh;
+		return await Vault.ExistsAsync();
+	}
+
+	/// <summary>Keeps <paramref name="digits"/> (4 numbers) as a salted hash, writing the new one first so a failed write keeps the old passcode, then forgetting the wrong tries.</summary>
 	public static async Task SaveAsync(string digits)
 	{
-		await Vault.ClearAsync();
+		await _fresh;
 		await Vault.SaveAsync(digits);
 	}
 
-	public static Task ClearAsync() => Vault.ClearAsync();
+	public static async Task ClearAsync()
+	{
+		await _fresh;
+		await Vault.ClearAsync();
+	}
 
 	/// <summary>One try: right, wrong, the wait started, or waiting (part D's lock page).</summary>
-	public static Task<PasscodeCheck> CheckAsync(string digits) => Gate.CheckAsync(digits);
+	public static async Task<PasscodeCheck> CheckAsync(string digits)
+	{
+		await _fresh;
+		return await Gate.CheckAsync(digits);
+	}
 
-	/// <summary>A reinstall starts clean, also on iPhone where the Keychain outlives the app: on the first run of an install the lock's own entries are removed (called once at start).</summary>
-	public static void ResetOnFreshInstall()
+	/// <summary>A reinstall starts clean, also on iPhone where the Keychain outlives the app: on the first run of an install the lock's own entries are cleared and read back (called once at start; it never blocks the start, and every call here waits for it).</summary>
+	public static void ResetOnFreshInstall() => _fresh = ResetAsync();
+
+	private static async Task ResetAsync()
 	{
 		try
 		{
-			PasscodeFreshInstall.Apply(new PreferencesMark(), Secrets);
+			await Task.Run(() => PasscodeFreshInstall.ApplyAsync(new PreferencesMark(), Secrets));
 		}
 		catch (Exception)
 		{
-			// no-fallback: an unreadable secure store at start is "no passcode" (the lock then uses its other ways) and must never stop the app from opening
+			// no-fallback: an unreadable secure store at start is "no passcode" (the lock then uses its other ways), the mark stays unset so the next start tries again, and the app still opens
 		}
 	}
 

@@ -207,13 +207,70 @@ public sealed class PasscodeTests
         secrets.Values["sonos.proof"] = "kept";
         var mark = new MemoryMark();
 
-        Assert.True(PasscodeFreshInstall.Apply(mark, secrets));
+        Assert.True(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult());
         Assert.Equal(["sonos.proof"], secrets.Values.Keys.ToArray());
         Assert.True(mark.IsSet);
 
         secrets.Values[PasscodeKeys.Hash] = Passcode.Make("2468", FastIterations); // made after the first run: the next start keeps it
-        Assert.False(PasscodeFreshInstall.Apply(mark, secrets));
+        Assert.False(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult());
         Assert.Contains(PasscodeKeys.Hash, secrets.Values.Keys);
+    }
+
+    [Fact]
+    public void A_removal_the_store_does_not_finish_is_covered_by_the_empty_tombstone_and_counts_as_no_passcode()
+    {
+        var secrets = new MemorySecrets { IgnoreRemove = true };
+        secrets.Values[PasscodeKeys.Hash] = Passcode.Make("1357", FastIterations);
+        var mark = new MemoryMark();
+
+        Assert.True(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult());
+        Assert.True(mark.IsSet);
+        Assert.Equal(string.Empty, secrets.Values[PasscodeKeys.Hash]); // the key stayed, but nothing is kept in it
+        Assert.False(new PasscodeVault(secrets).ExistsAsync().GetAwaiter().GetResult());
+        Assert.False(new PasscodeVault(secrets).VerifyAsync("1357").GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public void A_tombstone_that_cannot_be_written_and_a_key_that_cannot_be_removed_is_not_erased_and_sets_no_mark()
+    {
+        var mark = new MemoryMark();
+        var secrets = new MemorySecrets { IgnoreRemove = true, ThrowOnWrite = true };
+        secrets.Values[PasscodeKeys.Hash] = Passcode.Make("1357", FastIterations);
+
+        Assert.False(PasscodeErase.AskAsync(secrets, PasscodeKeys.Hash).GetAwaiter().GetResult());
+        Assert.False(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult());
+        Assert.False(mark.IsSet); // tried again at the next start
+        Assert.True(new PasscodeVault(secrets).ExistsAsync().GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public void A_failed_write_keeps_the_old_passcode_and_its_wait()
+    {
+        var secrets = new MemorySecrets();
+        var vault = new PasscodeVault(secrets);
+        vault.SaveAsync("1357", FastIterations).GetAwaiter().GetResult();
+        secrets.Values[PasscodeKeys.Tries] = PasscodeTriesState.Write(new PasscodeTriesState(5, true, 1, 1));
+        secrets.ThrowOnWrite = true;
+
+        Assert.ThrowsAny<Exception>(() => vault.SaveAsync("2468", FastIterations).GetAwaiter().GetResult());
+
+        secrets.ThrowOnWrite = false;
+        Assert.True(vault.VerifyAsync("1357").GetAwaiter().GetResult());
+        Assert.Contains(PasscodeKeys.Tries, secrets.Values.Keys);
+    }
+
+    [Fact]
+    public void A_new_passcode_forgets_the_wrong_tries_of_the_old_one()
+    {
+        var secrets = new MemorySecrets();
+        var vault = new PasscodeVault(secrets);
+        vault.SaveAsync("1357", FastIterations).GetAwaiter().GetResult();
+        secrets.Values[PasscodeKeys.Tries] = PasscodeTriesState.Write(new PasscodeTriesState(3, false, 0, 0));
+
+        vault.SaveAsync("2468", FastIterations).GetAwaiter().GetResult();
+
+        Assert.True(vault.VerifyAsync("2468").GetAwaiter().GetResult());
+        Assert.DoesNotContain(PasscodeKeys.Tries, secrets.Values.Keys);
     }
 
     [Fact]
@@ -238,13 +295,29 @@ internal sealed class MemorySecrets : IPasscodeSecrets
 
     public bool ThrowOnRead { get; set; }
 
+    public bool ThrowOnWrite { get; set; }
+
+    /// <summary>The store answers a removal with false and keeps the value, as a busy Keychain item does.</summary>
+    public bool IgnoreRemove { get; set; }
+
     public Task<string?> GetAsync(string key) => ThrowOnRead ? throw new InvalidOperationException("keystore") : Task.FromResult(Values.GetValueOrDefault(key));
 
     public Task SetAsync(string key, string value)
     {
+        if (ThrowOnWrite)
+        {
+            throw new InvalidOperationException("keystore");
+        }
+
         Values[key] = value;
         return Task.CompletedTask;
     }
 
-    public void Remove(string key) => Values.Remove(key);
+    public void Remove(string key)
+    {
+        if (!IgnoreRemove)
+        {
+            Values.Remove(key);
+        }
+    }
 }

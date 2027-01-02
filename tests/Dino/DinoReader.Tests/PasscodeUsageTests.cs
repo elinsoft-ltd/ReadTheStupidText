@@ -10,6 +10,7 @@ public sealed class PasscodeUsageTests
     [InlineData(PasscodeHow.Skipped, PasscodeWhere.Update, "skipped:update")]
     [InlineData(PasscodeHow.Changed, PasscodeWhere.Settings, "changed:settings")]
     [InlineData(PasscodeHow.Reset, PasscodeWhere.Settings, "reset:settings")]
+    [InlineData(PasscodeHow.Left, PasscodeWhere.Settings, "left:settings")]
     public void Passcode_set_is_sent_with_how_and_where(PasscodeHow how, PasscodeWhere where, string detail)
     {
         var sent = new List<(string Name, string Detail)>();
@@ -41,10 +42,35 @@ public sealed class PasscodeUsageTests
     [Fact]
     public void The_closed_words_are_the_ones_the_worker_is_told()
     {
-        Assert.Equal(["made", "skipped", "changed", "reset"], PasscodeUsage.Hows);
+        Assert.Equal(["made", "skipped", "changed", "reset", "left"], PasscodeUsage.Hows);
         Assert.Equal(["setup", "update", "settings"], PasscodeUsage.Wheres);
         Assert.Equal("passcode_set", PasscodeUsage.SetEvent);
         Assert.Equal("passcode_wait", PasscodeUsage.WaitEvent);
+        Assert.Equal("passcode_shown", PasscodeUsage.ShownEvent);
+    }
+
+    [Theory]
+    [InlineData(PasscodeWhere.Setup, "setup")]
+    [InlineData(PasscodeWhere.Update, "update")]
+    [InlineData(PasscodeWhere.Settings, "settings")]
+    public void Passcode_shown_is_sent_with_where_the_page_was_opened(PasscodeWhere where, string detail)
+    {
+        var sent = new List<(string Name, string Detail)>();
+
+        new PasscodeEvents((name, text) => sent.Add((name, text))).Shown(where);
+
+        Assert.Equal([("passcode_shown", detail)], sent);
+    }
+
+    [Fact]
+    public void The_page_counts_shown_once_a_back_as_left_and_claims_before_it_saves()
+    {
+        string page = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "PasscodeMakePage.cs"));
+
+        Assert.Contains("Events.Shown(_where)", page);
+        Assert.Contains("Events.Set(PasscodeHow.Left, _where)", page);
+        Assert.Contains("Interlocked.Exchange(ref _claimed, 1)", page);
+        Assert.True(page.IndexOf("Claim()", page.IndexOf("ContinueAsync()", StringComparison.Ordinal), StringComparison.Ordinal) < page.IndexOf("PasscodeStore.SaveAsync", StringComparison.Ordinal), "Continue claims the page before it awaits the save");
     }
 
     [Fact]

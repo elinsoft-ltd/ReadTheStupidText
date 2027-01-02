@@ -175,28 +175,64 @@ public sealed class PasscodeVault(IPasscodeSecrets secrets)
 
     public Task SaveAsync(string digits) => SaveAsync(digits, Passcode.Iterations);
 
-    public Task SaveAsync(string digits, int iterations) => secrets.SetAsync(PasscodeKeys.Hash, Passcode.Make(digits, iterations));
+    /// <summary>Writes the new hash first (so a failed write keeps the old passcode and its wait), then forgets the wrong tries.</summary>
+    public async Task SaveAsync(string digits, int iterations)
+    {
+        await secrets.SetAsync(PasscodeKeys.Hash, Passcode.Make(digits, iterations));
+        await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+    }
 
     public async Task<bool> VerifyAsync(string digits) => await ReadAsync() is { } stored && Passcode.Verify(stored, digits);
 
-    /// <summary>Removes the passcode and its try count (Skip, reset, reinstall).</summary>
-    public Task ClearAsync()
+    /// <summary>Removes the passcode and its try count (reset, Skip after a passcode was made).</summary>
+    public async Task ClearAsync()
     {
-        secrets.Remove(PasscodeKeys.Hash);
-        secrets.Remove(PasscodeKeys.Tries);
-        return Task.CompletedTask;
+        await PasscodeErase.AskAsync(secrets, PasscodeKeys.Hash);
+        await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
     }
 
+    // An empty text is a removal that the store would not finish (see PasscodeErase): it counts as no passcode.
     private async Task<string?> ReadAsync()
     {
         try
         {
-            return await secrets.GetAsync(PasscodeKeys.Hash);
+            return await secrets.GetAsync(PasscodeKeys.Hash) is { Length: > 0 } stored ? stored : null;
         }
         catch (Exception)
         {
             // no-fallback: an unreadable secure store is "no passcode"; the lock then uses the other ways
             return null;
+        }
+    }
+}
+
+/// <summary>
+/// Removing a key from the phone's secure storage can fail without an exception (the MAUI call answers false; a busy Keychain item stays). So a removal first writes an empty text over the value (a tombstone every reader counts as "nothing kept"),
+/// then removes the key, and is done only when a read-back finds nothing. The same way <c>SonosProofVault</c> does it.
+/// </summary>
+public static class PasscodeErase
+{
+    /// <summary>True when the key reads back as nothing kept (absent or empty); false when it still holds a value or cannot be read.</summary>
+    public static async Task<bool> AskAsync(IPasscodeSecrets secrets, string key)
+    {
+        try
+        {
+            await secrets.SetAsync(key, string.Empty);
+        }
+        catch (Exception)
+        {
+            // no-fallback: the tombstone is a first try; the removal below and the read-back decide
+        }
+
+        try
+        {
+            secrets.Remove(key);
+            return await secrets.GetAsync(key) is not { Length: > 0 };
+        }
+        catch (Exception)
+        {
+            // no-fallback: a store that cannot be read or cleared reports "not erased", and the caller tries again at its next chance
+            return false;
         }
     }
 }
@@ -214,16 +250,21 @@ public static class PasscodeFreshInstall
 {
     public const string MarkKey = "dino.lock.install_seen";
 
-    /// <summary>True when this was the first run of the install and the entries were cleared.</summary>
-    public static bool Apply(IInstallMark mark, IPasscodeSecrets secrets)
+    /// <summary>True when this was the first run of the install and both entries read back as cleared; the mark is set only then, so a removal that did not work is tried again at the next start.</summary>
+    public static async Task<bool> ApplyAsync(IInstallMark mark, IPasscodeSecrets secrets)
     {
         if (mark.IsSet)
         {
             return false;
         }
 
-        secrets.Remove(PasscodeKeys.Hash);
-        secrets.Remove(PasscodeKeys.Tries);
+        bool hash = await PasscodeErase.AskAsync(secrets, PasscodeKeys.Hash);
+        bool tries = await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+        if (!hash || !tries)
+        {
+            return false;
+        }
+
         mark.Set();
         return true;
     }

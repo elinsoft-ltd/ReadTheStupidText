@@ -94,11 +94,7 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
         return true;
     }
 
-    public Task RecordRightAsync()
-    {
-        secrets.Remove(PasscodeKeys.Tries);
-        return Task.CompletedTask;
-    }
+    public Task RecordRightAsync() => PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
 
     public async Task<int> TriesLeftAsync() => Math.Max(0, MaxWrong - (await LoadAsync()).Wrong);
 
@@ -136,7 +132,7 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
     {
         if (state == default)
         {
-            secrets.Remove(PasscodeKeys.Tries);
+            await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
             return;
         }
 
