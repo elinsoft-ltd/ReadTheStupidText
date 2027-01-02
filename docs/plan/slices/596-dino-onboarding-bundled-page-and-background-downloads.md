@@ -1,6 +1,8 @@
 # Slice 596 — Dino: onboarding with a bundled Three Little Pigs page, no waiting, and books that download in the background
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (kill-criterion Watch line, stays): not due before 2027-01-06. The public Play page reads "Updated on Jan 1, 2027"; the App Store still serves 1.150.6, so iOS has not started. `shelf_arrived` has 9 rows (4 Android from 2026-12-31, all `all:standard`; 5 iOS, on builds the App Store does not serve); none is `none:*`.*
+
 *Plan-cleanup check 2026-12-31 (kill-criterion Watch line, stays): the week has started on Android only. The public Play page serves 1.150.18 ("Updated on Dec 30, 2026"), which holds PR #2602, so read Android rows from 2026-12-30, not before 2027-01-06. The App Store still serves 1.150.6 (public 2026-12-29 05:52Z), so iOS has not started. `shelf_arrived` holds two rows, both iOS and before the App Store serves those versions (1.150.11 `all:standard` 12-27, 1.150.18 `all:hd` 12-30); none is `none:*`.*
 
 *Plan-cleanup check 2026-12-27 (kill-criterion Watch line): the week has not started. PR #2602 is in `dino-v1.150.11` (published 09:40 UTC), while the App Store serves 1.149.1 and the public Play page 1.148.0. `shelf_arrived` has one row so far (1.150.11 iOS `all:standard`, 14:46 UTC, before the App Store serves that version): count only rows from the day the stores serve it.*

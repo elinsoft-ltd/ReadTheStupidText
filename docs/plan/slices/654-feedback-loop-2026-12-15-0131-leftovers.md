@@ -1,6 +1,8 @@
 # Slice 654 — Feedback loop 2026-12-15-0131: night-tooling and Dino leftovers
 **Product:** Shared
 
+**Plan-cleanup check 2027-01-02 (item 50's rest only; other items not re-read):** still not built: ClaudeSkills `origin/main` (ec565719) has no denied-log block in `home/`, `skills/` or `hooks/` (`git grep -i "denied log"` finds nothing outside docs), and no ClaudeSkills plan line or slice names it. The *Outstanding work* line stands.
+
 **Plan-cleanup check 2026-12-31 (item 50's rest):** not built, but the reason on record is wrong. ClaudeSkills `origin/main` `home/settings.json` already runs `secrets-read-guard.mjs` (lines 115-119) and `whole-read-warn.mjs` (line 123) on the `Read` tool, so a block for denied logs can be added in a guard script with no settings change and no owner ask. The *Outstanding work* line becomes a ClaudeSkills tooling line; the "needs a hook change" wording below is superseded.
 
 **Plan-cleanup check 2026-12-25 (verdict: close):** read live: RTST PRs #2371 and #2512 and ClaudeSkills PRs 965 and 968 are MERGED; the installed `~/.claude` copies hold `--explain`, `-StopCallerWatchers` and the workflow denial. The three open boxes are moved out: item 50's rest is a hook change only the owner can ask for (`user-says` with "Read-tool", "Read hook", "settings.json", "hook change": 0 messages), kept in `plan.md` *Outstanding work*; item 56 is still in the code (`side-request-guard.mjs` `orchestrationOf`, ClaudeSkills `origin/main` b8bf05c) and goes to *Outstanding work*; item 57 is already an open line in ClaudeSkills `plan.md` (line 68, from Slice 584).

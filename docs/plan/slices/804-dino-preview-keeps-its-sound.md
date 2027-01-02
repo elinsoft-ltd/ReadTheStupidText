@@ -1,6 +1,8 @@
 ### Slice 804 — Dino: a free preview never loses its sound when a book gets new sound
 **Product:** Dino
 
+*Plan check (2027-01-02 11:23Z): `dino-store.yml` run [53252015537](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53252015537) (commit 6b60ef08b, holds part B) passed the per-book step, so the bucket probe ran; for live books with new sound (e814899f, 5cc5d42c, 639d5792, e2fb7f5d, 71cb93ca) the preview files went up before `meta.json`, and the read-back step passed. This settles the part B line and the A1/A2 order line under "Not yet verified" below. Left: the A3 real hand send and the part C checks (`docs/plan/unverified.md`). No open work item.*
+
 *Built (2027-01-01): all parts merged, A as PR #2981 (205e2d1c1), C as PR #2980 (1258cff6c), B as PR #2992 (0bb9e38d6); open checks are in the "Not yet verified" sections below. Approved work, free to start: the earlier hold ("starts only on build it") was the session's own, not the owner's; the owner asked why it was held (2027-01-01) and it is lifted.*
 
 **Untried:** none

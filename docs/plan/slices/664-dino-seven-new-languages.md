@@ -1,6 +1,8 @@
 # Slice 664 — Dino: seven new languages (Italian, Polish, Ukrainian, Korean, Turkish, Romanian, Hindi) in the app, every book with Gemini audio, the stores and the sites
 **Product:** Dino
 
+*Plan cleanup 2027-01-02 (part H, step b): still due, not done. GitHub API: elinsoft-site PR 17 is an open draft with conflicts (`mergeable_state` dirty: rebase first), sirous.uk PR 16 is an open draft and mergeable. This check changed neither PR.*
+
 *Plan cleanup 2026-12-31 (Watch for part H): due. The condition is met: the iTunes lookup lists App Store 1.150.6 with 22 languages (`HI` among them, public since 2026-12-29), the public Play page serves 1.150.18, and `/api/stories` has `hi`. Step a is on main (`site/dino/index.html` says 22). Step b is now this slice's next step: sirous.uk PR 16 (open draft, mergeable) and elinsoft-site PR 17 (open draft, conflicting: rebase first), then read both live pages (neither says "22 languages" today). Step b is not done by this check.*
 
 *Plan cleanup 2026-12-27 (Watch for part H): not due. Microsoft Store serves 1.150.11 (`displaycatalog`); App Store 1.149.1 (iTunes lookup, 18 languages, no `HI`); public Play page 1.148.0. 1.150.6, which contains Hindi, is waiting for Apple's review (Slice 444 check, 16:01 UTC). PR 16 is a mergeable draft, PR 17 a conflicting draft; `site/dino/index.html` still says 15; `/api/stories` has `hi`.*

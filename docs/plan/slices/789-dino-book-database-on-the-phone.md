@@ -4,6 +4,8 @@
 
 *Built 2027-01-02: all five parts merged (E PR #2923, A #3006, B #3043, C #3028, D #3062, 41863199b, `[skip ci]`), not yet fully verified. Planned 2026-12-31 in 5 parts, refined with the owner the same day. Order: A and B, then C, then D; E waits for nothing.*
 
+*Plan-cleanup check 2027-01-02: part D's Worker change (the `book_list_sync` event list), held back by `[skip ci]`, is now live: Workers Builds run of `main` at f3f15a3a6, which holds PR #3062 (41863199b), `success` 11:23Z. Rows from real phones stay unchecked (*Not yet verified*).*
+
 The owner, 2026-12-31:
 
 - "I hate the random design you came up with to keep the book lists on the phone."

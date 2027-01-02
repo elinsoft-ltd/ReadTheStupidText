@@ -1,6 +1,8 @@
 # Slice 836 — Dino: the grown-up lock cuts "Back to my books" on a phone held sideways
 **Product:** Dino
 
+*Plan cleanup 2027-01-02: keep open, item 1 not built (no `GatePage*` change on `main` since 557e7c4ff). No wait; no open claim PR. From code, not run: the sum step already scrolls inside the card (`GatePage.xaml.cs` line 111 sets `CardScroll` to Vertical), so the button is likely reachable by scrolling; the Verification line still asks for it whole. Draft PR #3080 (Slice 826 part D) edits the same `GatePage*` files, so build on top of it or check the sum screen again after it merges.*
+
 *Planned 2027-01-02 from the night's live checks.*
 
 **Untried:** none

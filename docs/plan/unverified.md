@@ -63,6 +63,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] **Start time on Windows, like for like:** run `dino-start-time` in the same VM on the build before part D and on this build, with the same processor count (2, then 4) and a similar PC load, and compare the cold start and the warm median: this build is not slower.
 - [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds. (live check 2027-01-02: unreachable: no `book_list_sync` row in `dino_usage` in the last 10 days)
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part B) ([slice](slices/826-dino-lock-ways.md))
+- [owner] Part B: on a real iPhone, delete Dino and install it again: no passcode is left.
+- [owner] Part B: VoiceOver and TalkBack on the number pad, by ear (a key speaks its own digit when focused).
+- [phone] Part B: tablet, foldable and bedtime pictures of the Make a passcode page.
+- [phone] Part B: a real backup file of a phone with a passcode, opened and searched (so far only a test of the allow-list).
+- [phone] Part B: the 30-second wait on a device (no screen takes a passcode until part D).
+- [session] Part B: the iPhone simulator has not run since the bold-text fix (commit 843689c18).
+- [owner] Part B: a native read of the new Persian and English words.
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A) ([slice](slices/826-dino-lock-ways.md))
 - [owner] **You:** On a real iPhone, once the lock screens are built (part A has no screen, so there is nothing to try yet): a real Face ID and Touch ID match and failure; Face ID lockout after repeated failures and the fall to the phone's code; adding a second face or finger in iOS Settings and meeting the "another way once" ask.
 - [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
@@ -194,8 +203,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 804: Dino: a free preview never loses its sound when a book gets new sound ([slice](slices/804-dino-preview-keeps-its-sound.md))
 - [session] A3: a real send with `upload-store-story.ps1` was not done; only `-CheckOnly` was run on the PC (2027-01-01).
-- [session] A1/A2: `dino-store.yml` run 53173501977 (holds part A) sent preview files before `meta.json` for the one book sent (fisherman-and-his-wife); the order for an already-live paid book with new sound is still unproven. (live check 2027-01-02: unreachable: the store runs 53255130342 and 53276935604 uploaded 0 books)
-- [session] B1's bucket probe and B2's read-back step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them (`check-hidden-packs.mjs --read-back` run by hand on 2027-01-01 passed). (live check 2027-01-02: unreachable: the read-back passed in run 53276935604, but that run uploaded 0 books, so the bucket probe had no book to probe)
 - [session] Part C: the two counts appear in `dino_usage` from a production build, in the first Dino release that carries this; until the Worker with the two new reasons is deployed they are not stored.
 - [phone] Part C: a really silent preview sends its row on a device; only unit tests cover that, the emulator run had sound.
 - [session] Part C: the iOS head was not built on this PC.
@@ -389,7 +396,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] D5: a home over the reconnect limit is asked to connect again and works after it. Not run on a device: the Sonos service points at the live Worker only and the live limit must not be shortened; `worker/sonos-link.test.mjs` covers it. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
-- [phone] Part G, G3: after the Worker holding PR #3038 is live (it is: deployed 2027-01-02 from 0cbde956a; the speaker must be free), one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 - [owner] **You:** Connect from your iPhone against your real Sonos | Install Dino 1.152.3 or newer from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -580,8 +586,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
-- [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
-- [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
 - [session] A second take of a feature clip in `dino-store-shots.ps1` has unit tests only: the VM run of 2026-12-30 (`-FeatureClips all`, exit 0, 0 repeated frames) needed one take per clip.
 
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
@@ -763,7 +767,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [session] **Watch:** when 1.152.13 is public on the App Store (submitted 2027-01-02, `WAITING_FOR_REVIEW`, release after approval on), read the public page (22 languages, the age text, the pictures) and tick Slices 504 and 732.
 - [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months. Titles: `Dino: Libri e Storie Bambini`; `Dino: Bajki dla dzieci`; `Dino: казки та книги дітям`; `Dino: 읽어 주는 동화책`; `Dino: Çocuk Masalları`; `Dino: Povești pentru copii`; `Dino: बच्चों की कहानियाँ`.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
