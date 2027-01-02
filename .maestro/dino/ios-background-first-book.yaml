@@ -38,6 +38,9 @@ name: iOS a free book from the tour is a dark cover until it is here
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: TourCard

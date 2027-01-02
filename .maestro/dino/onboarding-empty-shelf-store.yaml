@@ -48,6 +48,9 @@ name: First run with an empty shelf ends in the unlocked Store
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 500
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: StoreHome

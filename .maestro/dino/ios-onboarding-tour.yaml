@@ -51,6 +51,9 @@ name: iOS two-stop tour after setup, killed at stop 2 and resumed, the tap on th
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # Stop 1
 - extendedWaitUntil:
     visible:

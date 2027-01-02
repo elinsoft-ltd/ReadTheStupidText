@@ -70,6 +70,9 @@ onFlowComplete:
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step.
+- runFlow:
+    file: helpers/lock-setup-continue.yaml
 # (a) the locked shelf (Slice 701 part D removed the first-book highlight and its Play button: the tour replaced it)
 - extendedWaitUntil:
     visible:

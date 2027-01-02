@@ -27,8 +27,8 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: Choose your language
     timeout: 15000
-# "of 4": a test install has no push, so the notifications step is not counted.
-- assertVisible: "Step 1 of 4"
+# "of 5": a test install has no push, so the notifications step is not counted (Slice 826 part F: the lock step is the fifth).
+- assertVisible: "Step 1 of 5"
 # French, the third language (second row of two columns): sideways on the S21 the German row is below the fold.
 - assertVisible:
     id: FirstRunLanguage-fr

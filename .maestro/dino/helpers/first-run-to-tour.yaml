@@ -35,6 +35,9 @@ name: First run to the tour (helper)
 - tapOn:
     id: OnboardingSkipStep
     waitToSettleTimeoutMs: 800
+# Slice 826 part F: the lock step follows the voice step (this file sits in helpers/, beside the helper).
+- runFlow:
+    file: lock-setup-continue.yaml
 - extendedWaitUntil:
     visible:
       id: TourCard

@@ -262,9 +262,25 @@ function Find-UiaVisibleById {
 }
 
 function Assert-NoNotificationsStep {
-    # Slice 701 part E: Windows has no push, so setup has four steps and the question about new books is never asked.
+    # Slice 701 part E: Windows has no push, so setup has five steps (Slice 826 part F: the lock step is the fifth) and the question about new books is never asked.
     param([Parameter(Mandatory)] $Root)
-    if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is four steps)' }
+    if (Find-UiaById $Root 'NotifyAskYes') { throw 'FAIL the notifications step shows on Windows (it has no push: setup is five steps)' }
+}
+
+function Complete-SetupLockStep {
+    # Slice 826 part F (board SetupLock): the lock step that follows the voice step. The VM has no Windows Hello, so the face card is out; the passcode switch is turned off (nothing is asked) and Continue saves the hold and the sum.
+    # $Window is a script block that returns the Dino window. Waits for the step, says "Step 5 of 5", and returns once Continue is pressed.
+    param([Parameter(Mandatory)] [scriptblock] $Window, [int] $TimeoutSec = 30, [string] $ShotPath = '')
+    Wait-Until { Find-UiaVisibleById (& $Window) 'OnboardingLock' } $TimeoutSec 'FAIL the lock step (How do you want to unlock Dino?) did not show after the voice step' | Out-Null
+    if (-not (Find-UiaExact (& $Window) 'Step 5 of 5')) { throw "FAIL the lock step's bar does not read 'Step 5 of 5'" }
+    foreach ($id in 'LockWaysCard_passcode', 'LockWaysCard_sum') { if (-not (Find-UiaVisibleById (& $Window) $id)) { throw "FAIL the lock step has no $id card" } }
+    if ($ShotPath) { Save-WindowScreenshot -Window (& $Window) -Path $ShotPath }
+    $face = Find-UiaVisibleById (& $Window) 'LockWaysSwitch_face'
+    if ($face) { Invoke-Uia $face; Start-Sleep -Milliseconds 500 }   # fixed-wait: the switch settles; a PC with Windows Hello shows the card, and face goes off first so the hold and the sum is the last way left
+    $passcode = Wait-Until { Find-UiaVisibleById (& $Window) 'LockWaysSwitch_passcode' } 10 'FAIL the lock step has no passcode switch'
+    Invoke-Uia $passcode
+    Start-Sleep -Milliseconds 500   # fixed-wait: the switch settles before Continue
+    Invoke-Uia (Wait-Until { Find-UiaVisibleById (& $Window) 'OnboardingLockContinue' } 10 'FAIL the lock step has no Continue')
 }
 
 # Slice 701 part E: the two-stop tour on Windows (boards win_T1 and win_T2). Its title is the one element every step has (AutomationId TourTitle); the ringed controls keep their own ids.

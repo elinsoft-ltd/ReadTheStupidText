@@ -1,0 +1,20 @@
+# Slice 826 part F: gets past the setup lock step (How do you want to unlock Dino?) with the quickest way: face or fingerprint switched off when that card shows, passcode switched off, so nothing is asked and the lock stays the hold and the sum.
+# A helper, run only through `runFlow: file: helpers/lock-setup-continue.yaml` straight after the voice step ends (Skip or Stop); run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder.
+# Face first: it is off before the passcode goes, so the last switch left on is always the hold and the sum. Face is optional because a phone with no face or finger saved has no such card. Written in a cloud session that could not run it.
+appId: uk.sirous.dinoreader.dbg
+name: Setup lock step, Continue with the sum only (helper)
+---
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLock
+    timeout: 30000
+- tapOn:
+    id: LockWaysSwitch_face
+    optional: true
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: LockWaysSwitch_passcode
+    waitToSettleTimeoutMs: 500
+- tapOn:
+    id: OnboardingLockContinue
+    waitToSettleTimeoutMs: 800

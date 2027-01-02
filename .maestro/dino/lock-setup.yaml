@@ -1,0 +1,134 @@
+# Slice 826 part F: the setup lock step "How do you want to unlock Dino?" in English, on Android and the iPhone simulator. Written in a cloud session that could not run it: the first run is the PC's.
+# A fresh first run to the voice step (Skip), then: 1 the step (step bar "Step 5 of 5", the three cards, the warning line with "You can change this any time in Settings.") with a face saved and its box cancelled: Continue keeps the page and switches face off.
+# 2 Face switched on again (a switch only flips, nothing is asked) and the box answering: Continue goes on to Make a passcode with the same step bar (no sum on Android; on an iPhone the hold and the sum would come first, which the simulator run checks by hand).
+# 3 "Skip the passcode": setup goes on, the ways are saved (face, sum; face the default), and the shelf's lock then opens by face, the saved default. The pictures are the look check against the boards SetupLock and PassMake.
+# Ends with no ways saved and the real phone back, in onFlowComplete (after pass or fail). The Persian twin, which makes a passcode instead of skipping it, is lock-setup-fa.yaml.
+# expect-log: [LockUsage] lock_ways_page setup:shown
+# expect-log: [LockUsage] lock_method_set face-sum:face:setup
+# expect-log: [LockUsage] lock_ways_page setup:continue
+# expect-log: [Onboarding] route lock done
+# expect-log: [Lock] opens on face
+appId: uk.sirous.dinoreader.dbg
+name: Setup, how to unlock Dino, in English
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books, saved onboarding step), on purpose: the flow is a fresh install's first run. The test book is put on the shelf so that setup ends there.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: import-test-book
+      id: three-little-pigs
+- runFlow:
+    file: helpers/tour-done.yaml
+- extendedWaitUntil:
+    visible:
+      id: FirstRunLanguage
+    timeout: 60000
+- tapOn:
+    id: FirstRunLanguage-en
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: android:id/button2
+    optional: true
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLanguages
+    timeout: 15000
+- tapOn:
+    id: OnboardingLanguagesContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: OnboardingListen
+    timeout: 60000
+- tapOn:
+    id: OnboardingContinue
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: OnboardingSkipStep
+    timeout: 15000
+# A face is saved on this phone and its box will be cancelled.
+- runFlow:
+    file: helpers/device-unlock.yaml
+    env:
+      UNLOCK: cancelled
+- tapOn:
+    id: OnboardingSkipStep
+    waitToSettleTimeoutMs: 800
+# 1 The step: every way on, face first; Continue with the box cancelled switches face off and stays.
+- extendedWaitUntil:
+    visible:
+      id: OnboardingLock
+    timeout: 30000
+- assertVisible: "Step 5 of 5"
+- assertVisible: "How do you want to unlock Dino?"
+- assertVisible: "The store, settings and recording are for grown-ups, behind a lock."
+- assertVisible:
+    id: LockWaysCard_face
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible:
+    id: LockWaysCard_sum
+- assertVisible: ".*You can change this any time in Settings\\."
+- assertNotVisible:
+    id: PasscodeTitle
+- takeScreenshot: 826f-setup-lock-en
+- tapOn:
+    id: OnboardingLockContinue
+    waitToSettleTimeoutMs: 800
+- assertVisible:
+    id: OnboardingLock
+- assertVisible:
+    id: LockWaysSwitch_face
+    checked: false
+- assertNotVisible:
+    id: PasscodeTitle
+- takeScreenshot: 826f-setup-face-cancelled-en
+# 2 Face on again (only a flip), the box matches: Make a passcode opens with the step bar.
+- runFlow:
+    file: helpers/device-unlock.yaml
+    env:
+      UNLOCK: matched
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 500
+- assertNotVisible:
+    id: PasscodeTitle
+- tapOn:
+    id: OnboardingLockContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- assertVisible: "Step 5 of 5"
+- takeScreenshot: 826f-setup-passcode-en
+# 3 Skip the passcode: setup goes on; with no notifications question on a test install it ends on the locked shelf.
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 30000
+# The lock opens by the saved default, face or fingerprint: the phone's box has not answered yet.
+- runFlow:
+    file: helpers/device-unlock.yaml
+    env:
+      UNLOCK: waits
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- takeScreenshot: 826f-setup-lock-opens-by-face-en

@@ -214,6 +214,8 @@ function Test-VoiceKeys {
 }
 
 function Test-SetupEndsInStore {
+    # Slice 826 part F: the lock step follows the voice step (Windows has no notifications step), then setup ends in the Store.
+    Complete-SetupLockStep { Get-DinoWindow } 60 (Join-Path (Split-Path $script:ResultPath) '826f-setup-lock-win.png')
     # The Store's "All books" button may lie below the fold: it only has to be there. The rail's lock row says the corner is unlocked (the Windows Store tab hides the countdown chip).
     Wait-Until { Find-UiaById (Get-DinoWindow) 'StoreAllBooks' } 60 'FAIL the voice step did not end setup in the Store (no All books button)' | Out-Null
     Assert-NoNotificationsStep (Get-DinoWindow)

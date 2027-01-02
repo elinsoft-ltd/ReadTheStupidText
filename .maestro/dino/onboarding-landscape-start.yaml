@@ -31,6 +31,6 @@ onFlowComplete:
 - takeScreenshot: shot-start-settled
 - assertVisible:
     id: FirstRunLanguage
-- assertVisible: "Step 1 of 4"
+- assertVisible: "Step 1 of 5"
 - assertVisible: Choose your language
 - assertVisible: Deutsch

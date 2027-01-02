@@ -1,0 +1,23 @@
+# Slice 826 part F: sets only the answer of the phone's own box, through the Debug hook device-unlock (a helper, run only through `runFlow: file: helpers/device-unlock.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# env: UNLOCK (waits, matched, notmatched, cancelled, none, changed, nocode or off), as in helpers/set-lock-ways.yaml, which also saves ways; this one saves nothing, so it can run while setup is on screen (the setup lock step reads the phone's state when it opens: "cancelled" means a face is saved, so the face card shows).
+# Android gets launch arguments with stopApp false, iOS the hook as openLink (helpers/ios-hook.yaml).
+appId: uk.sirous.dinoreader.dbg
+name: Set the answer of the phone's own box (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: device-unlock
+            mode: ${UNLOCK}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: ${'dino-test://device-unlock?mode=' + UNLOCK}
