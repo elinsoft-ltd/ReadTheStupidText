@@ -46,7 +46,7 @@ extra com.sonos.MusicServicesWizard.extras.code length=32
 extra com.sonos.MusicServicesWizard.extras.state length=40
 ```
 
-in any order of the extras. Back on the Link screen goes to Dino's shelf, and Back there asks "Close Dino: Kids Books & Stories?" (Decision 169), so Back alone brings no result.
+in any order of the extras. One Back on the Link screen instead, before Connect, logs `[SonosLink] result cancelled` in Dino and `result code=0 extras=0` here, and this app is in front again (Slice 823).
 
 Run the check twice: with Dino closed, and with Dino already open from the launcher. The Link screen must show at once both times. To close Dino before the "closed" run: `adb -s <serial> shell am force-stop uk.sirous.dinoreader.dbg` (the package `--es package` names, if you passed one), then check with `adb -s <serial> shell pidof uk.sirous.dinoreader.dbg` that it prints nothing.
 

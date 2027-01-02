@@ -201,7 +201,7 @@ export const SCREENS = [
 ] as const;
 export const SCREEN_ACTIONS = [
   "shown", "next", "back", "skip", "close", "quick_upgraded",
-  "result_returned", "result_failed", "callback_opened", // Slice 766: how a Sonos link was handed over
+  "result_returned", "result_failed", "result_cancelled", "callback_opened", // Slice 766: how a Sonos link was handed over
   "callback_failed", // Slice 780: the callback address could not be opened
   "handback", // Slice 766 item 7: the grown-up gate was passed and Dino starts the return to Sonos
   "plus_offered", "plus_opened", "plus_taken", "plus_left", "store_not_reached", "plus_refused", "reconnect_shown", // Slice 771 part C: the Plus rule on the Sonos Connect page
