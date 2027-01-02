@@ -6,6 +6,12 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
+- src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs:306 Next on the last page while playing counts the book as finished; the owner's call (reviews/s814-high.md #1)
+- src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs:165 an ending-only or silent-beat read counts as a new `read_started` (reviews/s814-high.md #2)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs:41 missing space before `$` in the turn-page test hook's log call (reviews/s814-high.md #3)
+- A wide back cover is cropped (not changed by this slice).
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A)
 
 - src/Dino/DinoReader.Core/DeviceUnlock.cs:133 Android errors 5 (cancelled by the system) and 3 (timeout) map to `Error`, while Apple's system cancel maps to `Cancelled` (reviews/826a-high.md #4)

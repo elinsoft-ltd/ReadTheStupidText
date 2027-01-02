@@ -597,6 +597,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 827 | Dino: a "Rate Dino" row in Settings | built, merged #3046 (5ddbd6dfc, 2027-01-02, `[skip ci]`); checks in unverified.md (Windows VM and screenshots among them), small review findings in small-findings.md | #3046 | | [827](../slices/827-dino-rate-dino-row.md) |
 | 793 | Dino: new books only via Dino Plus | built, merged #2916, #2917, #2921, A5 read live 2027-01-02, app part in dino-v1.152.10 and later; checks in unverified.md | #2916, #2917, #2921 | | [793](../slices/793-dino-new-books-are-dino-plus-only.md) |
 | 795 | Dino: the Russian and Ukrainian "the story of" lines | built, merged #2922, books live at reader 4 (read 2027-01-02), app part in dino-v1.152.10 and later; checks in unverified.md | #2922 | | [795](../slices/795-dino-ru-uk-story-of-line.md) |
+| 814 | Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover | built, merged #3040 (c402f1db8, 2027-01-02, `[skip ci]`) on the owner's "814 ok", not released yet; privacy page live (elinsoft-site #36); checks in unverified.md, small review findings in small-findings.md | #3040 | | [814](../slices/814-dino-cover-whole-pages-back-cover.md) |
 
 ## Shared
 
