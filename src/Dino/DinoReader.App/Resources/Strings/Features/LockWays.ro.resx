@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Fă {0} implicit</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} este cel implicit</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Un moment…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nou: alege cum deblochezi Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Folosește fața, un deget sau un cod, ori păstrează adunarea pe care tocmai ai făcut-o.</value></data>
 </root>

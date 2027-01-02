@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Ustaw {0} jako domyślny</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} jest domyślny</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Chwileczkę…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nowość: wybierz, jak odblokowujesz Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Użyj twarzy, palca lub kodu albo zostaw działanie, które przed chwilą wykonano.</value></data>
 </root>

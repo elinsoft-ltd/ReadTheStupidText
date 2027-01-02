@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>اجعل {0} الافتراضي</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} هو الافتراضي</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>لحظة…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>جديد: اختر كيف تفتح قفل Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>استخدم وجهك أو إصبعك أو رمز مرور، أو أبقِ مسألة الجمع التي حللتها للتو.</value></data>
 </root>

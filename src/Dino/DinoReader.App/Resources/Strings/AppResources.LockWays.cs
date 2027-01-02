@@ -38,6 +38,10 @@ public static partial class AppResources
 	public static string LockWays_DefaultFor => GetFrom(LockWaysSet);
 	public static string LockWays_Working => GetFrom(LockWaysSet);
 
+	// Slice 826 part G: the page after the update (board UpgradeLock).
+	public static string LockWays_UpdateTitle => GetFrom(LockWaysSet);
+	public static string LockWays_UpdateIntro => GetFrom(LockWaysSet);
+
 	/// <summary>The warning line under the cards, worded for what the phone saves under this name ("Any face saved ...", "Any finger saved ...", "Any face or finger ...", Windows Hello's sign-in).</summary>
 	public static string LockWaysWarning(BiometricName name)
 	{

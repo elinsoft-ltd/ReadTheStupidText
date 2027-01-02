@@ -15,9 +15,16 @@ public partial class GalleryPage
 	private const int NotifyAskRetryMilliseconds = 400;
 	private const int NotifyAskMaxWaitMilliseconds = 10 * 60 * 1000; // a modal that stays up this long gives the offer up until the next unlock
 	private bool _notifyAskOpen;
+	private bool _chooseWaysOpen;
 
 	private void AfterFirstUnlock()
 	{
+		if (UnlockQueueHost.TryTake(UnlockQueueStep.ChooseWays))
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, RunChooseWaysAsync, FallbackReason.BackgroundFailed);
+			return; // Slice 826 part G: the page after the update comes first, and it is the one page of this unlock: the notifications question and the old-install tour wait for the next one
+		}
+
 		var steps = NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted);
 		if (steps.Count > 0 && UnlockQueueHost.TryTake(UnlockQueueStep.NotifyAsk))
 		{
@@ -123,6 +130,59 @@ public partial class GalleryPage
 				}
 			});
 			return answer is not null;
+		}
+		finally
+		{
+			_mode.PropertyChanged -= CloseOnLock;
+		}
+	}
+
+	// Slice 826 part G: the page after the update covers the shelf once the shelf is free. Continue saves the ways; leaving it, or a lock that closes it, saves nothing, so it is due again at the next unlock (the queue's place is used either way).
+	private async Task RunChooseWaysAsync()
+	{
+		if (_chooseWaysOpen)
+		{
+			return;
+		}
+
+		_chooseWaysOpen = true;
+		try
+		{
+			if (await ShelfIsFreeAsync())
+			{
+				await ShowChooseWaysAsync();
+			}
+		}
+		finally
+		{
+			_chooseWaysOpen = false;
+		}
+	}
+
+	private async Task ShowChooseWaysAsync()
+	{
+		LockWaysUpdatePage page = await MainThread.InvokeOnMainThreadAsync(() => new LockWaysUpdatePage(_services.GetRequiredService<IDeviceUnlock>(), _mode));
+		void CloseOnLock(object? sender, PropertyChangedEventArgs e)
+		{
+			if (!_mode.IsGrownUp)
+			{
+				ForgetUnlock(); // the gallery is covered and does not hear this lock: the next unlock must ask again
+				page.Leave();
+			}
+		}
+
+		_mode.PropertyChanged += CloseOnLock;
+		try
+		{
+			await Navigation.PushModalAsync(page);
+			await page.Ended;
+			await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				if (Navigation.ModalStack.Contains(page))
+				{
+					await Navigation.PopModalAsync();
+				}
+			});
 		}
 		finally
 		{

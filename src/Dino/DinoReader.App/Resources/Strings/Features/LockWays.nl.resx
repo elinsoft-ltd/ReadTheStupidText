@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} standaard maken</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is de standaard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Een ogenblik…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nieuw: kies hoe je Dino ontgrendelt</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Gebruik je gezicht, een vinger of een toegangscode, of houd de som die je net maakte.</value></data>
 </root>

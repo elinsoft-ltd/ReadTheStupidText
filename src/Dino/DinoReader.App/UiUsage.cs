@@ -100,7 +100,7 @@ internal static class UiScreen
 		AboutPage => UiScreens.About,
 		ReportProblemPage => UiScreens.ReportProblem,
 		SonosLinkPage => UiScreens.SonosLink,
-		GrownUpLockPage => UiScreens.GrownUpLock,
+		GrownUpLockPage or LockWaysUpdatePage => UiScreens.GrownUpLock, // Slice 826 part G: the page after the update is the same control, counted on the same screen (its own end is lock_ways_page update)
 		_ => null,
 	};
 

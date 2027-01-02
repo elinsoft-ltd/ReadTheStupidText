@@ -33,4 +33,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Make {0} the default</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is the default</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>One moment…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>New: choose how you unlock Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Use your face, a finger or a passcode, or keep the sum you just did.</value></data>
 </root>

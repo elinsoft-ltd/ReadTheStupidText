@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0}을(를) 기본으로 설정</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}이(가) 기본이에요</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>잠시만요…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>새 기능: Dino 잠금을 푸는 방법을 고르세요</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>얼굴, 손가락 또는 암호를 쓰거나, 방금 푼 덧셈을 그대로 쓸 수 있어요.</value></data>
 </root>

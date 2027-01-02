@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Gör {0} till standard</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} är standard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Ett ögonblick…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nytt: välj hur du låser upp Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Använd ansiktet, ett finger eller en kod, eller behåll räkneuppgiften du just löste.</value></data>
 </root>

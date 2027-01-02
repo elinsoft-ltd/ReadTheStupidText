@@ -31,4 +31,7 @@
   <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Зробити типовим: {0}</value></data>
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}: типовий спосіб</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Хвилинку…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Нове: оберіть, як розблоковувати Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Використовуйте обличчя, палець або код чи залиште приклад, який ви щойно розв’язали.</value></data>
 </root>
