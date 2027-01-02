@@ -580,14 +580,19 @@ function linkStatements(db: D1Database, key: LinkKey, tokenHash: string, keyHash
 function keepLoginStatements(db: D1Database, key: LinkKey, confirmed: string, now: number): D1PreparedStatement[] {
   const keepCurrent = db
     .prepare(
-      `INSERT OR REPLACE INTO ${LOGIN_TABLE} (token_hash, home_hash, key_hash, created_at) SELECT token_hash, home_hash, key_hash, created_at FROM ${HOME_TABLE} ` +
+      `INSERT OR REPLACE INTO ${LOGIN_TABLE} (token_hash, home_hash, key_hash, created_at, proof_hash) SELECT token_hash, home_hash, key_hash, created_at, proof_hash FROM ${HOME_TABLE} ` +
         `WHERE home_hash = ?2 AND EXISTS (SELECT 1 FROM ${PENDING_TABLE} WHERE ${confirmed})`,
     )
+    .bind(key.codeHash, key.homeHash, now);
+  // Review 1, finding 1: a login is kept only for the subscription it was made under. A link that carries another proof (another person's subscription) drops every kept login of the home that does not carry that proof;
+  // a link with no proof changes nothing here (the home then has no subscription, so a kept login gains none).
+  const dropOtherProofs = db
+    .prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash = ?2 AND EXISTS (SELECT 1 FROM ${PENDING_TABLE} WHERE ${confirmed} AND proof_hash IS NOT NULL AND proof_hash IS NOT ${LOGIN_TABLE}.proof_hash)`)
     .bind(key.codeHash, key.homeHash, now);
   const trim = db
     .prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash = ?2 AND token_hash NOT IN (SELECT token_hash FROM ${LOGIN_TABLE} WHERE home_hash = ?2 ORDER BY created_at DESC, token_hash LIMIT ?4)`)
     .bind(key.codeHash, key.homeHash, now, MAX_KEPT_LOGINS);
-  return [keepCurrent, trim];
+  return [keepCurrent, dropOtherProofs, trim];
 }
 
 /** The home a request's login token belongs to, or null when the token is not (or no longer) one. Notes a use at most once a day. */
@@ -738,7 +743,7 @@ export async function saveStoryLanguage(db: D1Database, home: Home, language: st
 export async function unlinkProof(db: D1Database, proof: string): Promise<number> {
   const proofHash = await hashProof(proof);
   const results = await batchWithLogins(db, (withLogins) => [
-    ...(withLogins ? [db.prepare(`DELETE FROM ${LOGIN_TABLE} WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?1)`).bind(proofHash)] : []),
+    ...(withLogins ? [db.prepare(`DELETE FROM ${LOGIN_TABLE} WHERE proof_hash = ?1 OR home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?1)`).bind(proofHash)] : []),
     db.prepare(`DELETE FROM ${HOME_TABLE} WHERE proof_hash = ?1`).bind(proofHash),
     db.prepare(`DELETE FROM ${PENDING_TABLE} WHERE proof_hash = ?1`).bind(proofHash),
   ]);
@@ -759,7 +764,18 @@ export async function renewProof(db: D1Database, oldProof: string, newProof: str
   const oldHash = await hashProof(oldProof);
   const newHash = await hashProof(newProof);
   const free = `?1 = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, (await sealForStorage(seal, newProof)) as string]);
+  return followProof(db, newHash, await swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, (await sealForStorage(seal, newProof)) as string]));
+}
+
+/** Review 1, finding 1: after a renew or an attach swapped a home's proof, its kept logins carry the new proof hash too (else the next link would drop them as another person's). Best effort: no table, nothing to move. */
+async function followProof(db: D1Database, proofHash: string, swapped: number): Promise<number> {
+  if (swapped === 0) return swapped;
+  try {
+    await db.prepare(`UPDATE ${LOGIN_TABLE} SET proof_hash = ?1 WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?1)`).bind(proofHash).run();
+  } catch (error) {
+    if (!isMissingLoginsTable(error)) throw error;
+  }
+  return swapped;
 }
 
 /**
@@ -801,7 +817,7 @@ export async function attachProof(db: D1Database, claim: string, proof: string, 
   const claimHash = await hashClaim(claim);
   const proofHash = await hashProof(proof);
   const free = `proof_hash = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, (await sealForStorage(seal, proof)) as string]);
+  return followProof(db, proofHash, await swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, (await sealForStorage(seal, proof)) as string]));
 }
 
 /** The home of a browse request, or the not-logged-in fault Sonos answers with its re-authorize prompt (Client.AuthTokenExpired). */

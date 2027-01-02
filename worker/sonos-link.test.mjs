@@ -1846,13 +1846,17 @@ test("Slice 837: deleting a home deletes its kept logins (unlink by proof, the i
   assert.equal(rows(w.db, "sonos_logins").length, 1);
   const other = (await fullLink(w, { household: HOME_2, proof: PROOF_THIRD })).login;
   assert.equal(rows(w.db, "sonos_homes").length, 2);
-  // another household linking with HOME_1's proof replaces HOME_1: its home row and its kept login go, HOME_2's stay
+  // another household linking with HOME_1's proof replaces HOME_1: its home row and its kept login go; HOME_2's own earlier login is not kept (it was made under another proof)
   await fullLink(w, { household: HOME_2, proof: PROOF });
   assert.equal(rows(w.db, "sonos_homes").length, 1, "one subscription, one home");
-  assert.equal(rows(w.db, "sonos_logins").filter((row) => row.home_hash === rows(w.db, "sonos_homes")[0].home_hash).length, 1, "only HOME_2's own replaced login is kept");
+  assert.equal(rows(w.db, "sonos_logins").length, 0, "nothing of HOME_1 is kept, and HOME_2's login under another proof is dropped");
+  await fullLink(w, { household: HOME_2, proof: PROOF }); // a second login of HOME_2 under the same proof keeps the one before it
+  const kept = (await fullLink(w, { household: HOME_2, proof: PROOF })).login;
+  assert.equal((await browse(w, kept)).status, 200);
+  assert.equal(rows(w.db, "sonos_logins").filter((row) => row.home_hash === rows(w.db, "sonos_homes")[0].home_hash).length, 2, "only HOME_2's own replaced logins are kept");
   assert.equal((await browse(w, first)).status, 500);
   assert.equal((await browse(w, second)).status, 500);
-  assert.equal((await browse(w, other)).status, 200, "HOME_2's earlier login is kept and still works");
+  assert.equal((await browse(w, other)).status, 500, "HOME_2's login made under another proof was dropped");
   assert.deepEqual((await w.api({ op: "unlink", proof: PROOF })).json, { removed: 1 });
   assert.equal(rows(w.db, "sonos_logins").length, 0, "unlink deleted the kept logins too");
   assert.equal((await browse(w, other)).status, 500);
@@ -1872,6 +1876,32 @@ test("Slice 837: the idle purge deletes the kept logins of the homes it deletes,
   assert.equal(rows(w.db, "sonos_homes").length, 1, "HOME_2 was idle for over 400 days, HOME_1 was seen");
   const kept = rows(w.db, "sonos_logins");
   assert.ok(kept.every((row) => row.home_hash === seen.home_hash), "no kept login outlives its home");
+});
+
+test("Slice 837 review 1 #1: a kept login is kept only for its own subscription: another person's proof drops it, a renew moves it along, an unlink by its proof deletes it", async () => {
+  const w = world();
+  const first = (await fullLink(w, { proof: PROOF })).login;
+  const second = (await fullLink(w, { proof: PROOF })).login;
+  assert.equal(rows(w.db, "sonos_logins").length, 1, "the same subscription keeps the first login");
+  // the subscription renews: the kept login follows the home's proof, so a later relink with the renewed proof still keeps it
+  assert.equal((await w.api({ op: "renew", oldProof: PROOF, newProof: PROOF_RENEWED })).status, 200);
+  const third = (await fullLink(w, { proof: PROOF_RENEWED })).login;
+  assert.equal((await browse(w, first)).status, 200, "still kept after the renew and a relink");
+  assert.equal((await browse(w, second)).status, 200);
+  // another person links the same household with their own subscription: no kept login of the first person survives
+  await fullLink(w, { proof: PROOF_THIRD });
+  assert.equal(rows(w.db, "sonos_logins").length, 0, "no kept login under another person's proof");
+  for (const login of [first, second, third]) assert.equal((await browse(w, login)).status, 500);
+  // a link with no proof keeps what is kept and gives nobody a subscription
+  const w2 = world();
+  const a = (await fullLink(w2, { proof: PROOF })).login;
+  await fullLink(w2);
+  assert.equal((await browse(w2, a)).status, 200);
+  assert.equal(rows(w2.db, "sonos_logins").length, 1);
+  // unlinking by the kept login's own proof deletes it even when the home has moved on to no proof
+  w2.db.sqlite.exec("UPDATE sonos_homes SET proof_hash = NULL, proof = NULL");
+  await w2.api({ op: "unlink", proof: PROOF });
+  assert.equal(rows(w2.db, "sonos_logins").length, 0);
 });
 
 test("Slice 837: a database without the sonos_logins table behaves exactly as before (the old login is refused, everything else works)", async () => {

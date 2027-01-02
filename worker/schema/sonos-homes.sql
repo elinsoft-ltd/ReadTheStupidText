@@ -44,8 +44,11 @@ CREATE TABLE IF NOT EXISTS sonos_logins (
   key_hash        TEXT NOT NULL,
   prev_token_hash TEXT,
   prev_token_at   INTEGER,
-  created_at      INTEGER NOT NULL
+  created_at      INTEGER NOT NULL,
+  proof_hash      TEXT
 ) WITHOUT ROWID;
+-- `proof_hash` is the subscription proof hash the home held when the login was replaced: a later link with a different proof (another person's subscription) drops the kept logins that do not match it,
+-- and unlinking a proof deletes the kept logins that carry it. A renew or an attach moves it along with the home's.
 
 CREATE INDEX IF NOT EXISTS sonos_logins_home ON sonos_logins (home_hash);
 
