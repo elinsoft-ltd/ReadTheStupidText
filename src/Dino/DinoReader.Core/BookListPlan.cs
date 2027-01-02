@@ -90,6 +90,12 @@ public static class BookListPlan
         state.Languages.FirstOrDefault(l => l.StartsWith(SchemaMarker, StringComparison.Ordinal)) is { } marker && int.TryParse(marker[SchemaMarker.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int schema) ? schema : 0;
 
     /// <summary>
+    /// Slice 806 D1: the saved list was read by an app with another reader (an update since, or a list moved from an older app's file), so it is read again before anything is downloaded from it. No list saved at all is
+    /// not one: what is in view then came from this app's own read.
+    /// </summary>
+    public static bool IsOfAnotherReader(BookListState? state, int schema) => state is not null && SchemaOf(state) != schema;
+
+    /// <summary>
     /// The languages a read keeps in the state: the ones asked for now, whole or changes. A changes read answers the sound of the asked languages only, so a changed book loses the sound rows of a language
     /// not asked; the state must say so, or a language the family adds back would be taken for one already read and its rows never come back (review s789d #3).
     /// </summary>
@@ -438,6 +444,12 @@ public static class BooksApiReader
         int? format = Number(file, "format");
         long? size = file.TryGetProperty("size", out JsonElement s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt64(out long bytes) ? bytes : null;
         bool sound = kind is BookFileKind.Sound or BookFileKind.PreviewSound;
+        if (sound && file.TryGetProperty("needsNewerApp", out JsonElement mark) && mark.ValueKind == JsonValueKind.True)
+        {
+            // Slice 806 D2: the server says this reader cannot read the sound of this language: it is listed for a later reader and is never fetched (StoreItem.AudioIn). With no mark (an older server, or a list saved before it) it is readable, as before.
+            return new BookFileRow(kind, language, date, size, Math.Max(format ?? 0, schema + 1), null, BookListPlan.VersionOf(date), address(date), null);
+        }
+
         return new BookFileRow(kind, language, date, size, format, null, sound ? BookListPlan.VersionOf(date) : null, address(date), format is { } f && f != schema ? [schema] : null);
     }
 }

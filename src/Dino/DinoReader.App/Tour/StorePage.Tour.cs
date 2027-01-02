@@ -46,7 +46,7 @@ public partial class StorePage
 
 	private void OnHomeCardOpened(object? sender, EventArgs e) // no-tap-count: opening a book is navigation (a free book's tap at T1 is counted by the shelf's own Book press, see below)
 	{
-		if (TourSession.Current == TourStep.FreeBook && (sender as StoreCardView)?.Row is { IsFree: true } row)
+		if (TourSession.Current == TourStep.FreeBook && (sender as StoreCardView)?.Row is { IsFree: true } row && !_client.NeedsNewerApp(row.Item)) // Slice 806 D4: a book only a newer app reads opens its page, which says so, and the tour waits for another
 		{
 			TourGet(row);
 			return;

@@ -175,20 +175,26 @@ internal sealed class ArrivingCover : Grid
 
 		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
-		_words = new Label
-		{
-			Text = AppResources.Update_Title,
-			TextColor = Colors.White,
-			FontSize = 13,
-			HorizontalTextAlignment = TextAlignment.Center,
-			HorizontalOptions = LayoutOptions.Fill,
-			VerticalOptions = LayoutOptions.Center,
-			Margin = new Thickness(10, 0),
-			InputTransparent = true,
-			FlowDirection = UiFlow.ForText(AppResources.Update_Title),
-		};
+		_words = NewUpdateWords(AppResources.Update_Title);
 		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
 	}
+
+	/// <summary>The dark layer's colour, which a store card's cover wears too (Slice 806 D3).</summary>
+	internal static Color DarkLayer { get; } = Color.FromArgb("#C1121212");
+
+	/// <summary>The update words over a dark cover: the shelf's (Slice 801) and a store card's (Slice 806 D3) are this one label, each with its own <paramref name="words"/>.</summary>
+	internal static Label NewUpdateWords(string words) => new()
+	{
+		Text = words,
+		TextColor = Colors.White,
+		FontSize = 13,
+		HorizontalTextAlignment = TextAlignment.Center,
+		HorizontalOptions = LayoutOptions.Fill,
+		VerticalOptions = LayoutOptions.Center,
+		Margin = new Thickness(10, 0),
+		InputTransparent = true,
+		FlowDirection = UiFlow.ForText(words),
+	};
 
 	private Border RetryBadge()
 	{
@@ -278,8 +284,6 @@ internal sealed class ArrivingCover : Grid
 	// The mock darkens the cover itself (brightness .35, saturate .7). No head can filter a picture live, so the dark part is a near-black layer that lets the same share of the picture's light through.
 	private sealed class ClockDrawable : IDrawable
 	{
-		private static readonly Color Dark = Color.FromArgb("#C1121212");
-
 		public int Percent { get; set; }
 
 		public float Corner { get; set; } = 16;
@@ -296,7 +300,7 @@ internal sealed class ArrivingCover : Grid
 			var cover = new PathF();
 			cover.AppendRoundedRectangle(dirtyRect, Corner);
 			canvas.ClipPath(cover);
-			canvas.FillColor = Dark;
+			canvas.FillColor = DarkLayer;
 			canvas.FillPath(PathOf(dark, dirtyRect));
 			canvas.RestoreState();
 		}

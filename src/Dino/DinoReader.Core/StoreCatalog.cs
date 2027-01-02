@@ -104,6 +104,25 @@ public sealed record StoreItem(
     public AudioPackInfo? ListedAudioIn(string language) =>
         Audio is not null && Audio.TryGetValue(BundledTranslations.Key(language), out AudioPackInfo? pack) ? pack : null;
 
+    /// <summary>
+    /// Slice 806 D2: the language this book would open in once it is on the phone, as the shelf opens it: the story language picked (<paramref name="pick"/>) when its sound can be had, else the app's story language
+    /// (<paramref name="main"/>); the pick also when the book has no sound in the app's language at all.
+    /// </summary>
+    public string OpeningLanguage(string pick, string main) =>
+        AudioIn(pick) is not null || (ListedAudioIn(main) is null && ListedAudioIn(pick) is not null) ? pick : main;
+
+    /// <summary>
+    /// Slice 806 D2: whether the sound of this book in the language it would open in can be read only by a newer app (<see cref="StoreSchema.NeedsNewerApp"/>). Then nothing of it is downloaded, bought or previewed.
+    /// A book with no sound at all in that language is not meant: it stays as it always was.
+    /// </summary>
+    public bool SoundNeedsNewerApp(string pick, string main) => ListedAudioIn(OpeningLanguage(pick, main)) is { } pack && StoreSchema.NeedsNewerApp(pack.Schema);
+
+    /// <summary>Slice 806 D2: no listed sound was made for a later reader, so no language needs a newer app.</summary>
+    public bool EverySoundReadable => Audio is null || !Audio.Values.Any(pack => StoreSchema.NeedsNewerApp(pack.Schema));
+
+    /// <summary>Slice 806 D2: the same for a book's whole entry in the phone's list: the server lists a book no part of which this app reads with no files, so with no download address either.</summary>
+    public bool EntryNeedsNewerApp(string pick, string main) => string.IsNullOrWhiteSpace(DownloadUrl) || SoundNeedsNewerApp(pick, main);
+
     /// <summary>The title in <paramref name="language"/> from the listing's <c>titles</c> (Slice 159), or null when the listing has none for it.</summary>
     public string? TitleIn(string language) =>
         Titles is not null && Titles.TryGetValue(UiLanguage.Resolve(language), out string? title) ? title : null;
@@ -121,6 +140,26 @@ public sealed record AudioPackInfo(int Version, long? Bytes, string Url)
 {
     /// <summary>Which readers the pack supports (Slice 641); <see cref="BookSchema.Original"/> when the listing says nothing.</summary>
     public BookSchema Schema { get; init; } = BookSchema.Original;
+}
+
+/// <summary>Slice 806 D1: the one place that says which reader asks: every address of our store carries <c>schema=&lt;number&gt;</c>, so the server gives each app the newest copy of a book it can read.</summary>
+public static class StoreSchema
+{
+    /// <summary>The query's name, as the server reads it (<c>schemaRequestOf</c> in worker/book-editions.ts).</summary>
+    public const string Parameter = "schema";
+
+    /// <summary><paramref name="address"/> with this app's reader schema in its query, in place of any other number an address of an older list still holds.</summary>
+    public static Uri On(Uri address, int schema = ReaderSchema.Version)
+    {
+        IEnumerable<string> others = address.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Where(part => !IsSchema(part));
+        string own = $"{Parameter}={schema.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        return new UriBuilder(address) { Query = string.Join('&', others.Append(own)) }.Uri;
+    }
+
+    /// <summary>Slice 806 D2: a sound made for a later reader than this app's, with this app's not listed. A sound of an older reader is not: a newer app would not help there.</summary>
+    public static bool NeedsNewerApp(BookSchema sound, int app = ReaderSchema.Version) => sound.SchemaVersion > app && !sound.Supports(app);
+
+    private static bool IsSchema(string part) => part.Split('=', 2)[0].Equals(Parameter, StringComparison.Ordinal);
 }
 
 /// <summary>Reads the store's list response (Slice 92).</summary>
