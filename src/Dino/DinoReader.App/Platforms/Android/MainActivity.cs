@@ -174,6 +174,7 @@ public class MainActivity : MauiAppCompatActivity
 		base.OnActivityResult(requestCode, resultCode, data);
 		StoreUpdater.HandleActivityResult(requestCode, resultCode);
 		OwnMusicPicker.HandleActivityResult(requestCode, resultCode, data);
+		DeviceUnlockService.HandleActivityResult(requestCode, resultCode); // Slice 826 part A: the confirm-credential screen (Android 9 and 10)
 	}
 #pragma warning restore CS0618
 }

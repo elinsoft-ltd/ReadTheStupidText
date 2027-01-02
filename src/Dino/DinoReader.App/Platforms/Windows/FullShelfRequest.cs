@@ -36,6 +36,9 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the day-5 reminder's probe (Slice 777 part B): <c>set-ahead &lt;minutes&gt;</c>, <c>state</c> or <c>cancel</c>, through the same platform calls as the real reminder.</summary>
 	internal const string TrialReminderFileName = "trial-reminder.request";
 
+	/// <summary>The request file of the device-unlock hook's real modes (Slice 826 part A): <c>state</c>, <c>ask-face</c>, <c>ask-code</c>, <c>ask-changed</c> or <c>trust</c>, read in Debug and test packages alike (the Windows head has no hook dispatcher).</summary>
+	internal const string DeviceUnlockFileName = "device-unlock.request";
+
 	private const string FullScreenHookName = "fullscreen";
 	private const string TrialReminderHookName = "trial-reminder";
 
@@ -106,6 +109,13 @@ internal static class FullShelfRequest
 			if (TakeRequest(TrialReminderFileName) is { } reminder)
 			{
 				WindowTrace.Write($"HOOK {TrialReminderHookName} {await TrialReminderAsync(TrialReminderRequestPlan.Parse(reminder))}"); // the toast notifier needs no UI thread
+			}
+
+			if (TakeRequest(DeviceUnlockFileName) is { } unlockMode)
+			{
+				string word = unlockMode.Trim();
+				bool started = DinoTestCommands.TryRunRealUnlock(word, WindowTrace.Write); // runs on the UI thread and writes its answer when the box closes
+				WindowTrace.Write($"HOOK {DinoTestCommands.DeviceUnlockName} {(started ? "ok" : "failed bad mode")} {word}");
 			}
 
 			if (TakeRequest(OpenBookFileName) is { } bookId)
