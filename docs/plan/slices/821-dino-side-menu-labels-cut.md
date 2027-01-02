@@ -9,7 +9,7 @@
 
 **Analytics:** none: a layout fix on an existing screen.
 
-**Touches:** `src/Dino/DinoReader.Core/LabelFit.cs` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldLayoutTests.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (over 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/LabelFit.cs` (under 20 lines), `src/Dino/DinoReader.Core/FoldLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/FoldLayoutTests.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs` (new) (under 20 lines)
 
 **Kind:** bug
 
