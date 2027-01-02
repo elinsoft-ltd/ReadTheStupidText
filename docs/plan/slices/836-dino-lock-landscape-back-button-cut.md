@@ -5,7 +5,7 @@
 
 **Untried:** none
 
-**Analytics:** none: layout only
+**Analytics:** none: only the layout of an existing screen changes
 
 **Touches:** the grown-up lock page's layout (`src/Dino/DinoReader.App/GatePage*`)
 
