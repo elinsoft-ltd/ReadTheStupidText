@@ -100,6 +100,12 @@ public partial class StorePage
 			RedrawSearchPages();
 		}
 
+		if (_authorOpen && (!rows.IsEmpty || !words.IsEmpty))
+		{
+			_authors.RememberPlace(_authorFirstIndex); // Slice 831 item 2: the open author page shows the new list, at the cover it was at
+			RenderAuthor(keepPlace: true);
+		}
+
 		if (_bookOpen && _bookRow is { } open)
 		{
 			if (!rows.IsEmpty || !words.IsEmpty)
@@ -124,10 +130,6 @@ public partial class StorePage
 			RenderAuthorPick();
 		}
 
-		if (_authorOpen)
-		{
-			RenderAuthor();
-		}
 	}
 
 	private StoreRow LiveRow(StoreItem item, Dictionary<string, StoreRow> shown, HashSet<string> changed, HashSet<string> onShelf, HashSet<StoreRow> newCover)
