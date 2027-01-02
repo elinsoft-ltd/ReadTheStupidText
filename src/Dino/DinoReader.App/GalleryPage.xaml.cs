@@ -123,6 +123,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		_tabs.TabRequested += OnTabRequested;
 		_tabs.LockRequested += OnLockRequested;
 		_tabs.SizeChanged += OnTabsSizeChanged;
+		_tabs.SizeChanged += (_, _) => ReapplyShapeIfLeftInsetMoved();
 		_tabs.HandlerChanged += (_, _) => { if (_tabs.Handler is not null) { Replay(); } }; // work that waited for the tabs' native side
 		GalleryRoot.Children.Insert(0, _tabs);
 		_tabs.IsVisible = false;
@@ -1057,6 +1058,16 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	private int _swapGeneration; // bumped by every layout swap, so a swap's timeout never ends a newer swap
 	private static readonly TimeSpan SwapTimeout = TimeSpan.FromMilliseconds(400);
 	private bool _shapeGrownUp;
+	private double _shapedLeftInset; // Slice 821: the left strip the last layout pass was made for
+
+	// A turn from one landscape to the other keeps the window's size and moves only the side strips, so OnSizeAllocated never sees it; the menu's own width does change, its column still having the old one.
+	private void ReapplyShapeIfLeftInsetMoved()
+	{
+		if (_chromeBuilt && SideInsets.Of(this).Left != _shapedLeftInset)
+		{
+			ApplyShape();
+		}
+	}
 
 	protected override void OnSizeAllocated(double width, double height)
 	{
@@ -1089,6 +1100,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 			return;
 		}
 
+		_shapedLeftInset = SideInsets.Of(this).Left;
 		bool grownUp = _mode.IsGrownUp;
 		FoldScreen fold = FoldState.Screen; // Slice 403 items 6 and 7: a foldable's screens take the drawn rails and columns; FoldScreen.None keeps every answer
 		ChromeShape chrome = TourChrome(grownUp) ?? DuoChrome() ?? (grownUp // Slice 701 part E: the tour's narrow rail on an open foldable; Slice 698 C: the same rail on an unfolded Duo, always

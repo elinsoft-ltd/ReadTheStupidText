@@ -31,6 +31,14 @@ public class CornerTabsLabelFitTests
         Assert.Contains("_roots[LockIndex].Height", source);
     }
 
+    // Slice 821: a turn from one landscape to the other keeps the window's size and moves only the insets, so OnSizeAllocated never sees it. The menu's resize asks for the shelf's shape again.
+    [Theory]
+    [InlineData("_tabs.SizeChanged += (_, _) => ReapplyShapeIfLeftInsetMoved();")]
+    [InlineData("if (_chromeBuilt && SideInsets.Of(this).Left != _shapedLeftInset)")]
+    [InlineData("_shapedLeftInset = SideInsets.Of(this).Left;")]
+    public void The_side_menu_follows_a_turn_that_moves_only_the_left_inset(string wiring) =>
+        Assert.Contains(wiring, File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "GalleryPage.xaml.cs")));
+
     // Slice 821: the widths measured on the attached label in the Windows VM (2027-01-02), bold, drawn with the system's text size at 225%: size 16 to 8 halves the font but takes only a fifth off the word.
     private static readonly Dictionary<(string Word, double Size), double> DrawnAt225 = new()
     {
