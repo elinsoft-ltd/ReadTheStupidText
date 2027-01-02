@@ -186,7 +186,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		bool onBook = plan.KeyColumns != GateLayout.PadColumns;
 		_cardColumns = onBook ? GateLayout.PadColumnsOnBook : GateLayout.PadColumns;
 		_cardGap = plan.KeyGap;
-		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeightFor(_windowSize.Height) : GateLayout.KeyHeight);
+		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeightFor(_windowSize.Height, WindowInsets.Of(this).VerticalThickness, TextScale()) : GateLayout.KeyHeight);
 		CardPad.TranslationX = plan.KeyShift;
 		PlaceWay(plan); // Slice 826: the other ways keep off the crease too
 		FitWords();

@@ -52,16 +52,17 @@ public static class GateLayout
 
     /// <summary>What the short card keeps besides the pad's rows: its padding, the bars, the way back and the gaps between them.</summary>
     public const double ShortCardChrome = 130;
-    public const double ShortKeyHeightFloor = 36;
+    public const double ShortKeyHeightFloor = 40;
     public const int PadRows = 4;
 
     /// <summary>
     /// Slice 836: on a phone held sideways the pad's four rows take the room the card has after its chrome, down to <see cref="ShortKeyHeightFloor"/> (still a touch target), never over <see cref="ShortKeyHeight"/>,
     /// so "Back to my books" stays whole under the pad before any scrolling is needed.
     /// </summary>
-    public static double ShortKeyHeightFor(double windowHeight)
+    public static double ShortKeyHeightFor(double windowHeight, double verticalInsets = 0, double textScale = 1)
     {
-        double room = CardMaxHeight(windowHeight) - ShortCardChrome - ((PadRows - 1) * ShortKeyGap);
+        // The bars and a notch take room CardRoot keeps clear of; the words in the chrome grow with the system text.
+        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - (ShortCardChrome * Math.Max(1, textScale)) - ((PadRows - 1) * ShortKeyGap);
         return Math.Clamp(Math.Floor(room / PadRows), ShortKeyHeightFloor, ShortKeyHeight);
     }
 

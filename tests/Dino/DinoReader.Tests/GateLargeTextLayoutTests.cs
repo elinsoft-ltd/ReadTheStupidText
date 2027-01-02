@@ -73,6 +73,15 @@ public sealed class GateLargeTextLayoutTests
     }
 
     [Fact]
+    public void Insets_and_large_text_make_the_keys_smaller()
+    {
+        double plain = GateLayout.ShortKeyHeightFor(400);
+        Assert.True(GateLayout.ShortKeyHeightFor(400, 24) <= plain);
+        Assert.True(GateLayout.ShortKeyHeightFor(400, 0, 2) <= plain);
+        Assert.Equal(GateLayout.ShortKeyHeightFloor, GateLayout.ShortKeyHeightFor(360, 24, 2));
+    }
+
+    [Fact]
     public void Tall_sideways_window_keeps_full_keys() => Assert.Equal(GateLayout.ShortKeyHeight, GateLayout.ShortKeyHeightFor(540));
 
     [Fact]
