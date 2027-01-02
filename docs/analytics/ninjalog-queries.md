@@ -217,6 +217,24 @@ The dashboard [`api-health`](https://app.ninjalog.dev/t/ashkan-sirous/dino-book-
 - `book-sync-quiet-3h`: no `ok` or `unchanged` update for 3 hours. It also reads `api_requests` and `dino_usage`, because Ninjalog's help says an alert does not fire on a window with no rows at all.
 - `api-errors-24h` and `api-timeouts-24h` are older alerts that stay as they were. `dino-fallbacks-spike-over-20-in-the-window` (more than 20 fallbacks of any kind in 1 hour) is older too, and got the filter under *App alarms* below (Slice 817, saved 2027-01-01).
 
+## Sessions per reader schema, and books that need a newer app (Slice 806 part D)
+
+How many sessions run an app that reads each book format, by platform. Events hold no device number, so this counts sessions, not people. The schema is worked out from the app version: 1 from 1.139.7, 2 from 1.149.11, 3 from 1.152.0, 4 from 1.152.6 (the first app of each is in the store's `reader-schemas/first-apps.json`; `before` is an app older than schema 1). **After a raise of `ReaderSchema.Version`, put its first app in front of the first `if`.** Run on 2027-01-02 over 7 days: it parses and gives rows.
+
+```
+index=dino_usage version!=99.0.0 version!=1.199.0 platform!=sonos platform!=alexa
+| rex field=version "^(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)"
+| eval build=major*1000000+minor*1000+patch
+| eval schema=if(build>=1152006, "4", if(build>=1152000, "3", if(build>=1149011, "2", if(build>=1139007, "1", "before"))))
+| stats dc(session) as sessions by schema, platform | sort -sessions
+```
+
+How many sessions met a book that needs a newer app, where (`detail`: `store_card`, `book_page`, `shelf`), and how many went on to update. No rows before the first app with part D:
+
+```
+index=dino_usage version!=99.0.0 version!=1.199.0 name IN (needs_app_update_shown, needs_app_update_tapped) | stats count, dc(session) as sessions by name, detail, platform
+```
+
 ## App alarms (Slice 813)
 
 Six [alerts](https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/alerts), saved 2027-01-01, say when people get no sound, a fallback or a crash. Each looks at the last 24 hours and emails the project's default group; on 2027-01-01 a test alert showed on the owner's phone as a Gmail notification seconds after it was saved. In the queries below `V` stands for `version!=99.0.0 version!=1.199.0`: `dino_usage` has no `build` field, so the test versions are left out by number.

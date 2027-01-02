@@ -343,6 +343,11 @@ public sealed partial class BackgroundBooks(StoreClient store)
 				return BackgroundResult.Done; // Slice 739 D2: the grown-up pressed Cancel on this book's download; nothing starts it again by itself this launch
 			}
 
+			if (job.Kind == BackgroundJobKind.Package && !onShelf && item is not null && store.NeedsNewerApp(item))
+			{
+				return ride is null ? BackgroundResult.Done : BackgroundResult.Cancelled; // Slice 806 D4: only a newer app reads it: dropped with nothing fetched and no failed cover; after an update the shop offers it again
+			}
+
 			switch (BackgroundJobRules.Verdict(job, item is not null, store.LiveListingRead, onShelf, packageQueued))
 			{
 				case JobVerdict.Drop:

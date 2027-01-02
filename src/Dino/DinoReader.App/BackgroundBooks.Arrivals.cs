@@ -33,6 +33,11 @@ public sealed partial class BackgroundBooks
 	public async Task<DownloadOutcome> AddFromStoreAsync(StoreItem item, IProgress<double> progress, IProgress<bool>? waiting, CancellationToken cancel, bool userStarted = true)
 	{
 		item = store.EntryToFetch(item); // Slice 789 C2: the caller's entry holds only what its page shows; answered from memory, so the book is in the queue before any wait
+		if (store.NeedsNewerApp(item))
+		{
+			return DownloadOutcome.Cancelled; // Slice 806 D4: only a newer app reads it: no job, no dark cover, nothing fetched
+		}
+
 		if (userStarted)
 		{
 			store.ForgetUserCancel(item.Id); // Slice 739 D1 (review 2): a Get after a Cancel ends the "cancelled" note BEFORE its ride exists, so the cancelled job's end can never end this new ride
