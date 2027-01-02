@@ -2555,8 +2555,19 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 830 F1-F3: every tile title fits its words to its lines (FitTitleLabel) from these sizes.
-	private void ConfigureTitles() =>
+	private void ConfigureTitles()
+	{
+		if (FitTitleLabel.WordProbe?.Parent != GalleryRoot)
+		{
+			FitTitleLabel.WordProbe = new Label { Opacity = 0, InputTransparent = true, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, LineBreakMode = LineBreakMode.NoWrap };
+			AutomationProperties.SetIsInAccessibleTree(FitTitleLabel.WordProbe, false);
+			GalleryRoot.Add(FitTitleLabel.WordProbe);
+			Grid.SetRow(FitTitleLabel.WordProbe, 1);
+			Grid.SetColumnSpan(FitTitleLabel.WordProbe, 2);
+		}
+
 		FitTitleLabel.Configure(new FitTitleLabel.Setup(_tileSizes.TitleSize, _tileSizes.TitleLines, _textScale, (double)Resources[TileTitleHeightKey]));
+	}
 
 	private void OnTitleProbeSizeChanged(object? sender, EventArgs e)
 	{
@@ -3133,8 +3144,7 @@ internal sealed class FitTitleLabel : Label
 		try
 		{
 			string word = ShelfTitleRules.LongestWord(text);
-			ShelfTitleRules.TitleSize pick = ShelfTitleRules.TitleSizeFor(s.FullSize, s.TextScale, (size, follow) => Fits(size, follow, text, word, s));
-			Text = text;
+			ShelfTitleRules.TitleSize pick = ShelfTitleRules.TitleSizeFor(s.FullSize, s.TextScale, (size, follow) => Fits(size, follow, word, s));
 			Draw(pick.Size, pick.FollowSystem, s);
 			MaxLines = s.Lines;
 			LineBreakMode = LineBreakMode.WordWrap;
@@ -3155,7 +3165,7 @@ internal sealed class FitTitleLabel : Label
 	}
 
 	// The title drawn at this size: on one line, or wrapped to the page's lines with its longest word whole. Always measured on this attached label, with the box and the line limit lifted.
-	private bool Fits(double size, bool follow, string text, string word, Setup s)
+	private bool Fits(double size, bool follow, string word, Setup s)
 	{
 		HeightRequest = -1;
 		MaxLines = -1;
@@ -3168,9 +3178,22 @@ internal sealed class FitTitleLabel : Label
 		}
 
 		double wrapped = Measure(Width, double.PositiveInfinity).Height;
-		Text = word;
-		double wordWidth = Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		Text = text;
-		return wordWidth <= Width && wrapped <= one.Height * (s.Lines + 0.5);
+		return WordWidth(word, size, follow) <= Width && wrapped <= one.Height * (s.Lines + 0.5);
 	}
+
+	// Review 1 #1: the bound label's Text is never written. The word is measured on the page's own unbound, attached probe, in this label's font (a view never attached measures 0 on a device).
+	private double WordWidth(string word, double size, bool follow)
+	{
+		Label? probe = WordProbe;
+		if (probe is null)
+		{
+			return 0;
+		}
+
+		(probe.Text, probe.FontFamily, probe.FontAttributes, probe.FontSize, probe.FontAutoScalingEnabled) = (word, FontFamily, FontAttributes, size, follow);
+		return probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+	}
+
+	/// <summary>An invisible, unbound label attached to the shelf page, for measuring a title's longest word; the page sets it.</summary>
+	internal static Label? WordProbe { get; set; }
 }
