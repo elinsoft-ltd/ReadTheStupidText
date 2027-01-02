@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { allowedReaders, allowedText, check, exceptionsFrom, hiddenProblems, minimumsFromConfig, previewReadBackProblems, readBack, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
+import { allowedReaders, allowedText, check, countsWith, readBookEditions, exceptionsFrom, hiddenProblems, minimumsFromConfig, previewReadBackProblems, readBack, readersByTag, schemaAtTag } from './check-hidden-packs.mjs';
 import { assertPreviewInBucket, liveFromApi, previewGaps } from './publish-store-books.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -169,6 +169,84 @@ async function inTempFolder(metaText, verdictText, body) {
   try { return await body(paths); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 const metaArgs = ({ metaPath, verdictPath, configPath, livePath }, id = ID) => ['--meta', metaPath, '--id', id, '--reader-verdict', verdictPath, '--live-file', livePath, '--config-file', configPath, '--exceptions', exceptionsFile];
+
+// ---- Slice 806 A6: a book that has an edition keeps each schema's language from that edition ----
+
+const replay = () => {
+  const book = live.books[0];
+  const hidden = ['de', 'fr', 'it', 'pl', 'pt'];
+  const before = { ...book, audio: Object.fromEntries(Object.entries(book.audio).map(([language, list]) => [language, hidden.includes(language) ? [2, 1] : list])) };
+  const after = { ...book, audio: Object.fromEntries(Object.entries(book.audio).map(([language, list]) => [language, hidden.includes(language) ? [3] : list.map((reader) => (reader === 4 ? 3 : reader)).filter((reader) => reader <= 3)])) };
+  return (counts) => hiddenProblems({ verdict: verdictMap([after], 3), live: liveStories([before]), books: contentOf([book]), minimums: today, table, exceptions: new Set(), current: 3, ...(counts ? { counts } : {}) });
+};
+const editionWith = (deReaders) => ({ id: '20270101T100000Z', version: 1, formatVersion: 1, bytes: null, hdBytes: null, quickBytes: null, preview: null, audio: { de: { version: 1, 'Schema-version': deReaders[0], 'Compatibility-Schema-Versions': deReaders.slice(1) } } });
+const germanLines = (found) => found.filter((text) => text.includes('German'));
+
+test('A6: a book with no edition is exactly as strict as before (the default and an empty table)', () => {
+  const strict = replay()();
+  assert.equal(germanLines(strict).length, 2);
+  assert.deepEqual(replay()(countsWith({})), strict);
+  assert.deepEqual(replay()(countsWith({ [ID]: [] })), strict);
+});
+
+test('A6: a book with an edition fails only for a schema that reads the language in its own edition', () => {
+  const both = germanLines(replay()(countsWith({ [ID]: [editionWith([2, 1])] })));
+  assert.equal(both.length, 2, 'both readers read German in that edition, so losing it still fails');
+  const onlyOne = germanLines(replay()(countsWith({ [ID]: [editionWith([1])] })));
+  assert.equal(onlyOne.length, 1);
+  assert.match(onlyOne[0], /reader 1 /);
+  const nobody = germanLines(replay()(countsWith({ [ID]: [editionWith([3])] })));
+  assert.deepEqual(nobody, [], 'neither reader 1 nor 2 ever read German in its edition: nothing is lost');
+});
+
+test('A6: another book\'s edition never relaxes this book', () => {
+  assert.equal(germanLines(replay()(countsWith({ [BOOK_ID]: [editionWith([3])] }))).length, 2);
+});
+
+const fetchHeld = (names) => async () => ({ ok: true, status: 200, json: async () => ({ result: names.map((name) => ({ key: `dinoreader/stories/${ID}/${name}`, size: 1 })), result_info: { cursor: '' } }) });
+const CREDS = { CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'acc' };
+const EDITION_FILES = ['story-v1.dino', 'audio-de-v1.zip', 'edition-20270101T100000Z.json'];
+const editionText = JSON.stringify({ editionFormat: 1, version: 1, formatVersion: 1, bytes: null, hdBytes: null, quickBytes: null, preview: null, audio: { de: { version: 1, 'Schema-version': 1, 'Compatibility-Schema-Versions': [] } } });
+
+test('A6: the editions are read from the bucket listing; no credentials and no held file means the rule of today, without a warning', async () => {
+  const warnings = [];
+  const warn = (text) => warnings.push(text);
+  const found = await readBookEditions([], { env: CREDS, fetchFn: fetchHeld(EDITION_FILES), readObject: async () => editionText, warn });
+  assert.deepEqual(Object.keys(found), [ID]);
+  assert.equal(found[ID][0].audio.de.version, 1);
+  assert.deepEqual(await readBookEditions([], { env: {}, warn }), {});
+  assert.deepEqual(warnings, []);
+});
+
+test('A6: an unreadable bucket, or an unreadable, broken or incomplete edition file, is strict and says so', async () => {
+  const warnings = [];
+  const warn = (text) => warnings.push(text);
+  assert.deepEqual(await readBookEditions([], { env: CREDS, fetchFn: async () => ({ ok: false, status: 500 }), warn }), {});
+  assert.match(warnings.at(-1), /editions could not be read.*strictly/);
+  assert.deepEqual(await readBookEditions([], { env: CREDS, fetchFn: fetchHeld(EDITION_FILES), readObject: async () => { throw new Error('R2 down'); }, warn }), {});
+  assert.match(warnings.at(-1), /editions could not be read|unreadable or incomplete/);
+  assert.deepEqual(await readBookEditions([], { env: CREDS, fetchFn: fetchHeld(EDITION_FILES), readObject: async () => '{not json', warn }), {});
+  assert.deepEqual(await readBookEditions([], { env: CREDS, fetchFn: fetchHeld(EDITION_FILES), readObject: async () => JSON.stringify({ editionFormat: 2 }), warn }), {});
+  assert.match(warnings.at(-1), new RegExp(`${ID}: edition file\\(s\\) edition-20270101T100000Z\\.json unreadable or incomplete`));
+  assert.deepEqual(await readBookEditions([], { env: CREDS, fetchFn: fetchHeld(['story-v1.dino', 'edition-20270101T100000Z.json']), readObject: async () => editionText, warn }), {}, 'the edition names a sound the folder does not hold');
+});
+
+test('A6: check() with a saved held-file relaxes a book with an edition and stays strict for one without', async () => {
+  await inTempFolder(builtMeta(liveAudio), verdictJson(liveAudio, (language) => (language === 'de' ? [] : olderOf(language))), async (paths) => {
+    const held = join(paths.metaPath, '..', 'held.json');
+    const strictFound = await check(metaArgs(paths), CHECK_OPTIONS);
+    assert.ok(strictFound.length > 0);
+    const only = (name) => name;
+    writeFileSync(held, JSON.stringify({ [ID]: EDITION_FILES.map((name) => ({ name: only(name) })) }));
+    const silent = { ...CHECK_OPTIONS, readObject: async () => JSON.stringify({ editionFormat: 1, version: 1, formatVersion: 1, audio: { de: { version: 1, 'Schema-version': 4, 'Compatibility-Schema-Versions': [] } } }) };
+    const relaxed = await check([...metaArgs(paths), '--held-file', held], silent);
+    assert.ok(relaxed.length < strictFound.length, 'the languages none of the schemas read in their own edition no longer count');
+    assert.ok(relaxed.every((text) => !text.includes('(de)') || !text.includes('reader 1 ')));
+    const otherBook = join(paths.metaPath, '..', 'held-other.json');
+    writeFileSync(otherBook, JSON.stringify({ [BOOK_ID]: EDITION_FILES.map((name) => ({ name })) }));
+    assert.deepEqual(await check([...metaArgs(paths), '--held-file', otherBook], silent), strictFound);
+  });
+});
 
 // ---- Slice 806 A2: --print-allowed ----
 

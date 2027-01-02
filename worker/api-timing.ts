@@ -20,6 +20,8 @@ export const ApiRoute = {
   Stories: "stories", Cover: "cover", Inside: "inside", Download: "download", Audio: "audio", Listen: "listen", Preview: "preview",
   PreviewAudio: "preview_audio", PrintAccess: "print_access", Subscription: "subscription", WindowsTicket: "windows_ticket",
   PurchaseTest: "purchase_test", Sync: "sync", AppConfig: "app_config", Sonos: "sonos", Alexa: "alexa", Other: "other",
+  // Slice 789 B6: the books API (worker/books-api.ts), each address its own name.
+  Books: "books", BooksCover: "books_cover", BooksFile: "books_file", BooksSound: "books_sound", BooksPreview: "books_preview", BooksPreviewSound: "books_preview_sound", BooksInside: "books_inside",
 } as const;
 export type ApiRouteName = (typeof ApiRoute)[keyof typeof ApiRoute];
 
@@ -57,6 +59,11 @@ const NAMED_ROUTES: Readonly<Record<string, ApiRouteName>> = {
   "/api/stories/windows-ticket": ApiRoute.WindowsTicket, "/api/stories/purchase-test": ApiRoute.PurchaseTest, "/api/app-config": ApiRoute.AppConfig,
 };
 const STORY_PREFIX = "/api/stories/";
+const BOOKS_PATH = "/api/books";
+const BOOKS_PREFIX = "/api/books/";
+const BOOKS_SEGMENT_ROUTES: Readonly<Record<string, ApiRouteName>> = {
+  cover: ApiRoute.BooksCover, file: ApiRoute.BooksFile, sound: ApiRoute.BooksSound, preview: ApiRoute.BooksPreview, "preview-sound": ApiRoute.BooksPreviewSound,
+};
 const INSIDE_SEGMENT = /^inside-[1-9]$/;
 
 /** The route of a Dino-site path (after the `/dino` prefix is stripped), or null when the path is not an API call (a page, an asset, a link). */
@@ -67,7 +74,14 @@ export function routeOf(whole: string): ApiRouteName | null {
   if (path === "/sonos" || path.startsWith("/sonos/")) return ApiRoute.Sonos;
   if (path === "/alexa" || path.startsWith("/alexa/")) return ApiRoute.Alexa;
   if (path.startsWith(STORY_PREFIX)) return storyRouteOf(path.slice(STORY_PREFIX.length).split("/")[1] ?? "");
+  if (path === BOOKS_PATH) return ApiRoute.Books;
+  if (path.startsWith(BOOKS_PREFIX)) return booksRouteOf(path.slice(BOOKS_PREFIX.length).split("/")[1] ?? "");
   return path.startsWith("/api/") ? ApiRoute.Other : null;
+}
+
+function booksRouteOf(segment: string): ApiRouteName {
+  if (INSIDE_SEGMENT.test(segment)) return ApiRoute.BooksInside;
+  return Object.hasOwn(BOOKS_SEGMENT_ROUTES, segment) ? (BOOKS_SEGMENT_ROUTES[segment] as ApiRouteName) : ApiRoute.Other;
 }
 
 function storyRouteOf(segment: string): ApiRouteName {
@@ -129,6 +143,7 @@ export function planRow(request: Request, path: string, hostname: string): RowPl
 }
 
 const FILE_ROUTES: readonly ApiRouteName[] = [ApiRoute.Download, ApiRoute.Audio, ApiRoute.Listen, ApiRoute.Preview, ApiRoute.PreviewAudio];
+const BOOKS_FILE_ROUTES: readonly ApiRouteName[] = [ApiRoute.BooksCover, ApiRoute.BooksFile, ApiRoute.BooksSound, ApiRoute.BooksPreview, ApiRoute.BooksPreviewSound, ApiRoute.BooksInside];
 const BOOK_ID = /^[0-9a-f]{32}$/;
 const LANGUAGE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 const SCHEMA_VALUE = /^([1-9]\d?|latest)$/;
@@ -137,12 +152,24 @@ export const COPY_HEADER = "X-Dino-Copy";
 
 /** Slice 806 A: `schema` on the list and on book files, `book` and `language` on book files; closed shapes only (a value of another shape is `none` or left out). */
 function bookFieldsOf(request: Request, path: string, route: ApiRouteName): Pick<RowPlan, "schema" | "book" | "language"> {
+  if (route === ApiRoute.Books || BOOKS_FILE_ROUTES.includes(route)) return booksFieldsOf(request, path, route);
   const isFile = FILE_ROUTES.includes(route);
   if (route !== ApiRoute.Stories && !isFile) return {};
   const asked = new URL(request.url).searchParams.get("schema") ?? "";
   const schema = SCHEMA_VALUE.test(asked) ? asked : NO_VALUE;
   if (!isFile) return { schema };
   const [id = "", , language = ""] = (path.split("?")[0] ?? "").slice(STORY_PREFIX.length).split("/");
+  return { schema, ...(BOOK_ID.test(id) ? { book: id } : {}), ...(LANGUAGE.test(language) ? { language } : {}) };
+}
+
+/** Slice 789 B6: the books API's rows carry `schema` too; a file address also its book (from the path) and, for a sound, its `language` (from the query). Same closed shapes. */
+function booksFieldsOf(request: Request, path: string, route: ApiRouteName): Pick<RowPlan, "schema" | "book" | "language"> {
+  const url = new URL(request.url);
+  const asked = url.searchParams.get("schema") ?? "";
+  const schema = SCHEMA_VALUE.test(asked) ? asked : NO_VALUE;
+  if (route === ApiRoute.Books) return { schema };
+  const [id = ""] = (path.split("?")[0] ?? "").slice(BOOKS_PREFIX.length).split("/");
+  const language = url.searchParams.get("language") ?? "";
   return { schema, ...(BOOK_ID.test(id) ? { book: id } : {}), ...(LANGUAGE.test(language) ? { language } : {}) };
 }
 

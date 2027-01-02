@@ -9,10 +9,15 @@
 // Usage: node .github/scripts/check-hidden-packs.mjs --reader-verdict <file> [--live-file <file>] [--config-file <file>] [--exceptions <file>] [--source <ReaderSchema.cs>]
 //        --read-back [--live-file <api json>]   Slice 804 B2, read-only: every paid book of the live list has a preview and a preview sound for each language it has sound in; exit 1 names the rest.
 //        --print-allowed [--config-file <file>] [--source <ReaderSchema.cs>]   Slice 806 A2, read-only: prints the older readers the live minimums still allow, as `1,2,3` (an empty line: none).
+//        [--held-file <json>]   Slice 806 A6: the private bucket's folder listing (`{ id: [{ name, size }] }`); with it, or with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the environment, a book that HAS
+//        edition files counts a language only when an allowed reader reads it in its own edition. No edition, or an unreadable bucket or edition file: as strict as before.
 //        ... --meta <built meta.json> --id <story id>   one book (the hand upload, Slice 801 C7): writes the verdict's older readers into that file, then checks the file that will be sent.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { canRead, chooseEdition, readEditions } from '../../worker/book-editions.ts';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
+import { heldFromJson, listHeldFromBucket, STORIES_PREFIX, workerHeldOf } from './older-editions.mjs';
+import { BUCKET_NAME, wranglerCommand } from './r2-wrangler.mjs';
 import { SCHEMA_FILE, supports, versionIn } from './check-schema-packs.mjs';
 import { APP_CONFIG_URL, STORE_API_URL, liveFromApi, readContentBooks, readerVerdictFrom, withReaders, withVerdictReaders } from './publish-store-books.mjs';
 
@@ -147,36 +152,36 @@ function line({ stem, language, allowed, what }) {
 }
 
 /** Pure: every verdict pack of a store book that the new listing would not offer to an allowed reader (and is not excepted). */
-function notListed({ verdict, stems, allowed, excepted, current }) {
+function notListed({ verdict, stems, allowed, excepted, current, counts = STRICT }) {
   return [...verdict.values()].filter((pack) => stems.has(pack.stem)).flatMap((pack) => {
     const listing = withReaders({ [SCHEMA_FIELD]: current }, pack.readers);
-    return allowed.filter((one) => !supports(listing, one.reader) && !excepted.has(exceptionKey(one.reader, pack.language, pack.stem)))
+    return allowed.filter((one) => !supports(listing, one.reader) && !excepted.has(exceptionKey(one.reader, pack.language, pack.stem)) && counts(pack.id, one.reader, pack.language))
       .map((one) => line({ stem: pack.stem, language: pack.language, allowed: one, what: 'would not be listed for' }));
   });
 }
 
 /** Pure: every language the live list offers an allowed reader for a book still in content that the verdict no longer holds at all (and is not excepted). */
-function dropped({ verdict, books, live, allowed, excepted }) {
+function dropped({ verdict, books, live, allowed, excepted, counts = STRICT }) {
   const held = new Set([...verdict.values()].map((pack) => `${String(pack.id).toLowerCase()}/${pack.language}`));
   const liveById = new Map(live.map((story) => [String(story.id).toLowerCase(), story]));
   return books.flatMap(({ stem, id }) => Object.entries(liveById.get(String(id).toLowerCase())?.audio ?? {})
     .filter(([language]) => !held.has(`${String(id).toLowerCase()}/${language}`))
-    .flatMap(([language, info]) => allowed.filter((one) => supports(info, one.reader) && !excepted.has(exceptionKey(one.reader, language, stem)))
+    .flatMap(([language, info]) => allowed.filter((one) => supports(info, one.reader) && !excepted.has(exceptionKey(one.reader, language, stem)) && counts(id, one.reader, language))
       .map((one) => line({ stem, language, allowed: one, what: 'is live for, and the reader verdict no longer holds it, so it would be dropped for' }))));
 }
 
 /** Pure: the lines of every language a publish would hide from an allowed reader; an empty array means the publish may go on. */
-export function hiddenProblems({ verdict, live, books, minimums, table, exceptions, current }) {
+export function hiddenProblems({ verdict, live, books, minimums, table, exceptions, current, counts = STRICT }) {
   const allowed = allowedReaders(table, minimums, current);
   const stems = new Set(books.map((book) => book.stem));
-  const context = { verdict, stems, books, live, allowed, excepted: exceptions, current };
+  const context = { verdict, stems, books, live, allowed, excepted: exceptions, current, counts };
   return [...notListed(context), ...dropped(context)];
 }
 
 /** Pure: the languages of the built meta.json (the file that will be sent) an allowed reader would not be offered, and the languages the live list offers that the file no longer holds. */
-export function metaProblems({ meta, stem, live, allowed, excepted }) {
+export function metaProblems({ meta, stem, live, allowed, excepted, counts = STRICT }) {
   const audio = meta?.audio ?? {};
-  const free = (language, keep) => allowed.filter((one) => keep(one) && !excepted.has(exceptionKey(one.reader, language, stem)));
+  const free = (language, keep) => allowed.filter((one) => keep(one) && !excepted.has(exceptionKey(one.reader, language, stem)) && counts(meta?.id, one.reader, language));
   const kept = Object.entries(audio).flatMap(([language, info]) => free(language, (one) => !supports(info, one.reader))
     .map((one) => line({ stem, language, allowed: one, what: 'would not be listed in the meta.json to be sent for' })));
   const liveStory = live.find((story) => String(story.id).toLowerCase() === String(meta?.id ?? '').toLowerCase());
@@ -187,13 +192,65 @@ export function metaProblems({ meta, stem, live, allowed, excepted }) {
 }
 
 /** The one-book check of a built meta.json: writes the verdict's older readers into the file (as the publisher does), then judges it. */
-function checkMetaFile({ metaPath, id, verdict, live, books, minimums, table, exceptions, current }) {
+function checkMetaFile({ metaPath, id, verdict, live, books, minimums, table, exceptions, current, counts }) {
   if (!/^[0-9a-f]{32}$/.test(id)) throw new Error('--meta needs --id <story id> (32 hex characters).');
   const book = books.find((one) => String(one.id).toLowerCase() === id);
   if (!book) throw new Error(`No content/dino book has the id ${id}, so its meta.json cannot be checked.`);
   const text = withVerdictReaders(readFileSync(metaPath, 'utf8'), id, verdict);
   writeFileSync(metaPath, text);
-  return metaProblems({ meta: { ...JSON.parse(text), id }, stem: book.stem, live, allowed: allowedReaders(table, minimums, current), excepted: exceptions });
+  return metaProblems({ meta: { ...JSON.parse(text), id }, stem: book.stem, live, allowed: allowedReaders(table, minimums, current), excepted: exceptions, counts });
+}
+
+// ---- Slice 806 A6: a book that HAS an edition keeps each allowed schema's language from that edition ----
+
+/** The rule before editions: every problem counts. It is the default, and what a book with no edition (or whose editions cannot all be read) gets. */
+const STRICT = () => true;
+
+/**
+ * Pure: which problem lines still count, given `editions` = `{ <book id>: Edition[] }` for the books whose edition files were ALL read. A book not in it (no edition, or any edition file or the bucket
+ * unreadable) is strict. For a book in it the schema keeps what its own edition (decision 9's choice) holds, so a language counts only when that edition reads it for that schema: a language
+ * the schema never read in its own edition cannot be lost.
+ */
+export function countsWith(editions) {
+  return (id, reader, language) => {
+    const books = editions[String(id ?? '').toLowerCase()];
+    if (books === undefined || books.length === 0) return true;
+    const own = chooseEdition(books, [reader]);
+    return own !== null && own.audio[language] !== undefined && canRead(own.audio[language], reader);
+  };
+}
+
+/**
+ * The editions of every book that has some, read from the private bucket's folder listing (saved `--held-file`, or listed live with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID) and each
+ * `edition-*.json` through `readObject(key)`. A book whose edition file is unreadable, broken or names a file the folder lacks is left out (strict). Any failure of the listing itself returns `{}`
+ * (strict for every book) and is named in a warning line: a guess would let a hidden language through. No credentials and no held file: `{}` without a warning (the rule of today).
+ */
+export async function readBookEditions(args, { env = process.env, fetchFn = fetch, readObject = readEditionObject, warn = (text) => console.warn(text) } = {}) {
+  const heldFile = valueOf(args, '--held-file');
+  if (heldFile === null && !(env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID)) return {};
+  try {
+    const folders = heldFromJson(heldFile === null ? await listHeldFromBucket(env, fetchFn) : readJsonFile(heldFile));
+    const found = {};
+    for (const [id, held] of Object.entries(folders).filter(([, one]) => one.editions.length > 0)) {
+      const skipped = [];
+      const names = held.editions.map((stamp) => `edition-${stamp}.json`);
+      const editions = await readEditions(names, workerHeldOf(held), async (name) => JSON.parse(await readObject(`${STORIES_PREFIX}${id}/${name}`)), skipped);
+      if (skipped.length === 0) found[id] = editions;
+      else warn(`::warning::${id}: edition file(s) ${skipped.join(', ')} unreadable or incomplete, so this book is checked as strictly as before.`);
+    }
+    return found;
+  } catch (error) {
+    warn(`::warning::The editions could not be read (${error instanceof Error ? error.message : String(error)}), so every book is checked as strictly as before.`);
+    return {};
+  }
+}
+
+/** One object of the private bucket as text (wrangler, read-only); an error throws. */
+function readEditionObject(key) {
+  const { command, args } = wranglerCommand(['r2', 'object', 'get', `${BUCKET_NAME}/${key}`, '--remote', '--pipe']);
+  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env });
+  if (result.status !== 0) throw new Error(`reading ${key} failed: ${`${result.stdout}${result.stderr}`.trim().slice(-200)}`);
+  return result.stdout;
 }
 
 // ---- Slice 804 B2: the read-back of the live list after a publish ----
@@ -281,11 +338,12 @@ async function readInputs(args, env, fetchFn, wait, readBooks) {
 }
 
 /** The whole check: the problem lines (an empty array: the publish may go on). Anything unreadable throws. */
-export async function check(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag, readBooks = readContentBooks } = {}) {
+export async function check(args, { env = process.env, fetchFn = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), tags = gitTags, schema = schemaAtTag, readBooks = readContentBooks, readObject = null } = {}) {
   const inputs = await readInputs(args, env, fetchFn, wait, readBooks);
   const table = readersByTag(tags(), schema);
   const metaPath = valueOf(args, '--meta');
-  return metaPath ? checkMetaFile({ ...inputs, table, metaPath, id: String(valueOf(args, '--id', '')).toLowerCase() }) : hiddenProblems({ ...inputs, table });
+  const counts = countsWith(await readBookEditions(args, { env, fetchFn, ...(readObject ? { readObject } : {}) }));
+  return metaPath ? checkMetaFile({ ...inputs, table, metaPath, counts, id: String(valueOf(args, '--id', '')).toLowerCase() }) : hiddenProblems({ ...inputs, table, counts });
 }
 
 async function runCheck(args) {

@@ -22,12 +22,10 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private const double CardUprightTitle = 28;
 	private const double CardShortTitle = 24;
 	private const double CardHintLineHeight = 1.45;
-	private const double KeyCapFont = 13;
 	private static readonly Color BarIdle = Color.FromArgb("#e6e0d4");
 	private static readonly Thickness CardUprightPadding = new(GateLayout.CardSidePadding, 28, GateLayout.CardSidePadding, 26);
 	private static readonly Thickness CardShortPadding = new(GateLayout.ShortCardSidePadding, 20, GateLayout.ShortCardSidePadding, 18);
 	private static readonly Color CardScrim = Color.FromRgba(43, 37, 64, 158); // rgba(43,37,64,.62)
-	private static readonly Color KeyCapFill = Colors.White;
 
 	// Slice 774 part B (mock Question 4b): the number pad's white keys with their flat edge; OK is grey until a digit is typed.
 	private const int KeyRadius = 16;
@@ -99,9 +97,17 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardTitle.Text = AppResources.Gate_HoldDescription;
 		// The ring already carries the hold step's name, so the title says it once only: two elements with one name are one too many for a screen reader and for the VM's UIA lookup.
 		AutomationProperties.SetIsInAccessibleTree(CardTitle, false);
-		CardHoldHint.FormattedText = DesktopTips.IsWindows ? KeyCapCaption(AppResources.Gate_HoldCaptionWindows, AppResources.Key_Space) : new FormattedString { Spans = { new Span { Text = AppResources.Gate_KeepHolding } } };
+		if (DesktopTips.IsWindows)
+		{
+			CardHoldHint.ShowCaption(AppResources.Gate_HoldCaptionWindows, AppResources.Key_Space);
+		}
+		else
+		{
+			CardHoldHint.ShowPlain(AppResources.Gate_KeepHolding); // the touch hint is plain text, shown only while holding
+		}
+
 		CardHoldHint.Opacity = DesktopTips.IsWindows ? 1 : 0;
-		CardTypeHint.FormattedText = KeyCapCaption(AppResources.Gate_TypeEnterWindows, AppResources.Key_Enter);
+		CardTypeHint.ShowCaption(AppResources.Gate_TypeEnterWindows, AppResources.Key_Enter);
 		CardScroll.Orientation = _questionStep ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
 		CardTitle.IsVisible = !_questionStep && !_screenReaderOn; // a screen reader's hold step is the Continue button alone
 		CardQuestion.IsVisible = _questionStep;
@@ -116,20 +122,6 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			PlaceCardBody();
 		}
-	}
-
-	private static FormattedString KeyCapCaption(string caption, string keyName)
-	{
-		CaptionParts parts = CaptionParts.Split(caption, keyName);
-		var text = new FormattedString();
-		text.Spans.Add(new Span { Text = parts.Before });
-		if (parts.Key.Length > 0)
-		{
-			text.Spans.Add(new Span { Text = $" {parts.Key} ", BackgroundColor = KeyCapFill, TextColor = DinoTokens.Get(DinoTokens.Ink), FontSize = KeyCapFont, FontAttributes = FontAttributes.Bold });
-			text.Spans.Add(new Span { Text = parts.After });
-		}
-
-		return text;
 	}
 
 	// Slice 235 part B (mock Batch 46 frames 158a and 158b): at a desktop window the hold step says the Space bar works too and the question step says to type the answer, then Enter.
@@ -276,6 +268,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		bool shortCard = _shape is { Short: true };
 		Card.Padding = shortCard ? CardShortPadding : CardUprightPadding;
+		// Slice 818: the hold step's ScrollView (Orientation Neither) measures its content with an endless width, so a wrapping text got the wrong height. The card's own inner width goes to the content on both steps.
+		CardGrid.WidthRequest = Math.Max(0, (_shape?.CardWidth ?? 0) - Card.Padding.HorizontalThickness);
 		CardEyebrow.FontSize = shortCard ? CardShortEyebrow : CardUprightEyebrow;
 		CardTitle.FontSize = shortCard ? CardShortTitle : CardUprightTitle;
 		TextAlignment align = shortCard ? TextAlignment.Start : TextAlignment.Center;

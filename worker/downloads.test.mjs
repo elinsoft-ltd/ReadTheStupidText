@@ -403,7 +403,7 @@ test("story paths route on the Dino host and under /dino on workers.dev, and bot
   assert.equal(dev.path, "/api/stories");
   for (const file of ["../wrangler.jsonc", "../wrangler.workers-dev.jsonc"]) {
     const config = JSON.parse(stripJsonc(readFileSync(new URL(file, import.meta.url), "utf8")));
-    for (const path of ["/api/stories", "/api/stories/*", "/dino/api/stories", "/dino/api/stories/*"]) {
+    for (const path of ["/api/stories", "/api/stories/*", "/dino/api/stories", "/dino/api/stories/*", "/api/books", "/api/books/*", "/dino/api/books", "/dino/api/books/*"]) {
       assert.ok(config.assets.run_worker_first.includes(path), `${file} lacks ${path}`);
     }
   }

@@ -287,7 +287,7 @@ public sealed class LockVisitTests
         string app = SourceText.Read("src/Dino/DinoReader.App/App.xaml.cs");
         string guard = SourceText.Read("src/Dino/DinoReader.App/ExternalActivityGuard.cs");
 
-        Assert.Contains("window.Resumed += (_, _) => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } };", app);
+        Assert.Contains("window.Resumed += (_, _) => ResumedWork(window, \"App.OnWindowResumed\", () => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } });", app); // Slice 819: on Windows the work runs after the activation
         Assert.Contains("Visit.Resumed(DateTimeOffset.UtcNow, LockVisit.ResumeGrace)", SourceText.BodyOf(app, "OnWindowResumed"));
         Assert.Contains("CloseGrownUpPagesAsync", SourceText.BodyOf(app, "OnWindowResumed"));
         Assert.DoesNotContain("Visit.Resumed(", SourceText.BodyOf(app, "OnResumed")); // the sheet's own end calls OnResumed: it must not run the check

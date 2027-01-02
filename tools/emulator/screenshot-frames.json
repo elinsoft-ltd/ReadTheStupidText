@@ -230,5 +230,8 @@
   { "shot": "store-search-results", "flow": "store-search", "label": "Store search with a story result (Slice 776 part A)", "mock": "Search.dc.html (2026-12-30 shop search authors)", "frame": "Search" },
   { "shot": "store-author-page", "flow": "store-search", "label": "Author page with the writer's books (Slice 776 part B)", "mock": "Author.dc.html (2026-12-30 shop search authors)", "frame": "Author" },
   { "shot": "shot-plus-reminder-en", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, English (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
-  { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" }
+  { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "preview-chip-en", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, English (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "preview-chip-fa", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Farsi (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "preview-chip-uk", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Ukrainian (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]
