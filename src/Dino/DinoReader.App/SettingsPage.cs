@@ -444,6 +444,9 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 
 	private Grid BackupRow() => SettingsRows.NavRow(AppResources.Backup_Title, null, OpenAsync<BackupPage>, _busy);
 
+	/// <summary>Slice 828: opens the Backup page from outside the list (the one-time message's "Make a backup").</summary>
+	public Task OpenBackupAsync() => OpenAsync<BackupPage>();
+
 	private Grid UsageRow() =>
 		SettingsRows.NavRow(AppResources.Usage_Title, SettingsRows.OnOff(_usage.Enabled), OpenAsync<UsageCountsPage>, _busy);
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Твої книжки залишаються твоїми</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Усі куплені та безкоштовні книжки досі твої й відкриваються, як раніше.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Нові книжки</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Кожна має безкоштовний уривок. Купи одну за {0} або читай усі з Dino Plus. Деякі нові книжки є лише в Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Кожна має безкоштовний уривок. Купи одну або читай усі з Dino Plus. Деякі нові книжки є лише в Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Зробити резервну копію</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Твої безкоштовні книжки збережено на цьому телефоні. Резервна копія вбереже їх, якщо зміниш телефон або видалиш Dino.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Твої безкоштовні книжки збережено на цьому комп’ютері. Резервна копія вбереже їх, якщо зміниш комп’ютер або видалиш Dino.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Тобі відкриті всі нові книжки</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Ти маєш Dino Plus, тож відкривається кожна книжка, і нові теж.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Нічого робити не треба</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>Нові книжки в крамниці. Постав на полицю ті, що тобі подобаються.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Твої перші безкоштовні книжки збережено на цьому телефоні. Резервна копія вбереже їх, якщо зміниш телефон або видалиш Dino.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Твої перші безкоштовні книжки збережено на цьому комп’ютері. Резервна копія вбереже їх, якщо зміниш комп’ютер або видалиш Dino.</value></data>
+</root>

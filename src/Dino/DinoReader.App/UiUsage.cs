@@ -214,6 +214,10 @@ internal static class UiUsage
 		handler();
 	}
 
+	/// <summary>Slice 828: the one-time message for people who already have the app came on screen, or closed (<see cref="ChangesMessage"/>); about no book, and never the price itself.</summary>
+	public static void ChangesMessage(ChangesMessageEnd end, ChangesMessageVersion version, int covers, bool priceShown) =>
+		Record(DinoReader.Core.ChangesMessage.EventName, DinoReader.Core.ChangesMessage.UsageDetail(end, version, covers, priceShown));
+
 	/// <summary>Counts the app going to the background, with the screen it was on; called just before the queue is flushed.</summary>
 	public static void Backgrounded()
 	{

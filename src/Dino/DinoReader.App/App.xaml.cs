@@ -45,7 +45,11 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		ApplyScriptFonts();
 		_services = services;
 		_config = config;
+		ChangesMessageHost.WriteInstallMark(services.GetRequiredService<ISettingsStore>().Language is not null); // Slice 828: before anything here can store a language
 		PasscodeStore.ResetOnFreshInstall(); // Slice 826 B3: a reinstall starts clean, also where the iPhone Keychain outlived the app
+#if DINO_TEST_BOOKS
+		DinoReader.Testing.ChangesMessageHook.Install();
+#endif
 #if DEBUG
 		DinoReader.Testing.DinoTestCommands.ChainPasscodeHooks(); // Slice 826 B4: the Debug hook that opens Make a passcode
 #endif

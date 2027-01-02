@@ -1,0 +1,217 @@
+# Slice 828: the iPhone twin of changes-message.yaml and changes-message-versions.yaml: the message shows after an unlock with the kept free books, "Make a backup" lands on the Backup page, a member gets the second version, and a later unlock, a new install, a list that is not live and a family with no books get nothing.
+# LIMIT: the gate itself is not driven (the unlock hook sets the grown-up mode, the change the gallery reacts to for the real gate). The store is the pretend one. English, and the first version in Persian.
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL (helpers/ios-hook.yaml).
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK changes-message ok free state=Ready
+# expect-log: [ChangesMessage] shown version=free_books
+# expect-log: [ChangesMessage] closed end=backup
+# expect-log: [ChangesMessage] shown version=plus
+appId: uk.sirous.dinoreader.dbg
+name: iOS message for people who have the app, Make a backup, Dino Plus, and when it stays away
+# Leaves the message closed, the shelf locked and the app in English even when the flow fails.
+onFlowComplete:
+  - runFlow:
+      file: helpers/ios-hook.yaml
+      env:
+        URL: "dino-test://set-language?lang=en&voice=0"
+  - runFlow:
+      when:
+        visible:
+          id: ChangesMessageOk
+      commands:
+        - tapOn:
+            id: ChangesMessageOk
+            waitToSettleTimeoutMs: 800
+  - runFlow:
+      when:
+        visible:
+          id: LockChip
+      commands:
+        - tapOn:
+            id: GalleryLock
+            waitToSettleTimeoutMs: 300
+---
+- launchApp:
+    # No clearState: the simulator is a fresh install and the app keeps its data.
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# The list is not live: nothing.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=not-live"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# A Dino Plus member: no price.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=plus"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Every new book is yours to read"
+- assertNotVisible: ".*£.*"
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# A new install: nothing.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=new"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# No books at all: nothing.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=none"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# Persian: the same page, then back to English.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://set-language?lang=fa&voice=0"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=free"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "کتاب‌هایتان مال خودتان می‌مانند"
+- assertVisible: ".*£1.99.*"
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://set-language?lang=en&voice=0"
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+# The kept free books, then the backup.
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://changes-message?mode=free"
+- runFlow:
+    file: helpers/ios-hook.yaml
+    env:
+      URL: "dino-test://unlock"
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Your books stay yours"
+- assertVisible:
+    id: ChangesMessageCover1
+- assertVisible: ".*Buy one for £1.99.*"
+- tapOn:
+    id: ChangesMessageBackup
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible: Save a backup
+    timeout: 20000
