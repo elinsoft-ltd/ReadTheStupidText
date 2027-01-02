@@ -9,6 +9,8 @@
 # expect-log: HOOK shelf-audio started de
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Failed
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=failed
+# Slice 832 item 1 (iOS simulator only; Android never writes it, a missing marker only warns): is the failed cover its own VoiceOver element, and is the badge inside it?
+# expect-log: [CoverA11y] id=bee62232085d4c1ab50cdf574530f473 failed=True
 # expect-log: HOOK open-book failed closed reason=failed
 # expect-log: HOOK force-pack-failure ok off
 # expect-log: [CoverRetry] tapped id=bee62232085d4c1ab50cdf574530f473
@@ -151,6 +153,8 @@ onFlowComplete:
     visible:
       id: CoverRetry
     timeout: 60000
+# Slice 832: the shelf with the failed cover, for the [CoverA11y] and [CoverSize] reading.
+- takeScreenshot: closed-book-failed-shelf
 # The book does not open: the shelf stays.
 - runFlow:
     when:

@@ -132,6 +132,26 @@ internal sealed class ArrivingCover : Grid
 			: failed ? AppResources.Format(AppResources.Shelf_DownloadFailed_A11y, tile.Title) : AppResources.Format(AppResources.Shelf_Downloading_A11y, tile.Title, _clock.Percent);
 		SemanticProperties.SetDescription(this, spoken);
 		LogState(bookId, book?.State.ToString() ?? "Landed", closed?.Reason);
+		LogAccessibility(bookId, failed);
+	}
+
+	// Slice 832 item 1: says, once the platform views exist, whether the cover and its "Try again" badge are each their own VoiceOver element and whether the badge sits inside the cover's view.
+	private void LogAccessibility(string bookId, bool failed)
+	{
+#if DEBUG && IOS
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+		{
+			if (Handler?.PlatformView is not UIKit.UIView coverView)
+			{
+				return;
+			}
+
+			UIKit.UIView? badgeView = _badge?.Handler?.PlatformView as UIKit.UIView;
+			string retry = badgeView is null ? "none" : badgeView.IsAccessibilityElement.ToString();
+			string inside = badgeView is not null && badgeView.IsDescendantOfView(coverView) ? "True" : "False";
+			Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[CoverA11y] id={bookId} failed={failed} cover={coverView.IsAccessibilityElement} retry={retry} retryInside={inside}");
+		});
+#endif
 	}
 
 	// Slice 801: in the cover only while it shows. On iOS a hidden view stays in the accessibility tree, so VoiceOver (and a simulator flow's tap) found "Try again" on every dark cover.

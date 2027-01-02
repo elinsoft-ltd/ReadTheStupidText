@@ -9,7 +9,7 @@
 
 split-ok: cover pictures only, useful alone and about half a day with its simulator probes, built beside the other app slices
 
-**Touches:** `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.App/BackCoverPages.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs` (under 20 lines). Open now in the same files: Slice 806 part D (PR #3071) edits ArrivingCover.cs.
+**Touches:** `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.App/BackCoverPages.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs` (under 20 lines), `.maestro/dino/closed-book-failed.yaml` (under 20 lines), `src/Dino/DinoReader.Core/BackCoverCard.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BackCoverCardTests.cs` (under 20 lines). Open now in the same files: Slice 806 part D (PR #3071) edits ArrivingCover.cs.
 
 Evidence: a cover carries its own description and "Try again" is its child (`ArrivingCover.cs`, `SemanticProperties.SetDescription(this, ...)`), which by Microsoft's MAUI docs hides the child from the iOS screen reader. On some iOS closed covers the dark part reaches about 18 pt below the picture and pushes the title down (Slice 801, *Found, not fixed*; no cause visible in code). A wide back cover is drawn `AspectFill` (`BackCoverPages.cs:165`), so its sides are cut (noted by Slice 814; not seen on a device here).
 
