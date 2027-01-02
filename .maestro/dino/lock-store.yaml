@@ -1,4 +1,5 @@
 # Slice 774 part A: one unlock lasts the visit. Unlocked on the Store, the flow waits longer than 2 minutes with no touch at all (the old Store time), then opens Settings and the Store again with no question: still open.
+# Slice 826 part C (one of our pages per unlock): the unlock queue is choose-your-ways page, then notifications question with the old-install tour, then the message, then the rating card; only one shows after an unlock. The first two and the message have no page yet in this build, so the notifications question is still the first page here, and a rating card waits for a later unlock.
 # A free preview opened from the book page and left again keeps it open. Home and back locks it (the app went to the background; no message, the shelf is just locked). A story opened to read locks it too ("Locked." when the shelf comes back).
 # The gate is not tapped: the unlock hook stands in for it. Android and the iOS simulator alike (iOS sends the hooks as openLink through helpers/ios-hook.yaml).
 # Against the old build (30 seconds and 2 minutes) the shelf has locked itself during the long wait, so the Settings tab cannot be opened and the flow fails there.

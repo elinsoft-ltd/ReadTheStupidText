@@ -125,7 +125,7 @@ internal static class RateReminderHost
 				}
 			}
 
-			if (_showing || !IsDue())
+			if (_showing || !IsDue() || !UnlockQueueHost.TryTake(UnlockQueueStep.RateCard))
 			{
 				Log($"skipped {Schedule.Describe()}");
 				return;
@@ -147,6 +147,18 @@ internal static class RateReminderHost
 				_showing = false;
 			}
 		}
+	}
+
+	/// <summary>Slice 826 part C: the card's own wait and open count are met (its place in the unlock queue); says nothing about the grown-up state.</summary>
+	public static bool IsScheduleDue()
+	{
+#if DEBUG
+		if (_forced)
+		{
+			return true;
+		}
+#endif
+		return Schedule.ShouldShow(DateTimeOffset.UtcNow);
 	}
 
 	private static bool IsDue()
