@@ -1,5 +1,6 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
+**Needs owner:** say "build 827" (the owner asked to see the slices before building; priority 7 is not the go, and no go was given by 2027-01-01 23:55 UTC); remove this line with the go.
 
 *Planned (2027-01-01). Built only after the owner has seen the slices and says go ("show me the slices before building").*
 
