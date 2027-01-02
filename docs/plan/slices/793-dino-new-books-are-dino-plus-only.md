@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress (2026-12-31): part A (publishing, jobs and skill texts) merged as PR #2917 (07e4f71cf); A5 stays open until the live read. Part C (site and store text drafts) merged as PR #2916 (70d6f3673). Part B (app and analytics) merged as PR #2921 (b2591c080). B's Worker change and C's site pages are live (Workers Builds succeeded on `main` 6a084ed51, read 2026-12-31); the app part waits for a Dino release.*
+*Built: part A (publishing, jobs and skill texts) merged as PR #2917 (07e4f71cf), A5 read live 2027-01-02; part C (site and store text drafts) merged as PR #2916 (70d6f3673); part B (app and analytics) merged as PR #2921 (b2591c080), released in dino-v1.152.10 and later. B's Worker change and C's site pages are live (Workers Builds succeeded on `main` 6a084ed51, read 2026-12-31). No work item is open; the checks left are in `docs/plan/unverified.md`.*
 
 **Untried:** none
 
@@ -29,7 +29,7 @@ Also agreed: the product step and the wait leave the skill and the jobs; product
 - [x] **A2.** The wait goes: `holdUnsellable`, `saleContentOf`, `--require-sale-products` / `REQUIRE_SALE_PRODUCTS` and the store keys in `dino-store.yml` are removed; the list file is in the workflow's `paths`.
 - [x] **A3.** The product step goes: `dino-book-store-products.yml` is deleted with its `.claude/store-writes.json` entry, `--from-book-plan` leaves `store-products.mjs`, and `store-products.mjs` / `book-store-ready.mjs` treat an unlisted book as "subscription only, no product" (never creating one, `--book` exits 0).
 - [x] **A4.** `create-dino-story` (states and 7b), `store-products-by-hand.md`, the `book-plan.md` rules and `.github/CLAUDE.md` say new books are Dino Plus only: no product, no wait.
-- [ ] **A5.** After the merge, the `dino-store.yml` run succeeds and https://dinoreader.sirous.uk/api/stories lists the five with no `productId`, the 23 older books with theirs unchanged.
+- [x] **A5.** After the merge, the `dino-store.yml` run succeeds and https://dinoreader.sirous.uk/api/stories lists the five with no `productId`, the 23 older books with theirs unchanged. *(Done 2027-01-02: `dino-store.yml` run 53252015537 succeeded; `/api/stories?schema=1` to `4` and `latest`, read about 07:40 UTC, list 33 books, the 23 older ones each with a `productId` and the 10 newer ones, the five among them, with none.)*
 
 *Changed while building:* (part A)
 

@@ -193,6 +193,19 @@ test("trial_reminder takes its five details, names no book and is never written 
   assert.equal(parseEvent({ ...ui("trial_reminder", "set"), version: "1.0.0" }), null, "from an unstamped build");
 });
 
+test("the passcode counts take closed details, name no book and are never written by a test build (Slice 826 part B)", () => {
+  for (const detail of ["setup", "update", "settings"]) assert.equal(parseEvent(ui("passcode_shown", detail))?.detail, detail, detail);
+  for (const bad of ["", "Setup", "made", "setup:1"]) assert.equal(parseEvent(ui("passcode_shown", bad)), null, `shown ${bad}`);
+  for (const how of ["made", "skipped", "changed", "reset", "left"]) for (const where of ["setup", "update", "settings"]) assert.equal(parseEvent(ui("passcode_set", `${how}:${where}`))?.detail, `${how}:${where}`, `${how}:${where}`);
+  for (const bad of ["", "made", "made:home", "done:setup", "made:setup:1", "1234:setup"]) assert.equal(parseEvent(ui("passcode_set", bad)), null, `set ${bad}`);
+  assert.ok(parseEvent(ui("passcode_wait", "")), "wait has no detail");
+  assert.equal(parseEvent(ui("passcode_wait", "5")), null, "wait takes no count of tries");
+  for (const [name, detail] of [["passcode_shown", "setup"], ["passcode_set", "made:setup"], ["passcode_wait", ""]]) {
+    assert.equal(parseEvent({ ...shelf, name, detail }), null, `${name} names no book`);
+    assert.equal(parseEvent({ ...ui(name, detail), version: "99.0.0" }), null, `${name} from a test build`);
+  }
+});
+
 test("the store redesign's counts are never written by a test or dev build (Slice 648 E5)", () => {
   for (const [name, detail, extra] of [["book_page_opened", "", shelf], ["dino_plus_opened", "book_page", {}], ["filter_applied", "free", {}]]) {
     assert.equal(parseEvent({ ...ui(name, detail), ...extra, version: "99.0.0" }), null, `${name} from a test build`);
