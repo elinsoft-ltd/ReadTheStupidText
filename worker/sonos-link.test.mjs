@@ -1892,16 +1892,30 @@ test("Slice 837 review 1 #1: a kept login is kept only for its own subscription:
   await fullLink(w, { proof: PROOF_THIRD });
   assert.equal(rows(w.db, "sonos_logins").length, 0, "no kept login under another person's proof");
   for (const login of [first, second, third]) assert.equal((await browse(w, login)).status, 500);
-  // a link with no proof keeps what is kept and gives nobody a subscription
+  // a link with no proof keeps the row but the home no longer holds the proof it was made under, so that login is refused until the home does again
   const w2 = world();
   const a = (await fullLink(w2, { proof: PROOF })).login;
   await fullLink(w2);
-  assert.equal((await browse(w2, a)).status, 200);
+  assert.equal((await browse(w2, a)).status, 500);
   assert.equal(rows(w2.db, "sonos_logins").length, 1);
   // unlinking by the kept login's own proof deletes it even when the home has moved on to no proof
   w2.db.sqlite.exec("UPDATE sonos_homes SET proof_hash = NULL, proof = NULL");
   await w2.api({ op: "unlink", proof: PROOF });
   assert.equal(rows(w2.db, "sonos_logins").length, 0);
+});
+
+test("Slice 837 review 2 #1: another person's kept login never plays under a subscription attached later by claim", async () => {
+  const w = world();
+  const a = (await fullLink(w, { proof: PROOF })).login;
+  const claim = "e".repeat(32);
+  const code = await startLink(w);
+  assert.equal((await w.api({ op: "confirm", code, language: "en", claim })).status, 200); // person B links the same household with no proof
+  await w.soap("getDeviceAuthToken", `<ns:householdId>${HOME_1}</ns:householdId><ns:linkCode>${code}</ns:linkCode>`);
+  assert.equal(rows(w.db, "sonos_logins").length, 1, "A's login is kept, tagged with A's proof");
+  assert.equal((await w.api({ op: "renew", claim, newProof: PROOF_THIRD })).json.renewed, 1); // B attaches their own subscription
+  assert.equal((await browse(w, a)).status, 500, "A's kept login is refused while the home holds B's subscription");
+  assert.equal((await w.get(PAID_MEDIA, { token: a.token, files: paidFiles() })).status, 401, "and does not play B's paid books");
+  assert.equal((await w.soap("refreshAuthToken", "", { login: a })).status, 500);
 });
 
 test("Slice 837: a database without the sonos_logins table behaves exactly as before (the old login is refused, everything else works)", async () => {

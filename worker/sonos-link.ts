@@ -605,10 +605,10 @@ export async function homeFor(db: D1Database, login: LoginToken, now: number, se
   return { homeHash, storyLanguage: row.story_language, proof: await openStoredProof(seal, row.proof), linkedAt: row.created_at };
 }
 
-/** Slice 837: the home row whose current login, or a kept login of that household, has this token. A database without `sonos_logins` answers for the current login only, as before. */
+/** Slice 837: the home row whose current login, or a kept login of that household made under the subscription proof the home holds now (review 2: never under another person's), has this token. A database without `sonos_logins` answers for the current login only, as before. */
 async function homeRowOfLogin(db: D1Database, homeHash: string, tokenHash: string): Promise<HomeRow | null> {
   try {
-    return await homeRow(db, `home_hash = ?1 AND (token_hash = ?2 OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ?1 AND l.token_hash = ?2))`, [homeHash, tokenHash]);
+    return await homeRow(db, `home_hash = ?1 AND (token_hash = ?2 OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ?1 AND l.token_hash = ?2 AND l.proof_hash IS ${HOME_TABLE}.proof_hash))`, [homeHash, tokenHash]);
   } catch (error) {
     if (!isMissingLoginsTable(error)) throw error;
     console.warn(`${D1_ERROR_LOG} fallback=no-logins-table`);
@@ -654,13 +654,13 @@ async function mediaRow(db: D1Database, tokenHash: string, now: number): Promise
 }
 
 async function mediaRowFor(db: D1Database, tokenHash: string, now: number, logins: boolean): Promise<HomeRow | null> {
-  const kept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND (l.token_hash = ?1 OR (l.prev_token_hash = ?1 AND l.prev_token_at >= ?2)))` : "";
+  const kept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND l.proof_hash IS ${HOME_TABLE}.proof_hash AND (l.token_hash = ?1 OR (l.prev_token_hash = ?1 AND l.prev_token_at >= ?2)))` : "";
   try {
     return await homeRow(db, `(token_hash = ?1 OR (prev_token_hash = ?1 AND prev_token_at >= ?2)${kept})`, [tokenHash, now - PREVIOUS_TOKEN_MS]);
   } catch (error) {
     if (!isMissingColumn(error)) throw error;
     console.warn(`${D1_ERROR_LOG} fallback=no-previous-token-column`);
-    const plainKept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND l.token_hash = ?1)` : "";
+    const plainKept = logins ? ` OR EXISTS (SELECT 1 FROM ${LOGIN_TABLE} l WHERE l.home_hash = ${HOME_TABLE}.home_hash AND l.proof_hash IS ${HOME_TABLE}.proof_hash AND l.token_hash = ?1)` : "";
     return homeRow(db, `(token_hash = ?1${plainKept})`, [tokenHash]);
   }
 }
@@ -708,7 +708,7 @@ async function refreshKeptLogin(db: D1Database, bindings: readonly (string | num
   const [homeHash, oldToken, oldKey, newToken, newKey, now] = bindings;
   try {
     const [rotated] = await db.batch([
-      db.prepare(`UPDATE ${LOGIN_TABLE} SET prev_token_hash = ?2, prev_token_at = ?6, token_hash = ?4, key_hash = ?5 WHERE home_hash = ?1 AND token_hash = ?2 AND key_hash = ?3`).bind(homeHash, oldToken, oldKey, newToken, newKey, now),
+      db.prepare(`UPDATE ${LOGIN_TABLE} SET prev_token_hash = ?2, prev_token_at = ?6, token_hash = ?4, key_hash = ?5 WHERE home_hash = ?1 AND token_hash = ?2 AND key_hash = ?3 AND proof_hash IS (SELECT proof_hash FROM ${HOME_TABLE} WHERE home_hash = ?1)`).bind(homeHash, oldToken, oldKey, newToken, newKey, now),
       db.prepare(`UPDATE ${HOME_TABLE} SET last_seen = ?3 WHERE home_hash = ?1 AND EXISTS (SELECT 1 FROM ${LOGIN_TABLE} WHERE home_hash = ?1 AND token_hash = ?2)`).bind(homeHash, newToken, now),
     ]);
     return rotated?.meta.changes === 1;
@@ -764,16 +764,20 @@ export async function renewProof(db: D1Database, oldProof: string, newProof: str
   const oldHash = await hashProof(oldProof);
   const newHash = await hashProof(newProof);
   const free = `?1 = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return followProof(db, newHash, await swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, (await sealForStorage(seal, newProof)) as string]));
+  return followProof(db, oldHash, newHash, await swapProof(db, "proof_hash = ?1", free, [oldHash, newHash, (await sealForStorage(seal, newProof)) as string]));
 }
 
-/** Review 1, finding 1: after a renew or an attach swapped a home's proof, its kept logins carry the new proof hash too (else the next link would drop them as another person's). Best effort: no table, nothing to move. */
-async function followProof(db: D1Database, proofHash: string, swapped: number): Promise<number> {
-  if (swapped === 0) return swapped;
+/**
+ * Review 1, finding 1 and review 2, finding 1: after a renew swapped a home's proof, the kept logins that carried the OLD proof carry the new one (else the next link would drop them as another person's). Only those move:
+ * a login tagged with anyone else's proof, or none, never gains the subscription, and an attach moves nothing (its kept logins with no proof are dropped at the next link with a proof). Best effort after the swap
+ * committed: a failure here only leaves the kept logins on the old hash (they are dropped at the next link), so it is logged by error name and never changes the renew's answer.
+ */
+async function followProof(db: D1Database, oldHash: string, newHash: string, swapped: number): Promise<number> {
+  if (swapped === 0 || oldHash === newHash) return swapped;
   try {
-    await db.prepare(`UPDATE ${LOGIN_TABLE} SET proof_hash = ?1 WHERE home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?1)`).bind(proofHash).run();
+    await db.prepare(`UPDATE ${LOGIN_TABLE} SET proof_hash = ?2 WHERE proof_hash = ?1 AND home_hash IN (SELECT home_hash FROM ${HOME_TABLE} WHERE proof_hash = ?2)`).bind(oldHash, newHash).run();
   } catch (error) {
-    if (!isMissingLoginsTable(error)) throw error;
+    if (!isMissingLoginsTable(error)) console.warn(`${D1_ERROR_LOG} error=${error instanceof Error ? error.name : typeof error}`);
   }
   return swapped;
 }
@@ -817,7 +821,7 @@ export async function attachProof(db: D1Database, claim: string, proof: string, 
   const claimHash = await hashClaim(claim);
   const proofHash = await hashProof(proof);
   const free = `proof_hash = ?2 OR NOT EXISTS (SELECT 1 FROM ${HOME_TABLE} WHERE proof_hash = ?2)`;
-  return followProof(db, proofHash, await swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, (await sealForStorage(seal, proof)) as string]));
+  return swapProof(db, "claim_hash = ?1", free, [claimHash, proofHash, (await sealForStorage(seal, proof)) as string]);
 }
 
 /** The home of a browse request, or the not-logged-in fault Sonos answers with its re-authorize prompt (Client.AuthTokenExpired). */
