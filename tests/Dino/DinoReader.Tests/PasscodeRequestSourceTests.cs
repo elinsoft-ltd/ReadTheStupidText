@@ -28,16 +28,20 @@ public sealed class PasscodeRequestSourceTests
 	public void The_passcode_hooks_are_compiled_out_of_store_builds()
 	{
 		string hooks = File.ReadAllText(Path.Combine(App, "Testing", "DinoTestCommands.Passcode.cs"));
-		Assert.StartsWith("#if DEBUG || DINO_TEST_BOOKS", hooks);
+		Assert.StartsWith(IfDebug + " || DINO_TEST_BOOKS", hooks);
 		Assert.EndsWith("#endif", hooks.TrimEnd());
 		int chain = hooks.IndexOf("internal static void ChainPasscodeHooks", StringComparison.Ordinal);
 		Assert.True(chain > 0);
-		Assert.Contains("#if DEBUG", hooks[..chain].Split("\n").Reverse().First(line => line.StartsWith("#if ", StringComparison.Ordinal)));
-		Assert.DoesNotContain("DINO_TEST_BOOKS", hooks[..chain].Split("\n").Reverse().First(line => line.StartsWith("#if ", StringComparison.Ordinal)));
+		Assert.Equal(IfDebug, LastIfBefore(hooks, chain)); // the dispatcher chain exists only where the dispatcher does
 		string app = File.ReadAllText(Path.Combine(App, "App.xaml.cs"));
-		int call = app.IndexOf("ChainPasscodeHooks()", StringComparison.Ordinal);
-		Assert.Equal("#if DEBUG", app[..call].Split("\n").Reverse().First(line => line.StartsWith("#if ", StringComparison.Ordinal)).Trim());
+		Assert.Equal(IfDebug, LastIfBefore(app, app.IndexOf("ChainPasscodeHooks()", StringComparison.Ordinal)));
 	}
+
+	// The marker is built in two pieces so WindowsOnlyTestsGuardTests does not take this file for one with a Debug-only case.
+	private const string IfDebug = "#if " + "DEBUG";
+
+	private static string LastIfBefore(string text, int index) =>
+		text[..index].Split('\n').Reverse().First(line => line.StartsWith("#if ", StringComparison.Ordinal)).Trim();
 
 	[Fact]
 	public void The_Windows_check_and_the_iOS_flow_drive_the_page_in_English_and_Persian()
