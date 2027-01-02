@@ -219,6 +219,50 @@ public static class CornerLayout
         return tabs + foot <= railHeight;
     }
 
+    /// <summary>Slice 841: the least height of a touch target, in dp; the side menu's rows never go under it.</summary>
+    public const double TouchTarget = 44;
+
+    /// <summary>Slice 841: the gap between the side menu's rows when they have to be squeezed to fit.</summary>
+    public const double TightRailGap = 2;
+
+    /// <summary>Slice 841: the gap between the rows, the least height of a row and of the lock row the side menu is drawn with.</summary>
+    public readonly record struct RailSpacing(double Gap, double TabHeight, double LockHeight);
+
+    /// <summary>
+    /// Slice 841: the spacing of the side menu's four rows and its lock row in a rail <paramref name="railHeight"/> high. Where everything fits at the sizes' own spacing (normal text on a tall window) nothing changes; else the gap
+    /// goes to <see cref="TightRailGap"/>, and if that is still too little the rows and the lock row go down to <see cref="TouchTarget"/> (never under it). What does not fit then is left to the menu's scroll.
+    /// <paramref name="grownRows"/> are the rows' drawn heights that are more than the least height they had (a name on two lines, a large text size): they keep what they need.
+    /// </summary>
+    public static RailSpacing RailSpacingFor(double railHeight, CornerSizes sizes, double lockHeight, double grownLock, params ReadOnlySpan<double> grownRows)
+    {
+        var own = new RailSpacing(sizes.RailGap, sizes.TabHeight, lockHeight);
+        if (!(railHeight > 0) || RailRowsFit(railHeight, own, grownLock, grownRows))
+        {
+            return own;
+        }
+
+        var tight = own with { Gap = Math.Min(own.Gap, TightRailGap) };
+        if (RailRowsFit(railHeight, tight, grownLock, grownRows))
+        {
+            return tight;
+        }
+
+        return tight with { TabHeight = Math.Min(own.TabHeight, TouchTarget), LockHeight = Math.Min(own.LockHeight, TouchTarget) };
+    }
+
+    // four rows, four gaps (three between the rows and one above the foot), and the foot: its line, the margin, the spacing and the lock row
+    private static bool RailRowsFit(double railHeight, RailSpacing spacing, double grownLock, ReadOnlySpan<double> grownRows)
+    {
+        const int Tabs = 4;
+        double total = Tabs * spacing.Gap + 1 + 2 * RailFootGap + Math.Max(spacing.LockHeight, grownLock);
+        for (int i = 0; i < Tabs; i++)
+        {
+            total += Math.Max(spacing.TabHeight, i < grownRows.Length ? grownRows[i] : 0);
+        }
+
+        return total <= railHeight;
+    }
+
     /// <summary>What the rail's tip was drawn with when it was found cut off: the rail's height, the tip's measured height (it follows the text size) and the lock state.</summary>
     public readonly record struct TipKey(double RailHeight, double TipHeight, bool Locked);
 

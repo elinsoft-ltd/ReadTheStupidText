@@ -307,4 +307,62 @@ public class CornerLayoutTests
         Assert.True(CornerLayout.RailTipFits(needed, sizes, LockRow, ThreeLineTip, -1, -1, 0, sizes.TabHeight - 1));
         Assert.False(CornerLayout.RailTipFits(needed - 0.5, sizes, LockRow, ThreeLineTip, -1, -1, 0, sizes.TabHeight - 1));
     }
+
+    // Slice 841: the side menu squeezes its spacing before it scrolls, and never goes under a touch target.
+    private static double OwnRailHeight(CornerSizes s) => 4 * s.RailGap + 4 * s.TabHeight + 1 + 2 * CornerLayout.RailFootGap + LockRow;
+
+    [Fact]
+    public void The_side_menu_keeps_its_spacing_when_everything_fits()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+
+        var spacing = CornerLayout.RailSpacingFor(OwnRailHeight(sizes), sizes, LockRow, 0);
+
+        Assert.Equal(new CornerLayout.RailSpacing(sizes.RailGap, sizes.TabHeight, LockRow), spacing);
+    }
+
+    [Fact]
+    public void The_side_menu_tightens_its_gaps_first_when_it_is_a_little_short()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+
+        var spacing = CornerLayout.RailSpacingFor(OwnRailHeight(sizes) - 1, sizes, LockRow, 0);
+
+        Assert.Equal(CornerLayout.TightRailGap, spacing.Gap);
+        Assert.Equal(sizes.TabHeight, spacing.TabHeight);
+        Assert.Equal(LockRow, spacing.LockHeight);
+    }
+
+    [Fact]
+    public void The_side_menu_shrinks_its_rows_to_a_touch_target_and_no_further()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+        double tightRows = 4 * CornerLayout.TightRailGap + 4 * sizes.TabHeight + 1 + 2 * CornerLayout.RailFootGap + LockRow;
+
+        var spacing = CornerLayout.RailSpacingFor(tightRows - 1, sizes, LockRow, 0);
+        var tiny = CornerLayout.RailSpacingFor(50, sizes, LockRow, 0);
+
+        Assert.Equal(CornerLayout.TouchTarget, spacing.TabHeight);
+        Assert.Equal(CornerLayout.TouchTarget, spacing.LockHeight);
+        Assert.Equal(spacing, tiny);
+        Assert.True(spacing.TabHeight >= 44);
+    }
+
+    [Fact]
+    public void A_row_that_grew_with_its_words_keeps_its_height_in_the_sum()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+
+        var grown = CornerLayout.RailSpacingFor(OwnRailHeight(sizes), sizes, LockRow, 0, sizes.TabHeight + 20);
+
+        Assert.True(grown.Gap < sizes.RailGap);
+    }
+
+    [Fact]
+    public void A_window_with_no_height_yet_changes_nothing()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+
+        Assert.Equal(sizes.RailGap, CornerLayout.RailSpacingFor(0, sizes, LockRow, 0).Gap);
+    }
 }
