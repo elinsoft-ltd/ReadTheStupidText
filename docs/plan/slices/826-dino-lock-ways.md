@@ -419,6 +419,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `AskFaceAsync`: a failed or cancelled phone box gives no message and no count (#5).
 - `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs` `OnAppearing`/`OnDisappearing`: if the Make a passcode modal raises them on the Settings tab, one visit counts `lock_ways_page` `left` then `shown` again (#6).
 - `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs`: the page, row and event wiring are tested by source text, not behaviour (#7).
+- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs` `ShowSwitch`: the `#if WINDOWS` name with "on" or "off" is checked only as source text; only a Windows build proves it, and a VM check that finds the switch by its name sees the suffix (reviews/s826e-2-medium.md #1).
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `Commit`: "the passcode way is on" stands for "a passcode exists"; it could drift if a later part lets the way be on with no stored code (reviews/s826e-2-medium.md #2).
 - Review #2 (Skip on "Change passcode" keeps the old code) is skipped on purpose: the batch brief says "Skip or Left there keeps the old code and the way on".
 
 *Not yet verified (part E):*
