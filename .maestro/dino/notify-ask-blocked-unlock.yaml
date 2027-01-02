@@ -1,4 +1,5 @@
 # Slice 709: "Yes, tell me" at the first unlock when the phone blocks notifications. The push stand-in's deny mode (new-books mode=push-deny) answers the permission with a no and reaches nothing.
+# Slice 826 part C (one of our pages per unlock): the unlock queue is choose-your-ways page, then notifications question with the old-install tour, then the message, then the rating card; only one shows after an unlock. The first two and the message have no page yet in this build, so the notifications question is still the first page here, and a rating card waits for a later unlock.
 # The page changes to "off in your phone's settings". Before OK the stand-in is switched to push-stall-keep (allowed now, the saved yes kept, joining the topic never ends), so OK starts a join that never finishes:
 # OK closes the page with no wait overlay (Slice 701 part D removed the menu tip that used to follow). Unlock through the real grown-up gate.
 # Scripted only. A build that skips the blocked page fails at NotifyAskBlocked; one whose OK waits for the join shows a wait line.
