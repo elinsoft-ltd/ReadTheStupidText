@@ -1,6 +1,8 @@
 ### Slice 724 — Dino: count the screens and presses that send nothing today
 **Product:** Dino
 
+*Plan cleanup 2027-01-02 (Watch): seen, the Watch is over. `dino_usage` (SQL API, 11:30 UTC, `blob6 <> '99.0.0'`) has the pop-up presses on 1.150.6: `tap new_books:book` 1, `new_books:main` 2, `new_books:back` 3 (2027-01-01 18:00 to 2027-01-02 11:00). No `new_books:more` row yet.*
+
 *Plan cleanup 2026-12-31 (Watch): read, partly seen. `dino_usage` (SQL API, last 5 days, versions 1.150.6 and 1.150.18) has the new `screen`, `tap` and `setting_changed` values arriving (for example `screen corner_store:shown`, `tap reading:next_page`, `tap record_intro:record`, `setting_changed reading_mode:text`), and no `tap new_books:*` row (last 10 days). No new book has been announced since the release, so the pop-up presses stay unseen; read again after one is.*
 
 *Plan cleanup 2026-12-27 (Watch): not due. App Store 1.149.1, public Play page 1.148.0 (Microsoft Store 1.150.11). 1.150.6, which has all parts, is waiting for Apple's review (Slice 444 check, 16:01 UTC). `dino_usage` was not queried.*

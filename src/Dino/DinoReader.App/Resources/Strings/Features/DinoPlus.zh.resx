@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>返回</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>方案</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>续订日期</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>到期日期</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>您的套餐将于 {0} 到期，之后不会再扣费。</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>包含的书</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>全部，以及每一本新书</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>在 App Store 中管理</value></data>

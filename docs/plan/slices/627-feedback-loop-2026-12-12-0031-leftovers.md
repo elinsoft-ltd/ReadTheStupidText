@@ -2,6 +2,8 @@
 **Product:** Shared
 **Claim:** 2026-12-12 slice session
 
+*Plan-cleanup check 2027-01-02 (item 16b only; other items not re-read): `campaigns.md` on the marketing repo's `origin/main` (13d6f74) still has 19 "not posted yet" rows, 16 flyer, social and reel rows and 3 paid-ad rows waiting for the owner's yes. Still one* Outstanding work *line.*
+
 *Plan-cleanup check 2026-12-31 (item 16b only; other items not re-read): `campaigns.md` on the marketing repo's `origin/main` (9a3d9b4) still has 19 "not posted yet" rows, 16 flyer, social and reel rows and 3 paid-ad rows waiting for the owner's yes. A `user-says` search found no message saying which were posted. Still one* Outstanding work *line.*
 
 *Plan-cleanup check 2026-12-27 (item 16b only): `campaigns.md` on the marketing repo's `origin/main` (856571a) has 19 rows saying "not posted yet": 16 flyer, social and reel rows and 3 paid-ad rows that wait for the owner's yes (added 2026-12-26). Still one* Outstanding work *line.*

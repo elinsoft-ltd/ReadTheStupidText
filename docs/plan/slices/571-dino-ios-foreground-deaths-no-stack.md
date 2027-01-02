@@ -1,6 +1,8 @@
 # Slice 571 — Dino: find and fix why the app dies in the foreground with no crash report
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (item 3 and item 4 Watch lines, both stay): 0 store `unclean_followup` reports since 2026-12-10. `app_opened` in 30 days: 1.149.1 ios 73, 1.150.6 ios 51, 1.140.4 ios 51 and android 44, 1.148.0 android 36; no 1.14x or newer build is near ~100 per platform, so no rate was computed. The comparison build 1.136.5 holds ios 162.*
+
 *Plan-cleanup check 2026-12-31 (item 4 Watch line, stays): `app_opened` in 30 days: 1.149.1 ios 70, 1.140.4 ios 48 and android 44, 1.148.0 android 36, 1.150.6 ios 24; no 1.14x or newer build is near ~100 per platform, so no rate was computed. The comparison build 1.136.5 holds ios 215.*
 
 *Plan-cleanup check 2026-12-27 (item 4 Watch line, stays): `app_opened` in 30 days, largest 1.14x builds are 1.140.4 ios 48 and android 44, 1.149.1 ios 41; none near ~100 per platform, so no rate was computed.*

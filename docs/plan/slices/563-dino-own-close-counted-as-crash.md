@@ -1,7 +1,11 @@
 ### Slice 563 — Dino: closing the app with its own "Close?" question is reported as a crash
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (Watch line shared with Slice 571 item 3, stays unfired): `report.mjs -App dino -Since 2026-12-10` (42 reports) has no `close_question:confirm` in the saved pulls; `pull-crashes.mjs ... --to 2027-01-02 --channel store --kind unclean_followup` gives 0 reports. Seen outside the rule: three Android `unclean_exit`, 1.152.7, 2027-01-01 16:16Z, 17:20Z and 2027-01-02 10:10Z, all "UserRequested ... [FORCE STOP]", GalleryPage; likely test-phone force stops (the last matches the time of Slice 771's S21 run), so not the Close case.*
+
 *Plan-cleanup check 2026-12-31 (Watch line shared with Slice 571 item 3, stays unfired): `report.mjs -App dino -Since 2026-12-10` (all pulls ran) holds no `close_question:confirm`; `pull-crashes.mjs ... --from 2026-12-10 --to 2026-12-31 --channel store --kind unclean_followup` gives 0 reports. Seen outside the rule: one Windows `unclean_exit`, store 1.150.11.0, 2026-12-31 03:41Z, last page RecordPage (cause not read).*
+
+*Plan-cleanup check 2027-01-02: that Windows report's log tail was read. It ends at 03:40:35Z with the record page just shown for the third time, with no close or session-end line. Build 1.150.11 already clears the marker on an ordinary window close (`Window.Destroying`, Slice 720b), so a plain close is unlikely; a forced kill and a crash cannot be told apart from this log, and the Microsoft Store's own failure list was not read. Also seen, outside this slice: three Android store `unclean_exit` reports on 1.152.7 (2027-01-01 and 01-02) whose exit reason is `UserRequested` / `FORCE STOP`.*
 
 *Built 2026-12-10, merged as PR #1804 (4bd334a1c); nothing left to verify on a device. Planned 2026-12-09 from the owner's day summary. Owner, 2026-12-09: "we need to add bugs in the slices for the findings ... I dont think we ahve anything for the crashes ... add them!" The design below was decided by the planning session, not by the owner.*
 

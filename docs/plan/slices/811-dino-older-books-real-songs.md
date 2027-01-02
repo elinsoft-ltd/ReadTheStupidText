@@ -24,6 +24,8 @@
 
 **Tool gap found by 4b, not built:** no pull-request check compares a pack record's reader fields with what the publishing run will write (`check-audio-record.mjs` looks at file names only, and `check-schema` passes an old record without reader 1), so a book whose packs were built before a builder change is held back only after the merge, with a message that blames its clips. Until then: run `reader-fields <stem>` on the current `main` before a book's content push.
 
+*Plan-cleanup check 2027-01-02: still no such check (`git grep reader-fields origin/main -- .github` finds nothing outside tests). It is an *Outstanding work* line, not work of this slice.*
+
 **Review (medium, 2027-01-01):** 0 important, 4 small, not fixed: `songs.py` gives "!!", "?!", a closing quote, an abbreviation or "..." its own lyrics row (none of the 704 shipped sung texts has one); *Sung lines* step 4 does not say that parallel sessions share the credit and that `songs.py add` runs one at a time; *Touches* leaves out `fa-glossary.md`.
 
 **Review of the books (medium, 2027-01-02):** 3 important, all fixed: the whole Farsi and Arabic lines of Ant page 5 and X Marks the Treasure! pages 5, 12 and 16 were written again for the joined verses (`speaker-first-lines`), and `StoreStoryTests` no longer expects Izzy in the cast, since she speaks no line now. Small, not fixed: «گم‌شده» is written with a half-space in the two sung verses of X Marks the Treasure! and as one word elsewhere in the book.

@@ -223,11 +223,21 @@ internal static class TrialReminderHost
 			// no-fallback: the failure is counted by the calm line below (once per trial); the trial itself is not affected
 			TrialReminderLog.Write($"schedule failed {ex.GetType().Name}");
 			TellScheduleFailedOnce(end);
+			await DropSavedSetIfSystemLostItAsync();
 			return mark;
 		}
 
 		Preferences.Default.Set(SetKey, new ScheduledReminder(plan.At.Value, end).Serialize()); // plan.At has the offset of the zone it was worked out in
 		return Count(mark.Arm(end), TrialReminderDetail.Set, end);
+	}
+
+	// Slice 829 B4: iOS removes the waiting notice before it adds the moved one; when the system refuses the new one, the old saved "set" would later be read as a notice the system showed. Only a set the system no longer holds is dropped, so the next refresh sets the reminder again.
+	private static async Task DropSavedSetIfSystemLostItAsync()
+	{
+		if (!await TrialReminderPlatform.IsPendingAsync())
+		{
+			Preferences.Default.Remove(SetKey);
+		}
 	}
 
 	private static void TellScheduleFailedOnce(DateTimeOffset end)
