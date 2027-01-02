@@ -341,6 +341,18 @@ public sealed class CoverPagesTests
         Assert.Contains("else { if (_languageButton.Parent == SurfaceHost) { HeaderControls.MoveInto(_languageButton, 0); } _languageButton.Margin = new Thickness(0); _languageButton.VerticalOptions = LayoutOptions.Center; }", page);
     }
 
+    // `cover_shown` sends whether the title was said (`title` or `silent`), so every text that lists the cover counts says so.
+    [Theory]
+    [InlineData("PRIVACY.md")]
+    [InlineData("STORE.md")]
+    [InlineData("site/dino/privacy.html")]
+    public void TheCoverCountsTextSaysWhetherTheTitleWasSaid(string file)
+    {
+        string text = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), file));
+
+        Assert.Contains("whether its title was said over the front cover", Regex.Replace(text, @"\s+", " "), StringComparison.Ordinal);
+    }
+
     private static void InOrder(string source, string first, string second)
     {
         int at = source.IndexOf(first, StringComparison.Ordinal);
