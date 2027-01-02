@@ -1,7 +1,7 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
 
-*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*Built 2027-01-02, merged as PR #3046 (5ddbd6dfc, `[skip ci]`); checked on the S21 and the iPhone simulator in English and Persian. Open: the Windows VM run, the tablet and Windows screenshots, bedtime colours, the row below the new-books alerts card on a device and the Persian Play page (see Not yet verified).*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; this row is useful without the lock (Slice 826) and the message (Slice 828).
 
@@ -9,9 +9,9 @@ split-ok: the owner listed three things on 2027-01-01 and asked to "split the wo
 
 **Untried:** none
 
-**Analytics:** `settings_row` on a tap of the row (`row` = rate_dino): how many people go to rate from Settings; the store page opening or failing is counted by the rating card's own events, reused.
+**Analytics:** `tap` `<screen>:rate_dino` on a tap of the row (control `rate_dino`, in the app's and the Worker's closed lists), beside the generic `settings_row` press: how many people go to rate from Settings. There is no separate event for the store opening or failing (the rating card has none either); a timeout or error reports the existing `fallback` `ui:tap_failed`.
 
-**Touches:** `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderSchedule.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/RateReminder*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/RateReminder/RateReminderScheduleTests.cs`, `tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs` (new), `.claude/test-map.json` (generated)
+**Touches:** `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/RateReminder*.resx` (over 20 lines), `docs/analytics/events.md` (under 20 lines), `tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs` (new), `.claude/test-map.json` (generated) (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.RateReminder.cs` (under 20 lines), `.maestro/dino/ios-settings-rate-row*.yaml` (new) (over 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 
 ## Decisions (the owner's order, 2027-01-01, word for word)
 
@@ -43,9 +43,9 @@ Canvas copy: `docs/design/dino-reader/2026-12-30-store-plus-lock/` (version `179
 
 ## Work
 
-- [ ] **1.** Tests first: the row is last in Settings on Android, iPhone and Windows; a tap opens the same place as the card's "Rate Dino" button; after a tap the card never shows again; the card's words and timing (14 days, 10 opens, Slice 503) are unchanged.
-- [ ] **2.** The row, with the store's name under it, in every app language (Persian and Arabic included), usable with a screen reader.
-- [ ] **3.** `settings_row` with `row` = rate_dino (the Worker's closed list gains it), with its test.
+- [x] **1.** Tests first: the row is last in Settings on Android, iPhone and Windows; a tap opens the same place as the card's "Rate Dino" button; after a tap the card never shows again; the card's words and timing (14 days, 10 opens, Slice 503) are unchanged.
+- [x] **2.** The row, with the store's name under it, in every app language (Persian and Arabic included), usable with a screen reader.
+- [x] **3.** `tap` `<screen>:rate_dino` beside the generic `settings_row` press (the app's and the Worker's closed lists gain the control `rate_dino`), with its test.
 
 ## Verification
 
@@ -56,3 +56,41 @@ Canvas copy: `docs/design/dino-reader/2026-12-30-store-plus-lock/` (version `179
 ## Not in this slice
 
 - The card itself (Slice 503) and any store listing.
+
+*Changed while building:*
+
+- The event is `tap` `<screen>:rate_dino`, not `settings_row` with `row` = rate_dino; the generic `settings_row` press is sent too. The rating card's events are not reused, and there is no opened or failed store event.
+- The wait for the store uses the shared wait overlay, with Cancel, after 500 ms.
+
+#### From review
+
+- review read: reviews/s827-medium.md findings 4/4 "The Rate Dino row has no event of its own"
+- review read: reviews/s827-medium-2.md findings 6/6 "splitting the three constants"
+- Applied #1 and #2 (`reviews/s827-medium.md`): the `rate_dino` tap event and the Settings wait overlay with Cancel, commit 67c76dff4.
+- Applied #1 and #2 (`reviews/s827-medium-2.md`): this file's Analytics line, item 3 and Touches, and the event catalogue, corrected in the docs pass.
+- Skipped #3 (`reviews/s827-medium.md`): "a tap that arrives as the lock closes stops the card" - small finding; only important findings go to the fixer.
+- Skipped #4 (`reviews/s827-medium.md`): "Three of the six tests check source text order" - small finding; only important findings go to the fixer.
+- Skipped #3 (`reviews/s827-medium-2.md`): "run outside the try/catch" - small finding; only important findings go to the fixer.
+- Skipped #4 (`reviews/s827-medium-2.md`): "the tap is counted and the card stopped before the grown-up mode is checked" - small finding; only important findings go to the fixer.
+- Skipped #5 (`reviews/s827-medium-2.md`): "none runs the Cancel or timeout path" - small finding; only important findings go to the fixer.
+- Skipped #6 (`reviews/s827-medium-2.md`): "splitting the three constants" - small finding; only important findings go to the fixer.
+
+#### Small review findings (not fixed)
+
+- 10 lines, moved to docs/plan/small-findings.md
+
+#### Verified
+
+- `test-map.mjs run` on the PC: all 12 groups passed (SettingsRateRowTests 8, RateReminderScheduleTests 13, UiUsageTests 33).
+- Compiled: Windows x64 and ARM64 in CI; Android and Windows locally.
+- S21, English and Persian: the row is last with its line; a tap stops the card and is counted; the Play page opens in English (Persian was seen only up to the "Open with" sheet).
+- iPhone simulator, English (run 53243642514) and Persian (run 53247177634): the row is last with "Opens the App Store"; a tap stops the card and is counted (log markers). The simulator has no App Store, so the review page opening was not seen.
+
+#### Not yet verified
+
+- [phone] The row below the new-books alerts card, on a device.
+- [session] Windows VM: the Store's review box is asked for, and the wait overlay's Cancel (the VM was held: under 8 GB of PC memory).
+- [phone] Persian: the Play page itself after the "Open with" sheet.
+- [phone] Screenshot of Settings with the row on a tablet.
+- [session] Screenshot of Settings with the row on Windows.
+- [phone] Bedtime colours: Settings has no dark handling and stayed in day colours with the phone in dark mode.

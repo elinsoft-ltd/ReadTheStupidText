@@ -1616,6 +1616,15 @@ test("Slice 724 B: the rate popup screen and each of its choices are accepted as
   assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "rate_popup:dismissed" }), null);
 });
 
+// ---- Slice 827: the "Rate Dino" row in Settings ----
+test("Slice 827: a tap on the Rate Dino row is accepted on the Settings screen and nowhere made up", async () => {
+  const noBookEvent = { ...shelfEvent, book: "none", source: "none" };
+  const env = recorder();
+  assert.equal((await handleEvents(post({ events: [{ ...noBookEvent, name: "tap", detail: "corner_settings:rate_dino" }] }), env, on)).status, 204);
+  assert.equal(env.points.length, 1);
+  assert.equal(parseEvent({ ...noBookEvent, name: "tap", detail: "corner_settings:rate_dinos" }), null);
+});
+
 // ---- Slice 724 part A: the new-books pop-up's presses and the origin of the book page that follows ----
 test("Slice 724 A: the new-books pop-up presses are accepted and a book page may carry the origin new_books", async () => {
   const noBookEvent = { ...shelfEvent, book: "none", source: "none" };

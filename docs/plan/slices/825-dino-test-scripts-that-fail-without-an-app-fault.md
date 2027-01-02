@@ -1,7 +1,7 @@
 ### Slice 825 — Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
 **Product:** Dino
 
-*Built; merge pending (PR #3036).*
+*Built, merged as PR #3036 (6c413fca3, 2027-01-02); see Not yet verified.*
 
 **Type:** bug
 
@@ -69,7 +69,7 @@ The VM run of 2027-01-02 failed two groups. Neither is an app fault.
 - **`dino-record.ps1`:** a new last stage `back-to-shelf` waits up to 5 s for the reopened sheet, closes it with Esc and passes only when `BookSheetClose` is gone and the lock shows; with no sheet it carries on. A sheet that stays open, or a shelf that never shows, fails the check by name.
 - **`dino-desktop-polish.ps1`:** declares `# after: dino-launch`; its header no longer says it needs `dino-keyboard` first.
 
-#### Rules to lift
+#### Rules to lift (lifted 2027-01-02)
 
 - `tools/desktop-vm/CLAUDE.md`: "`Invoke-DesktopTest.ps1 -App dino` with no `-Group` and no `-Check` (and `-App auto` for a Dino change) runs the groups `reading`, `keyboard`, `shelf`, `lock` and `window` one after another, each with its own VM start; one run under a 10 minute limit uses `-Group <name>`. `-KeepRunning` applies to the last group, `-CopyOut` gets a sub-folder per group. A new default check needs its measured seconds in `DinoCheckSeconds` (`_groups.ps1`); a group's sum stays at most 570 s. (Slice 825 part B)"
 - `tools/desktop-vm/CLAUDE.md:18` is out of date: replace "`-Check <name>` runs only `dino-launch` then the named check, so `dino-desktop-polish` needs the full set." with "`dino-desktop-polish` runs alone with `-Check` (it puts the shelf in order itself), but never before `dino-window` in one session: it leaves the window resized and `dino-window` first measures the opening size. (Slice 825 part B)"
@@ -118,19 +118,7 @@ The VM run of 2027-01-02 failed two groups. Neither is an app fault.
 
 #### Small review findings (not fixed)
 
-- `tools/emulator/start-warm.ps1:75` a healthy but slow resume loses the saved state after one 20 s wait; the comment on line 66 is stale (`reviews/s825-high.md` #3)
-- `.github/scripts/ios-sim-flows.mjs:15` an `# android-only:` marker with no reason takes the next line as its reason; `RUN_ALONE` has the same flaw (`reviews/s825-high.md` #4)
-- `.maestro/dino/helpers/hold-grown-up-gate.yaml:15` nothing waits for either ring id before the presses (`reviews/s825-high.md` #6)
-- `.github/workflows/tools-selftests.yml:760` `tools/desktop-vm/test-check-groups.ps1` has no workflow step (`reviews/s825-medium.md` #1)
-- `tools/desktop-vm/Invoke-DesktopTest.ps1:126` the group loop builds the package before the free-memory check (`reviews/s825-medium.md` #2)
-- `tools/desktop-vm/_groups.ps1:54` an empty or drive-root `-CopyOut` gives a root-relative sub-folder (`reviews/s825-medium.md` #3)
-- `tools/desktop-vm/checks/dino-record.ps1:200` `back-to-shelf` passes when the sheet reopens later than 5 s (`reviews/s825-medium2.md` #2)
-- `tools/desktop-vm/checks/dino-gate.ps1:7`, `dino-keyboard.ps1:9` header comments describe the old check order (`reviews/s825-medium2.md` #3)
-- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:134` focus lost in the 300 ms settle fails with no retry (`reviews/s825-medium3.md` #1)
-- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:132` a `SetFocus` that throws ends the wait with the raw .NET message (`reviews/s825-medium3.md` #2)
-- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:162` and line 94 still set the focus without checking it (`reviews/s825-medium3.md` #3)
-- `tools/desktop-vm/checks/dino-desktop-polish.ps1:254` the wait after Back can pass before the pop settles, so the lock tap may be dropped (`reviews/s825-medium4.md` #1)
-- `tools/desktop-vm/checks/dino-desktop-polish.ps1:240` the failure message is untrue when the shelf locks just after the 10 s (`reviews/s825-medium4.md` #2)
+- 13 lines, moved to docs/plan/small-findings.md
 
 #### For the index pass
 

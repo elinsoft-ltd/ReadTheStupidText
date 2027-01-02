@@ -270,6 +270,42 @@ internal static class RateReminderHost
 		AppResources.RateReminder_StoreMicrosoft;
 #endif
 
+	/// <summary>Slice 827: the line under the "Rate Dino" row in Settings, "Opens Google Play" (the store of this device).</summary>
+	public static string SettingsRowLine() => AppResources.Format(AppResources.RateReminder_SettingsLine, StoreName());
+
+	/// <summary>
+	/// Slice 827: the "Rate Dino" row in Settings. It stops the card for good at the tap (also when the store cannot open), then opens the same place as the card's button, inside the visit guard
+	/// so leaving for the store does not count as leaving the lock. Settings is only reachable by a parent, and the opener asks the lock again right before any link opens.
+	/// </summary>
+	public static async Task OpenFromSettingsAsync(Sirous.Reading.Mobile.Shared.Waiting.WaitController wait)
+	{
+		UiUsage.Tap(UiControls.RateDino); // Slice 827: how many people go to rate from Settings
+		Schedule.OnRate();
+		Log($"settings row tapped {Schedule.Describe()}");
+		GrownUpMode? mode = IPlatformApplication.Current?.Services.GetService<GrownUpMode>();
+		try
+		{
+			await VisitGuard.WhileAsync("rate-settings", async () =>
+			{
+				// Windows: the Store dialog can take seconds; over 500 ms the shared wait overlay shows and its Cancel cancels the token (nothing opens late).
+				RateStoreWaitResult ended = await wait.RunAsync(Sirous.Reading.Application.Reading.WaitStage.GettingFile, SettingsRowLine(), canCancel: true,
+					token => RateStoreWait.RunAsync(RateOpener.OpenAsync, () => mode is { IsGrownUp: true }, StoreWait, token));
+				Log($"settings store wait ended: {ended}");
+				if (ended == RateStoreWaitResult.TimedOut)
+				{
+					DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+				}
+
+				return ended;
+			});
+		}
+		catch (Exception ex)
+		{
+			Log($"settings store open failed {ex.GetType().Name}: {ex.Message}");
+			DinoFallbacks.Report(FallbackArea.Ui, FallbackReason.TapFailed);
+		}
+	}
+
 #if DEBUG
 	/// <summary>Debug hook: make the next unlock after a gate pass show the card whatever the schedule says (<paramref name="on"/>), or put the schedule back to nothing counted.</summary>
 	public static void Force(bool on) => _forced = on;
