@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A5 done, A6's live fill waits for the owner's go; parts B and D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A5 done, A6's live fill waits for the owner's go; part B partly merged as PR #3055 (ba9b2d13f): B1 and B2 in, B3 and B4 open; part D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -91,7 +91,7 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 
 **B. No script deletes, and a closed book is blocked at once**
 
-*In progress: B1 and B2 built (PR #3055, 2027-01-02); B3 and B4 open.*
+*In progress: B1 and B2 merged as PR #3055 (ba9b2d13f, 2027-01-02); B3 and B4 open.*
 
 resume: B3 needs the owner's go in their own words: on 2027-01-02 auto mode ([Undermining Oversight]) refused a cloud session's edit that removed the delete code from `publish-store-books.mjs`, and it was not retried another way. Then B4 is wired into `pr-gate.yml`.
 
