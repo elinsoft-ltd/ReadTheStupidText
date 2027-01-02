@@ -58,6 +58,10 @@ internal sealed partial class CornerTabs : Grid
 	private Label? _hintProbe; // Slice 830 D2: one always laid out, invisible label with the widest hint text; its drawn width is the room every hint needs, shown or hidden
 	private CornerLayout.TipKey? _tipCutAt; // Slice 830 D3: what the tip was drawn with when it was found cut off at the rail's foot
 	private Border? _lockBox;
+	private Grid? _railBuild; // Slice 841: the rail's own grid, its rows' grid and scroll, and the spacing last applied to them
+	private Grid? _railRows;
+	private ScrollView? _railScroll;
+	private CornerLayout.RailSpacing? _railSpacing;
 
 	public CornerTabs()
 	{
@@ -352,6 +356,7 @@ internal sealed partial class CornerTabs : Grid
 			return; // a tip with no native side cannot be measured; its HandlerChanged asks again (Slice 746 line g)
 		}
 
+		FitRailSpacing();
 		bool want = !_locked && ShowsLockTip;
 		CornerLayout.TipKey key = default;
 		bool fits = want && Width > 0 && Height > 0 && TipFitsNow(out key) && CornerLayout.TipShown(true, _tipCutAt, key);
@@ -385,6 +390,57 @@ internal sealed partial class CornerTabs : Grid
 		if (!_building && ReferenceEquals(tip, _tip))
 		{
 			AskTipFit();
+		}
+	}
+
+	// Slice 841: where the window allows it every row and the lock foot show without a scroll: the gaps, then the rows' least height, tighten by CornerLayout.RailSpacingFor (never under 44 dp).
+	// Only values of views that already exist are set (no child is added or removed), and only when they differ.
+	private void FitRailSpacing()
+	{
+		if (!_rail || _railRows is null || _railBuild is null || Height <= 0 || _roots.Length <= LockIndex)
+		{
+			return;
+		}
+
+		double ownLock = Math.Max(_sizes.TabHeight, RailLockHeight);
+		double tabLeast = _railSpacing?.TabHeight ?? _sizes.TabHeight;
+		var grown = new double[TabCount];
+		for (int i = 0; i < TabCount; i++)
+		{
+			grown[i] = _roots[i].Height > tabLeast + 0.5 ? _roots[i].Height : 0;
+		}
+
+		double lockNow = _roots[LockIndex].Height;
+		double grownLock = lockNow > (_railSpacing?.LockHeight ?? ownLock) + 0.5 ? lockNow : 0;
+		CornerLayout.RailSpacing spacing = CornerLayout.RailSpacingFor(Height, _sizes, ownLock, grownLock, grown);
+		if (spacing == _railSpacing)
+		{
+			return;
+		}
+
+		_railSpacing = spacing;
+		_railRows.RowSpacing = spacing.Gap;
+		_railBuild.RowSpacing = spacing.Gap;
+		for (int i = 0; i < TabCount; i++)
+		{
+			_roots[i].MinimumHeightRequest = spacing.TabHeight;
+		}
+
+		_roots[LockIndex].MinimumHeightRequest = spacing.LockHeight;
+	}
+
+	// Slice 841: when the rows still do not fit (large text) the scroll bar stays on, and the last row is cut where the window ends, so the menu never looks finished when it is not.
+	private void ShowRailScrollsIfMore()
+	{
+		if (_railScroll is not { } scroll || _railRows is null)
+		{
+			return;
+		}
+
+		ScrollBarVisibility want = _railRows.Height > scroll.Height + 0.5 ? ScrollBarVisibility.Always : ScrollBarVisibility.Default;
+		if (scroll.VerticalScrollBarVisibility != want)
+		{
+			scroll.VerticalScrollBarVisibility = want;
 		}
 	}
 
@@ -559,6 +615,8 @@ internal sealed partial class CornerTabs : Grid
 		// Slice 841: the four rows sit in a ScrollView that takes the height the foot leaves, so at a large text size on a short window the rows scroll and the foot is never drawn over them.
 		build.RowSpacing = _sizes.RailGap;
 		build.RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		_railBuild = build;
+		_railSpacing = null;
 		var rows = new Grid { RowSpacing = _sizes.RailGap, VerticalOptions = LayoutOptions.Start, RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)] };
 		for (int i = 0; i < TabCount; i++)
 		{
@@ -572,7 +630,11 @@ internal sealed partial class CornerTabs : Grid
 			rows.Add(_hintProbe, 0, 0); // over the first row, smaller than it: it takes no room from the rows
 		}
 
-		build.Add(new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows }, 0, 0);
+		_railRows = rows;
+		var scroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows };
+		scroll.SizeChanged += (_, _) => ShowRailScrollsIfMore();
+		_railScroll = scroll;
+		build.Add(scroll, 0, 0);
 
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
