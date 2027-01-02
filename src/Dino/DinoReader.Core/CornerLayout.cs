@@ -202,13 +202,19 @@ public static class CornerLayout
     /// <summary>
     /// Whether the rail has the height for four tab rows, the foot's line and lock row, and the open lock's tip (Slice 746 line e). The rail's rows are spaced
     /// <see cref="CornerSizes.RailGap"/> apart (six rows, five gaps); the tabs and the lock row never move or shrink, so when this is false the tip is hidden.
-    /// No screen size is named: the answer comes from the rail's height, its sizes and the tip's measured height at the rail's width.
+    /// A name on two lines grows its row (Slice 821), so the rows count as tall as they are drawn (<paramref name="tabRowHeights"/>), never under <see cref="CornerSizes.TabHeight"/>: a row not given or not laid out yet counts at that.
+    /// No screen size is named: the answer comes from the rail's height, its rows, its sizes and the tip's measured height at the rail's width.
     /// </summary>
-    public static bool RailTipFits(double railHeight, CornerSizes sizes, double lockRowHeight, double tipHeight)
+    public static bool RailTipFits(double railHeight, CornerSizes sizes, double lockRowHeight, double tipHeight, params ReadOnlySpan<double> tabRowHeights)
     {
         const int Tabs = 4;
         const int RailRows = 6;
-        double tabs = Tabs * sizes.TabHeight + (RailRows - 1) * sizes.RailGap;
+        double tabs = (RailRows - 1) * sizes.RailGap;
+        for (int i = 0; i < Tabs; i++)
+        {
+            tabs += Math.Max(sizes.TabHeight, i < tabRowHeights.Length ? tabRowHeights[i] : 0);
+        }
+
         double foot = 1 + RailFootGap + RailFootGap + lockRowHeight + RailFootGap + tipHeight; // line, its margin, the stack's spacing, the lock row, the spacing, the tip
         return tabs + foot <= railHeight;
     }

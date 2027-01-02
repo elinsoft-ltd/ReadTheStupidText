@@ -9,6 +9,7 @@
   <data name="RateReminder_Rate" xml:space="preserve"><value>Arvioi Dino</value></data>
   <data name="RateReminder_NotNow" xml:space="preserve"><value>Ei nyt</value></data>
   <data name="RateReminder_Never" xml:space="preserve"><value>Älä kysy uudelleen</value></data>
+  <data name="RateReminder_SettingsLine" xml:space="preserve"><value>Avaa {0}</value></data>
   <data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data>
   <data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data>
   <data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>

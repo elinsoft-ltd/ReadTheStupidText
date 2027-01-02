@@ -5,29 +5,7 @@ namespace DinoReader.Tests;
 // Slice 360, "Expectation rule after review": which listing is the known one, and reading the saved copy back.
 public sealed class KnownListingTests
 {
-    private static StoreItem Item(string id) => new(id, "T", "en", 1, 1, 5, 3, null, "https://x/" + id);
-
-    [Fact]
-    public void When_this_launch_read_a_live_listing_that_leaves_the_book_out_the_saved_entry_is_not_used()
-    {
-        Assert.Null(KnownListing.Pick(liveListingRead: true, live: null, saved: Item("pigs")));
-    }
-
-    [Fact]
-    public void When_no_live_listing_was_read_the_saved_entry_is_used()
-    {
-        StoreItem saved = Item("pigs");
-        Assert.Same(saved, KnownListing.Pick(liveListingRead: false, live: null, saved: saved));
-    }
-
-    [Fact]
-    public void A_live_entry_always_wins()
-    {
-        StoreItem live = Item("pigs");
-        Assert.Same(live, KnownListing.Pick(true, live, Item("pigs")));
-        Assert.Same(live, KnownListing.Pick(false, live, Item("pigs")));
-    }
-
+    // Slice 789 C4: "which listing is the known one" is now the database's (BookListTests): a read of the server replaces the whole list, so a book it leaves out is gone, and the old file is only ever moved once.
     [Fact]
     public void A_saved_listing_that_parses_gives_its_readable_entries_by_id()
     {

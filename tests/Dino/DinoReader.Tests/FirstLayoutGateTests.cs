@@ -14,14 +14,14 @@ public sealed class FirstLayoutGateTests
         string app = Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
         string client = File.ReadAllText(Path.Combine(app, "StoreClient.cs"));
         string window = File.ReadAllText(Path.Combine(app, "App.xaml.cs"));
-        string create = client[client.IndexOf("private static SavedListMemory CreateSavedList", StringComparison.Ordinal)..];
-        create = create[..create.IndexOf("LoadSavedListingMarked(IFallbackSink", StringComparison.Ordinal)];
+        string create = client[client.IndexOf("private static BookList CreateBookList", StringComparison.Ordinal)..];
+        create = create[..create.IndexOf("private const string BookDatabaseFile", StringComparison.Ordinal)];
 
         Assert.DoesNotContain(".Start()", create);
         Assert.Contains("OpenSavedListAtFirstLayout(navigation, store)", window);
         Assert.Contains("page.SizeChanged -= OnSizeChanged", window);
         Assert.Contains("WaitForListMomentAsync()", client); // Slice 805: the sweep and the price read wait for the list moment, which waits for the first layout
-        Assert.Contains("_firstLayout.WaitAsync(FirstLayoutGate.DefaultWait)", File.ReadAllText(Path.Combine(app, "StoreClient.ShelfIndex.cs")));
+        Assert.Contains("_firstLayout.WaitAsync(FirstLayoutGate.DefaultWait)", File.ReadAllText(Path.Combine(app, "StoreClient.ListStart.cs")));
     }
 
     [Fact]

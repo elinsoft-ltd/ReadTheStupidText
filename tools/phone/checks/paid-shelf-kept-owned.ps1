@@ -60,15 +60,40 @@ $match = [regex]::Match($prefs, 'name="dino\.books\.owned"[^>]*>([^<]*)<')
 if (-not $match.Success) { throw 'dino.books.owned is not in the dev app preferences after a complete read.' }
 $value = [System.Net.WebUtility]::HtmlDecode($match.Groups[1].Value)
 Write-Host "   phase 1: dino.books.owned = $value"
-# The book ids are the store's (a GUID per book); the app's own listing file maps the English title to it.
-$listing = @(Invoke-Adb $Phone @('shell', "run-as $package sh -c 'cat files/store-listing.json'")) -join ' '
+# The book ids are the store's (a GUID per book); the app's own book database (Slice 789 part C, files/books.db and its -wal file) maps the English title to it:
+# The English title is in the table book (column title), else in book_text with language en. Both files are pulled under one base name (books.db, books.db-wal) so SQLite applies the wal,
+# and node's built-in node:sqlite reads the id; the path and the title are arguments, never spliced into the code.
+$lookupScript = @'
+import { DatabaseSync } from 'node:sqlite';
+const [file, title] = process.argv.slice(2);
+const db = new DatabaseSync(file);
+let rows = db.prepare('SELECT id FROM book WHERE title = ?').all(title);
+if (rows.length === 0) rows = db.prepare("SELECT book_id AS id FROM book_text WHERE language = 'en' AND title = ?").all(title);
+console.log(JSON.stringify(rows.map((r) => r.id)));
+'@
 function Get-ListedId([string]$Title) {
-    $m = [regex]::Match($listing, '"id":"([0-9a-f]+)","title":"' + [regex]::Escape($Title) + '"')
-    if (-not $m.Success) { throw "The app's store-listing.json has no book titled '$Title'." }
-    return $m.Groups[1].Value
+    $raw = & node --no-warnings (Join-Path $copyFolder 'lookup.mjs') (Join-Path $copyFolder 'books.db') $Title 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "The book database lookup for '$Title' failed (node exit $LASTEXITCODE)." }
+    $ids = @(@($raw | ConvertFrom-Json) | ForEach-Object { ([string]$_ -replace '-', '').ToLowerInvariant() })
+    if ($ids.Count -eq 0) { throw "The app's book database has no book titled '$Title'." }
+    if ($ids.Count -gt 1) { throw "The app's book database has $($ids.Count) books titled '$Title'." }
+    if ($ids[0] -notmatch '^[0-9a-f]{32}$') { throw "The id of book '$Title' is not 32 hex digits: $($ids[0])" }
+    return $ids[0]
 }
-$idA = Get-ListedId $TitleA
-$idB = Get-ListedId $TitleB
+$shellCopy = "run-as $package cat files/books.db > /data/local/tmp/dino-books.db; run-as $package cat files/books.db-wal > /data/local/tmp/dino-books.db-wal"
+Invoke-Adb $Phone @('shell', $shellCopy) | Out-Null
+$copyFolder = Join-Path ([IO.Path]::GetTempPath()) ('dino-books-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $copyFolder | Out-Null
+try {
+    foreach ($name in 'books.db', 'books.db-wal') { Invoke-Adb $Phone @('pull', "/data/local/tmp/dino-$name", (Join-Path $copyFolder $name)) | Out-Null }
+    Set-Content -LiteralPath (Join-Path $copyFolder 'lookup.mjs') -Value $lookupScript
+    $idA = Get-ListedId $TitleA
+    $idB = Get-ListedId $TitleB
+}
+finally {
+    Remove-Item -LiteralPath $copyFolder -Recurse -Force -ErrorAction SilentlyContinue
+    Invoke-Adb $Phone @('shell', 'rm -f /data/local/tmp/dino-books.db /data/local/tmp/dino-books.db-wal') | Out-Null
+}
 Write-Host "   $BookA = $idA, $BookB = $idB"
 if ($value -notmatch [regex]::Escape($idA)) { throw "dino.books.owned does not hold $BookA ($idA): $value" }
 if ($value -match [regex]::Escape($idB)) { throw "dino.books.owned holds the unowned $BookB ($idB): $value" }
