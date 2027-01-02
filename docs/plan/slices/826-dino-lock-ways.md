@@ -444,12 +444,48 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [ ] **G3.** `lock_method_set` (`where` = update) and `lock_ways_page`, each with its test; a Debug hook that seeds "already had the app".
 
 **H. What we tell the stores and the privacy page (drafts in the repo only)**
-**Touches, part H:** `docs/store-listings/dino/app-review-notes.md` (over 20 lines), `site/dino/privacy.html` (under 20 lines), `docs/plan/notes/2026-10-27-store-privacy-declarations.md` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines)
+
+*Built 2027-01-02, PR #3113, not merged (waits for PRs #3080 and #3107). H1's iPhone setup sum is left for part F.*
+
+**Touches, part H:** `docs/store-listings/dino/app-review-notes.md` (over 20 lines), `site/dino/privacy.html` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/plan/notes/2026-10-27-store-privacy-declarations.md` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines)
 **Waits for:** E (describes what a user can reach only from then on)
 
 - [ ] **H1.** `app-review-notes.md`: what the lock asks (the three ways, the default), how the reviewer gets in (the hold and a sum always works on a fresh install; no passcode or face is needed), and the iPhone setup sum before Face ID. In the repo only.
-- [ ] **H2.** The privacy page: one line, in the page's languages, that Dino uses the phone's own face or fingerprint check, never sees or stores a face or a fingerprint, and keeps the Dino passcode only on the device, scrambled. The stores' privacy answers: checked against the declarations note; the draft answer is "no change: no data is collected" unless the note's rules say otherwise, written there. No store form is changed.
-- [ ] **H3.** The rule lines for `src/Dino/DinoReader.App/CLAUDE.md` (every lock caller goes through `GrownUpGate.RequestAsync`; every system box runs in the visit guard; the passcode never leaves the store class).
+  - Left: the iPhone setup sum before Face ID is not in the notes, because part F (the setup step) is not built; part F must add it. The rest of H1 is written.
+- [x] **H2.** The privacy page: one line, in the page's languages, that Dino uses the phone's own face or fingerprint check, never sees or stores a face or a fingerprint, and keeps the Dino passcode only on the device, scrambled. The stores' privacy answers: checked against the declarations note; the draft answer is "no change: no data is collected" unless the note's rules say otherwise, written there. No store form is changed.
+- [x] **H3.** The rule lines for `src/Dino/DinoReader.App/CLAUDE.md` (every lock caller goes through `GrownUpGate.RequestAsync`; every system box runs in the visit guard; the passcode never leaves the store class).
+
+*Built:*
+- `docs/store-listings/dino/app-review-notes.md` has a GROWN-UPS LOCK paragraph: no passcode or Face ID is needed, and versions with Settings > Grown-up lock can also use them. Other wording there is shortened to stay within Apple's 4000 characters (the test in `.github/scripts/ios-review-cadence.test.mjs` passes).
+- `site/dino/privacy.html` has a "grown-ups gate" bullet, a sentence on what the lock counts, a sentence on removing the passcode (under deleting your data) and a Permissions sentence (Biometric, Face ID); `PRIVACY.md` has the same counts. The gate bullet and the counts are worded to be true with and without the lock choice.
+- The declarations note has a draft "no change" answer; `src/Dino/DinoReader.App/CLAUDE.md` has the three rule lines.
+- The same `privacy.html` changes (the gate bullet, the lock-counts sentence, the deleting-your-data sentence and the Permissions sentence) go to elinsoft-site, as `worker/CLAUDE.md` requires; there they exist only as branch `fix/s826h-lock-privacy`.
+- The privacy page goes live on merge. The review notes reach Apple only when the owner runs `appstore-submit.yml` (`.github/scripts/ios-review-cadence.mjs appstore`); merging sends nothing.
+- Analytics: none (texts only).
+
+*Changed while building:*
+- The review notes do not mention the iPhone setup sum before Face ID, which H1 asks for: part F is not built. Part F must add it to `app-review-notes.md`, which has 1 character free of the 4000.
+
+*From review:* the three important findings of the first pass were fixed and the check pass found no important one; the small ones left are listed under *Small review findings of part H*.
+- review read: reviews/s826h-high.md findings 8/8 "The sentence is unchanged text that the new passcode makes false."
+- review read: reviews/s826h-check-medium.md findings 2/2 "on Android the same system box also asks for the screen code."
+- Applied #1, #2, #3, #4, #7 (`reviews/s826h-high.md`, fixer report: its Outcome section; checked by `reviews/s826h-check-medium.md`): the privacy page says how the passcode is removed and may stay on iPhone and iPad, names the Biometric permission and the Face ID text, and says the sum is the gate at first; the review notes say "a full paid story" again; the rule line is about the stored passcode.
+- Skipped #1 (`reviews/s826h-check-medium.md`): "can be read as the only SecureStorage user in the app" - small finding, not promoted to important (Slice 114)
+- Skipped #2 (`reviews/s826h-check-medium.md`): "on Android the same system box also asks for the screen code." - small finding, not promoted to important (Slice 114)
+- Skipped #5 (`reviews/s826h-high.md`): "PRIVACY.md:169 `passcode_shown` is named but its meaning (the Make a passcode page was shown, from Settings or the lock) is not said; the HTML page has no such phrase either (its "page for choosing them" is `lock_ways_page`)." - small, left unfixed by the fix brief.
+- Skipped #6 (`reviews/s826h-high.md`): "docs/plan/notes/2026-10-27-store-privacy-declarations.md:18 "nothing biometric is read, kept or sent" is overstated: on iPhone the app reads the system's opaque state hash of the saved faces or fingers and keeps it on the device, as the privacy page says." - small, left unfixed by the fix brief.
+- Skipped #8 (`reviews/s826h-high.md`): "site/dino/privacy.html:232 Older than this diff, on an unchanged line: "the grown-ups' 3-second press gives a click of vibration"." - small, left unfixed by the fix brief.
+
+*Small review findings of part H (not fixed):*
+- `PRIVACY.md:169` `passcode_shown` is named but what it means is not said (reviews/s826h-high.md #5)
+- `docs/plan/notes/2026-10-27-store-privacy-declarations.md:18` "nothing biometric is read, kept or sent" is overstated: iPhone keeps a changed-mark on the device (reviews/s826h-high.md #6)
+- `site/dino/privacy.html:232` an older line says the grown-ups' press is 3 seconds and vibrates; the gate's hold is 1 second (reviews/s826h-high.md #8)
+- `src/Dino/DinoReader.App/CLAUDE.md:77` "the one class of the app that touches its secure storage" can be read as the only SecureStorage user (reviews/s826h-check-medium.md #1)
+- `site/dino/privacy.html:232` the Biometric permission is said to be used only for face or fingerprint; the same box also asks the screen code (reviews/s826h-check-medium.md #2)
+
+#### Not yet verified
+- [chrome] Part H: after the merge, the live page https://dinoreader.sirous.uk/privacy.html shows the gate bullet, the lock-counts sentence, the deleting-your-data sentence and the Permissions sentence.
+- [chrome] Part H: the elinsoft-site copy of the privacy page shows the same four changes once branch `fix/s826h-lock-privacy` is merged.
 
 ## Verification
 

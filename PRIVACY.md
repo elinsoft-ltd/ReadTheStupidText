@@ -164,7 +164,13 @@ A count is a name plus a few values from fixed lists:
   closed again (after a tap on it, after buying, because the app went to the background, or because a story was
   opened), and that the grown-ups' question was answered right, answered wrong or left without an answer, with where
   it was opened from (the lock, or elsewhere). About no
-  book; never what was asked and never the answer typed.
+  book; never what was asked and never the answer typed. In app versions with a "Grown-up lock" page in Settings, a right or a
+  wrong answer also says which way was used (face or fingerprint, passcode, sum or the device's screen code), and
+  `lock_method_set`, `lock_ways_page`, `gate_face_failed`, `passcode_shown`, `passcode_set`, `passcode_forgot` and
+  `passcode_wait` say which ways are switched on and which is the default, that the page for choosing them was shown and
+  left, that face or fingerprint failed or was cancelled and what was done next, that a passcode was made, skipped,
+  changed, reset or left unmade, that it was forgotten and how that ended, and that 5 wrong tries started a wait. None
+  holds the passcode, a number typed or anything about a face or a finger (the app never sees or stores either).
 
 - `start_time` (Dino, Windows only): once each time the app is started, how many whole seconds the start took (until
   its first page appeared), and which of three fixed words says what the start picture did (stayed until the first
