@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Puts Dino Reader's App Store listing (name, subtitle, keywords, promotional text, description, what's new and the captioned
+ * Puts Dino Reader's App Store listing (name, subtitle, privacy policy link, keywords, promotional text, description, what's new and the captioned
  * iPhone 6.9 and iPad 13 screenshots) in every listed locale on the App Store version that is being prepared (Slice 732 item 4).
  * The texts are docs/store-listings/dino/<language>.md, the pictures are git blobs of the marketing repo at the commit named in
  * asc-listing.json. Without --apply it only reads and prints the plan. With --apply it writes and reads everything back.
@@ -21,8 +21,8 @@ import { fileURLToPath } from 'node:url';
 import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 import { chooseVersion, uploadParts } from './asc-duo-media.mjs';
 import {
-    APPS, EDITABLE_VERSION_STATES, ascToken, createAscClient, getOrThrow, isStoreReviewBusy, listAllPages, listBuilds, listStoreSubmissions,
-    listVersions, writeOrThrow,
+    APPS, Refusal, ascToken, chooseAppInfo, createAscClient, isStoreReviewBusy, listAllPages, listBuilds, listStoreSubmissions, listVersions,
+    readEditableInfo, writeOrThrow,
 } from './ios-review-cadence.mjs';
 import { APPLE_SECRETS, DEFAULT_SECRETS_ROOT, readEnvFile } from './store-env.mjs';
 
@@ -53,13 +53,16 @@ const FIELD_LABELS = {
     keywords: ['Keywords', 'App Store keywords'],
     promotionalText: ['Promotional text', 'App Store promotional text'],
 };
-const INFO_FIELDS = ['name', 'subtitle'];
+const INFO_TEXTS = ['name', 'subtitle'];
+const INFO_FIELDS = [...INFO_TEXTS, 'privacyPolicyUrl'];
+/** What Apple needs on every language of a version update before it takes it into review. */
+const REQUIRED_INFO = ['name', 'privacyPolicyUrl'];
+const REQUIRED_VERSION = ['description', 'keywords', 'supportUrl', 'whatsNew'];
 const VERSION_FIELDS = ['description', 'keywords', 'promotionalText', 'whatsNew'];
 
-/** A state of App Store Connect in which nothing may be written. A dry run reports it and succeeds; --apply fails. */
-class Refusal extends Error {}
+export { chooseAppInfo };
 
-/** Duo's chooseVersion throws its own, unexported Refusal. */
+/** A `Refusal` is a dry run's report and success, but fails --apply. Duo's chooseVersion throws its own, unexported Refusal. */
 const isRefusal = (error) => error instanceof Refusal || error?.constructor?.name === 'Refusal';
 
 /** Pure: the options; anything unknown or incomplete is an error, so a typo never writes. */
@@ -237,19 +240,6 @@ export function describeAllShots(files, list, languages) {
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const attributesOf = (row, names) => Object.fromEntries(names.map((name) => [name, row.attributes?.[name] ?? null]));
 
-async function readInfos(asc, appId) {
-    const rows = await listAllPages(asc, `/v1/apps/${appId}/appInfos?limit=${PAGE_SIZE}`);
-    return rows.map((row) => ({ id: row.id, state: row.attributes?.appStoreState ?? row.attributes?.state }));
-}
-
-/** Pure: the editable app info; refuses when there is none or more than one. With `lenient`, any app info serves as the reference. */
-export function chooseAppInfo(infos, lenient = false) {
-    const editable = infos.filter((info) => EDITABLE_VERSION_STATES.includes(info.state));
-    if (editable.length === 1) return editable[0];
-    if (lenient && infos.length > 0) return infos[0];
-    throw new Refusal(editable.length === 0 ? 'the app has no editable app info' : `more than one editable app info: ${editable.map((i) => i.id).join(', ')}`);
-}
-
 async function readInfoLocalizations(asc, infoId) {
     const rows = await listAllPages(asc, `/v1/appInfos/${infoId}/appInfoLocalizations?limit=${PAGE_SIZE}`);
     return new Map(rows.map((row) => [row.attributes.locale, { id: row.id, ...attributesOf(row, INFO_FIELDS) }]));
@@ -327,7 +317,7 @@ function planLocale({ locale, lang }, remote, list, texts, shots) {
     return {
         locale,
         lang,
-        info: diffFields(remote.infoLocs.get(locale) ?? null, Object.fromEntries(INFO_FIELDS.map((name) => [name, text[name]]))),
+        info: diffFields(remote.infoLocs.get(locale) ?? null, { ...Object.fromEntries(INFO_TEXTS.map((name) => [name, text[name]])), privacyPolicyUrl: list.privacyPolicyUrl }),
         version,
         sets: list.displays.map((display) => planDisplay(display, remote.setsByLocale.get(locale), shots.get(lang).get(display.type))),
     };
@@ -377,18 +367,6 @@ async function chooseTarget({ asc, appId, apply, log }) {
     const target = choice.version ?? (apply ? await createVersion(asc, appId, choice.create) : null);
     log(target ? `version ${target.versionString} ${target.id}${choice.create ? ' (created)' : ''}` : `version ${choice.create} would be created (release type after approval)`);
     return { target, reference: target ?? choice.base };
-}
-
-/** A new version makes its editable app info a moment later, so a missing one is read again a few times. */
-async function readEditableInfo(asc, appId, sleep, lenient) {
-    for (let attempt = 1; ; attempt++) {
-        try {
-            return chooseAppInfo(await readInfos(asc, appId), lenient);
-        } catch (error) {
-            if (!isRefusal(error) || attempt >= MISMATCH_POLLS) throw error;
-            await sleep(POLL_DELAY_MS);
-        }
-    }
 }
 
 // ---------------------------------------------------------------- writing
@@ -551,12 +529,21 @@ function problemsOf(plans) {
     return plans.filter((plan) => !planIsSame(plan)).map((plan) => `${plan.locale}: still differs after writing (app info ${plan.info.kind}, texts ${plan.version.kind}, ${plan.sets.map((s) => `${s.display.token} ${s.kind}`).join(', ')})`);
 }
 
+/** Pure: every language Apple holds, listed or not, that lacks a field its review requires. */
+function emptyRequired({ infoLocs, versionLocs }) {
+    const lacking = (rows, required, what) => [...rows].flatMap(([locale, row]) => {
+        const empty = required.filter((name) => !normalise(row[name]));
+        return empty.length === 0 ? [] : [`${locale}: ${what} ${empty.join(', ')}, which Apple requires for review`];
+    });
+    return [...lacking(infoLocs, REQUIRED_INFO, 'app info lacks'), ...lacking(versionLocs, REQUIRED_VERSION, 'version texts lack')];
+}
+
 /** Reads every locale again and compares it with the file list; Apple's lists can lag a write, so a difference is read again a few times. */
 async function readBack(context, ids, texts, shots) {
     const { asc, list, sleep, log } = context;
     for (let poll = 1; ; poll++) {
-        const plans = planAll(await readRemote(asc, { ...ids, list }), list, texts, shots);
-        const problems = problemsOf(plans);
+        const remote = await readRemote(asc, { ...ids, list });
+        const problems = [...problemsOf(planAll(remote, list, texts, shots)), ...emptyRequired(remote)];
         if (problems.length === 0 || poll >= MISMATCH_POLLS) {
             for (const problem of problems) log(`problem: ${problem}`);
             return problems;
@@ -577,7 +564,7 @@ async function prepare(context, texts, shots) {
     const { asc, appId, list, apply, sleep } = context;
     const chosen = await chooseTarget(context);
     if (!chosen.reference) throw new Refusal('the app has no version at all; create one in App Store Connect first');
-    const info = await readEditableInfo(asc, appId, sleep, !chosen.target);
+    const info = await readEditableInfo(asc, appId, { sleep, lenient: !chosen.target });
     const ids = { infoId: info.id, versionId: chosen.reference.id };
     const plans = planAll(await readRemote(asc, { ...ids, list }), list, texts, shots);
     printPlan(context.log, plans);

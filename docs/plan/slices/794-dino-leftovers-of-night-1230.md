@@ -539,8 +539,8 @@ Small findings, not fixed:
 - [ ] Skipped #2 (`reviews/s794-2-b2-medium.md`): "download-failed toast can show to a grown-up who unlocked meanwhile" - small, left under the triage rule. `src/Dino/DinoReader.App/GalleryPage.ShelfPreview.cs:271`.
 - [ ] Skipped #2 (`reviews/s794-2-b3-medium.md`): "the window insets are re-read only when the sheet reshapes" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:128`.
 - [ ] Skipped #3 (`reviews/s794-2-b3-medium.md`): "is set before the read and never cleared" - small, left under the triage rule. `src/Dino/DinoReader.App/Reading/PreviewEndSheet.cs:236`.
-- [ ] Skipped #2 (`reviews/s794-2-el-medium.md`): "which opens the browser with no gate of its own" - small, left under the triage rule. `site/dino/privacy.html:64` does not name the paperback link.
-- [ ] Skipped #1 (`reviews/s794-2-el-medium-3.md`): "but no caller sends those three" - small and older than the change, left under the triage rule. `site/dino/privacy.html:111`.
+- moved to Slice 833: Skipped #2 (`reviews/s794-2-el-medium.md`): "which opens the browser with no gate of its own" - small, left under the triage rule. `site/dino/privacy.html:64` does not name the paperback link.
+- moved to Slice 833: Skipped #1 (`reviews/s794-2-el-medium-3.md`): "but no caller sends those three" - small and older than the change, left under the triage rule. `site/dino/privacy.html:111`.
 - [ ] Skipped #1 (`reviews/s794-2-uk-medium.md`): "the card never says the other books need the subscription" - small, left under the triage rule. sirous.uk `src/data/products.ts:372`.
 - [ ] `.claude/test-map.json` has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes.
 

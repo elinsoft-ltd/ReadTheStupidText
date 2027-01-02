@@ -5,6 +5,7 @@
   "listingsDir": "docs/store-listings/dino",
   "supportUrl": "https://elinsoft.co.uk/dino",
   "marketingUrl": "https://elinsoft.co.uk/dino",
+  "privacyPolicyUrl": "https://elinsoft.co.uk/dino/privacy",
   "pictureFolder": "store-listings/screenshots/dino",
   "pictureKeys": ["picture", "voices", "record", "language", "language-ja", "shelf", "ages"],
   "displays": [

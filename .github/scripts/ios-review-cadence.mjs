@@ -43,6 +43,7 @@ const RELEASE_AFTER_APPROVAL = 'AFTER_APPROVAL';
 
 const Method = { Get: 'GET', Post: 'POST', Patch: 'PATCH', Delete: 'DELETE' };
 const Resource = {
+    AppInfoLocalizations: 'appInfoLocalizations',
     Apps: 'apps',
     Builds: 'builds',
     AppStoreVersions: 'appStoreVersions',
@@ -95,6 +96,9 @@ export const READY_TO_SUBMIT = 'READY_TO_SUBMIT';
 const PREPARE_FOR_SUBMISSION = 'PREPARE_FOR_SUBMISSION';
 const IAP_PAGE_SIZE = 50;
 const MAX_PAGES = 20;
+// A new version makes its editable app info a moment later.
+const INFO_POLLS = 4;
+const INFO_POLL_DELAY_MS = 15_000;
 /** App Store version states in which the version (and its build) can still be changed. */
 export const EDITABLE_VERSION_STATES = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 /** App Store version states that mean its build was submitted, approved or is live. */
@@ -773,6 +777,7 @@ export async function submitToAppStore(asc, app, decision, submissions, versions
     const state = decision.create ? PREPARE_FOR_SUBMISSION : decision.version.state;
     const notesResult = notes === null ? null : await syncReviewNotes(asc, { id: versionId, state }, notes, earlierVersionIds(versions, versionId));
     await writeOrThrow(asc, Method.Patch, `/v1/appStoreVersions/${versionId}/relationships/build`, buildRef(decision.build.id));
+    const linked = await fillPrivacyPolicyLinks(asc, app.id);
     const { id: submissionId, existing } = await ensureDraftSubmission(asc, app, submissions);
     const items = existing ? await listDraftItems(asc, submissionId) : [];
     if (!itemsHoldVersion(items, versionId)) await addVersionToSubmission(asc, submissionId, versionId);
@@ -782,7 +787,9 @@ export async function submitToAppStore(asc, app, decision, submissions, versions
     const submit = { data: { type: Resource.ReviewSubmissions, id: submissionId, attributes: { submitted: true } } };
     await writeOrThrow(asc, Method.Patch, `/v1/reviewSubmissions/${submissionId}`, submit);
     const message = submittedMessage(decision.build, purchases, subscriptions, leftBehind);
-    return { outcome: Outcome.Submitted, message: notesResult ? `${message}; review notes ${notesResult}` : message };
+    const notesPart = notesResult ? `; review notes ${notesResult}` : '';
+    const linkPart = linked.length ? `; privacy policy link filled in ${linked.length} languages (${linked.join(', ')})` : '';
+    return { outcome: Outcome.Submitted, message: `${message}${linkPart}${notesPart}` };
 }
 
 export async function runAppStore(asc, app) {
@@ -792,6 +799,62 @@ export async function runAppStore(asc, app) {
     const decision = decideAppStore({ builds, versions, submissions });
     if (decision.action !== Action.Submit) return outcomeOfStop(decision);
     return submitToAppStore(asc, app, decision, submissions, versions);
+}
+
+// ---------------------------------------------------------------- the app info
+
+/** A state of App Store Connect in which nothing may be written. */
+export class Refusal extends Error {}
+
+export async function readInfos(asc, appId) {
+    const rows = await listAllPages(asc, `/v1/apps/${appId}/appInfos?limit=${PAGE_SIZE}`);
+    return rows.map((row) => ({ id: row.id, state: row.attributes?.appStoreState ?? row.attributes?.state }));
+}
+
+/** Pure: the editable app info; refuses when there is none or more than one. With `lenient`, any app info serves as the reference. */
+export function chooseAppInfo(infos, lenient = false) {
+    const editable = infos.filter((info) => EDITABLE_VERSION_STATES.includes(info.state));
+    if (editable.length === 1) return editable[0];
+    if (lenient && infos.length > 0) return infos[0];
+    throw new Refusal(editable.length === 0 ? 'the app has no editable app info' : `more than one editable app info: ${editable.map((i) => i.id).join(', ')}`);
+}
+
+/** The app info that may be written, read again a few times while there is none. The live one is only ever returned with `lenient`. */
+export async function readEditableInfo(asc, appId, { sleep = pause, lenient = false } = {}) {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return chooseAppInfo(await readInfos(asc, appId), lenient);
+        } catch (error) {
+            if (!(error instanceof Refusal) || attempt >= INFO_POLLS) throw error;
+            await sleep(INFO_POLL_DELAY_MS);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the privacy policy link
+
+/** Pure: which rows `{id, locale, link}` lack the privacy policy link and the one link to give them; throws when the others hold none or several. */
+export function decidePrivacyLink(rows) {
+    const missing = rows.filter((row) => !row.link);
+    if (missing.length === 0) return { missing, link: null };
+    const held = rows.filter((row) => row.link);
+    const links = [...new Set(held.map((row) => row.link))];
+    if (links.length === 1) return { missing, link: links[0] };
+    const why = links.length === 0 ? 'no language holds one' : `the others disagree (${held.map((row) => `${row.locale}: ${row.link}`).join(', ')})`;
+    throw new Error(`no privacy policy link for ${missing.map((row) => row.locale).join(', ')}, and ${why}; nothing was submitted. Set it in App Store Connect, then rerun.`);
+}
+
+/** Apple does not copy the link to a new language and refuses the submission without it. Returns the locales it was written to. */
+export async function fillPrivacyPolicyLinks(asc, appId) {
+    const info = await readEditableInfo(asc, appId);
+    const rows = await listAllPages(asc, `/v1/appInfos/${info.id}/appInfoLocalizations?limit=${PAGE_SIZE}`);
+    const { missing, link } = decidePrivacyLink(rows.map((row) => ({ id: row.id, locale: row.attributes.locale, link: row.attributes.privacyPolicyUrl })));
+    for (const { id, locale } of missing) {
+        const data = { type: Resource.AppInfoLocalizations, id, attributes: { privacyPolicyUrl: link } };
+        await writeOrThrow(asc, Method.Patch, `/v1/appInfoLocalizations/${id}`, { data });
+        console.log(`[privacy-link] ${locale}: filled`);
+    }
+    return missing.map((row) => row.locale);
 }
 
 // ---------------------------------------------------------------- entry point

@@ -7,6 +7,8 @@ name: appstore-submit
 # in-app purchases must be submitted with a new version); a refused add fails the run before submitting.
 # So does every READY_TO_SUBMIT subscription, with its group's version while that is PREPARE_FOR_SUBMISSION
 # (Slice 291); the result line says how many in-app purchases and subscriptions went with the version.
+# A language of the editable app info without a privacy policy link gets the one the others hold; the run stops
+# before submitting when they disagree or none has one (Slice 732).
 # The first submission's listing (screenshots, privacy, age rating) is filled in App Store Connect by
 # hand; until then the job fails and prints what Apple says is missing.
 

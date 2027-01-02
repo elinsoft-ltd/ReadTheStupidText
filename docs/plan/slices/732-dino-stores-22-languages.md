@@ -21,7 +21,7 @@ Still true from the earlier cleanup checks:
 - The release tool pushes 13 Dino languages, not `en` or `de` (`LANGUAGES` in `.github/scripts/store-listings.mjs`), so those two Microsoft texts are changed by hand.
 - [Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md) B7c waited for the 1.150.6 App Store review, over on 2026-12-29 (public 05:52Z); use one new version for both its Duo pictures and item 4 if they meet.
 
-*In progress, 2027-01-02: the App Store send tool is merged as PR #2890 (0f78a870f); a real send wrote 16 App Store locales and stopped at `it`, and the fix's rerun is not done (item 4). Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (the sends, items 4 to 7); items 2 and 3 are also still unticked.* (Cleanup 2026-12-31: item 2 is now ticked; item 3 has only the what's new left.)
+*In progress, 2027-01-02: the App Store send tool is merged as PR #2890 (0f78a870f) and its real send is finished, all 23 App Store languages; the review submission was refused for missing privacy policy links, the fix is in PR #3081, and the submission is a later run on the owner's ask (item 4). Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (items 4 to 7), and item 3's what's new.*
 
 *2026-12-31: the date condition of this slice (29 December or later) is met, so the line that held it back is removed.*
 
@@ -31,7 +31,7 @@ Still true from the earlier cleanup checks:
 
 **Analytics:** none: store pages and a release of already built features; no new screen, button or choice in the app.
 
-**Touches:** `.github/scripts/asc-listing.mjs` (new), `.github/scripts/asc-listing.test.mjs` (new), `.github/scripts/asc-listing.json` (new), `.claude/store-writes.json` (under 20 lines), `docs/store-listings/dino/**` (under 20 lines), `.github/scripts/store-listings.mjs` (under 20 lines), `.github/scripts/store-listings.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines)
+**Touches:** `.github/scripts/asc-listing.mjs` (new), `.github/scripts/asc-listing.test.mjs` (new), `.github/scripts/asc-listing.json` (new), `.claude/store-writes.json` (under 20 lines), `docs/store-listings/dino/**` (under 20 lines), `.github/scripts/store-listings.mjs` (under 20 lines), `.github/scripts/store-listings.test.mjs` (under 20 lines), `.github/scripts/test-map-selftests.test.mjs` (under 20 lines), `.github/scripts/ios-review-cadence.mjs`, `.github/scripts/ios-review-cadence.test.mjs`, `.github/workflows/appstore-submit.yml` (under 20 lines)
 
 ## Why, and what the owner decided
 
@@ -103,11 +103,15 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
     - Built 2026-12-31 (cloud batch 1): `.github/scripts/asc-listing.mjs`, `asc-listing.json`, `asc-listing.test.mjs` (27 tests, fake client) and the line in `.claude/store-writes.json`. Commit `d8aa4852`.
     - Live dry run 2026-12-31 04:59Z, exit 0, read only. App Store version 1.150.6 is live (`READY_FOR_DISTRIBUTION`), no review is open and no version is being prepared. The tool would create version 1.152.3, update the texts and replace both picture sets (7 iPhone, 7 iPad each) in 16 existing locales, and create 7 new locales with 7 + 7 pictures each. It ended with "ready to apply". All picture paths at the marketing commit resolved.
     - Read-only call, 2026-12-31: Apple returns `sourceFileChecksum` on the live screenshots as 32 lowercase hex characters (28 pictures read, `en-US` and `de-DE`), the same form the tool compares, so finding 6 of the high review is answered for the form.
-    - Not proven: a real `--apply` run. Nothing has been sent to the App Store; item 4 stays unticked, the send needs the owner's go in their own message.
+    - Not proven on 2026-12-31: a real `--apply` run (it ran on 2027-01-02, below). Item 4 stays unticked.
     - The tool attaches no build to the version it creates (`createVersion`, `.github/scripts/asc-listing.mjs:342`); the number 1.152.3 is not the 1.150.11 pick of item 2.
     - Cleanup 2026-12-31: version 1.152.3 exists now (created by Slice 444 B7c for the Duo pictures, release type `AFTER_APPROVAL`), so "there is no editable version" above is out of date. A new dry run (reads only) lists versions `1.152.3 PREPARE_FOR_SUBMISSION` and `1.150.6 READY_FOR_DISTRIBUTION`, no review submission open, texts to update and 7 iPhone + 7 iPad pictures to replace in 16 locales, 7 locales to create, "ready to apply". Whether a build is attached to 1.152.3 was not read.
   - 2027-01-02, live, on the owner's ask: `asc-listing.mjs --apply` wrote 16 locales, then stopped at `it` at 08:11 UTC: `POST /v1/appStoreVersionLocalizations` 409 "Entity with locale: it already exists. Try updating." Read right after: creating the app-info localization makes Apple create the version localization by itself, empty (`it`: description 0, whatsNew 0). Still to send: `it` (half made), pl, uk, ko, tr, ro and hi (the tool writes in the order of `asc-listing.json`, where `it` comes right after the 16 older locales).
-  - 2027-01-02, fix: one helper reads before creating (app info, version texts, screenshot sets), PATCHes what Apple made, and after a 409 reads again (up to 4 times, 15 s apart) instead of failing; a version row with no description also gets support and marketing URLs; a rerun sends only what is missing. Tests 36 of 36 (the fake now behaves like Apple; without the fix 20 fail with the live 409). Only the version-text 409 was seen live; the real rerun is not done yet.
+  - 2027-01-02, fix: one helper reads before creating (app info, version texts, screenshot sets), PATCHes what Apple made, and after a 409 reads again (up to 4 times, 15 s apart) instead of failing; a version row with no description also gets support and marketing URLs; a rerun sends only what is missing. Tests 36 of 36 (the fake now behaves like Apple; without the fix 20 fail with the live 409). Only the version-text 409 was seen live.
+  - 2027-01-02: the real `--apply` run finished (16 languages, then 7 after PR #3072). All 23 languages have texts and pictures.
+  - 2027-01-02 09:35 UTC, live: the review submission (`appstore-submit.yml` run 53279190745) was refused, `POST /v1/reviewSubmissionItems failed (409): This resource cannot be reviewed`, for one reason only: 7 app-info localizations had no `privacyPolicyUrl` (hi, tr, it, ko, pl, ro, uk, the ones `asc-listing.mjs` created that day). The other 16 held https://elinsoft.co.uk/dino/privacy.
+  - 2027-01-02, fix (PR #3081): `ios-review-cadence.mjs` fills a missing link on the editable app info from the other languages before the version joins the draft (it stops when they disagree or none has one) and says how many in the result line. `asc-listing.mjs` sets and checks the link (`privacyPolicyUrl` in `asc-listing.json`), and its read-back names other empty required fields.
+  - State on Apple's side after the refusal: version 1.152.13 (build 20270102.92248) is attached to the editable version; an empty review draft `4b5434a8-42eb-4118-9d02-7eb82317961e` exists (`READY_FOR_REVIEW`, not submitted); nothing is in review. The submission is a later run on the owner's ask.
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
   - 2026-12-31: release run 52880327249 committed submission 1152921505702898917 (PreProcessing at about 02:10Z) with the existing languages' texts; it, pl, uk, ko, tr, ro and hi were left out because their titles are not reserved names; the English and German texts still say 15 languages. Next: find out whether names can be reserved by API, else hand the owner the Partner Center link, and send once no submission is pending.
   - 2026-12-31: Microsoft's documentation shows no API or command line for reserving a name, so it is a hand step (under Not yet verified). The docs describe it for a new product; its exact place for an existing app was not seen. Unused reservations are removed after three months.
@@ -133,17 +137,18 @@ The store read APIs show the new public version with Hindi on Play and the App S
 
 #### From review
 
-*From review:* no important findings in any of the five passes.
+*From review:* no important findings in any of the six passes.
 
 - review read: reviews/s732-2-b1-high.md findings 9/9 "No progress line while a locale uploads 14 pictures"
 - review read: reviews/s732-2-check.md findings 1/1 "the line that reads run-flows.ps1 is :144"
 - review read: reviews/s732-2-check2-medium.md findings 3/3 "is an error message, not the line that reads the script"
 - review read: reviews/s732-hindi-duo-medium.md findings 0/0 "The diff is six new PNGs"
+- review read: reviews/s732-privacy-high.md findings 2/2 "can fail on an empty supportUrl that the script never fills"
 - Applied #1 (`reviews/s732-2-check.md`): the stale `test-activity.ps1` line number now cites `:144`.
 
 #### Not yet verified
 
-- [owner] **You:** say "send the App Store listing" | Would send names, texts and pictures in 23 App Store languages (21 languages; Spanish and Portuguese twice) to version 1.152.3 of Dino Reader (it exists since Slice 444's Duo pictures). Nothing is in review there now (read 2026-12-31 about 12:20Z). The texts are machine translations that no native speaker has read. The review submission is a separate step that needs its own yes. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [owner] **You:** ask for the App Store review submission | The listing is sent (23 languages, texts and pictures); version 1.152.13 (build 20270102.92248) is attached to the editable version and nothing is in review (2027-01-02). The texts are machine translations that no native speaker has read. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
 - [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title below, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months.
   ```text
   Dino: Libri e Storie Bambini
@@ -154,7 +159,7 @@ The store read APIs show the new public version with Hindi on Play and the App S
   Dino: Povești pentru copii
   Dino: बच्चों की कहानियाँ
   ```
-- [session] The real `--apply` rerun of `asc-listing.mjs` with the 409 fix, and its read-back (the 2027-01-02 run stopped at `it`, item 4).
+- [session] The privacy policy link fill of `ios-review-cadence.mjs` (PR #3081) against Apple: only unit tests so far; it runs inside the submission the owner asks for.
 
 #### Small review findings (not fixed)
 
@@ -163,6 +168,8 @@ The store read APIs show the new public version with Hindi on Play and the App S
 - .github/scripts/asc-listing.mjs:532 the log shows the old plan's delete and upload counts for an adopted set (reviews/s732-locale-high.md #2)
 - .github/scripts/asc-listing.mjs:454 an adopted version row gets existing URLs overwritten; no shipped path reaches it (reviews/s732-locale-high.md #3)
 - .github/scripts/asc-listing.mjs:522 missing space after ")", and a joined "});" at asc-listing.test.mjs:637 (reviews/s732-locale-high.md #4)
+- .github/scripts/asc-listing.mjs:305 `--apply` can fail on an empty supportUrl that it never fills (reviews/s732-privacy-high.md #1)
+- .github/scripts/ios-review-cadence.test.mjs:197 the `noProducts` doc comment sits on `appInfoRoutes` (reviews/s732-privacy-high.md #2)
 
 ## Review
 
@@ -174,3 +181,5 @@ Findings files in `D:\ReadTheStupidText-worktrees\reviews\`:
 - `reviews/s732-hindi-duo-medium.md`: 0 findings.
 - `reviews/s732-locale-high.md`: 0 important, 4 small.
 - review read: reviews/s732-locale-high.md findings 4/4 "findAfterConflict can wait up to 45 s with no log line"
+- `reviews/s732-privacy-high.md`: 0 important, 2 small, not fixed.
+- review read: reviews/s732-privacy-high.md findings 2/2 "can fail on an empty supportUrl that the script never fills"
