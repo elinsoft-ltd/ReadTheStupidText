@@ -121,7 +121,7 @@
         <!-- Invisible sample in the tile title font, as many lines as a tile's title (ApplyTileSizes sets its text): its measured height sizes every tile title. Its lines are
              its own, so its height depends only on the font and the line count (not on the page or tile width) and the update cannot loop.
              It sits in the star row: in the header's Auto row it kept that row its title lines high while a Store sub page hides the header (Slice 648 F2). -->
-        <local:TitleProbeLabel x:Name="TitleProbe"Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="Start" Style="{StaticResource TileTitleFont}" Text="&#160;&#10;&#160;" Opacity="0" InputTransparent="True"
+        <local:TitleProbeLabel x:Name="TitleProbe" Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="Start" Style="{StaticResource TileTitleFont}" Text="&#160;&#10;&#160;" Opacity="0" InputTransparent="True"
                VerticalOptions="Start" AutomationProperties.IsInAccessibleTree="False" SizeChanged="OnTitleProbeSizeChanged" />
         <!-- Slice 830 F1: the word probe FitTitleLabel measures the longest word on. It is declared here, a child from the first layout pass on: adding it from code inside a measure or arrange pass crashed the page. -->
         <Label x:Name="WordProbeLabel" Grid.Row="1" Grid.ColumnSpan="2" HorizontalOptions="Start" VerticalOptions="Start" Opacity="0" InputTransparent="True" LineBreakMode="NoWrap" AutomationProperties.IsInAccessibleTree="False" />
