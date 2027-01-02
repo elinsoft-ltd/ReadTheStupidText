@@ -5,7 +5,7 @@ using DinoReader.BookBuilder;
 namespace DinoReader.Tests;
 
 /// <summary>Slice 838 part A: the app picks no plural forms, so a counted number is never followed by a noun that fits only some counts ("{0} أسطر"); these lines read "Noun: {0}" as the Record lines do.</summary>
-public class CountWordsTests
+public class LocalizedUiCountWordsTests
 {
     // Key -> the placeholder that holds the count. A count placeholder is never directly followed by a word (an abbreviation of up to two letters, or ending in a dot, is fine: "{0} د", "{0} стр.").
     private static readonly Dictionary<string, Dictionary<string, int>> Fixed = new()
@@ -20,7 +20,7 @@ public class CountWordsTests
         ["ro"] = Keys(0, "StoreSearch_BooksMany", "SonosPlus_DaysLeft", "Record_LinesRecorded", "Record_PagesRecorded", "Rec_UseVoiceHint"),
     };
 
-    static CountWordsTests()
+    static LocalizedUiCountWordsTests()
     {
         Fixed["ar"]["ShelfAudio_NoneMany"] = 2;
     }

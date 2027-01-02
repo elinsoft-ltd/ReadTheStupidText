@@ -7,7 +7,7 @@ using Xunit;
 namespace DinoReader.Tests;
 
 // Slice 766: the app files that use MAUI and Android types are not linked into this project, so their wiring is pinned by reading the source.
-public sealed class SonosLinkWiringTests
+public sealed partial class SonosLinkWiringTests
 {
     private static string App(params string[] path) =>
         File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");

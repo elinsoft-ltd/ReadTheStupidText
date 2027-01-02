@@ -5,7 +5,7 @@ using DinoReader.Core;
 namespace DinoReader.Tests;
 
 /// <summary>Slice 838 part B: a Farsi or Arabic text that starts with a Latin letter runs left to right unless it is shown through <c>UiFlow.Directed</c>; every such value is either in the list of directed keys or is only a name.</summary>
-public class LatinStartRightToLeftTests
+public class LocalizedUiLatinStartTests
 {
     // Shown through UiFlow.Directed (CloseQuestionPage) or the Sonos page's DirectTexts (which uses it).
     private static readonly HashSet<string> Directed =

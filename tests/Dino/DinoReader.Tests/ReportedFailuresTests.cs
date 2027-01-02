@@ -1,4 +1,3 @@
-using DinoReader.BookBuilder;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -42,22 +41,5 @@ public class ReportedFailuresTests : IDisposable
         string missingFolder = Path.Combine(_folder.FullName, "no-such-folder", "v3.dino");
         Assert.True(ReportedFailures.ClaimFirst(missingFolder));
         Assert.True(ReportedFailures.ClaimFirst(missingFolder));
-    }
-
-    [Fact]
-    public void The_generic_catch_reports_once_and_a_delete_removes_the_marker_before_the_empty_folder_check()
-    {
-        string source = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "StagedBookUpdates.cs")).ReplaceLineEndings("\n");
-        int generic = source.IndexOf("swap failed, entry kept for the next apply", StringComparison.Ordinal);
-        Assert.True(generic > 0);
-        string tail = source[generic..];
-        tail = tail[..tail.IndexOf("RestoreForcedVersion(string id)", StringComparison.Ordinal)];
-        Assert.Contains("if (ReportedFailures.ClaimFirst(entry.Path))", tail);
-        Assert.True(tail.IndexOf("ClaimFirst", StringComparison.Ordinal) < tail.IndexOf("ReportApply(entry, BookUpdateResult.Failed)", StringComparison.Ordinal));
-        Assert.Contains("DinoFallbacks.Report(FallbackArea.Store, FallbackReason.UpdateCheckFailed);", tail); // the fallback line stays
-
-        string delete = source[source.IndexOf("private static void DeleteEntry(Entry entry)", StringComparison.Ordinal)..];
-        Assert.True(delete.IndexOf("ReportedFailures.Delete(entry.Path);", StringComparison.Ordinal) is > 0 and var at
-            && at < delete.IndexOf("Directory.EnumerateFileSystemEntries(folder)", StringComparison.Ordinal));
     }
 }
