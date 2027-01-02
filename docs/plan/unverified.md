@@ -379,7 +379,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A1, Microsoft Store and App Store: the same reading. On Windows the lines are in `%LOCALAPPDATA%\Packages\AshkanSirous.DinoReader_ddmqm8e4jr962\LocalState\purchase-trace.log`; no iOS route reads the real App Store today. Not an owner step.
 - [phone] A2: the first price is not slower than today; time it from the line timestamps of a store-installed build.
 
-### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
+### Slice 773: Dino: people who already have the free books keep them, and new users get two of them ([slice](slices/773-dino-kept-free-books.md))
 - [cloud] Part A: needs an iOS simulator flow for the kept-book behaviour (switch to paid, restart, download again), which has not run on iOS (`dinoreader-ios-sim.yml`); only `ios-read-audio` ran on the simulator (run 52988867277, 2026-12-31, today's live list).
 - [phone] Part A, A6: `text-card-cut-lines` was not run: `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
 - [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not run; run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (`.github/scripts/fetch-shelf-packages.mjs <folder>`).
@@ -390,9 +390,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [cloud] Part C: the seven iPhone simulator store flows named in the slice file (`dinoreader-ios-sim.yml`), on today's list and then, after the free list change, on the new list with the part A build, where the shelf shows a book at the start (needs that change for the second pass).
 - [phone] Part C: the four high-res flows on the new list, only after the list change.
-- [session] Part C: C3's real writes (products `--apply`, content push, the two merges) were not run; the folder, dry runs and proof line were (2027-01-02).
+- [session] Part C: C3's content push and two merges were not run; the products `--apply` ran for the 2 books on 2027-01-02.
+- [session] Part C, C3 step 3: both App Store products `APPROVED` and The Lion and the Mouse's Microsoft price (0.99 USD) are not read yet.
 - [phone] Part C: `store-home`, `store-preview`, `dino-plus-page` and `ios-preview-language` were not run (only a comment changed).
-- [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package still opens.
+- [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package (still free) still opens.
 
 ### Slice 772: Dino on Android: leave unused resources out of the release build ([slice](slices/772-dino-android-resource-shrinking.md))
 - [phone] The lock-screen player and a push message with a shrunk release build that has the real app id (the Firebase strings are in the kept list, no push was tried).
