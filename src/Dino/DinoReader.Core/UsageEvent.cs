@@ -51,6 +51,9 @@ public static class UsageEventName
     /// <summary>Slice 692: a grown-up's answer to the new-book news page, detail <see cref="UsageDetail.NotifyAsk"/>.</summary>
     public const string NotifyAsk = "notify_ask";
 
+    /// <summary>Slice 789 part D: a read of the book list ended; detail <see cref="UsageDetail.BookListSync"/>, count the books received, seconds the whole seconds it took. About no book.</summary>
+    public const string BookListSync = "book_list_sync";
+
     /// <summary>Slice 701 part D: a step of the tour after setup was reached, or the tour ended; detail is a <see cref="TourUsage"/> name (<c>free_book</c> .. <c>lock</c>, <c>done</c>).</summary>
     public const string TourStep = "tour_step";
 
@@ -397,6 +400,22 @@ public static class UsageDetail
 
     /// <summary>The detail of a <c>notify_ask</c> count (Slice 692): <c>&lt;where&gt;:&lt;answer&gt;</c>, like <c>unlock:yes_blocked</c>.</summary>
     public static string NotifyAsk(bool onboarding, string answer) => string.Concat(onboarding ? NotifyWhereOnboarding : NotifyWhereUnlock, WaitSeparator, answer);
+
+    /// <summary>Slice 789 part D: which read of the book list it was (<c>book_list_sync</c> detail, first half): the first, whole one, or one for the changes only.</summary>
+    public const string BookListSyncFirst = "first";
+    public const string BookListSyncChanges = "changes";
+
+    /// <summary>Slice 789 part D: how the read ended (second half): read and written, not read, or read whole again because the count did not match.</summary>
+    public const string BookListSyncOk = "ok";
+    public const string BookListSyncFailed = "failed";
+    public const string BookListSyncCountDiffers = "count_differs";
+
+    public static IReadOnlyList<string> BookListSyncHow { get; } = [BookListSyncFirst, BookListSyncChanges];
+
+    public static IReadOnlyList<string> BookListSyncResults { get; } = [BookListSyncOk, BookListSyncFailed, BookListSyncCountDiffers];
+
+    /// <summary>The detail of a <c>book_list_sync</c> count (Slice 789 part D): <c>&lt;first|changes&gt;:&lt;ok|failed|count_differs&gt;</c>.</summary>
+    public static string BookListSync(bool first, string result) => string.Concat(first ? BookListSyncFirst : BookListSyncChanges, WaitSeparator, result);
 
     /// <summary>Slice 698 B2: where a shop language choice was made (<c>shop_language_pick</c> detail, first half) and how it ended (second half).</summary>
     public const string ShopWhereHome = "home";
