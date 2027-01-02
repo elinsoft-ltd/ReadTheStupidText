@@ -1,7 +1,7 @@
 ### Slice 823 — Dino: Back on the Sonos link screen does not go back to the Sonos app
 **Product:** Dino
 
-*Built (PR #3050), not yet released.*
+*Built, merged as PR #3050 (ed0b20ffc, 2027-01-02) with `[skip ci]`, the app not released yet; see Not yet verified.*
 
 **Type:** bug
 
@@ -46,10 +46,11 @@ Start the link with the test caller in `tools/emulator/sonos-caller` and press B
 - The script's own total was 16 of 24. The 8 failures were faults in the check script, not the app: 4 waited for a book tile although this build's shelf was empty, 4 looked for a bar arrow the screen does not have.
 - Evidence: `D:/ReadTheStupidText-worktrees/run-all-waves/2026-12-31-1420/s823/emulator/`.
 - Tests: `test-map` at 8c121a7da: no group ran on the PC; all 10 groups passed on GitHub, `shared-windows-tests` included.
+- Worker (`worker/events/lists.ts`): the Workers Build of the merge itself was skipped (`[skip ci]`); the one on main 6b60ef08b (PR #3061, which contains it) succeeded 2027-01-02 05:06Z (GitHub check run). The live event list itself was not read.
 
 #### Not yet verified
 
-- [owner] iPhone: open the Sonos link screen from the Sonos app and check that iOS's own "back to Sonos" control returns to it (no iPhone or simulator was run).
+- [owner] **You:** On your iPhone, tap iOS's "back to Sonos" on Dino's Sonos link screen | When you open Dino from the Sonos app on your iPhone (for example during the Slice 771 Connect step), first tap the small "back to Sonos" control at the top left instead of Connect, and say whether you land in the Sonos app. Dino from TestFlight: https://testflight.apple.com/v1/app/6825053435. Slice 823 did not change iOS, so you need not wait for a new build. (needs your iPhone and your real Sonos; no signed-in device: nothing on this PC drives a real iPhone)
 - [phone] Android: Back on the Sonos link screen with books on the shelf was not run, nor the back gesture (the emulator script sent the Back key only).
 
 ## Review
@@ -58,10 +59,7 @@ Review 1 (high, `s823-high.md`, sha 8b8b21d7): Important findings: 0. Small find
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:589 `SonosLinkPage.Load` never clears `_tripHost` when a later link finds no Plus trip; reaching it needs a second link while the page reopened after a Plus trip is still open, so Back could answer an old Sonos activity. Fix: clear `_tripHost` in `Load` when `SonosPlusTrip.Take` returns null. (reviews/s823-high.md #1)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:603 If `SetCancelled` or `Finish` throws, the catch only leaves the page and counts nothing, so Sonos keeps waiting. A live, not finishing activity does not normally throw. Option: retry `Finish` there or count `ResultFailed`. (reviews/s823-high.md #2)
-- tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs:360 The new tests read the source (order of calls), like the Slice 766 ones; the emulator run with `sonos-caller` is the real check and is done (see Verified above). (reviews/s823-high.md #3)
-- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:623 Back while a connect runs (`_connecting`) keeps today's behaviour on purpose. (reviews/s823-high.md #4)
+- 4 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
