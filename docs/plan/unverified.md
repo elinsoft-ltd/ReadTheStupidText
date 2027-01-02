@@ -38,6 +38,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 839: Dino: Alexa book names, Sonos covers and store price faults ([slice](slices/839-dino-alexa-names-sonos-covers-price-faults.md))
+- [session] **Device:** a live Sonos cover with `?sq=1` comes back square. Read 2027-01-02 18:40 UTC: 288x384 still (the Worker change deploys with the batch release; the squares are uploaded by the next `dino-store` run, daily cron 03:30 UTC).
+
 ### Slice 837: Dino: server errors, slow answers and the second Sonos account ([slice](slices/837-dino-server-errors-slow-answers-second-sonos-account.md))
 - [phone] On real Sonos, both accounts of one household browse after one is reauthorized.
 
@@ -1459,7 +1462,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **Device:** Sonos sandbox run in the S21's Sonos app (retagged 2026-12-18 from `[owner]`): the root opens in the phone's language, the shelf order, the paid row ("In the Dino app"), where the subtitle shows, and the element order. (live check 2026-12-29: release not live)
 - [phone] **Device:** A1 on the sandbox (S21 Sonos app; retagged 2026-12-18 from `[owner]`): what a tap on a paid book, adding it to the queue and pressing Play on a shelf that holds one do with `canPlay` false and `Client.ItemNotFound`; whether the app's wording for it reads well. (live check 2026-12-29: release not live)
 - [session] **Device:** the Sonos app accepts the new element order: a folder row `id, itemType, title, artist, albumArtURI, canPlay, canEnumerate` and a book's subtitle in `album`, and shows each where the mock shows its subtitle. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
-- [session] **Session (not the owner's; found 2026-12-06: neither `wrangler.jsonc` nor `wrangler.workers-dev.jsonc` has the `IMAGES` binding yet, so covers are still uncropped):** the square cover crop needs `"images": { "binding": "IMAGES" }` in `wrangler.jsonc` and `wrangler.workers-dev.jsonc` and the Cloudflare Images binding on the account (until then covers are served uncropped). Failed on 2026-12-26, follow-up in Slice 437. (live check 2026-12-29: release not live)
 - [session] **Device:** the seven folder PNGs and the 15 language tiles on a real Sonos screen (`site/dino/sonos-art/`). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [owner] **For the owner (native read):** the 13 translated label sets (`worker/sonos-labels.ts`; English and Farsi are the mock's words).
 - [session] **Device:** Sonos sends `Accept-Language` on SOAP calls (no live call read). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
