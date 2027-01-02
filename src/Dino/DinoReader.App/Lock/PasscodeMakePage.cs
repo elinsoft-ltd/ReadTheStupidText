@@ -46,6 +46,12 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly HorizontalStackLayout _dots = new() { Spacing = DotGap, HorizontalOptions = LayoutOptions.Center, AutomationId = "PasscodeDots" };
 	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
 	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 52, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
+	private const double KeyGap = 9;
+	private readonly ScrollView _centre = new();
+	private Grid? _root;
+	private View? _stepBar;
+	private View? _foot;
+	private bool _sideways;
 	private string _announced = string.Empty;
 	private int _claimed; // set before any await by the first of Continue, Skip or Back, so a second tap or a Back during the save does nothing
 	private bool _shown;
@@ -109,14 +115,53 @@ internal sealed class PasscodeMakePage : ContentPage
 		var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
 		if (_steps > 0)
 		{
-			grid.Add(StepBar(step), 0, 0);
+			_stepBar = StepBar(step);
+			grid.Add(_stepBar, 0, 0);
 		}
 
 		grid.Add(_title, 0, 1);
 		grid.Add(_sub, 0, 2);
-		grid.Add(new ScrollView { Content = Centre() }, 0, 3); // Slice 830 B: at a large text size or held sideways the pad scrolls, the title and the foot stay
-		grid.Add(Foot(), 0, 4);
+		grid.Add(_centre, 0, 3); // Slice 830 B: at a large text size the pad scrolls, the title and the foot stay
+		_centre.Content = Centre();
+		_foot = Foot();
+		grid.Add(_foot, 0, 4);
+		_root = grid;
 		return grid;
+	}
+
+	protected override void OnSizeAllocated(double width, double height)
+	{
+		base.OnSizeAllocated(width, height);
+		bool sideways = GateLayout.PasscodeSideways(width, height);
+		if (sideways != _sideways)
+		{
+			_sideways = sideways;
+			ArrangeFor(sideways);
+		}
+	}
+
+	// Slice 830 part B batch 2: held sideways the words and the foot stand in the left column and the dots and the pad in the right one (the pad's own scroll), so the pad is never squeezed by the bars above and the foot below.
+	// Only places the parts (columns, rows, spans): nothing is added or taken out, so it is safe from a size change.
+	private void ArrangeFor(bool sideways)
+	{
+		if (_root is not { } root || _foot is null)
+		{
+			return;
+		}
+
+		root.ColumnDefinitions = sideways ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] : [new ColumnDefinition(GridLength.Star)];
+		if (_stepBar is not null)
+		{
+			Grid.SetColumn(_stepBar, 0);
+		}
+
+		Grid.SetColumn(_title, 0);
+		Grid.SetColumn(_sub, 0);
+		Grid.SetColumn(_foot, 0);
+		Grid.SetColumn(_centre, sideways ? 1 : 0);
+		Grid.SetRow(_centre, sideways ? 0 : 3);
+		Grid.SetRowSpan(_centre, sideways ? 5 : 1);
+		_pad.Arrange(3, KeyGap, GateLayout.PasscodeKeyHeight(sideways));
 	}
 
 	private View StepBar(int step)

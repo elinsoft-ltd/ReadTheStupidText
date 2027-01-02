@@ -4,6 +4,50 @@ using DinoReader.Resources.Strings;
 
 namespace DinoReader;
 
+/// <summary>A Button whose platform minimum height is removed (Android keeps 48 dp however small <c>MinimumHeightRequest</c> is), so a key or pill is as tall as it is asked to be. Slice 830 part B.</summary>
+public sealed class TightButton : Button;
+
+/// <summary>Slice 830 part B: drops the Android minimum height and vertical insets (and the Windows minimum height) of a <see cref="TightButton"/>, as <c>RowButtonChrome</c> does for a settings row.</summary>
+internal static class TightButtonChrome
+{
+	private static bool _registered;
+
+	public static void EnsureRegistered()
+	{
+		if (_registered)
+		{
+			return;
+		}
+
+		_registered = true;
+		Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping(nameof(TightButtonChrome), (handler, view) =>
+		{
+			if (view is TightButton)
+			{
+				Reset(handler);
+			}
+		});
+	}
+
+	private static void Reset(Microsoft.Maui.Handlers.IButtonHandler handler)
+	{
+#if ANDROID
+		if (handler.PlatformView is Google.Android.Material.Button.MaterialButton button)
+		{
+			button.InsetTop = 0;
+			button.InsetBottom = 0;
+			button.SetMinimumHeight(0);
+			button.SetMinHeight(0);
+		}
+#elif WINDOWS
+		if (handler.PlatformView is Microsoft.UI.Xaml.Controls.Button button)
+		{
+			button.MinHeight = 0;
+		}
+#endif
+	}
+}
+
 /// <summary>
 /// Slice 826 B4: the number pad of the board PassMake: 3 columns, keys 1-9, then 0 in the middle and Delete on the right, 54 high, gap 9. Keys show the language's own digits (Slice 803) and hand over 0-9 only.
 /// It never mirrors (Decision 100). A key press is never counted: it would be a digit of the passcode. Key ids: <c>PasscodeKey0</c> to <c>PasscodeKey9</c> and <c>PasscodeDelete</c>.
@@ -20,6 +64,7 @@ internal sealed class PasscodePad : Grid
 
 	public PasscodePad()
 	{
+		TightButtonChrome.EnsureRegistered();
 		FlowDirection = UiFlow.Screen;
 		ColumnSpacing = KeyGap;
 		RowSpacing = KeyGap;
@@ -75,7 +120,7 @@ internal sealed class PasscodePad : Grid
 
 	private static Button Face(string text, double fontSize, bool white)
 	{
-		var face = new Button
+		var face = new TightButton
 		{
 			Text = text,
 			FontSize = fontSize,

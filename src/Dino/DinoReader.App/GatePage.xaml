@@ -76,16 +76,19 @@
                     <!-- Slice 826 part D: face or fingerprint, the passcode or the phone's own code takes the place of the bars and the body (GatePage.Ways.cs fills both hosts); the other ways stand above "Back to my books". -->
                     <ContentView x:Name="CardWay" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" />
 
-                    <VerticalStackLayout Grid.Row="2" Spacing="14">
+                    <!-- Slice 830 part B batch 2: the foot (the other ways and Back) has its own scroll view. On the short card (a phone held sideways) GatePage.PlaceFoot moves it into CardBody's words column, beside the ring or the pad, with a height bound: only the foot scrolls there, never the ring or the pad. -->
+                    <ScrollView x:Name="CardFootScroll" Grid.Row="2" Orientation="Vertical" VerticalOptions="Start">
+                    <VerticalStackLayout x:Name="CardFoot" Spacing="14">
                     <ContentView x:Name="CardOthers" IsVisible="False" />
 
                     <Grid x:Name="CardBackHost" HorizontalOptions="Center">
                         <!-- Slice 774 part B: "Back to my books" at the foot of both steps, in the card's own pill (Slice 418 mock L3), with the mock's two books before the words. The icon takes no touch and the button's own padding leaves its room. -->
-                        <Button x:Name="CardBack" Text="{x:Static res:AppResources.Gate_BackToMyBooks}" AutomationId="GateCardBack" MinimumHeightRequest="44" CornerRadius="22" FontSize="15" FontAttributes="Bold" LineBreakMode="WordWrap"
+                        <local:TightButton x:Name="CardBack" Text="{x:Static res:AppResources.Gate_BackToMyBooks}" AutomationId="GateCardBack" MinimumHeightRequest="44" CornerRadius="22" FontSize="15" FontAttributes="Bold" LineBreakMode="WordWrap"
                                 Padding="46,6,20,6" BackgroundColor="{StaticResource Sand}" TextColor="{StaticResource Ink}" BorderColor="#e2dacb" BorderWidth="1.5" Clicked="OnBackClicked" />
                         <local:IconView Kind="TwoBooks" Color="{StaticResource Ink}" Size="18" StrokeWidth="2.4" Margin="20,0,0,0" HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     </Grid>
                     </VerticalStackLayout>
+                    </ScrollView>
                 </Grid>
                 </ScrollView>
             </Border>

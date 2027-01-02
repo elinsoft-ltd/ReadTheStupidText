@@ -84,6 +84,62 @@ public sealed class GateLargeTextLayoutTests
     [Fact]
     public void Tall_sideways_window_keeps_full_keys() => Assert.Equal(GateLayout.ShortKeyHeight, GateLayout.ShortKeyHeightFor(540));
 
+    private const double BackHeight = 44;
+
+    [Theory]
+    [InlineData(320)]
+    [InlineData(360)]
+    [InlineData(384)]
+    public void Sideways_pad_column_fits_the_card_without_scrolling(double windowHeight)
+    {
+        double key = GateLayout.ShortKeyHeightFor(windowHeight);
+        double pad = (GateLayout.PadRows * key) + ((GateLayout.PadRows - 1) * GateLayout.ShortKeyGap) + GateLayout.ShortCardChrome;
+        Assert.True(pad <= GateLayout.CardMaxHeight(windowHeight));
+    }
+
+    [Theory]
+    [InlineData(320, true)]
+    [InlineData(360, true)]
+    [InlineData(384, true)]
+    [InlineData(320, false)]
+    [InlineData(360, false)]
+    [InlineData(384, false)]
+    public void Sideways_words_column_keeps_Back_whole_at_normal_text(double windowHeight, bool question)
+    {
+        double words = GateLayout.ShortFrame + GateLayout.ShortHeadHeight + (question ? GateLayout.ShortFieldBlock : 0) + GateLayout.ShortFootGap + BackHeight;
+        Assert.True(words <= GateLayout.CardMaxHeight(windowHeight));
+        Assert.True(GateLayout.ShortFootRoom(windowHeight, question) >= BackHeight || words > GateLayout.CardMaxHeight(windowHeight));
+    }
+
+    [Fact]
+    public void Foot_room_never_drops_below_the_floor_and_shrinks_with_text_and_insets()
+    {
+        Assert.Equal(GateLayout.ShortFootFloor, GateLayout.ShortFootRoom(200, true, 24, 2));
+        double plain = GateLayout.ShortFootRoom(400, false);
+        Assert.True(GateLayout.ShortFootRoom(400, false, 24) <= plain);
+        Assert.True(GateLayout.ShortFootRoom(400, false, 0, 2) <= plain);
+        Assert.True(GateLayout.ShortFootRoom(400, true) <= plain);
+    }
+
+    [Theory]
+    [InlineData(800, 360, true)]
+    [InlineData(740, 320, true)]
+    [InlineData(360, 800, false)]
+    [InlineData(1100, 760, false)]
+    [InlineData(0, 0, false)]
+    public void Passcode_page_is_sideways_only_on_a_short_wide_window(double width, double height, bool expected)
+    {
+        Assert.Equal(expected, GateLayout.PasscodeSideways(width, height));
+        Assert.Equal(expected ? GateLayout.PasscodeSidewaysKeyHeight : GateLayout.KeyHeight, GateLayout.PasscodeKeyHeight(expected));
+    }
+
+    [Fact]
+    public void Sideways_passcode_pad_fits_a_short_window_with_the_dots()
+    {
+        double pad = (GateLayout.PadRows * GateLayout.PasscodeSidewaysKeyHeight) + ((GateLayout.PadRows - 1) * GateLayout.KeyGap);
+        Assert.True(pad + 20 + 22 + 48 <= 360);
+    }
+
     [Fact]
     public void Farsi_words_get_smaller_not_cut_at_large_text()
     {

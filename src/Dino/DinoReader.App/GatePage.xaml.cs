@@ -14,6 +14,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 {
 	// Slice 363, mock Missing States G1-G3: the card's sizes. Upright (G1, G2) padding 28 36 26; short (G3) padding 20 28 18.
 	private const int CardUprightRows = 4;
+	private const int ShortBodyRows = 4;
 	private const double CardRingSize = 150;
 	private const double CardShortRing = 110;
 	private const double CardUprightEyebrow = 14;
@@ -62,6 +63,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	public GatePage(bool screenReaderOn, GateOrigin origin)
 	{
 		_counts = UiUsage.GateCountsFor(origin);
+		TightButtonChrome.EnsureRegistered(); // before the keys and Back are built: their native minimum height goes
 		InitializeComponent();
 		// A modal page does not inherit the navigation page's direction: the number pad stays left to right.
 		FlowDirection = UiFlow.Screen;
@@ -303,6 +305,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
 		CardBody.RowDefinitions = [.. Enumerable.Range(0, CardUprightRows).Select(_ => new RowDefinition(GridLength.Auto))];
+		MoveFoot(CardGrid);
+		Place(CardFootScroll, 2, 0, 1, 1);
+		CardFootScroll.MaximumHeightRequest = double.PositiveInfinity;
 		Place(CardHead, 0, 0, 1, 1);
 		Place(CardRingBox, 1, 0, 1, 1);
 		Place(CardField, 1, 0, 1, 1);
@@ -318,27 +323,57 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// G3: the ring left of the heading on the hold step; on the question step the question and field left and the number pad right, all inside the card.
 	private void PlaceShortBody(bool question)
 	{
-		CardBody.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+		// Slice 830 part B batch 2: two columns. The ring or the pad on one side; the words, the other ways and "Back to my books" on the other (the foot has its own scroll bound), so Back never depends on the pad's height.
+		// Decided here, when the body is placed for a step, a size or a door: the foot is moved between its two parents only when that differs, never in a layout pass of its own.
+		CardBody.RowDefinitions = [.. Enumerable.Range(0, ShortBodyRows).Select(_ => new RowDefinition(GridLength.Auto))];
 		CardPad.VerticalOptions = LayoutOptions.Center;
+		CardHead.VerticalOptions = LayoutOptions.Start;
+		PlaceFoot(question);
 		if (question)
 		{
 			double padWidth = (GateLayout.PadColumns * GateLayout.ShortKeyWidth) + ((GateLayout.PadColumns - 1) * GateLayout.ShortKeyGap);
 			CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(padWidth))];
 			Place(CardHead, 0, 0, 1, 1);
 			Place(CardField, 1, 0, 1, 1);
-			Place(CardPad, 0, 1, 2, 1);
-			Place(CardTypeHint, 2, 0, 1, 2);
-			CardHead.VerticalOptions = LayoutOptions.End;
+			Place(CardPad, 0, 1, 3, 1);
+			Place(CardTypeHint, 3, 0, 1, 2);
 			CardField.HorizontalOptions = LayoutOptions.Start;
 			return;
 		}
 
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)];
-		Place(CardRingBox, 0, 0, 1, 1);
+		Place(CardRingBox, 0, 0, 2, 1);
 		Place(CardHead, 0, 1, 1, 1);
-		Place(CardHoldHint, 1, 0, 1, 2);
+		Place(CardHoldHint, 2, 0, 1, 2);
 		CardRingBox.HorizontalOptions = LayoutOptions.Start;
-		CardHead.VerticalOptions = LayoutOptions.Center;
+		CardRingBox.VerticalOptions = LayoutOptions.Center;
+	}
+
+	// The foot (the other ways and Back) stands in the words column of the short card's body, under the heading and the field, and is bounded so it scrolls by itself; on a way screen (the body is hidden) and on the other shapes it stays in the card's grid.
+	private void PlaceFoot(bool question)
+	{
+		if (_wayScreen)
+		{
+			MoveFoot(CardGrid);
+			Place(CardFootScroll, 2, 0, 1, 1);
+			CardFootScroll.MaximumHeightRequest = double.PositiveInfinity;
+			return;
+		}
+
+		MoveFoot(CardBody);
+		Place(CardFootScroll, question ? 2 : 1, question ? 0 : 1, 1, 1);
+		CardFootScroll.MaximumHeightRequest = GateLayout.ShortFootRoom(_windowSize.Height, question, WindowInsets.Of(this).VerticalThickness, TextScale());
+	}
+
+	private void MoveFoot(Grid target)
+	{
+		if (CardFootScroll.Parent == target)
+		{
+			return;
+		}
+
+		(CardFootScroll.Parent as Grid)?.Remove(CardFootScroll);
+		target.Add(CardFootScroll);
 	}
 
 	private static void Place(View view, int row, int column, int rowSpan, int columnSpan)
@@ -738,7 +773,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	private Button MakeDigitKey(string key)
 	{
-		var button = new Button
+		var button = new TightButton
 		{
 			AutomationId = KeyIdPrefix + key,
 			Text = NativeDigits.Shown(key, AppResources.BackCover_Digits),
@@ -756,7 +791,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// Delete (a word on no fill) and OK (brand once a digit is typed, see ShowAnswer).
 	private Button MakeWordKey(string key, string automationId, string text)
 	{
-		var button = new Button
+		var button = new TightButton
 		{
 			AutomationId = automationId,
 			Text = text,

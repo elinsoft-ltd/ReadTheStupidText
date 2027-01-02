@@ -50,8 +50,20 @@ public static class GateLayout
     /// </summary>
     public static double CardMaxHeight(double windowHeight) => Math.Max(0, windowHeight - (2 * OnboardingLayout.GateCardMargin));
 
-    /// <summary>What the short card keeps besides the pad's rows: its padding, the bars, the way back and the gaps between them.</summary>
-    public const double ShortCardChrome = 130;
+    /// <summary>
+    /// What the short card keeps above and below the pad's rows: its padding (20 and 18) and the step bars with their gap. "Back to my books" is no longer in it: on the short card the words, the other ways and Back
+    /// stand in their own column beside the pad (Slice 830 part B batch 2), so the pad no longer decides whether Back is whole.
+    /// </summary>
+    public const double ShortCardChrome = 60;
+
+    /// <summary>The short card's padding and step bars (without the pad), and the block heights of the words column at normal text: the heading, the answer field with its gap, the gap above the foot.</summary>
+    public const double ShortFrame = 57;
+    public const double ShortHeadHeight = 80;
+    public const double ShortFieldBlock = 76;
+    public const double ShortFootGap = 14;
+
+    /// <summary>The least room the words column's foot (the other ways and "Back to my books") is given, so Back is always reachable inside it.</summary>
+    public const double ShortFootFloor = 48;
     public const double ShortKeyHeightFloor = 40;
     public const int PadRows = 4;
 
@@ -65,6 +77,27 @@ public static class GateLayout
         double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - (ShortCardChrome * Math.Max(1, textScale)) - ((PadRows - 1) * ShortKeyGap);
         return Math.Clamp(Math.Floor(room / PadRows), ShortKeyHeightFloor, ShortKeyHeight);
     }
+
+    /// <summary>
+    /// Slice 830 part B batch 2: the tallest the short card's foot (the other ways and "Back to my books") may be, in the words column beside the ring or the pad. What is taller scrolls inside the foot, so the ring
+    /// and the pad never scroll and Back never depends on what the pad leaves over. <paramref name="question"/> is the sum step (with the answer field in the column). Never under <see cref="ShortFootFloor"/>.
+    /// </summary>
+    public static double ShortFootRoom(double windowHeight, bool question, double verticalInsets = 0, double textScale = 1)
+    {
+        double scale = Math.Max(1, textScale);
+        double words = (ShortHeadHeight + (question ? ShortFieldBlock : 0)) * scale;
+        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - ShortFrame - words - ShortFootGap;
+        return Math.Max(ShortFootFloor, Math.Floor(room));
+    }
+
+    /// <summary>Slice 830 part B batch 2: the "Make a passcode" page is sideways (wider than tall and under this tall) when a phone is held on its side: the words and the foot then stand beside the pad.</summary>
+    public const double PasscodeSidewaysHeight = 500;
+    public const double PasscodeSidewaysKeyHeight = 44;
+
+    public static bool PasscodeSideways(double width, double height) => width > height && height > 0 && height < PasscodeSidewaysHeight;
+
+    /// <summary>The pad's key height on the passcode page: the sideways height keeps the dots and the whole pad in the room of a phone held sideways; upright keeps the design's <see cref="KeyHeight"/>.</summary>
+    public static double PasscodeKeyHeight(bool sideways) => sideways ? PasscodeSidewaysKeyHeight : KeyHeight;
 
     /// <summary>Whether the card's content (its height when laid out in full) is taller than the room, so it must scroll.</summary>
     public static bool NeedsScroll(double contentHeight, double windowHeight) => contentHeight > CardMaxHeight(windowHeight);
