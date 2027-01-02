@@ -114,8 +114,15 @@ By the planning session:
 **Waits for:** A (stores the list in its tables)
 
 - [x] **C1.** The list still comes from `/api/stories` in this part, and is written to the database.
-- [ ] **C2.** The shelf, the shop, search, author pages, filters, the book page and the sound check read from the database, each only the columns it shows. A screen redraws only the books that changed.
-  - Built in part: every reader is served from the one `BookList` view, which holds the rows read off the UI thread (no screen opens or queries the database, and there is no second copy: the view is replaced only by rows read back after a write), and the shop's existing row update already redraws only rows whose item changed (`ListChange` names them). **Not built: a query per screen that takes only the columns it shows** (one read of all columns serves them all, 200 books in 5 queries); left open for the PC to measure (C5) and decide.
+- [x] **C2.** The shelf, the shop, search, author pages, filters, the book page and the sound check read from the database, each only the columns it shows. A screen redraws only the books that changed.
+  - Built (batch 2, 2027-01-02, cloud). The queries are named column sets in `BookDatabase.cs` (`Columns`), all read off the UI thread; layout number unchanged:
+    - `ReadShop`, rows: what the shop's cards, home rows, All books and **filters** show or sort by (every filter column is one the home already needs, so the filters have no second query). Texts: what the **search**, the author picker and the **author pages** look in (titles, writers, writers' names, tag, date); the writer rules ("Traditional", letter case of every script) cannot be said in SQL, so Core's `StoreSearch` and `StoreAuthors` run on these columns. Both come from one read, so a key press asks nothing.
+    - `ReadDetails(id)`: what the **book page** and the preview add to the card (pages, description, sound and preview sound), drawn when it arrives.
+    - `ReadKnown`: the small view held in memory for the callers that cannot wait (`ListedItem`: the locked books' prices on the **shelf**, the dark covers, the **sound check**, the download queue, purchases): price and product fields, titles, files, sound. The shelf itself reads nothing of the list (Slice 805).
+  - Redraw: `BookList.Changed` (forwarded as `StoreClient.ListChanged`) names the added, changed and removed books, whoever asked the server; the shop compares its rows with a fresh read and updates only those (`Store/StorePage.ListChange.cs`). The same answer writes nothing, raises nothing and draws nothing.
+  - Repairs of the review's small findings: a database that fails at the first load holds the old `store-listing.json` in memory (the file stays); that failure is counted once and the next list from the server tries the database again; a write holds only the changed books; the methods are under 30 lines; the flag's comment says what the code does and its test reads code, not the comment.
+  - `BookUpdater`, `HighResUpgradeRunner`, `NewBooksFlow`, `BackupPage` and `OnboardingNotifyPage` read no saved list: they use the answer the server just gave them (part D changes that).
+  - Not seen running: the app was not built for a device here. C5 measures it.
 - [x] **C3.** One transaction per read. An empty, broken or half-received answer leaves the old list.
 - [x] **C4.** `store-listing.json`, whatever Slice 805 left of `store-shelf.json`, and the code around them go (`ShelfListIndex`, `StoreClient.ShelfIndex`, `SavedListMemory`, and `FirstLayoutGate` where nothing else needs it). After an app update the old file is read once into the database, so a family that is offline that day still sees its shelf. Then both files are deleted. The Debug test store and the hooks work as before.
 - [ ] **C5.** Measure on the S21 with the script of Slice 775 C1e, 23 and 200 books: the shelf is drawn no later than in that slice's last table (2311 and 2322 ms). (PC lock)
@@ -254,7 +261,7 @@ review read: `reviews/s789a-comment-medium.md` findings 0/0 "the YAML parses and
 - **Phone check.** `tools/phone/checks/paid-shelf-kept-owned.ps1` read book ids from `files/store-listing.json`; it now copies `files/books.db` and its `-wal` file off the phone and finds `<id>en<title>` in the bytes. Not run here.
 - Analytics: none new. Migrations: none.
 - **Not built here** (the MAUI app, Windows, Android and iOS heads cannot be built in this session): `StoreClient.cs` and `StoreClient.ListStart.cs` (read line by line; everything else they use is unchanged), the phone check script. The pure parts (`BookList`, `BookDatabase`, `BookItemMap`) are built and tested.
-- **Not built:** C2's per-screen column queries (see C2). C5 is a phone measurement and stays open.
+- C2's per-screen column queries were built in batch 2 (see C2). C5 is a phone measurement and stays open.
 
 #### From review (part C)
 
@@ -265,13 +272,13 @@ review read: `reviews/s789c-medium.md` findings 2/2 "overstates"
 
 #### Small review findings (not fixed)
 
-- `BookList.cs` when the database fails at the first load the old `store-listing.json` is not held in memory, so an offline phone with a failing database shows an empty shop (`reviews/s789c-high.md` #2)
-- `BookList.cs` a failed first load is not remembered: every ask repeats it and counts `StoreFailed` again (#3)
-- `BookList.cs` `ReplaceAsync` rewrites every row on each ask even when nothing changed, and the returned `ListChange` is not used by a screen yet (#4)
+- (fixed in batch 2) `BookList.cs` when the database fails at the first load the old `store-listing.json` is not held in memory, so an offline phone with a failing database shows an empty shop (`reviews/s789c-high.md` #2)
+- (fixed in batch 2) `BookList.cs` a failed first load is not remembered: every ask repeats it and counts `StoreFailed` again (#3)
+- (fixed in batch 2) `BookList.cs` `ReplaceAsync` rewrites every row on each ask even when nothing changed, and the returned `ListChange` is not used by a screen yet (#4)
 - `tools/phone/checks/paid-shelf-kept-owned.ps1` the byte search for a book id is fragile and the check was not run (#5)
-- `BookList.cs` `WriteAndReadBack` is 34 lines, over the 3 to 30 rule (#6)
-- `StoreClient.cs:508` the comment on the flag overstates: it is also set when the answer is refused as empty (`reviews/s789c-medium.md` #1)
-- `BookListTests.cs` the order test matches the comment text and a variable name (`reviews/s789c-medium.md` #2)
+- (fixed in batch 2) `BookList.cs` `WriteAndReadBack` is 34 lines, over the 3 to 30 rule (#6)
+- (fixed in batch 2) `StoreClient.cs:508` the comment on the flag overstates: it is also set when the answer is refused as empty (`reviews/s789c-medium.md` #1)
+- (fixed in batch 2) `BookListTests.cs` the order test matches the comment text and a variable name (`reviews/s789c-medium.md` #2)
 
 ## Verification
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using DinoReader.BookStorage;
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
@@ -56,7 +57,31 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 
 	public event PropertyChangedEventHandler? PropertyChanged;
 
+	/// <summary>The book as it is drawn: the shop's row (<see cref="Listed"/>), and once its page was opened what only the page shows (<see cref="HoldDetails"/>). A download asks for its own fields (<see cref="StoreClient.EntryToFetch"/>).</summary>
 	public StoreItem Item { get; private set; } = item;
+
+	/// <summary>Slice 789 C2: the row as the shop's query gave it, so the next read of the list can tell whether this book changed.</summary>
+	public StoreItem Listed { get; private set; } = item;
+
+	private StoreItem? _details;
+
+	/// <summary>Slice 789 C2: whether what only the book's page shows was read for this row.</summary>
+	public bool HasDetails => _details is not null;
+
+	/// <summary>Slice 789 C2: takes what the book's page shows beyond the card (the description, the pages, the sound's languages).</summary>
+	/// <returns>True when the page shows something else than before, so it is drawn again.</returns>
+	public bool HoldDetails(StoreItem details)
+	{
+		_details = details;
+		StoreItem whole = BookItemMap.WithDetails(Listed, details);
+		if (BookItemMap.Same(Item, whole))
+		{
+			return false;
+		}
+
+		Item = whole;
+		return true;
+	}
 
 	/// <summary>
 	/// Slice 754 B1: the server's entry of the same book takes the saved one's place in this row, so a card, a scroll position and an open book page stay where they are. A row that is downloading keeps the entry its download started with.
@@ -70,7 +95,8 @@ public sealed partial class StoreRow(StoreItem item, bool onShelf) : INotifyProp
 		}
 
 		bool newCover = live.Version != Item.Version || live.CoverUrl != Item.CoverUrl;
-		Item = live;
+		Listed = live;
+		Item = _details is { } details ? BookItemMap.WithDetails(live, details) : live; // the open page keeps its words until the new ones are read
 		Raise(nameof(Title), nameof(TitleAlignsEnd), nameof(TitleFont), nameof(Detail), nameof(HasDetail), nameof(Credits), nameof(HasCredits), nameof(Badges), nameof(Meta), nameof(HasMeta), nameof(IsFree));
 		RaisePill(); // its CardDescription redraws the card
 		return newCover;
@@ -552,6 +578,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			ClearOnScreen();
 			_client.Sales.Purchases.Changed -= OnPurchasesChanged;
 			_client.Sales.ConfigChanged -= OnConfigChanged; // Slice 754 B3
+			_client.ListChanged -= OnListChanged; // Slice 789 C2
 			_client.ReleaseArrivals(TakeArrivedBook); // Slice 754 part D
 		}
 	}
@@ -945,6 +972,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		_client.Sales.Purchases.Changed += OnPurchasesChanged;
 		_client.Sales.ConfigChanged -= OnConfigChanged; // never twice
 		_client.Sales.ConfigChanged += OnConfigChanged; // Slice 754 B3
+		_client.ListChanged -= OnListChanged; // never twice
+		_client.ListChanged += OnListChanged; // Slice 789 C2
 		_client.TakeArrivals(TakeArrivedBook); // Slice 754 part D: a bought book the store lists late downloads on its own row
 		StoryLanguages.PickChanged -= OnStoryPickChanged; // never twice
 		StoryLanguages.PickChanged += OnStoryPickChanged;
@@ -1000,6 +1029,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			_ = BackgroundWork.Run(FallbackArea.Store, () => LoadCoversAsync(_allRows.Where(r => r.Cover is null).ToList(), _lifetime.Token), FallbackReason.StoreFailed);
 			await RefreshOnShelfAsync();
 			await ReplanRowsAsync(); // the shelf refresh above may have changed rows (a removed book shows Get again), and the price read below can time out or fail: plan them whatever it does
+			DrawOwedListChange(); // Slice 789 C2: the list changed while the shop was hidden
 			Task<LookupResult>? refresh = StartSilentPriceRefresh(); // never awaited by the list: it stays usable while the store account answers
 			if (_savedShown)
 			{
@@ -1096,6 +1126,8 @@ public partial class StorePage : ContentView, ICornerTabView
 		{
 			_loading = false;
 		}
+
+		DrawOwedListChange(); // Slice 789 C2: a change of the list that came while this load was drawing
 	}
 
 	/// <summary>Loads and shows the list; false when the page was left first, so the next appearance loads again. Runs from async void
@@ -1160,8 +1192,9 @@ public partial class StorePage : ContentView, ICornerTabView
 	private async Task ShowSavedAsync(IReadOnlyList<StoreItem> items, CancellationToken cancel)
 	{
 		HashSet<string> onShelf = await _client.InstalledIdsAsync();
+		IReadOnlyList<StoreItem> rows = await ReadShopAsync(items);
 		_savedShown = true;
-		DrawRows([.. InShopOrder(items).Select(item => NewRow(item, onShelf))]);
+		DrawRows([.. InShopOrder(rows).Select(item => NewRow(item, onShelf))]);
 		Show(ListPanel);
 		CountListShown();
 		_ = StartSilentPriceRefresh();
@@ -1216,46 +1249,18 @@ public partial class StorePage : ContentView, ICornerTabView
 	}
 
 	// Slice 754 B1: the live list takes the saved one's place quietly. The rows of the same books are kept (their entry is updated), so the open book page and the scroll stay; books that were added, removed or moved wait until All books is closed.
+	// Slice 789 C2: only the changed books are drawn again (Store/StorePage.ListChange.cs); a live list that says the same as the saved one draws nothing.
 	private async Task ReplaceSavedAsync(IReadOnlyList<StoreItem> items, CancellationToken visit)
 	{
-		IReadOnlyList<StoreItem> ordered = InShopOrder(items);
-		if (!ordered.Select(i => i.Id).SequenceEqual(_allRows.Select(r => r.Item.Id)))
-		{
-			await AllBooksClosedAsync(visit);
-		}
-
-		HashSet<string> onShelf = await _client.InstalledIdsAsync();
-		if (visit.IsCancellationRequested || !_savedShown)
+		if (!await RedrawListAsync(items, visit, () => _savedShown))
 		{
 			return; // the page was left (the next appearance asks again) or another load took over
 		}
 
-		Dictionary<string, StoreRow> shown = _allRows.ToDictionary(r => r.Item.Id);
-		var needCover = new List<StoreRow>();
-		DrawRows([.. ordered.Select(item => LiveRow(item, shown, onShelf, needCover))]);
 		_savedShown = false;
-		if (_bookOpen && _bookRow is { } open)
-		{
-			FillBookHeader(open);
-			RefreshBookPage();
-		}
-
 		NewBooksFlow.RecordStoreVisit(items); // Slice 470: the live list is drawn now
 		LogList($"replaced saved books={_allRows.Count}");
 		_ = StartSilentPriceRefresh();
-		StartCovers(needCover, visit);
-	}
-
-	private StoreRow LiveRow(StoreItem item, Dictionary<string, StoreRow> shown, HashSet<string> onShelf, List<StoreRow> needCover)
-	{
-		StoreRow row = shown.GetValueOrDefault(item.Id) ?? NewRow(item, onShelf);
-		if (row.Update(item) || row.Cover is null)
-		{
-			needCover.Add(row);
-		}
-
-		row.Apply(PlanHere(row.Item, onShelf.Contains(item.Id)), IsIncludedHere(row.Item)); // a running or failed download is left as it is
-		return row;
 	}
 
 	// Completes when All books is closed (at once when it is not open) or the page is left.
@@ -1304,6 +1309,15 @@ public partial class StorePage : ContentView, ICornerTabView
 
 	// Slice 461: free books first (BookAccess.FreeFirst), so the first rows are the ones that need no price.
 	private IReadOnlyList<StoreItem> InShopOrder(IReadOnlyList<StoreItem> items) => BookAccess.FreeFirst(SoldHere, items, item => item);
+
+	// Slice 789 C2: a load's rows and search words, read from the database; a change told before this read is in it.
+	private async Task<IReadOnlyList<StoreItem>> ReadShopAsync(IReadOnlyList<StoreItem> answered)
+	{
+		_listChangeOwed = false;
+		ShopList shop = await _client.ShopAsync(answered);
+		_searchTexts = shop.Texts;
+		return shop.Items;
+	}
 
 	private void DrawRows(IReadOnlyList<StoreRow> rows)
 	{
@@ -1358,7 +1372,12 @@ public partial class StorePage : ContentView, ICornerTabView
 			pricesFailed = outcome == PriceWait.Failed; // the lookup already reported its fault (FallbackArea.Store); the free books still show, and the next visit's refresh asks again
 		}
 
-		IReadOnlyList<StoreItem> ordered = InShopOrder(items);
+		IReadOnlyList<StoreItem> ordered = InShopOrder(await ReadShopAsync(items)); // Slice 789 C2: the rows come from the database, which holds the answer now
+		if (cancel.IsCancellationRequested)
+		{
+			return false; // no-fallback: the page was left during the read; the next appearance loads again
+		}
+
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[StoreOrder] free={ordered.Count(i => i.Sale == BookSale.Free)} sold={ordered.Count(i => i.Sale == BookSale.Paid)} firstFree={ordered.Count > 0 && ordered[0].Sale == BookSale.Free}");
 #endif

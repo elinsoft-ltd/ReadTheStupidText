@@ -66,8 +66,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	/// <summary>Slice 375 D: an update of <paramref name="version"/> was only staged; the installed-size record changes when the update is swapped in (<see cref="HighResUpgrades.SettleInstalledAtSwap"/>).</summary>
 	public void RecordStagedPictureSize(string id, int version, PictureSize size) => upgrades?.RecordStagedSize(id, version, size == PictureSize.High);
 
-	// Slice 789 C2: the store's list lives in the book database and BookList is its one owner on the phone (the rows it read back off the UI thread, replaced only by a read back after a write).
-	// It serves every synchronous ask below; the old saved list file, its in-memory copy and this class's own dictionary of the live list are gone.
+	// Slice 789 C2: the store's list lives in the book database and BookList is its one owner on the phone. The synchronous asks below are served from the few columns it keeps in memory (read back off the UI
+	// thread, replaced only by a read back after a write); a page that can wait asks the database for the columns it shows (ShopAsync, DetailsAsync).
 	private readonly BookList _books = CreateBookList(fallbacks ?? NoFallbackSink.Instance);
 	private readonly FirstLayoutGate _firstLayout = new(); // Slice 775 C1d: the start's background readers wait (at most FirstLayoutGate.DefaultWait) for the first page's first layout
 	private volatile bool _liveListingRead; // this launch has read the store's list (or the Debug test store's)
@@ -75,6 +75,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	/// <summary>
 	/// Slice 360 (the known listing), Slice 789 C2: the book's entry in the list the phone knows: the database's, which a read of the server this launch has just replaced. A book the server's list leaves out is not
 	/// in it. Never waits and never touches the database (it answers from the rows already read): null until the first load ends (<see cref="ListReadyNow"/>), or when no list names it.
+	/// The entry holds only what its callers use (<see cref="BookDatabase.ReadKnown"/>): price and product fields, titles, the files and the sound; no description, credits, ages, tags or preview.
 	/// </summary>
 	public StoreItem? ListedItem(string bookId)
 	{
@@ -90,8 +91,33 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	/// <summary>Slice 801: asking for a book's entry does not wait for the list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
 	public bool ListReadyNow => _liveListingRead || _books.IsSettled;
 
-	/// <summary>Slice 801: no list is in memory yet (still loading, or its load failed), so a background look is worth taking.</summary>
-	public bool ListStillToRead => !_liveListingRead && !_books.IsLoaded;
+	/// <summary>Slice 789 C2: what a download, its queue and its dark cover need of a book a page shows: a page's own row holds only the columns the page draws. A book the list dropped meanwhile keeps the row it has.</summary>
+	public StoreItem EntryToFetch(StoreItem shown) => _books.Find(shown.Id) ?? shown;
+
+	/// <summary>Slice 789 C2: raised on a background thread after an answer of the server changed the list, with the books it changed; an answer that says the same raises nothing.</summary>
+	public event Action<ListChange>? ListChanged
+	{
+		add => _books.Changed += value;
+		remove => _books.Changed -= value;
+	}
+
+	/// <summary>Slice 789 C2: the shop's rows and the texts its search looks in, read from the database with only the columns they show. <paramref name="answered"/> is the list the shop was told to show: none stays none, and it stands in when the database gave no rows.</summary>
+	public async Task<ShopList> ShopAsync(IReadOnlyList<StoreItem> answered)
+	{
+		if (answered.Count == 0)
+		{
+			return ShopList.None;
+		}
+
+		ShopList read = await _books.ShopAsync();
+		return read.Items.Count > 0 ? read : new ShopList(answered, answered);
+	}
+
+	/// <summary>Slice 789 C2: what a book's page shows beyond its card, or null when the list has no such book.</summary>
+	public Task<StoreItem?> DetailsAsync(string bookId) => _books.DetailsAsync(bookId);
+
+	/// <summary>Slice 801: no list is in memory yet (still loading), so a background look is worth taking.</summary>
+	public bool ListStillToRead => !_liveListingRead && !_books.IsSettled;
 
 	/// <summary>Slice 801: done once the list was read at its own moment (<see cref="WaitForListMomentAsync"/>), an empty or missing one included; the shelf looks at its closed covers again then.</summary>
 	public async Task SavedListReadAsync()
@@ -180,7 +206,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	/// <summary>
 	/// Slice 754 B1: the last good list the phone holds (the database's rows), in the list's own order, for the shop to show while the server does not answer; null when none is saved.
-	/// For showing only: Buy still asks the store. Slice 789 C2: read off the UI thread, and the same rows every other reader of the list sees.
+	/// For showing only: Buy still asks the store. Slice 789 C2: the few columns held in memory (<see cref="ListedItem"/>), enough to buy a book by; the shop reads its own rows with <see cref="ShopAsync"/>.
 	/// </summary>
 	public async Task<StoreListing?> SavedListAsync()
 	{
@@ -505,7 +531,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
 			await _books.ReplaceAsync(readable, json.Length); // Slice 789 C3: one transaction; an empty or over-the-cap answer never replaces the last good list, a book the server no longer lists leaves the database
-			_liveListingRead = true; // only after the list in view is the live one: a reader that sees this flag must find the live books (review s789c-high #1)
+			_liveListingRead = true; // after ReplaceAsync, so a list that was taken is in view before the flag says so; a refused (empty) answer sets it too, and then the old list is what is in view
 
 			await ReadPurchasesAsync(readable, cancel);
 			return new StoreListing(StoreLoadStatus.Ok, readable);

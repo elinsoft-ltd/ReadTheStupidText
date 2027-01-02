@@ -79,8 +79,14 @@ public sealed record BookRow(
 /// <summary>The one row of list state: the server's time (<c>asOf</c>, as given, never the phone's clock) of the first page of the last read, and the languages that read asked for.</summary>
 public sealed record BookListState(DateTimeOffset AsOf, IReadOnlyList<string> Languages);
 
-/// <summary>What one write holds: the books to put in (each replaces its earlier rows), the ids to remove, and the new state. <see cref="ReplaceAll"/> first empties the list (a whole read).</summary>
-public sealed record BookListWrite(IReadOnlyList<BookRow> Books, IReadOnlyList<string> RemovedIds, BookListState? State, bool ReplaceAll);
+/// <summary>
+/// What one write holds: the books to put in (each replaces its earlier rows), the ids to remove, and the new state. <see cref="ReplaceAll"/> first empties the list (a whole read).
+/// <see cref="Moved"/> (Slice 789 C2): books with no other change whose place in the list is now another, so only their place is written.
+/// </summary>
+public sealed record BookListWrite(IReadOnlyList<BookRow> Books, IReadOnlyList<string> RemovedIds, BookListState? State, bool ReplaceAll, IReadOnlyList<BookPlace>? Moved = null);
+
+/// <summary>Slice 789 C2: a book's place in the list's own order.</summary>
+public sealed record BookPlace(string Id, int Position);
 
 /// <summary>The columns the shelf draws, in the shelf's order (date added, then id).</summary>
 public sealed record ShelfRow(string Id, string OriginalLanguage, DateTimeOffset AddedAt, int Sale, string? ProductId, string? Title);

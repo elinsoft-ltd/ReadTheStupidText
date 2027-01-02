@@ -42,6 +42,11 @@ public partial class StorePage
 		SetPreviewFailed(false);
 		try
 		{
+			if (!row.HasDetails)
+			{
+				await LoadBookDetailsAsync(row); // Slice 789 C2: a tap before the page's own read ended: the preview needs the languages it can be heard in
+			}
+
 			string language = PreviewCache.ReadingLanguage(row.Item, StoryLanguages.Current().Main, StoryLanguages.Pick(), StoryLanguages.Current().All); // Slice 693 B2: the child's remembered pick when the preview has its sound, else the app language; Slice 704 A2: always one the language button lists
 			PreviewOpened opened = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
 			{

@@ -143,9 +143,37 @@ public static class BookItemMap
         bool orderMoved = !held.Where(r => now.Contains(r.Id)).Select(r => r.Id).SequenceEqual(incoming.Where(r => before.ContainsKey(r.Id)).Select(r => r.Id));
         return new ListChange(changed, removed, orderMoved, incoming.Count);
     }
+
+    /// <summary>Slice 789 C2: the same for list items as two reads of one query gave them (a screen's rows now and then).</summary>
+    public static ListChange DiffItems(IReadOnlyList<StoreItem> shown, IReadOnlyList<StoreItem> now) => Diff([.. shown.Select(ToRow)], [.. now.Select(ToRow)]);
+
+    /// <summary>Slice 789 C2: the write that turns <paramref name="held"/> into <paramref name="incoming"/>: the changed books whole, the gone ones by id, and the place of a book that only moved.</summary>
+    public static BookListWrite ChangesOnly(IReadOnlyList<BookRow> held, IReadOnlyList<BookRow> incoming, ListChange change)
+    {
+        HashSet<string> written = [.. change.ChangedIds];
+        Dictionary<string, int> places = held.ToDictionary(r => r.Id, r => r.Position, StringComparer.Ordinal);
+        return new BookListWrite(
+            [.. incoming.Where(r => written.Contains(r.Id))], change.RemovedIds, null, ReplaceAll: false,
+            [.. incoming.Where(r => !written.Contains(r.Id) && places[r.Id] != r.Position).Select(r => new BookPlace(r.Id, r.Position))]);
+    }
+
+    /// <summary>
+    /// Slice 789 C2: the shop's row of a book with what its page shows beyond the card (<paramref name="details"/>, read when the page opens): the pages, the descriptions and the languages of its sound.
+    /// Everything else stays the row's own.
+    /// </summary>
+    public static StoreItem WithDetails(StoreItem row, StoreItem details) => row with
+    {
+        PageCount = details.PageCount,
+        Blurbs = details.Blurbs,
+        Audio = details.Audio,
+        PreviewAudio = details.PreviewAudio,
+    };
+
+    /// <summary>Slice 789 C2: whether two entries say the same, whatever maps and lists they were read into.</summary>
+    public static bool Same(StoreItem one, StoreItem other) => Signature(ToRow(one, 0)) == Signature(ToRow(other, 0));
 }
 
-/// <summary>Slice 789 C1: what one read of the list changed: the books whose rows differ, the books that left, whether the others moved, and how many books the read held.</summary>
+/// <summary>Slice 789 C1: what one read of the list changed: the books whose rows differ (new ones included), the books that left, whether the others moved, and how many books the read held.</summary>
 public sealed record ListChange(IReadOnlyList<string> ChangedIds, IReadOnlyList<string> RemovedIds, bool OrderMoved, int BooksRead)
 {
     /// <summary>No read happened (the answer was refused, so the old list stays).</summary>

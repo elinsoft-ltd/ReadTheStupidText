@@ -24,7 +24,7 @@ public sealed partial class StoreClient
 		_listMomentPassed = true;
 	}
 
-	// The full list for every reader: read off the caller's thread, once, from the database (after the one-time move of the old file when there is one).
+	// Every listed book, with the few columns held in memory (ListedItem): read off the caller's thread, once, from the database (after the one-time move of the old file when there is one).
 	private async Task<IReadOnlyList<StoreItem>> FullListAsync() => await _books.GetAsync();
 
 	// The start's decision, once, in the background: the list loads now.
