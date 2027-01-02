@@ -69,7 +69,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The exact count of `dino_plus_opened` after one reminder tap.
 - [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
 - [session] B4 on iOS: only a source-level unit test covers it.
-- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
 
 ### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
 
