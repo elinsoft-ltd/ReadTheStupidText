@@ -64,21 +64,59 @@ public partial class StorePage
 		}
 
 		ScrollView scroll = _sizes.IsTwoPane && _sizes.Panes is not null ? BookRightScroll : BookScroll;
-		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(BookScrollRestoreDelayMs), () => BackgroundWork.Run(FallbackArea.Store, () => scroll.ScrollToAsync(0, y, false), FallbackReason.StoreFailed));
+		TryRestoreBookScroll(scroll, y, RestoreTries);
 	}
 
-	private const int BookScrollRestoreDelayMs = 150; // the book page fills its rows on the main thread first
+	private const int RestoreTries = 10;
+	private const int RestoreStepMs = 100; // the book page fills its rows and the list under them after it opens
+
+	// The scroll is clamped to the content, so it waits until the content is tall enough to reach the place (or the tries run out), then scrolls once.
+	private void TryRestoreBookScroll(ScrollView scroll, double y, int triesLeft)
+	{
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(RestoreStepMs), () =>
+		{
+			bool reaches = scroll.ContentSize.Height - scroll.Height >= y - 1;
+			if (!reaches && triesLeft > 1 && _bookOpen)
+			{
+				TryRestoreBookScroll(scroll, y, triesLeft - 1);
+				return;
+			}
+
+			if (_bookOpen)
+			{
+				BackgroundWork.Run(FallbackArea.Store, () => scroll.ScrollToAsync(0, y, false), FallbackReason.StoreFailed);
+			}
+		});
+	}
 
 	private void OnAuthorBooksScrolled(object? sender, ItemsViewScrolledEventArgs e) => _authorFirstIndex = Math.Max(0, e.FirstVisibleItemIndex);
 
 	// Puts the list back at the cover it was left at, once the new list is laid out.
 	private void ScrollAuthorTo(int index)
 	{
-		_authorFirstIndex = index;
+		_authorFirstIndex = 0; // the rebound list stands at the top until its own Scrolled event says otherwise
 		if (index > 0)
 		{
-			Dispatcher.Dispatch(() => AuthorBooks.ScrollTo(index, position: ScrollToPosition.Start, animate: false));
+			TryScrollAuthor(index, RestoreTries);
 		}
+	}
+
+	// A list just rebound may not be measured yet, and ScrollTo then does nothing: ask again until the list's own Scrolled event reports that index, or the tries run out.
+	private void TryScrollAuthor(int index, int triesLeft)
+	{
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(RestoreStepMs), () =>
+		{
+			if (!_authorOpen)
+			{
+				return;
+			}
+
+			AuthorBooks.ScrollTo(index, position: ScrollToPosition.Start, animate: false);
+			if (triesLeft > 1 && _authorFirstIndex < index)
+			{
+				TryScrollAuthor(index, triesLeft - 1);
+			}
+		});
 	}
 
 	// Made on the first opening: the three sort chips and the watch on the story-language pick.
