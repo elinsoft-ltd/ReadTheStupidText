@@ -22,6 +22,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 	private const string DefaultIdPrefix = "LockWaysDefault_";
 	private const int WorkingDelayMilliseconds = 500;
 	private const double CardRadius = 24;
+	private const double WarningRadius = 18;
 	private const double TileSize = 52;
 	private const double TileRadius = 16;
 	private const double TileIcon = 30;
@@ -46,6 +47,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 	private readonly Dictionary<LockWay, Card> _cards = [];
 	private readonly Label _working;
 	private readonly Label _warning;
+	private readonly Border _warningFrame; // the board's rounded box behind the warning line
 	private bool _syncing; // a property set from the state is not a press
 	private bool _wasWorking;
 	private int _workingRun;
@@ -59,7 +61,8 @@ internal sealed class LockWaysControl : VerticalStackLayout
 		FlowDirection = UiFlow.Screen;
 		_working = Line(WorkingId, AppResources.LockWays_Working, WarningInk);
 		_working.IsVisible = false;
-		_warning = Warning();
+		_warning = Line(WarningId, string.Empty, WarningInk);
+		_warningFrame = new Border { StrokeThickness = 0, BackgroundColor = Color.FromArgb(WarningFill), StrokeShape = new RoundRectangle { CornerRadius = WarningRadius }, Content = _warning };
 		var column = new VerticalStackLayout { Spacing = 12 };
 		foreach (LockWay way in Ways)
 		{
@@ -74,7 +77,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 			Children.Add(belowCards);
 		}
 
-		Children.Add(_warning);
+		Children.Add(_warningFrame);
 		session.Changed += Refresh;
 		Refresh();
 	}
@@ -94,7 +97,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 
 			_warning.Text = AppResources.LockWaysWarning(name);
 			_warning.FlowDirection = UiFlow.ForText(_warning.Text);
-			_warning.IsVisible = _session.FaceOffered;
+			_warningFrame.IsVisible = _session.FaceOffered;
 		}
 		finally
 		{
@@ -250,18 +253,8 @@ internal sealed class LockWaysControl : VerticalStackLayout
 		Refresh(); // a switch pressed while the session was busy, or a box that said no, goes back to the truth
 	}
 
-	private static Label Warning() => Line(WarningId, string.Empty, WarningInk, WarningFill);
-
-	private static Label Line(string id, string text, string ink, string? fill = null)
-	{
-		var label = new Label { AutomationId = id, Text = text, FontSize = SubSize, TextColor = Color.FromArgb(ink), Padding = new Thickness(16, 14), HorizontalTextAlignment = TextAlignment.Start, LineBreakMode = LineBreakMode.WordWrap };
-		if (fill is not null)
-		{
-			label.BackgroundColor = Color.FromArgb(fill);
-		}
-
-		return label;
-	}
+	private static Label Line(string id, string text, string ink) =>
+		new() { AutomationId = id, Text = text, FontSize = SubSize, TextColor = Color.FromArgb(ink), Padding = new Thickness(16, 14), HorizontalTextAlignment = TextAlignment.Start, LineBreakMode = LineBreakMode.WordWrap };
 
 	private static string LockWays_Name(LockWay way) => LockWays.NameOf(way);
 
