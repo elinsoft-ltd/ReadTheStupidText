@@ -79,7 +79,7 @@ name: iOS store shows books in the story language
     text: ".*فارسی.*"
     waitToSettleTimeoutMs: 300
 # App text stays English: the tab names and the home's headings. Store card titles are Arabic script.
-- assertVisible: "Just arrived"
+- assertVisible: "Free books"
 - assertVisible: "Settings"
 - extendedWaitUntil:
     visible:
@@ -88,6 +88,12 @@ name: iOS store shows books in the story language
         id: StoreHome
     timeout: 60000
 - takeScreenshot: store-story-language-home
+# "Just arrived" is below the Paperbacks row, off the first screen (as in the Android flow, c31c7ce89).
+- scrollUntilVisible:
+    element: "Just arrived"
+    speed: 60
+    timeout: 60000
+- assertVisible: "Just arrived"
 - runFlow:
     file: helpers/open-store-book.yaml
     env:
@@ -171,7 +177,8 @@ name: iOS store shows books in the story language
 - scrollUntilVisible:
     element: "Just arrived"
     direction: UP
-    timeout: 30000
+    speed: 60
+    timeout: 60000
 - tapOn:
     id: CornerTabBooks
     waitToSettleTimeoutMs: 300

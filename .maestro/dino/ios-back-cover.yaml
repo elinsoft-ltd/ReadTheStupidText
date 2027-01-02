@@ -90,6 +90,24 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     visible:
       id: GalleryTitle
     timeout: 30000
+# set-language only saves the language; shelf-audio reads the store list again (it now asks for fa) and fetches the books' fa sound. Without it the book stays closed (not_listed).
+- openLink: "dino-test://shelf-audio?lang=fa"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The list read and the packs need a moment; nothing on screen says when they are in.
+- extendedWaitUntil:
+    visible:
+      id: ShelfAudioNeverShown
+    timeout: 60000
+    optional: true
 - openLink: "dino-test://open-book?id=three-little-pigs&page=16"
 - extendedWaitUntil:
     visible: ".*Open in.*"
@@ -148,6 +166,24 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     visible:
       id: GalleryTitle
     timeout: 30000
+# set-language only saves the language; shelf-audio reads the store list again (it now asks for ja) and fetches the books' ja sound. Without it the book stays closed (not_listed).
+- openLink: "dino-test://shelf-audio?lang=ja"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The list read and the packs need a moment; nothing on screen says when they are in.
+- extendedWaitUntil:
+    visible:
+      id: ShelfAudioNeverShown
+    timeout: 60000
+    optional: true
 - openLink: "dino-test://open-book?id=three-little-pigs&page=16"
 - extendedWaitUntil:
     visible: ".*Open in.*"

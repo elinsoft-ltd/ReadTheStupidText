@@ -33,7 +33,7 @@ name: A tablet on a limited connection takes the standard pack and waits for Wi-
     arguments:
       cmd: fetch-audio-pack
       id: 1ca50c6936cc44788b992726784e8132
-      lang: fa
+      lang: en
 - launchApp:
     stopApp: false
     arguments:

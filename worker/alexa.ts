@@ -350,7 +350,7 @@ function wordQuality(heard: string, titleWord: string, isFirst: boolean): number
 }
 
 /** Words that say nothing about which book is meant (articles, "story", "please"): never enough on their own to pick a title. */
-const STOP_WORDS: ReadonlySet<string> = new Set(["the", "a", "an", "and", "of", "to", "in", "on", "at", "for", "with", "story", "stories", "book", "books", "please", "read", "play", "me", "my"]);
+const STOP_WORDS: ReadonlySet<string> = new Set(["the", "a", "an", "and", "of", "to", "in", "on", "at", "for", "with", "story", "stories", "book", "books", "please", "read", "play", "me", "my", "his", "who", "cried"]);
 
 const withoutStopWords = (list: readonly string[]): string[] => list.filter((word) => !STOP_WORDS.has(word));
 

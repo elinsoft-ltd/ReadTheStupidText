@@ -68,10 +68,10 @@ test("a 404 is retried every 5 seconds, three attempts at most", async () => {
   assert.equal(MAX_ATTEMPTS, 3);
 });
 
-test("a 404 three times is an error status, not an answer", async () => {
+test("a 404 three times is answered 404 with no body (Apple's answer, not a server fault)", async () => {
   const { calls, deps } = apple(new Response(null, { status: 404 }));
   const answer = await handleAppleAdsSource(post(TOKEN), deps);
-  assert.equal(answer.status, 502);
+  assert.equal(answer.status, 404);
   assert.equal(calls.length, 3);
   assert.equal(await answer.text(), "");
 });
@@ -123,4 +123,9 @@ test("nothing of the token or Apple's reply is logged", async () => {
     Object.assign(console, originals);
   }
   assert.deepEqual(seen, []);
+});
+
+test("a 404 then a thrown fetch stays 502", async () => {
+  const { deps } = apple(new Response(null, { status: 404 }), new Error("network"));
+  assert.equal((await handleAppleAdsSource(post(TOKEN), deps)).status, 502);
 });

@@ -1,9 +1,10 @@
 # run-alone: one store flow per iOS run (Debug test store, rich list, and the pretend store)
 # Slice 805 (Decision 183), the iPhone twin of shelf-new-books.yaml: the shelf holds only the books the family got or bought; every other book of the store lives in the Store.
 # The store lists books the family does not own; the locked shelf shows none of them (no "New" badge, no lock mark, no price), also after the Store was read; the Store shows the book and its free preview opens from the book page.
-# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). LIMIT (Slice 805): on the simulator the family's test books sometimes show only on the parents' shelf, as "Locked", so the child's shelf is empty and the first wait fails; main's app did the same in a probe run, cause not known. No restart step here for the same reason (the Android twin has it).
+# iOS only: the first launch passes the arguments, every later hook goes as openLink on the dino-test:// URL through helpers/ios-hook.yaml (launch arguments are read once per launch). Slice 834 A2: the child's shelf was empty here because a live store list, read before the launch arguments were applied, locked the test books (they carry the live ids); the import hook now asks the fixture list first. No restart step here (the Android twin has it).
 # expect-log: HOOK test-store ok rich
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
+# expect-log: HOOK import-test-book ok good-enough
 appId: uk.sirous.dinoreader.dbg
 name: iOS the shelf shows only the family's books; the store's other books are in the Store, and their preview opens from the book page
 onFlowComplete:

@@ -74,6 +74,8 @@ export const STORE_API_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const APP_CONFIG_URL = 'https://dinoreader.sirous.uk/api/app-config';
 const APP_CONFIG_ATTEMPTS = 3;
 const APP_CONFIG_WAIT_MS = 2000;
+const LIVE_LIST_ATTEMPTS = 3;
+const LIVE_LIST_WAIT_MS = 5000;
 const KEY_PREFIX = 'dinoreader/stories';
 const META_FILE = 'meta.json';
 const COVER_FILE = 'cover.jpg';
@@ -1268,12 +1270,30 @@ export function storeBaseOf(env) {
     return (env.STORE_API_URL || STORE_API_URL).replace(/\/+$/, '');
 }
 
-async function fetchLiveBody(args, env) {
+/**
+ * Slice 837 item 2 (run 53173501977: one slow answer stopped a whole book upload): the live list is asked up to LIVE_LIST_ATTEMPTS times with a pause,
+ * like `paidSwitchOn`. A thrown fetch, a timeout, a non-200 and a body that is not JSON are all retried; after the last try it throws with the address,
+ * the tries and the last error, so the run stays fail-closed and never goes on with a partial or empty list. `--live-file` is read as it is.
+ */
+export async function fetchLiveBody(args, env, fetchFn = fetch, wait = sleep) {
     const fileFlag = args.indexOf('--live-file');
     if (fileFlag !== -1) return JSON.parse(readFileSync(args[fileFlag + 1], 'utf8'));
     const url = `${env.STORE_API_URL || STORE_API_URL}?schema=latest&t=${Date.now()}`; // Slice 806 A3: the publisher compares with the newest books, not with what an older app is given
-    const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    if (!response.ok) throw new Error(`GET ${url} answered ${response.status}.`);
+    let lastError;
+    for (let attempt = 1; attempt <= LIVE_LIST_ATTEMPTS; attempt++) {
+        try {
+            return await readLiveList(url, fetchFn);
+        } catch (error) {
+            lastError = error;
+            if (attempt < LIVE_LIST_ATTEMPTS) await wait(LIVE_LIST_WAIT_MS);
+        }
+    }
+    throw new Error(`GET ${url} failed after ${LIVE_LIST_ATTEMPTS} tries (${lastError.message}).`);
+}
+
+async function readLiveList(url, fetchFn) {
+    const response = await fetchFn(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`answered ${response.status}`);
     return response.json();
 }
 

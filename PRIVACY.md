@@ -160,6 +160,9 @@ A count is a name plus a few values from fixed lists:
   shelf, downloaded again, updated or was refused by our server (one of four fixed words), about the store book's
   catalogue id and the app language; no title and no text.
 
+- `paperback_shown` and `paperback_opened` (Dino): that a book's page in the store showed the link to its paperback on
+  Amazon, and that the link was opened, each about the store book, with the language of the link; no title and no text.
+
 - `lock_closed`, `gate_passed`, `gate_wrong_answer` and `gate_left` (Dino): that the lock of the grown-ups' corner
   closed again (after a tap on it, after buying, because the app went to the background, or because a story was
   opened), and that the grown-ups' question was answered right, answered wrong or left without an answer, with where
@@ -364,7 +367,7 @@ The app keeps no account, so there is nothing to sign in to or delete in the app
 To ask for your data to be deleted sooner, or with any question about it, email
 [info@elinsoft.co.uk](mailto:info@elinsoft.co.uk). Say what you want deleted and include what lets it be found: the
 8-character code that **Report a problem** showed after sending, or, for Sonos, roughly when you linked it and the story
-language; for Alexa, the books in your favourites. The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to
+language; for Alexa, the books in your favourites. For a weekly-reminder row with no favourites, say roughly when you last heard the reminder; we may still be unable to tell which row is yours. The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to
 match a request to; they leave on the schedule above.
 
 ## Changes to this policy

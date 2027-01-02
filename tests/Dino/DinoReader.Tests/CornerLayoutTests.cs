@@ -234,6 +234,29 @@ public class CornerLayoutTests
         Assert.True(CornerLayout.RailTipFits(railHeight, sizes, LockRow, ThreeLineTip));
     }
 
+    [Theory]
+    [InlineData(700, 700, false)]
+    [InlineData(700.4, 700, false)]
+    [InlineData(701, 700, true)]
+    [InlineData(50, 0, false)] // no rail height known yet
+    public void A_tip_is_cut_when_its_drawn_bottom_is_below_the_rail(double bottom, double rail, bool cut)
+    {
+        Assert.Equal(cut, CornerLayout.TipIsCut(bottom, rail));
+    }
+
+    [Fact]
+    public void A_tip_found_cut_stays_hidden_until_the_rail_height_text_size_or_lock_state_changes()
+    {
+        var now = new CornerLayout.TipKey(700, 54, false);
+
+        Assert.True(CornerLayout.TipShown(true, null, now));
+        Assert.False(CornerLayout.TipShown(true, now, now));
+        Assert.True(CornerLayout.TipShown(true, now, now with { RailHeight = 760 }));
+        Assert.True(CornerLayout.TipShown(true, now, now with { TipHeight = 72 }));
+        Assert.True(CornerLayout.TipShown(true, now, now with { Locked = true }));
+        Assert.False(CornerLayout.TipShown(false, null, now));
+    }
+
     [Fact]
     public void A_Windows_window_shows_the_lock_tip()
     {

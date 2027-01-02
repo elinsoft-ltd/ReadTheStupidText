@@ -93,6 +93,30 @@ public static class LabelFit
     /// </summary>
     public static double SizeFor(double full, double natural, double room, double spare = DefaultSpare)
     {
+        return SizeOne(full, natural, room, spare);
+    }
+
+    /// <summary>Slice 830 F4: the clear gap, in dp, between two neighbouring names of the bottom bar.</summary>
+    public const double BarGap = 6;
+
+    /// <summary>
+    /// Slice 830 F4: the one size every name of the bottom bar is drawn at. Each name must fit its own column with <paramref name="gap"/> left over, so two neighbours never touch; when any name needs
+    /// less than the full size, all names take the smallest of those sizes (the same factor), never dots and never a hidden name. Names that all fit keep <paramref name="full"/>.
+    /// <paramref name="naturals"/> and <paramref name="rooms"/> pair up by position; a pair with no measure (0 or less) asks for nothing.
+    /// </summary>
+    public static double BarSize(double full, IReadOnlyList<double> naturals, IReadOnlyList<double> rooms, double gap = BarGap)
+    {
+        double size = full;
+        for (int i = 0; i < Math.Min(naturals.Count, rooms.Count); i++)
+        {
+            size = Math.Min(size, SizeOne(full, naturals[i], rooms[i] - gap, DefaultSpare));
+        }
+
+        return size;
+    }
+
+    private static double SizeOne(double full, double natural, double room, double spare)
+    {
         if (!(full > 0) || !(natural > 0) || !(room > 0) || natural <= room)
         {
             return full;

@@ -6,6 +6,55 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 830: Dino: large system text and tall windows keep every word and button in view
+- src/Dino/DinoReader.App/CornerTabs.cs:123 the Slice 704e comment sits above `RefitLabels`, not the method it describes (reviews/s830a-medium.md #1)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1095 Resumed and Activated both fire, so two quick events queue two passes (reviews/s830a-medium.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1062 `SystemTextScale()` duplicates the gate page's text scale helper (reviews/s830a-medium.md #4)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:89 a narrow phone tile can reach 5 title lines; not checked on a device (reviews/s830a-medium.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3136 the fit search measures many times per title on the UI thread (reviews/s830a-medium-2.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3141 on Windows the box is scaled even when the title is drawn unscaled, leaving spare space (reviews/s830a-medium-2.md #3)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3072 the title setup is process-wide and reorder titles do not use `FitTitleLabel` (reviews/s830a-medium-2.md #5)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3116 `Fit()` is about 30 lines doing several things (reviews/s830a-medium-2.md #6)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:121 at text scale 1 or less the first unscaled guess is measured twice (reviews/s830a-medium-2.md #8)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3198 `WordProbe` is a process-wide static that each shelf page replaces (reviews/s830a-medium-3.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 the probe does not copy character spacing or text transform (reviews/s830a-medium-3.md #3)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3193 each fit check writes five probe properties, so the page grid measures again (reviews/s830a-medium-3.md #4)
+- tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:288 the "never changes the page's children" test reads only `ConfigureTitles` (reviews/s830a-medium-4.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:236 the hint probe has no `NoWrap` (reviews/s830a-medium-5.md #2)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:3104 the static `SetupChanged` event holds each title label until its handler is set to null (reviews/s830a-high.md #4)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:137 only the word with the most characters is measured, not the widest (reviews/s830a-high.md #5)
+- src/Dino/DinoReader.Core/ShelfTitleRules.cs:142 a title mixing a Latin word with kana or Han keeps no word whole (reviews/s830a-medium-7.md #1)
+- src/Dino/DinoReader.App/CornerTabs.cs:99 a width-only root size change also forgets the cut tip, which may blink once (reviews/s830a-medium-7.md #2)
+- src/Dino/DinoReader.Core/LabelFit.cs:112 a bar column 6 dp wide or less gets the full size, not the floor (reviews/s830a-medium-7.md #3)
+- src/Dino/DinoReader.App/CornerTabs.cs:130 `FitAllBarLabels` fits all the bar names once per name (reviews/s830a-medium-7.md #4)
+- src/Dino/DinoReader.App/GalleryPage.xaml.cs:1189 no test covers the same-key branch calling `ApplyTileSizes`, and the reorder titles on it were not checked (reviews/s830a-medium-7.md #5)
+
+### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 a late live read could still replace the fixtures (reviews/s834-medium.md #2)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:73 the list call also runs in `offline` and `liststall` modes, once per book (reviews/s834-medium.md #3)
+- .claude/test-map.json:10 `dino-own` still runs `PremadeAudioTests` one case at a time (reviews/s834-medium.md #4)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:235 the Stop path and a dropped press write no trace line (reviews/s834-high.md #3)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:182 `StartAsync` is 35 lines; tools/test-test-targets.ps1:60 comment is stale (reviews/s834-high.md #5)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 in `offline` mode a held live list is not replaced by the fixtures (reviews/s834-high.md #4)
+
+### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
+- `src/Dino/DinoReader.App/ArrivingCover.cs:154` the height-0 `MeasureOverride` was a guess at review time, its comment states a cause as fact (reviews/s832-medium.md #2)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:133` with the description on an input-transparent face, a double tap on a downloading cover may not reach the shake; not checked with VoiceOver or TalkBack (reviews/s832-medium.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:135` each percent tick queues two delayed Debug log lines and `failed` is captured at queue time (reviews/s832-medium.md #4)
+- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:12` Touches and item 4 wording as of batch 1: "wider than the screen" does not match the portrait covers found (reviews/s832-medium.md #5)
+- `src/Dino/DinoReader.App/BackCoverPages.cs:155` comment still says the picture fills the stage at every size (reviews/s832-medium-3.md #1)
+- `src/Dino/DinoReader.Core/BackCoverCard.cs:143` the card is fitted to the stage height, not the picture's, so a tall card could reach onto the sand (reviews/s832-medium-3.md #2)
+- `tests/Dino/DinoReader.Tests/BackCoverCardTests.cs:67` no named test for the boundary or a 0x0 stage of `Frame` (reviews/s832-medium-3.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:326` the `FaceView` comment stated the iOS cause before the simulator showed equal heights (reviews/s832-high.md #1)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:153` the `ArrivingCover.MeasureOverride` is probably redundant beside `FaceView` (reviews/s832-high.md #2)
+- `tests/Dino/DinoReader.Tests/ShelfArrivalWiringTests.cs:74` the new test only scans source text and does not assert the kept `base.MeasureOverride` call (reviews/s832-high.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:218` the zero-size face applies on Android and Windows too, with no screenshot of a dark cover after batch 3 (reviews/s832-high.md #4)
+- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:14` the Evidence paragraph's "no cause visible in code" was stale; reworded in the docs pass (reviews/s832-high.md #5)
+- Not from a review: pink slivers at the back cover stage corners, seen on the iOS simulator and not compared with main.
+- Not from a review: in run 53317562797 the English back cover on the fresh simulator showed the plain credits page with no drawn picture, while Farsi and Japanese in the same run and English in run 53303825216 drew it; cause not known.
+- `src/Dino/DinoReader.Core/BookDoor.cs:88` by reading code (not run): a family that switches language while offline sees covers closed as `not_listed` (the update words) instead of offline, because the store list holds only the languages it was read for and `NotListed` is answered before the network is looked at (not from a review).
+- Not from a review: the back cover card covers part of the wolf's face and the pigs' heads, and the Farsi author name wraps over two lines.
+
 ### Slice 831: Dino: the Store price notice and the author and book pages behave
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:50` `Ring` puts back a hard-coded resting look (reviews/s831-high.md #4)
@@ -25,7 +74,9 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - tests/Dino/DinoReader.Tests/TrialReminderTests.cs:238 The B1, B2, B4 and C1 tests match source text and regexes, not behaviour (reviews/s829-high.md #4)
 - src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:226 After a failed schedule the saved set is dropped whenever nothing is pending, also for a first-time set or a reminder that already fired, not only for a move (reviews/s829-high.md #5)
 - src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.resx:8 The trial notice says to cancel before the payment date, while the Dino Plus page terms (`DinoPlus.resx`) say at least 24 hours before the trial ends (device run 2027-01-02)
-- .maestro/dino/dino-plus-page.yaml:143 The flow fails on the "About £1.25 a month" line, likely because it is behind the bottom tab bar and the flow does not scroll to it (the app logged the line, and this slice changes no page layout); the flow's member badge and sheet steps after it did not run (device run 2027-01-02)
+- tests/Dino/DinoReader.Tests/PurchasesHookPlanTrialAnswerTests.cs:13 The test checks source text, not behaviour: it would pass if the method set `TrialAvailable` to true (reviews/s829d-medium.md #1)
+- src/Dino/DinoReader.App/Purchases/BookPurchases.cs:78 `ForgetTrialAnswerForTest` writes `_snapshot` outside the read gate, so a read still running from the earlier store could re-apply the old answer; Debug test hook only (reviews/s829d-medium.md #2)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs:92 The trial answer is also cleared when the hook switches the pretend store off, so the real store's answer is gone until its next read; Debug flows only (reviews/s829d-medium.md #3)
 
 ### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 - src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs:306 Next on the last page while playing counts the book as finished; the owner's call (reviews/s814-high.md #1)
@@ -48,6 +99,32 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part B)
+
+- `src/Dino/DinoReader.Core/Passcode.cs:188` `ClearAsync`, the try clear and `RecordRightAsync` drop the erase result; fix when part E builds reset (reviews/s826b-medium.md #2)
+- `src/Dino/DinoReader.Core/Passcode.cs:174` `ExistsAsync` is true for damaged text; part D decides (reviews/s826b-high.md #5)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:77` no lock on the try count; part D, before a caller exists (reviews/s826b-high.md #7)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:103` the boot clock can stretch a wait up to 30 s after a restart (reviews/s826b-high.md #6)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs:3` unused `using` (reviews/s826b-medium-3.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:271` the digit scan matches the 4 digits anywhere in the trace (reviews/s826b-medium-2.md #1)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:62` a repeated key in a `passcode.request` throws; only a hand-written file can (reviews/s826b-medium-2.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:146` the foot buttons may sit higher than on the PassMake board (reviews/s826b-high.md #8)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` a number key speaks its own digit to a screen reader when focused (reviews/s826b-high.md #9)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:97` a right try writes, removes and reads back even with no tries saved (reviews/s826b-medium.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:100` Back counts `left` before the close is known to work (reviews/s826b-medium.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeUsageTests.cs:66` the page test reads source text, not behaviour (reviews/s826b-medium.md #5)
+- `tools/emulator/screenshot-frames.json:241` the `mock` text differs in form from neighbouring rows (reviews/s826b-high-2.md #2)
+- `tools/emulator/screenshot-frames.json:242` the Farsi shot points at the English PassMake frame with the setup step bar (reviews/s826b-high-2.md #3)
+- `tools/emulator/screenshot-frames.json:241` the shot names say `ios` though the flow also runs on Android (reviews/s826b-high-2.md #4)
+- `tools/desktop-vm/checks/dino-passcode.ps1:274` a failed step does not clear the passcode or restore English (reviews/s826b-medium-2.md #2)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:51` `passcode-clear` and `passcode-state` return before they finish (reviews/s826b-medium-2.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs` the tests only search source text (reviews/s826b-medium-2.md #5, reviews/s826b-medium-3.md #4)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` the stock `Button` keys were not compared with the board at review time (reviews/s826b-medium-3.md #2)
+- `tools/desktop-vm/checks/dino-passcode.ps1:92` an empty trace file counts as 1 line (reviews/s826b-medium-3.md #3)
+- `tools/desktop-vm/checks/dino-passcode.ps1:157` `Unlock-Shelf` taps `ReadingBack` first (reviews/s826b-medium-4.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:161` no screenshot when the retry fails (reviews/s826b-medium-4.md #2)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs:34` the subtitle check reads a fixed 200 characters (reviews/s826b-medium-4.md #3)
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
 
 - src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)
@@ -58,6 +135,18 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/UnlockQueueHost.cs:26 `GalleryShowing` reads the first window, not the window the gallery is in (reviews/s826c-medium.md #1)
 - tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:36 the new test only matches two source strings and runs no behaviour (reviews/s826c-medium.md #2)
 - src/Dino/DinoReader.App/UnlockQueueHost.cs:25 `GalleryShowing` is public with no caller outside `NotifyAskReady` (reviews/s826c-medium.md #3)
+
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part D)
+
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs:2` `using DinoReader.Core;` is there twice, a CS0105 warning on every build (reviews/826d-high.md #4)
+- `src/Dino/DinoReader.App/Lock/PasscodeEnterView.cs:11` D3 asks for the Enter key cap and the passcode pad has none; recorded under *Changed while building* (reviews/826d-high.md #5)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:294` a phone box that never answers keeps the visit guard, so leaving the app would not lock it; only the pretend "waits" box produces it (reviews/826d-medium.md #1)
+- `src/Dino/DinoReader.Core/LockFlow.cs:156` during a lockout on a phone with a code the lock gives no reason of its own (reviews/826d-medium.md #2)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:390` a locked-out or interrupted "Forgot the passcode?" box is counted `passcode_forgot` `cancelled`; the catalogue row now says so (reviews/826d-medium.md #3)
+- `src/Dino/DinoReader.Core/DeviceUnlock.cs:180` Windows `DeviceBusy` counts as a box that cannot be shown, so the sum is offered (reviews/826d-medium.md #4)
+- `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:102` an ask that starts after the activity saved its state answers Error, which on the phone-code screen offers the sum (reviews/826d-medium.md #5)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:174` a rebuild of the way buttons (a window resize mid-entry) keeps `_focusWalked`, so Enter may press a button on Windows (reviews/826d-device.md #1)
+- `src/Dino/DinoReader.App/App.xaml.cs:758` closing on leave waits for the lock's push before popping the grown-up pages; kids' mode is already left (reviews/826d-device.md #2)
 
 ### Slice 825: Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
 
@@ -394,6 +483,7 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - site/dino/privacy.html:111 "but no caller sends those three" (reviews/s794-2-el-medium-3.md #1)
 - sirous.uk src/data/products.ts:372 "the card never says the other books need the subscription" (reviews/s794-2-uk-medium.md #1)
 - .claude/test-map.json has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes (Slice 794, under *From review*)
+- Love from Seagull Island `files.json`: the three older Korean listening tracks left it; nothing reads them and nothing is deleted from a bucket (`reviews/s794-ko-content-high.md` #1)
 
 ### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made
 

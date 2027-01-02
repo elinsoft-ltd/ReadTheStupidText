@@ -73,6 +73,9 @@ public sealed class BookPurchases(IBookPurchases platform, IFallbackSink fallbac
 
     /// <summary>Slice 754 part D (Debug only): a pretend purchase an earlier flow left unlisted ends here, as if the store had listed it, so it does not follow the next pretend store.</summary>
     public void ForgetFinishingForTest() => _ownership.Note(booksAnswered: false, plansAnswered: false, hasInternet: false, started: 0, new ListedPurchases(Finishing, new HashSet<string>()));
+
+    /// <summary>Slice 829 part D (Debug only): forgets the free-trial answer an earlier store gave (a read with no answer keeps the last one), so the pretend store's trial=unknown means unknown.</summary>
+    public void ForgetTrialAnswerForTest() => _snapshot = _snapshot with { TrialAvailable = null };
 #endif
 
     // Slice 601: one span around the raise when it runs on the main thread, so the subscribers' total shows in a stall line (Debug only; a no-op in Release).

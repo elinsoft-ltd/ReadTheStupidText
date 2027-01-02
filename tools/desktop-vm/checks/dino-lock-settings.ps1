@@ -18,8 +18,9 @@ function ConvertFrom-Utf8Base64 {
 
 # Title = LockWays_Title; Language, Native, Locked, Unlocked as in dino-lock-ways.ps1.
 $Texts = @{
-    en = @{ Title = 'Grown-up lock'; Language = 'Language'; Native = 'English'; Locked = 'Locked. Tap to unlock.'; Unlocked = 'Unlocked. Tap to lock.' }
+    en = @{ Title = 'Grown-up lock'; Language = 'Language'; Native = 'English'; Locked = 'Locked. Tap to unlock.'; Unlocked = 'Unlocked. Tap to lock.'; On = 'On' }
     fa = @{
+        On = ConvertFrom-Utf8Base64 '2LHZiNi02YY='
         Title = ConvertFrom-Utf8Base64 '2YLZgdmEINio2LLYsdqv2LPYp9mE'
         Language = ConvertFrom-Utf8Base64 '2LLYqNin2YY='
         Native = ConvertFrom-Utf8Base64 '2YHYp9ix2LPbjA=='
@@ -135,20 +136,53 @@ function Unlock-ByPasscode {
     Wait-Until { Test-UnlockedCornerShown (Get-DinoWindow) } 15 'FAIL the right passcode did not open the lock' | Out-Null
 }
 
+function Complete-Setup {
+    # When the onboarding checks before this one stopped on the voice step (known intermittent), reach the shelf as dino-onboarding-skip.ps1 does: Skip, the tour set done, the corner locked.
+    $skip = Find-UiaVisibleById (Get-DinoWindow) 'OnboardingSkipStep'
+    if ($skip) {
+        Invoke-Uia $skip
+        Wait-Until { (Test-UnlockedCornerShown (Get-DinoWindow)) -or (Test-LockedShelfShown (Get-DinoWindow)) } 60 'FAIL Skip on the voice step did not end setup' | Out-Null
+        $script:UsedSkip = $true
+    }
+    Set-TourMode (Get-InstalledPackage $PackageName) 'done'
+    Wait-NoTour { Get-DinoWindow }
+    Enter-KidsShelf
+}
+
+function Test-OpensBySaved {
+    # The ways saved on the page are Windows Hello (default) and the sum: the shelf's lock asks Hello first.
+    Enter-KidsShelf
+    Send-Request 'device-unlock.request' 'waits' 'HOOK device-unlock ok waits'
+    Click-Id 'GalleryLock' 'FAIL the lock is not on the shelf'
+    Wait-VisibleId 'GateWayAsk' 15 'FAIL the lock did not ask by the saved default (Windows Hello)' | Out-Null
+    Wait-VisibleId 'GateWay_sum' 5 'FAIL the lock does not offer the sum' | Out-Null
+    if (Find-UiaVisibleById (Get-DinoWindow) 'GateWay_passcode') { throw 'FAIL the lock offers the skipped passcode' }
+    Save-Shot 'lock-saved-default'
+    Click-Id 'GateCardBack' 'FAIL no Back to my books on the lock'
+    Wait-NoId 'GateCardBack' 10 'FAIL Back to my books did not close the lock'
+}
+
 function Test-LockPage {
     # The page in the current language: the cards, the switches, the last switch disabled, Change passcode only while the passcode is on.
     $t = $Texts[$script:Lang]
     Unlock-ByPasscode
     Open-LockPage
     if (-not (Wait-Until { Find-UiaExact (Get-DinoWindow) $t.Title } 10 "FAIL the page has no '$($t.Title)' title")) { throw 'FAIL no title' }
-    foreach ($id in 'LockWaysCard_face', 'LockWaysCard_passcode', 'LockWaysCard_sum') { Wait-VisibleId $id 5 "FAIL $id is not on the page" | Out-Null }
+    # A card is a Border, which Windows UI Automation does not expose: its switch stands for it.
+    foreach ($id in 'LockWaysSwitch_face', 'LockWaysSwitch_passcode', 'LockWaysSwitch_sum') { Wait-VisibleId $id 5 "FAIL $id is not on the page" | Out-Null }
     Wait-VisibleId 'LockWaysChangePasscode' 5 'FAIL Change passcode is not shown while the passcode is on' | Out-Null
     Save-Shot 'lock-ways'
     # The ways start as the passcode and the sum. Passcode off: its switch, then Change passcode goes and the hold and the sum is the last way on, so its switch is disabled.
     Click-Id 'LockWaysSwitch_passcode' 'FAIL no passcode switch'
     Wait-NoId 'LockWaysChangePasscode' 10 'FAIL Change passcode stayed after the passcode was turned off'
-    Wait-Enabled 'LockWaysSwitch_sum' $false 'FAIL the last switch left on is not disabled'
+    # The switch is a MAUI Border: Windows UI Automation reports it enabled even when the app disabled it, so the last one is pressed and must stay on.
+    Start-Sleep -Seconds 1
     Save-Shot 'lock-ways-last'
+    $script:LastSwitchUiaEnabled = (Wait-VisibleId 'LockWaysSwitch_sum' 5 'FAIL no sum switch').Current.IsEnabled
+    Click-Id 'LockWaysSwitch_sum' 'FAIL no sum switch'
+    Start-Sleep -Seconds 2
+    $last = (Wait-VisibleId 'LockWaysSwitch_sum' 5 'FAIL no sum switch').Current.Name
+    if ($last -notlike "*, $($t.On)") { throw "FAIL pressing the last switch left on turned it off: '$last'" }
     # Passcode on again: Make a passcode opens, Skip leaves it off.
     Click-Id 'LockWaysSwitch_passcode' 'FAIL no passcode switch'
     Wait-VisibleId 'PasscodeTitle' 15 'FAIL Make a passcode did not open' | Out-Null
@@ -164,6 +198,8 @@ function Test-LockPage {
     Click-Id $BackId 'FAIL no Back arrow on the page'
     Wait-VisibleId 'SettingsGrownUpLockRow' 10 'FAIL the list did not come back' | Out-Null
     Save-Shot 'settings-row-after'
+    $script:Rows += "$($script:Lang): '$((Wait-VisibleId 'SettingsGrownUpLockRow' 5 'FAIL no row').Current.Name)'"
+    Test-OpensBySaved
 }
 
 function Find-LanguageRow {
@@ -204,7 +240,9 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     Initialize-NativeWindow
     $notes = New-Object System.Collections.Generic.List[string]
+    $script:Rows = @(); $script:UsedSkip = $false
     try {
+        Complete-Setup
         Test-LockPage
         $notes.Add("English page at $([int]$watch.Elapsed.TotalSeconds) s")
         Enter-KidsShelf
@@ -225,5 +263,5 @@ Invoke-Check -ResultFile $ResultFile -Body {
     } finally {
         try { Set-Lock 'off' 'none' 'sum' 'clear' } catch { }
     }
-    "Settings, Grown-up lock, in English and Persian (pictures 826e-*.png); no number in window-trace.log. $($notes -join '; ')"
+    "Settings, Grown-up lock, in English and Persian (pictures 826e-*.png); no number in window-trace.log. $($notes -join '; '). Rows after: $($script:Rows -join ', '). Skip route used: $($script:UsedSkip)"
 }
