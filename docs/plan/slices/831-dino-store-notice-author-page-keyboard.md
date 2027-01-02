@@ -17,8 +17,8 @@ Evidence: on the emulator without billing, a layout check found the price notice
 - [x] **2.** The author page's last row is clear of the system gesture area, and an open author page shows the new list when the list changes.
 - [x] **3.** Back keeps the place: on an earlier author page, and on the book page at the "More by" row.
 - [x] **4.** On Windows the writer links and the paperback row are reached with Tab and opened with Enter.
-- [ ] **5.** On the page of a book only a newer app can read, the Dino Plus button is hidden (as Get is greyed out there), so nobody subscribes for a book they cannot open yet; the "Get the new version of the app" link stays. Unit test; no new analytics event. *Decided by the coordinator (2027-01-02) as obvious behaviour, not an owner decision.* This answers the open question in Slice 806's *Waiting on the user*.
+- [x] **5.** On the page of a book only a newer app can read, the Dino Plus button is hidden (as Get is greyed out there), so nobody subscribes for a book they cannot open yet; the "Get the new version of the app" link stays. Unit test; no new analytics event. *Decided by the coordinator (2027-01-02) as obvious behaviour, not an owner decision.* This answers the open question in Slice 806's *Waiting on the user*.
 
-*Built, cloud batch 1 (2027-01-02):* items 2-4 (`AuthorPages` keeps a page's place and its book page's scroll; `KeyboardTap` on the writer links and paperback row). **Not yet verified:** Windows VM `dino-store-author`, `dino-book-page`; the tablet emulator for item 2. Tests for `AuthorPages.RememberPlace` and the book scroll are not written: the test folder is claimed by PR #3091.
+*Built, cloud batch 1 (2027-01-02):* items 2-4 (`AuthorPages` keeps a page's place and its book page's scroll; `KeyboardTap` on the writer links and paperback row). **Not yet verified:** Windows VM `dino-store-author`, `dino-book-page`; the tablet emulator for item 2. Tests for `AuthorPages` place and scroll: `AuthorPagesPlaceTests.cs` (batch 2).
 
 **Verification:** Windows VM `dino-store-author` and `dino-book-page`; the foldable or tablet emulator for item 2; item 1's screenshots.
