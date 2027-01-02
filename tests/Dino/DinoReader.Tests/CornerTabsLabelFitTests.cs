@@ -111,7 +111,7 @@ public class CornerTabsLabelFitTests
     [Theory]
     [InlineData("root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);")]
     [InlineData("row.Children[2] as Label")]
-    [InlineData("DesktopTips.Set(_hits[i], $\"{label.Text} ({hint.Text})\");")] // review 1 #2: a hidden hint keeps its tooltip
+    [InlineData("DesktopTips.Set(_hits[i], show ? label.Text ?? \"\" : $\"{label.Text} ({hint.Text})\");")] // a hidden hint keeps its tooltip; a returned hint or a new label text resets it (batch 3b review #1)
     public void The_lock_row_grows_with_its_words_and_the_hint_gives_way(string text) => Assert.Contains(text, Source()); // Slice 821 F1, F2
 
     [Fact]

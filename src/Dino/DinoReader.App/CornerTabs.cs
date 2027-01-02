@@ -197,15 +197,15 @@ internal sealed partial class CornerTabs : Grid
 
 	private void ApplyRailHint(int i, Label label, Label? hint, bool show)
 	{
-		if (hint is null || hint.IsVisible == show)
+		if (hint is null)
 		{
 			return;
 		}
 
 		hint.IsVisible = show;
-		if (!show && DesktopTips.IsWindows)
+		if (DesktopTips.IsWindows)
 		{
-			DesktopTips.Set(_hits[i], $"{label.Text} ({hint.Text})"); // the key stays findable in the tooltip (review 1 #2)
+			DesktopTips.Set(_hits[i], show ? label.Text ?? "" : $"{label.Text} ({hint.Text})"); // the key stays findable when the hint is hidden, and the tooltip follows the label's text and the hint's return (review 2b #1)
 		}
 	}
 
