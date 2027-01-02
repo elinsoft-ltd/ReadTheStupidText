@@ -1,7 +1,7 @@
 ### Slice 818 — Dino: on Windows the grown-up gate draws the Enter key empty in Persian
 **Product:** Dino
 
-*Built 2027-01-02, PR #3029; see Not yet verified.*
+*Built 2027-01-02, merged as PR #3029 (ad4ef24f5) with `[skip ci]`, not released yet; see Not yet verified.*
 
 **Type:** bug
 
@@ -70,15 +70,7 @@ Findings files are in `D:/ReadTheStupidText-worktrees/reviews/`.
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/CaptionHint.cs:89 The screen-reader name is a `SemanticProperties.Description` on a plain `ContentView` with all children out of the tree; the VM's UIA lookup finds the sentence, Narrator is not checked (reviews/s818-high.md #4)
-- src/Dino/DinoReader.App/CaptionHint.cs:33 `FontSize` and `TextColor` have no change handler; XAML sets them before the first caption (reviews/s818-high.md #5)
-- src/Dino/DinoReader.App/CaptionHint.cs:129 The key cap's Label is rebuilt after `DinoFonts.ApplyBoldTree` ran once in the `GatePage` constructor, so it may miss the app's bold face (reviews/s818-high.md #6)
-- src/Dino/DinoReader.App/CaptionHint.cs:67 `Rebuild` rebuilds its children on each call, also from the `LineHeight` setter before any caption is set (reviews/s818-high.md #7)
-- src/Dino/DinoReader.App/CaptionHint.cs:95 A run with one touching piece loses its gap on both sides, so a real space before the key is halved; shows only in Korean (reviews/s818-medium.md #1)
-- src/Dino/DinoReader.Core/GateKeypad.cs:86 Hangul counts as unspaced though Korean uses spaces, so a particle can wrap alone after the key (reviews/s818-medium.md #2)
-- tests/Dino/DinoReader.Tests/GateKeypadTests.cs:106 No test for a space on one side of the key and a touching letter on the other, a Korean particle, or the right-to-left piece order inside a run (reviews/s818-medium.md #3)
-- src/Dino/DinoReader.Core/GateKeypad.cs:86 The Han/kana range misses halfwidth katakana and the supplementary planes; no shipped string reaches it (reviews/s818-medium.md #4)
-- tools/desktop-vm/checks/dino-gate-languages.ps1:274 A failing run leaves the app in Persian or Arabic (reviews/s818-vmcheck-high.md #1)
+- 9 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
@@ -94,7 +86,7 @@ Emulator `RTST_Tablet`, code of bb5970ae0: the gate card passes on the hold step
 
 On a tall window (portrait tablet, and the Windows window of the VM check) the gate card stretches to almost the full height, with a large empty area under "Back to my books". A build without this slice's gate changes does the same on the tablet.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 
