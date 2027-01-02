@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Tus libros siguen siendo tuyos</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Todos los libros que compraste o conseguiste gratis siguen siendo tuyos y se abren como antes.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Libros nuevos</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Cada uno tiene una muestra gratis. Compra uno por {0} o léelos todos con Dino Plus. Algunos libros nuevos solo vienen con Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Cada uno tiene una muestra gratis. Compra uno o léelos todos con Dino Plus. Algunos libros nuevos solo vienen con Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Hacer una copia de seguridad</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Tus libros gratis están guardados en este teléfono. Una copia de seguridad los conserva si cambias de teléfono o borras Dino.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Tus libros gratis están guardados en este ordenador. Una copia de seguridad los conserva si cambias de ordenador o borras Dino.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Puedes leer todos los libros nuevos</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Tienes Dino Plus, así que se abren todos los libros, también los nuevos.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>No tienes que hacer nada</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>Los libros nuevos están en la tienda. Pon en la estantería los que te gusten.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Tus primeros libros gratis están guardados en este teléfono. Una copia de seguridad los conserva si cambias de teléfono o borras Dino.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Tus primeros libros gratis están guardados en este ordenador. Una copia de seguridad los conserva si cambias de ordenador o borras Dino.</value></data>
+</root>

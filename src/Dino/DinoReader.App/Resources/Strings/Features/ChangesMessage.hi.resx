@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>आपकी किताबें आपकी ही रहेंगी</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>आपने जो भी किताब खरीदी या मुफ़्त में पाई, वह अब भी आपकी है और पहले की तरह खुलती है।</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>नई किताबें</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>हर किताब की मुफ़्त झलक है। एक किताब {0} में खरीदें, या Dino Plus के साथ सभी पढ़ें। कुछ नई किताबें सिर्फ़ Dino Plus के साथ मिलती हैं।</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>हर किताब की मुफ़्त झलक है। एक किताब खरीदें, या Dino Plus के साथ सभी पढ़ें। कुछ नई किताबें सिर्फ़ Dino Plus के साथ मिलती हैं।</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>बैकअप बनाएँ</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>आपकी मुफ़्त किताबें इस फ़ोन पर सहेजी हुई हैं। फ़ोन बदलने या Dino हटाने पर बैकअप उन्हें बचाए रखता है।</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>आपकी मुफ़्त किताबें इस कंप्यूटर पर सहेजी हुई हैं। कंप्यूटर बदलने या Dino हटाने पर बैकअप उन्हें बचाए रखता है।</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>हर नई किताब आप पढ़ सकते हैं</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>आपके पास Dino Plus है, इसलिए हर किताब खुलती है, नई भी।</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>आपको कुछ नहीं करना है</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>नई किताबें स्टोर में हैं। जो पसंद आएँ, उन्हें शेल्फ़ पर रखें।</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>आपकी पहली मुफ़्त किताबें इस फ़ोन पर सहेजी हुई हैं। फ़ोन बदलने या Dino हटाने पर बैकअप उन्हें बचाए रखता है।</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>आपकी पहली मुफ़्त किताबें इस कंप्यूटर पर सहेजी हुई हैं। कंप्यूटर बदलने या Dino हटाने पर बैकअप उन्हें बचाए रखता है।</value></data>
+</root>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Cărțile tale rămân ale tale</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Fiecare carte pe care ai cumpărat-o sau ai primit-o gratuit este tot a ta și se deschide ca înainte.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Cărți noi</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Fiecare are o previzualizare gratuită. Cumpără una cu {0} sau citește-le pe toate cu Dino Plus. Unele cărți noi vin doar cu Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Fiecare are o previzualizare gratuită. Cumpără una sau citește-le pe toate cu Dino Plus. Unele cărți noi vin doar cu Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Fă o copie de rezervă</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Cărțile tale gratuite sunt salvate pe acest telefon. O copie de rezervă le păstrează dacă schimbi telefonul sau ștergi Dino.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Cărțile tale gratuite sunt salvate pe acest computer. O copie de rezervă le păstrează dacă schimbi computerul sau ștergi Dino.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Poți citi toate cărțile noi</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Ai Dino Plus, așa că se deschide orice carte, și cele noi.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Nu trebuie să faci nimic</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>Cărțile noi sunt în magazin. Pune-le pe raft pe cele care îți plac.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Primele tale cărți gratuite sunt salvate pe acest telefon. O copie de rezervă le păstrează dacă schimbi telefonul sau ștergi Dino.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Primele tale cărți gratuite sunt salvate pe acest computer. O copie de rezervă le păstrează dacă schimbi computerul sau ștergi Dino.</value></data>
+</root>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>本はこれからもあなたのものです</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>購入した本も無料でもらった本も、今までどおりあなたのもので、そのまま開けます。</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>新しい本</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>どの本にも無料のプレビューがあります。1冊{0}で購入するか、Dino Plusですべて読めます。Dino Plusだけの新しい本もあります。</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>どの本にも無料のプレビューがあります。1冊ずつ購入するか、Dino Plusですべて読めます。Dino Plusだけの新しい本もあります。</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>バックアップを作る</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>無料の本はこのスマホに保存されています。バックアップがあれば、スマホを変えてもDinoを削除しても本が残ります。</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>無料の本はこのパソコンに保存されています。バックアップがあれば、パソコンを変えてもDinoを削除しても本が残ります。</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>新しい本もすべて読めます</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Dino Plusのメンバーなので、新しい本も含めてすべての本が開けます。</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>何もする必要はありません</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>新しい本はストアにあります。気に入った本を本棚に置いてください。</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>最初の無料の本はこのスマホに保存されています。バックアップがあれば、スマホを変えてもDinoを削除しても本が残ります。</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>最初の無料の本はこのパソコンに保存されています。バックアップがあれば、パソコンを変えてもDinoを削除しても本が残ります。</value></data>
+</root>

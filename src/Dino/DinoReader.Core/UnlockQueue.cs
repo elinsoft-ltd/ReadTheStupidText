@@ -9,7 +9,7 @@ public enum UnlockQueueStep
     /// <summary>The notifications question together with the old-install tour (Slice 629, Slice 701 part F): one step.</summary>
     NotifyAsk,
 
-    /// <summary>The one-time message for people who already have the app (Slice 828). Empty place: nothing is ready for it yet.</summary>
+    /// <summary>The one-time message for people who already have the app (Slice 828, <see cref="ChangesMessage"/>).</summary>
     Message,
 
     /// <summary>The rate card (Slice 503), on its own words and timing.</summary>
@@ -19,7 +19,7 @@ public enum UnlockQueueStep
 /// <summary>
 /// One of our pages or cards per unlock (Slice 826 part C). <see cref="Pick"/> is the first step that is ready; a step that is not ready is passed over and never holds back a later one.
 /// <see cref="TryTake"/> gives the unlock's one place to the step that asks for it: once any step took it, nothing else shows until the next <see cref="BeginUnlock"/>, also when that step was closed with nothing decided (it comes back at a later unlock).
-/// To add a step (Slice 828's message): add a value to <see cref="UnlockQueueStep"/> in its place, and return its readiness from the <c>ready</c> callback.
+/// To add a step: add a value to <see cref="UnlockQueueStep"/> in its place, and return its readiness from the <c>ready</c> callback.
 /// </summary>
 public sealed class UnlockQueue
 {
