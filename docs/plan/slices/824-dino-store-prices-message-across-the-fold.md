@@ -1,7 +1,7 @@
 ### Slice 824 — Dino: on a two-screen phone the "prices did not load" message lies across the fold
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2027-01-02, PR #3047 (not merged yet).*
 
 **Type:** bug
 
@@ -33,18 +33,23 @@ Open the store on the `duo-inner` emulator with both screens in use while the pr
 #### Work
 
 - [x] **1.** With two screens in use, both price messages stand in one screen's column, never over the fold, in left-to-right and right-to-left languages; on one screen nothing changes.
-- [ ] **2.** The `[StoreDuo]` log line is written again when one of them appears, so a check can read whether the fold is clear. How: in `ApplyPricesNotice`, when either message changes from hidden to shown, forget the last written line before `ScheduleDuoLog()`, so the next one is written even when its text is the same. When nothing newly appears, a repeated line is still left out. Debug only.
+- [x] **2.** The `[StoreDuo]` log line is written again when one of them appears, so a check can read whether the fold is clear. How: in `ApplyPricesNotice`, when either message changes from hidden to shown, forget the last written line before `ScheduleDuoLog()`, so the next one is written even when its text is the same. When nothing newly appears, a repeated line is still left out. Debug only.
 
-**Built, item 2:** `ApplyPricesNotice` (`StorePage.xaml.cs`) remembers whether each message was shown before and, when either one newly appears, sets `_lastDuoLine = null` before `ScheduleDuoLog()`, so the `[StoreDuo]` line is written again with the same text. A message that only goes away, or no change, still leaves a repeated line out. All inside `#if DEBUG`. Test: `StorePaneRulesTests.A_price_message_that_newly_appears_forgets_the_last_duo_line_in_debug_only` (fails without the change, passes with it). Item 2 stays unticked until the `duo-inner` emulator check on the PC.
+**Built, item 2:** `ApplyPricesNotice` (`StorePage.xaml.cs`) remembers whether each message was shown before and, when either one newly appears, sets `_lastDuoLine = null` before `ScheduleDuoLog()`, so the `[StoreDuo]` line is written again with the same text. A message that only goes away, or no change, still leaves a repeated line out. All inside `#if DEBUG`. Test: `StorePaneRulesTests.A_price_message_that_newly_appears_forgets_the_last_duo_line_in_debug_only` (fails without the change, passes with it). Second emulator run 2027-01-02, `duo-inner`, build 812cd2d45a94, with the fix: PASS in English and Persian. In each language a new `[StoreDuo] page=home ... hinge=clear ... notices=2` line follows `[StorePrices] failed notice shown=True` within 0.8 s (en 01:22:22.346 then 01:22:23.057, fa 01:28:04.205 then 01:28:04.911), and one follows the loading strip within about 2 s. No `hinge=crossed` line. The failed message lies at x about 263 to 1075 px, the fold at 1125 px.
+
+**Verification:** `duo-inner` emulator with prices that fail, in English and Persian: a screenshot with the message on one screen, and the log line says the fold is clear with at least one message up.
 
 ## Review
 
-Cloud review medium (s824-medium.md): Important findings: 0.
+Cloud review medium (`D:/ReadTheStupidText-worktrees/reviews/s824-medium.md`, reviewed 4d1680fd1): 0 important, 1 small.
+
+*From review:* no findings skipped; the 1 small finding is listed below, not fixed.
+
+review read: D:/ReadTheStupidText-worktrees/reviews/s824-medium.md findings 1/1 "this is the repo's usual source-scan test style"
 
 #### Small review findings (not fixed)
 
 - `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
+- The test writes its expected text as `"#" + "if DEBUG ..."` because `WindowsOnlyTestsGuardTests` treats a test file holding the literal marker as having a Debug-only case; this file has none.
 
-Not built here: the MAUI app, and `Shared.Windows.Tests` (`shared-windows-tests` needs Windows).
-
-**Verification:** `duo-inner` emulator with prices that fail, in English and Persian: a screenshot with the message on one screen, and the log line says the fold is clear with at least one message up.
+The Android Debug app was built on the PC and used for the emulator run; all 7 picked test groups, shared-windows-tests included, passed on GitHub for 2093bd6cb.
