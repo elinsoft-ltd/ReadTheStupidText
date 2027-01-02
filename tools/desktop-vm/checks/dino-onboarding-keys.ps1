@@ -14,7 +14,7 @@ param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 $TraceFileName = 'window-trace.log'
 $VkSpace = 0x20; $VkEnter = 0x0D; $VkEscape = 0x1B
 $KeyUp = 2
-$StepCount = 4   # Windows has no push, so the notifications step is not counted (OnboardingFlow, Slice 701)
+$StepCount = 5   # Windows has no push, so the notifications step is not counted (OnboardingFlow; Slice 826 part F added the lock step)
 $NoEffectWaitMs = 1500
 $script:Notes = [System.Collections.Generic.List[string]]::new()   # the harness collects only the string Invoke-Check's body returns (Write-Host goes nowhere), so notes ride on the pass message
 

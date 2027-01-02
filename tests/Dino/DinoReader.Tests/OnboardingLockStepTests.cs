@@ -9,7 +9,7 @@ namespace DinoReader.Tests;
 /// </summary>
 public sealed class OnboardingLockStepTests
 {
-    private static readonly string Session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "LockWaysSession.cs"));
+    private static readonly string Session = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "LockWaysSession.cs")).Replace("\r\n", "\n");
 
     // ---- The start state: passcode stays on although no code exists yet ---------------------------------------------------------------
 
