@@ -127,8 +127,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A and B) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
-- [session] Part B, after the release's deploy: the public files host serves a free book's package (200, resumed 206) and answers 404 for meta.json, unknown, paid and encoded paths, 405 for POST (commands in the slice file, Not yet verified).
-- [session] Part B, after the release's deploy: a free download through `dinoreader.sirous.uk` gives 200 with no `free_files fallback` line in the Worker log (slice file, Not yet verified).
+- [session] Part B: that the Worker log has no `free_files fallback` line for a free download through `dinoreader.sirous.uk` (the download gave 200 on 2027-01-02 05:38 UTC; the log was not read then).
 - [session] Part B, after the first publish run that withdraws a book: it is gone from `/api/stories?schema=latest`, and its cover and package give 404 (slice file, Not yet verified).
 - [owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031
 

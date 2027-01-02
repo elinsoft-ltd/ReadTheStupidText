@@ -160,6 +160,15 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `worker/stories.ts:852` every book update re-reads all edition files (`reviews/s806a-high.md` #8)
 - `worker/api-timing.ts:162` `api_requests` rows now carry the book id, while `docs/analytics/ninjalog-queries.md` and the header comment of `worker/api-timing.ts` still say no book id; `worker/CLAUDE.md` already names the `book` field (`reviews/s806a-high.md` #9)
 - `.github/scripts/compare-live-store.mjs:60` the slice comment is placed before the statement's `;` (`reviews/s806a-medium-2.md` #1)
+- `.github/scripts/check-hidden-packs.mjs:214` a book with editions is relaxed even when no edition covers today's `meta.json` (reviews/s806a-fill-high.md #2)
+- `.github/scripts/older-editions.mjs:158` an older state's package version comes from `book.json`, so it could pair that package with sounds of another build (reviews/s806a-fill-high.md #3)
+- `.github/scripts/older-editions.mjs:187` `sameFiles` compares the whole audio records, so today's own commit can stay as a candidate (reviews/s806a-fill-high.md #4)
+- `.github/scripts/older-editions.mjs:81` the bucket listing never reads `is_truncated` and its `fetch` has no timeout (reviews/s806a-fill-high.md #5)
+- `.github/scripts/check-hidden-packs.mjs:237` one wrangler process per edition file, one after another (reviews/s806a-fill-high.md #6)
+- `.github/scripts/fill-editions.mjs:69` `paid` is `access === 'paid'`, while the publisher's rule is "anything but free" (reviews/s806a-fill-high.md #7)
+- `.github/scripts/older-editions.mjs:103` readers added by the reader verdict are not in the committed record, so a gap can be reported where a working copy exists (reviews/s806a-fill-high.md #8)
+- `.github/scripts/older-editions.mjs:207` a book with one edition file from a normal publish never gets its older editions (reviews/s806a-fill-medium.md #3)
+- `.github/scripts/older-editions.test.mjs:143` the integration test of an older id below an existing edition is now a direct `olderIds` assertion; the early-return and order cases the finding also named were added in `395b0438f` (reviews/s806a-fill-medium.md #4)
 
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store
 

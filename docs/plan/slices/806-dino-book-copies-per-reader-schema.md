@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A5 done, A6's live fill waits for the owner's go; part B partly merged as PR #3055 (ba9b2d13f): B1 and B2 in, B3 and B4 built in PR #3070; part D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A5 done, A6's live fill waits for the owner's go; part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D open. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -91,7 +91,7 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 
 **B. No script deletes, and a closed book is blocked at once**
 
-*In progress: B1 and B2 merged as PR #3055 (ba9b2d13f, 2027-01-02) and read live the same day; B3 and B4 built in PR #3070 (2027-01-02), not merged yet. The owner's go for B3 (removing the code that deletes book files) was given on 2027-01-02 ("806 ok").*
+*Done: B1 and B2 merged as PR #3055 (ba9b2d13f, 2027-01-02) and read live the same day; B3 and B4 merged as PR #3070 (ba57ed9e8, 2027-01-02). What is left to check is under Not yet verified. The owner's go for B3 (removing the code that deletes book files) was given on 2027-01-02 ("806 ok").*
 
 **Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/r2-wrangler.mjs` (under 20 lines), `.github/scripts/check-no-store-deletes.mjs` (new) (over 20 lines), `.github/scripts/check-no-store-deletes.test.mjs` (new) (over 20 lines), `.github/scripts/check-hidden-packs.test.mjs` (under 20 lines), `.github/workflows/pr-gate.yml` (over 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories-cdn.test.mjs` (over 20 lines), `worker/files-gate.ts` (new) (over 20 lines), `worker/files-gate.test.mjs` (new) (over 20 lines), `worker/files-probe.ts` (removed), `worker/files-probe.test.mjs` (removed), `worker/stories-withdrawn.test.mjs` (new) (over 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
@@ -149,16 +149,7 @@ Part B (after the release's deploy; all read-only, nothing here writes). `FREE=b
 
 Part A:
 
-- 5 lines, moved to docs/plan/small-findings.md (`reviews/s806a-high.md` #5 was fixed before the merge)
-- `.github/scripts/check-hidden-packs.mjs:214` a book with editions is relaxed even when no edition covers today's `meta.json` (reviews/s806a-fill-high.md #2)
-- `.github/scripts/older-editions.mjs:158` an older state's package version comes from `book.json`, so it could pair that package with sounds of another build (reviews/s806a-fill-high.md #3)
-- `.github/scripts/older-editions.mjs:187` `sameFiles` compares the whole audio records, so today's own commit can stay as a candidate (reviews/s806a-fill-high.md #4)
-- `.github/scripts/older-editions.mjs:81` the bucket listing never reads `is_truncated` and its `fetch` has no timeout (reviews/s806a-fill-high.md #5)
-- `.github/scripts/check-hidden-packs.mjs:237` one wrangler process per edition file, one after another (reviews/s806a-fill-high.md #6)
-- `.github/scripts/fill-editions.mjs:69` `paid` is `access === 'paid'`, while the publisher's rule is "anything but free" (reviews/s806a-fill-high.md #7)
-- `.github/scripts/older-editions.mjs:103` readers added by the reader verdict are not in the committed record, so a gap can be reported where a working copy exists (reviews/s806a-fill-high.md #8)
-- `.github/scripts/older-editions.mjs:207` a book with one edition file from a normal publish never gets its older editions (reviews/s806a-fill-medium.md #3)
-- `.github/scripts/older-editions.test.mjs:143` the integration test of an older id below an existing edition is now a direct `olderIds` assertion; the early-return and order cases the finding also named were added in `395b0438f` (reviews/s806a-fill-medium.md #4)
+- 14 lines, moved to docs/plan/small-findings.md (`reviews/s806a-high.md` #5 was fixed before the merge)
 
 #### From review
 
