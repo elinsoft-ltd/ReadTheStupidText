@@ -6,6 +6,10 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 773: Dino: people who already have the free books keep them (item A7)
+
+- .maestro/dino/high-res-choice-tablet.yaml:23 (and high-res-choice-phone.yaml:24) still wait only 60 s for `StoryTile` after `clearState`, so a slow first start can fail the flow with no app fault; older than A7 (reviews/s773a7-medium.md #1)
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
 
 - src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)

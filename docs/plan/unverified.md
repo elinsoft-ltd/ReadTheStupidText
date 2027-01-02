@@ -350,7 +350,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
 - [cloud] Part A: needs an iOS simulator flow for the kept-book behaviour (switch to paid, restart, download again), which has not run on iOS (`dinoreader-ios-sim.yml`); only `ios-read-audio` ran on the simulator (run 52988867277, 2026-12-31, today's live list).
-- [phone] Part A, A6: `high-res-limited-then-wifi` then `high-res-swap-on-wifi` (tablet) have no pass: `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`, about 15 minutes on a quiet PC; raise the 60 s `StoryTile` wait first.
 - [phone] Part A, A6: `text-card-cut-lines` was not run: `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
 - [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not run; run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (`.github/scripts/fetch-shelf-packages.mjs <folder>`).
 - [phone] Part A, A6: every A6 flow again after the free list changes (the owner's go, C3); `full-shelf` downloads kept books without the hook and may need the same record then.
