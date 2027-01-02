@@ -24,6 +24,7 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 	private const double ContinueTextSize = 18;
 	private const double ContinueEdge = 4;
 	private const double ScrollFoot = 8;
+	private static readonly TimeSpan LoadLimit = TimeSpan.FromSeconds(5);
 
 	private readonly IServiceProvider _services;
 	private readonly Func<Task> _done;
@@ -40,6 +41,7 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 	private OnboardingShape? _shape;
 	private bool _shown;
 	private bool _left;
+	private bool _loaded; // false while the load runs: after LoadLimit, Continue goes on without the session
 
 	/// <param name="services">Where the phone's box, the lock and the mode come from.</param>
 	/// <param name="done">Runs once, after Continue has saved the ways: the route goes on to the next step.</param>
@@ -88,21 +90,32 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 		FoldState.Changed -= OnFoldChanged;
 	}
 
-	// The phone's faces and the passcode store are read once; Continue is live when that has ended, also when it failed (nobody is stuck on a store that cannot be read).
+	// The phone's faces and the passcode store are read once; Continue is live when that has ended, also when it failed, and after LoadLimit when neither answers (nobody is stuck in the first setup).
+	// A Continue pressed before the load ended saves no ways: the lock stays the hold and the sum, and the after-update page offers the choice later.
 	private async Task LoadAsync()
 	{
+		Task load = _session.LoadAsync();
 		try
 		{
-			await _session.LoadAsync();
+			_loaded = await LockWaysPlan.EndsWithinAsync(load, LoadLimit);
+			if (!_loaded)
+			{
+				await EnableContinueAsync();
+			}
+
+			await load;
 		}
 		finally
 		{
-			await MainThread.InvokeOnMainThreadAsync(() =>
-			{
-				_continue.IsEnabled = true;
-			});
+			_loaded = load.IsCompleted;
+			await EnableContinueAsync();
 		}
 	}
+
+	private Task EnableContinueAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+	{
+		_continue.IsEnabled = true;
+	});
 
 	private void OnFoldChanged() => Dispatcher.Dispatch(() =>
 	{
@@ -162,7 +175,7 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 			return;
 		}
 
-		bool mayGoOn = await _session.ContinueAsync(OperatingSystem.IsIOS() ? SumFirstAsync : null);
+		bool mayGoOn = !_loaded || await _session.ContinueAsync(OperatingSystem.IsIOS() ? SumFirstAsync : null);
 		if (!mayGoOn || _left)
 		{
 			return;

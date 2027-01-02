@@ -157,7 +157,7 @@ public sealed class OnboardingLockStepTests
         string control = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "LockWaysControl.cs"));
 
         Assert.Contains("View? belowCards = null, string? extraWarning = null)", control);
-        Assert.Contains("$\"{warning} {_extraWarning}\"", control);
+        Assert.Contains("LockWaysPlan.JoinSentences(warning, _extraWarning)", control);
         Assert.Contains("_warning.IsVisible = _session.FaceOffered;", control); // the sentence rides on the warning, so it shows where the warning shows
         Assert.Contains("LockWays_ChangeAnyTime", File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "AppResources.LockWays.cs")));
     }
@@ -167,6 +167,32 @@ public sealed class OnboardingLockStepTests
     {
         string continueAsync = Session[Session.IndexOf("public async Task<bool> ContinueAsync", StringComparison.Ordinal)..];
         Assert.Contains("await RunAsync(async () => mayGoOn = await ContinueStepsAsync(beforeFaceBox));", continueAsync);
+    }
+
+    // ---- A load that never ends, and the joined warning ----------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_load_that_never_returns_is_given_up_on_after_the_limit()
+    {
+        Assert.False(await LockWaysPlan.EndsWithinAsync(new TaskCompletionSource().Task, TimeSpan.FromMilliseconds(10)));
+        Assert.True(await LockWaysPlan.EndsWithinAsync(Task.CompletedTask, TimeSpan.FromMinutes(1)));
+        Assert.True(await LockWaysPlan.EndsWithinAsync(Task.FromException(new IOException()), TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
+    public void After_the_limit_Continue_goes_on_without_the_session_so_the_lock_stays_the_hold_and_the_sum()
+    {
+        string page = App("OnboardingLockPage.cs");
+
+        Assert.Contains("await LockWaysPlan.EndsWithinAsync(load, LoadLimit)", page);
+        Assert.Contains("bool mayGoOn = !_loaded || await _session.ContinueAsync(", page);
+    }
+
+    [Fact]
+    public void The_two_warning_sentences_join_with_a_space_except_after_a_Japanese_or_Chinese_full_stop()
+    {
+        Assert.Equal("One. Two.", LockWaysPlan.JoinSentences("One.", "Two."));
+        Assert.Equal("一。二。", LockWaysPlan.JoinSentences("一。", "二。"));
     }
 
     // ---- F1: the step on the path -------------------------------------------------------------------------------------------------------

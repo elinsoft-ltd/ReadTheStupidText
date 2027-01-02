@@ -96,7 +96,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 			}
 
 			string warning = AppResources.LockWaysWarning(name);
-			_warning.Text = string.IsNullOrEmpty(_extraWarning) ? warning : $"{warning} {_extraWarning}";
+			_warning.Text = string.IsNullOrEmpty(_extraWarning) ? warning : LockWaysPlan.JoinSentences(warning, _extraWarning);
 			_warning.FlowDirection = UiFlow.ForText(_warning.Text);
 			_warning.IsVisible = _session.FaceOffered;
 		}

@@ -80,6 +80,12 @@ public static class LockWaysPlan
         _ => new LockContinueChange(ways, Proceed: false, TrustFaces: false),
     };
 
+    /// <summary>Waits for <paramref name="load"/> at most <paramref name="limit"/>: true when it ended in time (also when it failed), false when it is still running. Setup's lock step never waits longer on a phone or a store that does not answer.</summary>
+    public static async Task<bool> EndsWithinAsync(Task load, TimeSpan limit) => await Task.WhenAny(load, Task.Delay(limit)) == load;
+
+    /// <summary>Two sentences as one text: a space between them, none after the Japanese and Chinese full stop.</summary>
+    public static string JoinSentences(string first, string second) => first.EndsWith('。') ? first + second : $"{first} {second}";
+
     /// <summary>The cards, in card order. The face card is left out when <paramref name="faceOffered"/> is false; the last switch left on is disabled.</summary>
     public static IReadOnlyList<LockWayCard> Cards(LockWays ways, bool faceOffered) =>
     [
