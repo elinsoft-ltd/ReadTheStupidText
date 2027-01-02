@@ -37,6 +37,14 @@ Open the store on the `duo-inner` emulator with both screens in use while the pr
 
 **Built, item 2:** `ApplyPricesNotice` (`StorePage.xaml.cs`) remembers whether each message was shown before and, when either one newly appears, sets `_lastDuoLine = null` before `ScheduleDuoLog()`, so the `[StoreDuo]` line is written again with the same text. A message that only goes away, or no change, still leaves a repeated line out. All inside `#if DEBUG`. Test: `StorePaneRulesTests.A_price_message_that_newly_appears_forgets_the_last_duo_line_in_debug_only` (fails without the change, passes with it). Item 2 stays unticked until the `duo-inner` emulator check on the PC.
 
-**Review:** (filled in below)
+## Review
+
+Cloud review medium (s824-medium.md): Important findings: 0.
+
+#### Small review findings (not fixed)
+
+- `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
+
+Not built here: the MAUI app, and `Shared.Windows.Tests` (`shared-windows-tests` needs Windows).
 
 **Verification:** `duo-inner` emulator with prices that fail, in English and Persian: a screenshot with the message on one screen, and the log line says the fold is clear with at least one message up.
