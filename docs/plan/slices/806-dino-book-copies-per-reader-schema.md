@@ -91,7 +91,9 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 
 **B. No script deletes, and a closed book is blocked at once**
 
-*In progress (2027-01-02), draft PR.*
+*In progress: B1 and B2 built (PR #3055, 2027-01-02); B3 and B4 open.*
+
+resume: B3 needs the owner's go in their own words: on 2027-01-02 auto mode ([Undermining Oversight]) refused a cloud session's edit that removed the delete code from `publish-store-books.mjs`, and it was not retried another way. Then B4 is wired into `pr-gate.yml`.
 
 **Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/r2-wrangler.mjs` (under 20 lines), `.github/scripts/check-no-store-deletes.mjs` (new) (over 20 lines), `.github/scripts/check-no-store-deletes.test.mjs` (new) (over 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories-cdn.test.mjs` (over 20 lines), `worker/files-gate.ts` (new) (over 20 lines), `worker/files-gate.test.mjs` (new) (over 20 lines), `worker/files-probe.ts` (removed), `worker/files-probe.test.mjs` (removed), `worker/stories-withdrawn.test.mjs` (new) (over 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
@@ -133,6 +135,18 @@ Android, iPhone and Windows share all of part D.
 Part A:
 
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
+
+Part B (after the release's deploy; all read-only, nothing here writes). `FREE=bee62232085d4c1ab50cdf574530f473` is a free book; take a paid id from `curl -s 'https://dinoreader.sirous.uk/api/stories?schema=latest'` (an item with `"access":"paid"`).
+
+- `curl -s -o /dev/null -w '%{http_code}\n' -I https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 200.
+- `curl -s -o /dev/null -w '%{http_code}\n' -r 100-199 https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 206 (resumed download).
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/$FREE/meta.json` gives 404.
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/00000000000000000000000000000000/story-v1.dino` gives 404 (unknown book).
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/<PAID id>/story-v1.dino` gives 404.
+- `curl --path-as-is -s -o /dev/null -w '%{http_code}\n' "https://files.elinsoft.co.uk/dinoreader/stories/$FREE/%2e%2e/<PAID id>/story-v1.dino"` gives 404.
+- `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 405.
+- `curl -s -o /dev/null -w '%{http_code}\n' -I "https://dinoreader.sirous.uk/api/stories/$FREE/download?v=36"` gives 200, with no `free_files fallback` line in the Worker log.
+- After the first publish run that withdraws a book `W`: `curl -s 'https://dinoreader.sirous.uk/api/stories?schema=latest' | grep -c "<W>"` gives 0, `https://dinoreader.sirous.uk/api/stories/<W>/cover` and `https://files.elinsoft.co.uk/dinoreader/stories/<W>/story-v<n>.dino` give 404.
 #### Small review findings (not fixed)
 
 Part A:
