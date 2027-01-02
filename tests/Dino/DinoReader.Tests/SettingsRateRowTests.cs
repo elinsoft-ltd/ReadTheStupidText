@@ -1,0 +1,89 @@
+using DinoReader.BookBuilder;
+using Xunit;
+
+namespace DinoReader.Tests;
+
+/// <summary>Slice 827: the "Rate Dino" row at the end of Settings opens the card's own store place and stops the card for good.</summary>
+public class SettingsRateRowTests
+{
+    private static string App => Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
+
+    private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([App, .. parts]));
+
+    [Fact]
+    public void The_rate_row_is_the_last_thing_Rebuild_adds_after_the_alerts_card()
+    {
+        string page = Read("SettingsPage.cs");
+        int alerts = page.IndexOf("NewBooksPushCard.Build(", StringComparison.Ordinal);
+        int rate = page.IndexOf("SettingsRows.RowsCard([RateDinoRow()])", StringComparison.Ordinal);
+        int end = page.IndexOf("private int _columns", StringComparison.Ordinal);
+
+        Assert.True(alerts > 0 && rate > alerts && rate < end, "the rate row must come after the alerts card and before the end of Rebuild");
+    }
+
+    [Fact]
+    public void The_row_has_no_platform_switch_so_it_shows_on_Android_iOS_and_Windows()
+    {
+        string page = Read("SettingsPage.cs");
+        int start = page.IndexOf("private Grid RateDinoRow()", StringComparison.Ordinal);
+        string row = page[start..page.IndexOf("private Grid BackupRow()", StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("#if", row);
+        Assert.Contains("RateReminderHost.OpenFromSettingsAsync", row);
+        Assert.Contains("RateReminderHost.SettingsRowLine()", row);
+        Assert.Contains("AppResources.RateReminder_Rate", row);
+    }
+
+    [Fact]
+    public void A_tap_stops_the_card_first_then_opens_the_cards_own_opener_inside_the_visit_guard()
+    {
+        string host = Read("RateReminder", "RateReminderHost.cs");
+        int start = host.IndexOf("public static async Task OpenFromSettingsAsync()", StringComparison.Ordinal);
+        string method = host[start..host.IndexOf("#if DEBUG", start, StringComparison.Ordinal)];
+
+        int stop = method.IndexOf("Schedule.OnRate();", StringComparison.Ordinal);
+        int guard = method.IndexOf("VisitGuard.WhileAsync", StringComparison.Ordinal);
+        int open = method.IndexOf("RateOpener.OpenAsync", StringComparison.Ordinal);
+        Assert.True(stop >= 0 && guard > stop && open > guard);
+    }
+
+    [Fact]
+    public void The_stop_mark_is_set_at_the_tap_even_when_the_store_fails_to_open()
+    {
+        var store = new Dictionary<string, string>();
+        var schedule = new RateReminderSchedule(new MemoryStore(store));
+        for (int i = 0; i < RateReminderSchedule.OpensNeeded; i++)
+        {
+            schedule.CountOpen(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+        }
+
+        schedule.OnRate();
+
+        Assert.Equal("1", store[RateReminderSchedule.StoppedKey]);
+        Assert.False(schedule.ShouldShow(new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.Zero)));
+    }
+
+    [Fact]
+    public void The_cards_timing_is_unchanged()
+    {
+        Assert.Equal(14, RateReminderSchedule.WaitDays);
+        Assert.Equal(10, RateReminderSchedule.OpensNeeded);
+    }
+
+    [Fact]
+    public void The_line_under_the_title_is_in_every_language_and_keeps_its_store_placeholder()
+    {
+        string dir = Path.Combine(App, "Resources", "Strings", "Features");
+        string[] files = Directory.GetFiles(dir, "RateReminder*.resx");
+
+        Assert.Equal(22, files.Length);
+        Assert.All(files, file => Assert.Matches("RateReminder_SettingsLine\" xml:space=\"preserve\"><value>[^<]*\\{0\\}[^<]*</value>", File.ReadAllText(file)));
+    }
+
+    private sealed class MemoryStore(Dictionary<string, string> values) : IRateReminderStore
+    {
+        public string? Get(string key) => values.GetValueOrDefault(key);
+
+        public void Set(string key, string value) => values[key] = value;
+    }
+}

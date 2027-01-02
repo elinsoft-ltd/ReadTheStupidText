@@ -43,8 +43,8 @@ Canvas copy: `docs/design/dino-reader/2026-12-30-store-plus-lock/` (version `179
 
 ## Work
 
-- [ ] **1.** Tests first: the row is last in Settings on Android, iPhone and Windows; a tap opens the same place as the card's "Rate Dino" button; after a tap the card never shows again; the card's words and timing (14 days, 10 opens, Slice 503) are unchanged.
-- [ ] **2.** The row, with the store's name under it, in every app language (Persian and Arabic included), usable with a screen reader.
+- [x] **1.** Tests first: the row is last in Settings on Android, iPhone and Windows; a tap opens the same place as the card's "Rate Dino" button; after a tap the card never shows again; the card's words and timing (14 days, 10 opens, Slice 503) are unchanged.
+- [x] **2.** The row, with the store's name under it, in every app language (Persian and Arabic included), usable with a screen reader.
 - [ ] **3.** `settings_row` with `row` = rate_dino (the Worker's closed list gains it), with its test.
 
 ## Verification

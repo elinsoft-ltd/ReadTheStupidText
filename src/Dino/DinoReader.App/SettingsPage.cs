@@ -152,6 +152,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 	private const string BooksAndBuyingId = "SettingsBooksAndBuying"; // Slice 399: the group's heading
 	private const string SubscriptionRowId = "SettingsSubscriptionRow";
 	private const string RestoreRowId = "SettingsRestoreRow";
+	private const string RateDinoRowId = "SettingsRateDinoRow";
 	private const string RedeemRowId = "SettingsRedeemRow";
 
 	private readonly IServiceProvider _services;
@@ -299,6 +300,7 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 		{
 			right.Add(NewBooksPushCard.Build(_services.GetRequiredService<ExternalActivityGuard>())); // Slice 470 P5: the new-book alerts switch, only where push exists
 		}
+		right.Add(SettingsRows.RowsCard([RateDinoRow()])); // Slice 827: the very last row of Settings
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] settings columns={_columns}");
 #endif
@@ -435,6 +437,10 @@ internal sealed class SettingsTab : ContentView, ICornerTabView
 
 	private Grid ReportProblemRow() =>
 		SettingsRows.NavRow(AppResources.ReportProblem_Title, null, () => ShowAsync(new ReportProblemPage()), _busy, automationId: ReportProblemRowId);
+
+	// Slice 827: opens the store's rating place the card's button opens, and stops the card for good.
+	private Grid RateDinoRow() =>
+		SettingsRows.BuyRow(AppResources.RateReminder_Rate, RateReminderHost.SettingsRowLine(), BuyingRowIcons.ExternalLink(), RateReminderHost.OpenFromSettingsAsync, _busy, RateDinoRowId);
 
 	private Grid BackupRow() => SettingsRows.NavRow(AppResources.Backup_Title, null, OpenAsync<BackupPage>, _busy);
 
