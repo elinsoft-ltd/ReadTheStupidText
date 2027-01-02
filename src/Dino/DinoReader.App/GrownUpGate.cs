@@ -8,10 +8,10 @@ public interface IGrownUpPage
 {
 }
 
-/// <summary>Asks a grown-up to pass the gate (hold, then an addition in digits) before anything that changes the library.</summary>
+/// <summary>Asks a grown-up to pass the gate (face or fingerprint, the passcode, or the hold and an addition in digits; Slice 826) before anything that changes the library.</summary>
 public sealed class GrownUpGate(GrownUpMode mode)
 {
-	/// <summary>Shows the gate over the current page and returns true only if the question was answered right. While the visit is open (unlocked) there is no second check on any path: it returns true at once and shows nothing (Slice 774 A4).</summary>
+	/// <summary>Shows the gate over the current page and returns true only if one of the ways opened it. While the visit is open (unlocked) there is no second check on any path: it returns true at once and shows nothing (Slice 774 A4).</summary>
 	/// <param name="navigation">Where the gate is shown.</param>
 	/// <param name="origin">Where it was opened from: the detail of the gate's three counts.</param>
 	public async Task<bool> RequestAsync(INavigation navigation, GateOrigin origin = GateOrigin.Other)
@@ -22,6 +22,7 @@ public sealed class GrownUpGate(GrownUpMode mode)
 		}
 
 		var page = new GatePage(ScreenReader.IsOn(), origin);
+		page.UseWays(LockWaysStore.Read()); // Slice 826: opens on the family's default way for every caller; nothing saved keeps the hold and the sum
 		await navigation.PushModalAsync(page, animated: false);
 		bool passed = await page.Result;
 		if (passed)

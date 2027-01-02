@@ -63,7 +63,8 @@ public interface IDeviceUnlock
     Task<DeviceUnlockResult> AskBiometricAsync();
 
     /// <summary>Asks for the phone's own code only (on Android 9 and 10 the phone's screen also takes a saved finger).</summary>
-    Task<DeviceUnlockResult> AskPhoneCodeAsync();
+    /// <param name="newPasscode">"Forgot the passcode?" asks: the box then says that a new Dino passcode comes next (the board PassForgot).</param>
+    Task<DeviceUnlockResult> AskPhoneCodeAsync(bool newPasscode = false);
 
     /// <summary>True when a face or finger was added or changed since <see cref="TrustCurrentAsync"/>. Always false where the phone cannot tell (Windows, a weak Android face unlock, nothing trusted yet).</summary>
     Task<bool> ChangedSinceTrustedAsync();

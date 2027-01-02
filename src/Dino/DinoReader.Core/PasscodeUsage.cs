@@ -18,6 +18,9 @@ public enum PasscodeWhere
     Setup,
     Update,
     Settings,
+
+    /// <summary>"Forgot the passcode?" on the lock itself (part D).</summary>
+    Lock,
 }
 
 /// <summary>
@@ -31,7 +34,7 @@ public static class PasscodeUsage
     public const string WaitEvent = "passcode_wait";
     public const string ShownEvent = "passcode_shown";
     public static readonly string[] Hows = ["made", "skipped", "changed", "reset", "left"];
-    public static readonly string[] Wheres = ["setup", "update", "settings"];
+    public static readonly string[] Wheres = ["setup", "update", "settings", "lock"];
 
     public static string SetDetail(PasscodeHow how, PasscodeWhere where) => $"{Hows[(int)how]}:{Wheres[(int)where]}";
 }

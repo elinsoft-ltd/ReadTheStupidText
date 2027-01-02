@@ -20,15 +20,15 @@ internal sealed partial class DeviceUnlockService
 		return DeviceUnlockRules.WindowsState(availability.ToString());
 	}
 
-	private partial Task<DeviceUnlockResult> PlatformAskBiometricAsync() => AskHelloAsync();
+	private partial Task<DeviceUnlockResult> PlatformAskBiometricAsync() => AskHelloAsync(FaceTitle);
 
-	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync() => AskHelloAsync(); // the same Hello box: it takes the PIN too
+	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync(string title) => AskHelloAsync(title); // the same Hello box: it takes the PIN too
 
 	private partial Task<string?> PlatformStampAsync() => Task.FromResult<string?>(null);
 
 	private partial Task<string?> PlatformTrustAsync() => Task.FromResult<string?>(null);
 
-	private static async Task<DeviceUnlockResult> AskHelloAsync()
+	private static async Task<DeviceUnlockResult> AskHelloAsync(string title)
 	{
 		if (Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window window)
 		{
@@ -37,7 +37,7 @@ internal sealed partial class DeviceUnlockService
 
 		IntPtr hwnd = WindowNative.GetWindowHandle(window);
 		bool hadFront = GetForegroundWindow() == hwnd;
-		UserConsentVerificationResult result = await UserConsentVerifierInterop.RequestVerificationForWindowAsync(hwnd, "Unlock Dino");
+		UserConsentVerificationResult result = await UserConsentVerifierInterop.RequestVerificationForWindowAsync(hwnd, title);
 		await BringBackToFrontAsync(window, hwnd, hadFront);
 		return DeviceUnlockRules.FromWindowsVerification(result.ToString());
 	}

@@ -108,7 +108,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 		CardHoldHint.Opacity = DesktopTips.IsWindows ? 1 : 0;
 		CardTypeHint.ShowCaption(AppResources.Gate_TypeEnterWindows, AppResources.Key_Enter);
-		CardScroll.Orientation = _questionStep ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
+		CardScroll.Orientation = _questionStep || _wayScreen ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
 		CardTitle.IsVisible = !_questionStep && !_screenReaderOn; // a screen reader's hold step is the Continue button alone
 		CardQuestion.IsVisible = _questionStep;
 		CardMessage.IsVisible = _questionStep;
@@ -177,7 +177,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		FoldScreen screen = _shape is { Card: true, Short: false } ? FoldState.Screen : FoldScreen.None; // the short card has no inner-screen frame and its parts are not centred
 		bool shortCard = _shape is { Short: true };
-		FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter, CardRingHost.Width, CardBackHost.Width, CardContinue.Width, GateLayout.PadColumns, shortCard ? GateLayout.ShortKeyGap : GateLayout.KeyGap);
+		FoldLayout.GatePlacement plan = FoldLayout.GatePlacementOf(screen, _windowSize.Width, _windowSize.Height, FoldState.Gutter, _wayScreen ? LockWayViews.DiscRoom(_shape ?? default) : CardRingHost.Width, CardBackHost.Width, CardContinue.Width, GateLayout.PadColumns, shortCard ? GateLayout.ShortKeyGap : GateLayout.KeyGap);
 		CardRingHost.TranslationX = plan.RingShift;
 		CardBackHost.TranslationX = plan.BackShift;
 		CardContinue.TranslationX = plan.ContinueShift;
@@ -186,6 +186,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		_cardGap = plan.KeyGap;
 		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeight : GateLayout.KeyHeight);
 		CardPad.TranslationX = plan.KeyShift;
+		PlaceWay(plan); // Slice 826: the other ways keep off the crease too
 		FitWords();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] gate book={(onBook ? "open" : "closed")} ringShift={plan.RingShift:0} keyColumns={_cardColumns}");
@@ -364,6 +365,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 			TakeKeyboard(); // back from under another page
 		}
 
+		StartWays();
 		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(StaleFocusRecheckMilliseconds), () => { if (_showing && shown == _showCount) { ClearStaleFocusUnlessKeyed(); } }); // and once more: the window can hand the focus over after the first dispatch ran
 	}
 
@@ -468,6 +470,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		if (!_closing)
 		{
 			_counts.Left();
+			_wayCounts.LeftTheLock();
 			_ = CloseAsync(false);
 		}
 	}
@@ -550,12 +553,13 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		ContinueButton.Unfocus();
 		CardBack.Unfocus();
 		CardContinue.Unfocus();
+		_wayButtons.ForEach(button => button.Unfocus());
 #if WINDOWS
 		// Unfocus() does not reliably take the WinUI focus off a Button (Slice 325 review): when it is still there, move the focus to the step's own panel, which holds no key of its own.
 		if (AnyButtonFocused())
 		{
 			bool card = _shape is { Card: true };
-			View target = card ? (_questionStep ? CardField : CardRingHost) : (_questionStep ? SheetField : HoldRingHost);
+			View target = _wayScreen ? (card ? CardWay : SheetWay) : card ? (_questionStep ? CardField : CardRingHost) : (_questionStep ? SheetField : HoldRingHost);
 			if (target.Handler?.PlatformView is Microsoft.UI.Xaml.UIElement element)
 			{
 				bool wasTabStop = element.IsTabStop;
@@ -569,11 +573,19 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	// True while the keyboard focus sits on Back to my books or Continue: Enter and Backspace then belong to that button.
 	// The pad keys are never keyboard tab stops on Windows and Android (see KeepOffTheTabOrder), so focus can only be on these two or nowhere, and a mouse click on a pad key never leaves the answer keys dead.
-	private bool AnyButtonFocused() => BackButton.IsFocused || ContinueButton.IsFocused || CardBack.IsFocused || CardContinue.IsFocused;
+	// Slice 826: the buttons of the other ways and "Forgot the passcode?" are Tab stops too.
+	private bool AnyButtonFocused() => BackButton.IsFocused || ContinueButton.IsFocused || CardBack.IsFocused || CardContinue.IsFocused || AnyWayFocused();
+
+	private bool AnyWayFocused() => _wayButtons.Exists(button => button.IsFocused);
 
 	// Types a key on the question step the way a pad press does (digits add, backspace removes one, Enter checks); false while the hold step shows.
 	private bool PressAnswerKey(string key)
 	{
+		if (PasscodeShown)
+		{
+			return PressPasscodeKey(key);
+		}
+
 		if (!_questionStep || _closing)
 		{
 			return false;
@@ -584,12 +596,12 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	}
 
 	// The ring is up on the hold step, in the card or the sheet; a screen reader's Continue button replaces it.
-	private bool HoldRingShown() => !_questionStep && (_shape is { Card: true } ? CardRingHost.IsVisible : HoldRingHost.IsVisible);
+	private bool HoldRingShown() => !_questionStep && !_wayScreen && (_ways is null || _flow is not null) && (_shape is { Card: true } ? CardRingHost.IsVisible : HoldRingHost.IsVisible);
 
 	// A key repeat on a held Space arrives as more starts: only the first one starts the ring, and none can restart it.
 	private bool StartKeyHold()
 	{
-		if (_closing || !HoldRingShown())
+		if (_closing || !HoldRingShown() || AnyWayFocused())
 		{
 			return false;
 		}
@@ -686,6 +698,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		QuestionStep.IsVisible = true;
 		SheetScroll.Orientation = ScrollOrientation.Vertical;
 		StepBarTwo.Color = DinoTokens.Get(DinoTokens.Brand);
+		HideOtherWays();
 		ShowCardStep();
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Landscape] gate mode={_shape?.Mode} step=sum cardWidth={_shape?.CardWidth}");
@@ -824,12 +837,11 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 		if (_challenge.Submit(value) == GateOutcome.Passed)
 		{
-			_counts.Passed();
-			_ = CloseAsync(true);
+			Proven(LockDoor.Sum);
 			return;
 		}
 
-		_counts.WrongAnswer();
+		_counts.WrongAnswer(LockDoor.Sum);
 		_answer = string.Empty;
 		ShowMessage(AppResources.Gate_NotQuite);
 		ShowQuestion();
@@ -877,8 +889,10 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 		_closing = true;
 		ResetHold();
+		StopWays();
 		try
 		{
+			await CloseMakingAsync();
 			await Navigation.PopModalAsync();
 		}
 		finally

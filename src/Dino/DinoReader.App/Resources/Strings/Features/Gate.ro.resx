@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>Cât face {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Nu chiar. Încearcă această întrebare.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Înapoi la cărțile mele</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Privește telefonul</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Deblochează cu {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} nu a funcționat</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Încearcă din nou sau deblochează altfel.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>Încearcă din nou {0}</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Față sau amprentă</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Deblochează cu fața sau amprenta</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Fața sau amprenta nu a funcționat</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Încearcă din nou fața sau amprenta</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Cod</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>O adunare</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Introdu codul tău</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Nu este codul corect. Încearcă din nou.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Așteaptă {0} s, apoi încearcă din nou.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Ai uitat codul?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Codul telefonului tău</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Introdu codul telefonului tău ca să arăți că ești tu</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Creează un cod nou pentru Dino</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Deblochează Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Se pregătește blocarea…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Se verifică codul tău…</value></data>
 </root>

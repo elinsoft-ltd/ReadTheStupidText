@@ -199,7 +199,12 @@ const originDetail = (value: unknown): boolean => emptyDetail(value) || oneOf(RE
 
 // Slice 826 part B: the Make a passcode page's counts; the word lists mirror PasscodeUsage.Hows and PasscodeUsage.Wheres in the app.
 const PASSCODE_HOWS = ["made", "skipped", "changed", "reset", "left"] as const;
-const PASSCODE_WHERES = ["setup", "update", "settings"] as const;
+const PASSCODE_WHERES = ["setup", "update", "settings", "lock"] as const; // lock: part D, "Forgot the passcode?"
+// Slice 826 part D: how the lock was opened or answered wrong (LockDoors.Names), what came after a failed face or fingerprint (LockWayCounts.FaceNexts), how "Forgot the passcode?" ended (LockWayCounts.ForgotEnds).
+const LOCK_METHODS = ["face", "passcode", "sum", "phone_code"] as const;
+const FACE_FAILED_NEXTS = ["retry", "passcode", "sum", "phone_code", "left"] as const;
+const PASSCODE_FORGOT_ENDS = ["phone_code", "sum", "cancelled"] as const;
+const gateDetail = (value: unknown): boolean => oneOf(GATE_ORIGINS, value) || pairDetail(GATE_ORIGINS, LOCK_METHODS)(value); // "<origin>:<method>"; released apps send the origin alone
 
 // Slice 352: "<left>:<right>", both halves on closed lists.
 const pairDetail = (left: readonly string[], right: readonly string[]) => (value: unknown): boolean => {
@@ -327,8 +332,10 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   reorder_cover_restored: { sources: [NO_BOOK], detail: emptyDetail }, // Slice 788
   lock_closed: { sources: [NO_BOOK], detail: detailIn(LOCK_CLOSE_DETAILS) },
   // Slice 774 part B: the grown-ups' gate; only where it was opened from, never the question or the answer typed.
-  gate_passed: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
-  gate_wrong_answer: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  gate_passed: { sources: [NO_BOOK], detail: gateDetail },
+  gate_wrong_answer: { sources: [NO_BOOK], detail: gateDetail },
+  gate_face_failed: { sources: [NO_BOOK], detail: detailIn(FACE_FAILED_NEXTS) }, // Slice 826 part D
+  passcode_forgot: { sources: [NO_BOOK], detail: detailIn(PASSCODE_FORGOT_ENDS) }, // Slice 826 part D
   gate_left: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up

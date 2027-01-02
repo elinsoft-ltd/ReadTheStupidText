@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>{0} به‌علاوهٔ {1} چند می‌شود؟</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>درست نبود. این یکی را امتحان کنید.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>برگشت به کتاب‌های من</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>به گوشی نگاه کنید</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>باز کردن قفل با {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} جواب نداد</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>دوباره امتحان کنید، یا قفل را جور دیگری باز کنید.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>دوباره با {0}</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>چهره یا اثر انگشت</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>قفل را با چهره یا اثر انگشت باز کنید</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>چهره یا اثر انگشت جواب نداد</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>دوباره با چهره یا اثر انگشت</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>رمز</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>یک جمع</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>رمز خود را وارد کنید</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>رمز درست نبود. دوباره امتحان کنید.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>{0} ثانیه صبر کنید، بعد دوباره امتحان کنید.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>رمز را فراموش کرده‌اید؟</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>رمز خود گوشی</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>رمز خود گوشی را وارد کنید تا معلوم شود شمایید</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>یک رمز تازه برای Dino بسازید</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>باز کردن قفل Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>در حال آماده کردن قفل…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>در حال بررسی رمز…</value></data>
 </root>

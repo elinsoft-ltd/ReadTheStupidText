@@ -167,11 +167,22 @@ internal static class UiUsage
 	/// <summary>Slice 774 part B: the counts of one showing of the grown-ups' gate opened from <paramref name="origin"/>; the gate page keeps it and says what happened, so an end counts once.</summary>
 	public static GateCounts GateCountsFor(GateOrigin origin) => new(origin, GatePassed, GateWrongAnswer, GateLeft);
 
-	/// <summary>Slice 774 part B: the gate was answered right. Every gate count carries only a <see cref="GateOrigins"/> name, never the question or what was typed.</summary>
-	public static void GatePassed(GateOrigin origin) => Record(UsageEventName.GatePassed, GateOrigins.NameOf(origin));
+	/// <summary>Slice 774 part B, Slice 826 D6: the gate was opened. The gate counts carry only a <see cref="GateOrigins"/> name and a <see cref="LockDoors"/> name, never the question or what was typed.</summary>
+	public static void GatePassed(GateOrigin origin, LockDoor method) => RecordLock(UsageEventName.GatePassed, GateCounts.Detail(origin, method));
 
-	/// <summary>Slice 774 part B: an answer was sent and it was wrong.</summary>
-	public static void GateWrongAnswer(GateOrigin origin) => Record(UsageEventName.GateWrongAnswer, GateOrigins.NameOf(origin));
+	/// <summary>Slice 774 part B: a sum or a passcode was sent and it was wrong.</summary>
+	public static void GateWrongAnswer(GateOrigin origin, LockDoor method) => RecordLock(UsageEventName.GateWrongAnswer, GateCounts.Detail(origin, method));
+
+	/// <summary>Slice 826 D6: the counts of a failed face or fingerprint and of "Forgot the passcode?", closed words only.</summary>
+	public static LockWayCounts LockWayCounts() => new(next => RecordLock(UsageEventName.GateFaceFailed, next), end => RecordLock(UsageEventName.PasscodeForgot, end));
+
+	private static void RecordLock(string name, string detail)
+	{
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[LockUsage] {name} {detail}"); // for a scripted check: a Debug build never sends the count itself
+#endif
+		Record(name, detail);
+	}
 
 	/// <summary>Slice 774 part B: the gate was left unanswered ("Back to my books", the system's Back or Esc).</summary>
 	public static void GateLeft(GateOrigin origin) => Record(UsageEventName.GateLeft, GateOrigins.NameOf(origin));

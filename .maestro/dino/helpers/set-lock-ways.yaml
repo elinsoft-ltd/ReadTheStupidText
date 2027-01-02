@@ -1,0 +1,34 @@
+# Slice 826 part D: sets the ways that open the grown-up lock and the answer of the phone's own box, through the Debug hooks device-unlock and lock-ways (a helper, run only through `runFlow: file: helpers/set-lock-ways.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# env: ON (face,passcode,sum or none), DEFAULT (one of them), CODE (set stores the test passcode 1 2 3 4, clear removes it, keep leaves it), UNLOCK (waits, matched, notmatched, cancelled, none, changed, nocode or off).
+# Android gets launch arguments with stopApp false, iOS the same hooks as openLink. Call it with the shelf on screen, never with the lock open: on iOS the "Open in Dino?" dialog would cover it.
+appId: uk.sirous.dinoreader.dbg
+name: Set the ways to open the lock (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: device-unlock
+            mode: ${UNLOCK}
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: lock-ways
+            "on": ${ON}
+            default: ${DEFAULT}
+            code: ${CODE}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: ${'dino-test://device-unlock?mode=' + UNLOCK}
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: ${'dino-test://lock-ways?on=' + ON + '&default=' + DEFAULT + '&code=' + CODE}

@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>Paljonko on {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Ei aivan. Kokeile tätä.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Takaisin kirjoihini</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Katso puhelintasi</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Avaa lukitus: {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} ei onnistunut</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Yritä uudelleen tai avaa lukitus toisella tavalla.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>Yritä uudelleen: {0}</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Kasvot tai sormenjälki</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Avaa lukitus kasvoilla tai sormenjäljellä</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Kasvojen tai sormenjäljen tunnistus ei onnistunut</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Yritä kasvoja tai sormenjälkeä uudelleen</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Pääsykoodi</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>Yhteenlasku</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Anna pääsykoodi</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Väärä pääsykoodi. Yritä uudelleen.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Odota {0} s ja yritä sitten uudelleen.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Unohtuiko pääsykoodi?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Puhelimen oma koodi</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Näytä, että se olet sinä: anna puhelimesi oma koodi</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Luo uusi Dino-pääsykoodi</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Avaa Dinon lukitus</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Lukitusta valmistellaan…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Pääsykoodia tarkistetaan…</value></data>
 </root>

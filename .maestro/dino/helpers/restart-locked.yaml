@@ -1,0 +1,12 @@
+# Slice 826 part D: kills the app and starts it again, so the visit is over and the shelf is locked (a helper, run only through `runFlow: file: helpers/restart-locked.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# It also proves that the saved ways and the passcode outlive a restart. The fake answers of the phone's box do not: the caller sets them again with set-lock-ways.yaml.
+appId: uk.sirous.dinoreader.dbg
+name: Restart with the shelf locked (helper)
+---
+- stopApp
+# launchApp-restart: the check needs a new process, so the app is killed and started again.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 120000

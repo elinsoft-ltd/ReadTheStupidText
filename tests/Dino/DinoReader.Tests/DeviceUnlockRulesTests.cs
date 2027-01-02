@@ -173,6 +173,7 @@ public sealed class DeviceUnlockRulesTests
     [InlineData("none", FakeUnlockMode.NoneSaved)]
     [InlineData("changed", FakeUnlockMode.Changed)]
     [InlineData("nocode", FakeUnlockMode.NoPhoneCode)]
+    [InlineData("waits", FakeUnlockMode.Waits)]
     [InlineData("off", FakeUnlockMode.Off)]
     public void The_hook_words_parse(string word, FakeUnlockMode expected) => Assert.Equal(expected, FakeUnlockModes.Parse(word));
 

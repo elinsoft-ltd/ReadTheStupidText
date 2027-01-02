@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>¿Cuánto es {0} más {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>No exactamente. Prueba con esta.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Volver a mis libros</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Mira tu teléfono</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Desbloquear con {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} no ha funcionado</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Inténtalo otra vez o desbloquea de otra forma.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>Probar {0} otra vez</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Cara o huella</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Desbloquea con tu cara o tu huella</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>La cara o la huella no ha funcionado</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Probar cara o huella otra vez</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Código</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>Una suma</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Escribe tu código</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>No es el código correcto. Inténtalo otra vez.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Espera {0} s e inténtalo otra vez.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>¿Has olvidado el código?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>El código de tu teléfono</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Escribe el código de tu teléfono para mostrar que eres tú</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Crea un código nuevo para Dino</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Desbloquear Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Preparando el bloqueo…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Comprobando tu código…</value></data>
 </root>
