@@ -196,6 +196,13 @@ test('publishReason: many 4xx lines never push out the API said or Ingestion API
   assert.equal(publishReason([...lines, ...fullKeys].join('\n')).reason.split(' | ').length, 6);
 });
 
+test('publishReason keeps the status line when an address ends the line above it (the cleaner takes that line\'s first word)', () => {
+  const raw = `Sending HTTP request GET https://madeup.example/apps/123\n${headers(1234, 504)}\nCould not retrieve your application`;
+  const { reason } = publishReason(raw);
+  assert.match(reason, /HTTP response headers after 1234ms - 504/);
+  assert.doesNotMatch(reason, /madeup|https?:/);
+});
+
 test('publishReason keeps the HTTP status line cleaned of addresses', () => {
   const raw = `${headers(5, 500)} from https://madeup.example/path?sig=${SIG}\nCould not retrieve your application at https://madeup.example/x`;
   const { reason } = publishReason(raw);

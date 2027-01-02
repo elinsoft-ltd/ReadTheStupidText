@@ -35,7 +35,7 @@ const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
 const KEY_LINE_RE = /Ingestion API|API said|can only update|in-progress submission|"?(?:message|details|code|target)"?\s*:/i;
 // Slice 839 E: a failed read of the application. Only a 4xx or 5xx status counts (a 2xx line is every good call); these lines are kept
 // after the lines above and at most MAX_FAULT_LINES of them, so many of them never push out the `API said` or `Ingestion API` line.
-const FAULT_LINE_RE = /Received HTTP response headers after \d+ms - [45]\d\d\b|Could not retrieve your application/i;
+const FAULT_LINE_RE = /HTTP response headers after \d+ms - [45]\d\d\b|Could not retrieve your application/i; // no leading "Received": an address ending the line above takes that first word (redactUrls)
 const MAX_KEY_LINES = 6;
 const MAX_FAULT_LINES = 2;
 const GENERIC_LINE_RE =/exception|error|fail/i;
