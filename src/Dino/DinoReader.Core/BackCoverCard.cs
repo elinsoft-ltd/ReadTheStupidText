@@ -124,17 +124,26 @@ public static class BackCoverCard
 /// <summary>The drawn back-cover picture at cover size, shifted so the crop sits a little above centre.</summary>
 public readonly record struct BackCoverPictureFrame(double Width, double Height, double OffsetY);
 
-/// <summary>Where the back-cover picture sits in its stage: filling it, with 40% of the cut from the top and 60% from the bottom (a head near the top stays in).</summary>
+/// <summary>Where the back-cover picture sits in its stage: the whole width when the stage is narrower than the picture's shape, else filling it with 40% of the cut from the top (a head near the top stays in).</summary>
 public static class BackCoverPicture
 {
     public const double AspectWidthOverHeight = 0.75; // the shipped pictures are 3:4
     public const double CutFromTop = 0.4;
 
-    /// <summary>The frame for a picture of the given width/height pixel aspect; zero or less means the shipped 3:4.</summary>
+    /// <summary>
+    /// The frame for a picture of the given width/height pixel aspect; zero or less means the shipped 3:4. A stage narrower than the picture's shape (a phone held upright) shows the
+    /// whole width, centred vertically over the fill behind it (Slice 832 item 4); any other stage is filled, with 40% of the cut from the top.
+    /// </summary>
     public static BackCoverPictureFrame Frame(double stageWidth, double stageHeight, double aspectWidthOverHeight = 0)
     {
         double aspect = aspectWidthOverHeight > 0 ? aspectWidthOverHeight : AspectWidthOverHeight;
-        double width = Math.Max(stageWidth, stageHeight * aspect);
+        if (stageWidth < stageHeight * aspect)
+        {
+            double wholeHeight = stageWidth / aspect;
+            return new BackCoverPictureFrame(stageWidth, wholeHeight, (stageHeight - wholeHeight) / 2);
+        }
+
+        double width = stageWidth;
         double height = width / aspect;
         return new BackCoverPictureFrame(width, height, -(height - stageHeight) * CutFromTop);
     }
