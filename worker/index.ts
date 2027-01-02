@@ -16,6 +16,8 @@ import { DINO_PATH_PREFIX, Product, assetPageFor, canonicalRedirect, handleDownl
 import type { ResolvedSite } from "./downloads";
 import { APP_CONFIG_KEY, RTST_APP_CONFIG_KEY, handleAppConfig, isAppConfigPath, parseAppConfig } from "./appconfig";
 import { handleCrash, isCrashPath } from "./crashes";
+import { handleAppleAdsSource, isAppleAdsPath } from "./apple-ads-source";
+import type { AppleAdsEnv } from "./apple-ads-source";
 import type { CrashesEnv } from "./crashes";
 import { handleEvents, handleRtstEvents, isEventsPath } from "./events";
 import type { EventsEnv, RtstEventsEnv } from "./events";
@@ -260,6 +262,8 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   if (isAppConfigPath(site.path)) return serveAppConfig(request, env, site);
   if (isEventsPath(site.path)) return serveEvents(request, env, site, ctx);
   if (isCrashPath(site.path)) return serveCrash(request, env, site, ctx);
+  // Slice 756 part B: Dino host only; the token in the body and Apple's reply are never stored or logged.
+  if (isAppleAdsPath(site.path)) return site.product === Product.DinoReader ? handleAppleAdsSource(request, { limiter: (env as AppleAdsEnv).APPLE_ADS_LIMITER }) : new Response("Not found", { status: 404 });
   if (isDownloadPath(site.path)) {
     return handleDownload(withPath(request, url, site.path), site.home);
   }

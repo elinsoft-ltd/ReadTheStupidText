@@ -141,6 +141,12 @@ public sealed class InstallCampaignRun(IInstallCampaignStore store, IInstallSour
 		}
 	}
 
+	/// <summary>
+	/// True only when a real remote config is held, says counts are on, and this launch was picked by the sample rate, besides the grown-up's switch. On iPhone the read is a send (the one-day token goes
+	/// to our server), so nothing is read before a config arrives, while telemetry is off remotely, or on a launch the sample left out; a later picked launch reads it (the <c>Fetched</c> handler runs it again).
+	/// </summary>
+	public static bool MayRead(bool enabled, bool configKnown, TelemetryConfig telemetry, double roll) => enabled && configKnown && telemetry.Enabled && UsageBatch.Samples(telemetry, roll);
+
 	/// <summary>True when counts are on but this launch was not picked by the sample rate: the one <c>install_source</c> is then settled unsent, since a later picked launch is weighted for it too.</summary>
 	public static bool NotPicked(bool configKnown, TelemetryConfig telemetry, double roll) => configKnown && telemetry.Enabled && !UsageBatch.Samples(telemetry, roll);
 
