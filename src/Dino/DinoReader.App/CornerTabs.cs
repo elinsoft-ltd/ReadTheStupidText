@@ -556,19 +556,23 @@ internal sealed partial class CornerTabs : Grid
 
 	private void BuildRail(Grid build)
 	{
+		// Slice 841: the four rows sit in a ScrollView that takes the height the foot leaves, so at a large text size on a short window the rows scroll and the foot is never drawn over them.
 		build.RowSpacing = _sizes.RailGap;
-		build.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		build.RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];
+		var rows = new Grid { RowSpacing = _sizes.RailGap, VerticalOptions = LayoutOptions.Start, RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)] };
 		for (int i = 0; i < TabCount; i++)
 		{
 			BuildRailItem(i);
-			build.Add(_roots[i], 0, i);
+			rows.Add(_roots[i], 0, i);
 		}
 
 		if (_sizes.TabHints)
 		{
 			_hintProbe = NewHintProbe();
-			build.Add(_hintProbe, 0, 0); // over the first row, smaller than it: it takes no room from the rows
+			rows.Add(_hintProbe, 0, 0); // over the first row, smaller than it: it takes no room from the rows
 		}
+
+		build.Add(new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows }, 0, 0);
 
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
@@ -577,7 +581,7 @@ internal sealed partial class CornerTabs : Grid
 		tip.SizeChanged += (_, _) => AskTipFitOnceBuilt(tip); // Slice 830 D3: what is really drawn is checked when the tip gets a size; one hide per key, so no loop
 		_tip = tip;
 		foot.Children.Add(tip);
-		build.Add(foot, 0, 5);
+		build.Add(foot, 0, 1);
 	}
 
 	private void BuildBarItem(int i)
