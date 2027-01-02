@@ -478,7 +478,7 @@ public partial class StorePage
 		bool gone = row.Error?.Kind == HttpErrorKind.NotFound;
 		PriceNotice notice = PriceNoticeNow();
 		return new BookPageInput(card, row.IsFree, IsIncludedHere(row.Item), bought, row.IsDownloading, row.State == StoreRowState.Failed, gone, monthly, BookPagePriceState.Of(notice, monthly), notice,
-			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item), TrialAvailable: snapshot.TrialAvailable); // Slice 648 E3 (rule 7); Slice 775 D3: the trial words follow the store's own answer
+			PreviewListed: row.Item.HasPreview, PreviewReachable: PreviewReachable(row.Item), TrialAvailable: snapshot.TrialAvailable, NeedsNewerApp: _client.NeedsNewerApp(row.Item)); // Slice 648 E3 (rule 7); Slice 775 D3: the trial words follow the store's own answer
 	}
 
 	// Slice 647's page-wide price notice, read the same way for the list's message and the book page (None while books are not sold).
@@ -507,10 +507,12 @@ public partial class StorePage
 		BookPreviewButton.IsVisible = plan.PreviewButton;
 		DrawBookPlusCard(plan);
 		BookKeepGoingTitle.IsVisible = plan.Main == BookMain.Buy || plan.DinoPlusButton;
+		DrawNeedsUpdate(plan); // Slice 806 D2: after every button's own visibility is set
+		CountPageNeedsUpdate(row, plan);
 		CountBookOfferState(row, plan);
 		DinoFonts.ApplyBoldTree(BookPage); // Slice 648 D item 3: title, buttons, headings and pills take the SemiBold face after their words are set
 #if DEBUG
-		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine}");
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[BookPage] draw id={row.Item.Id} main={plan.Main} price={plan.BuyPrice ?? "none"} plus={plan.DinoPlusButton} preview={plan.PreviewButton} plusPrice={plan.PlusMonthlyPrice ?? "none"} included={plan.IncludedLine} newerApp={plan.NeedsNewerApp}");
 #endif
 	}
 

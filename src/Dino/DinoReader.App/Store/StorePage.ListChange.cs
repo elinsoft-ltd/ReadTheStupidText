@@ -88,6 +88,7 @@ public partial class StorePage
 			DrawRows([.. ordered.Select(item => LiveRow(item, shown, changed, onShelf, newCover))]);
 		}
 
+		MarkReaders(); // Slice 806 D3: the shop's own columns hold nothing about the sound, so a change of it alone leaves every row "unchanged" and is asked for here
 		StartCovers([.. _allRows.Where(row => row.Cover is null || newCover.Contains(row))], visit);
 	}
 

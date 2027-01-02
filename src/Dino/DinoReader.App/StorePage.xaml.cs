@@ -659,6 +659,7 @@ public partial class StorePage : ContentView, ICornerTabView
 
 		CountShopStoryLanguage();
 		ApplyShopLanguageButtons();
+		MarkReaders(); // Slice 806 D3: a book can need a newer app in one language and not in the next
 		RenderHome();
 		DinoFonts.ApplyBoldTree(HomeStack); // as in RenderStore: the rebuilt headings and "See all" take the SemiBold face (All books and the book page bold their own)
 		RenderAllBooksIfOpen();
@@ -698,6 +699,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			foreach (StoreRow row in _allRows.ToList())
 			{
 				row.Apply(PlanHere(row.Item, onShelf.Contains(row.Item.Id)), IsIncludedHere(row.Item));
+				MarkReader(row);
 			}
 
 			ApplyPurchaseChrome();
@@ -1088,6 +1090,7 @@ public partial class StorePage : ContentView, ICornerTabView
 			}
 
 			row.Apply(PlanHere(row.Item, onShelf.Contains(row.Item.Id)), IsIncludedHere(row.Item)); // Get, On the shelf, Buy or a note, by the shelf and the store's answer (a failed download keeps Try again)
+			MarkReader(row);
 		}
 	}
 
@@ -1465,6 +1468,7 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		var row = new StoreRow(item, onShelf.Contains(item.Id));
 		row.Apply(PlanHere(item, onShelf.Contains(item.Id)), IsIncludedHere(item));
+		MarkReader(row);
 		return row;
 	}
 
@@ -1605,6 +1609,11 @@ public partial class StorePage : ContentView, ICornerTabView
 		if (product is null)
 		{
 			return;
+		}
+
+		if (await ReadOwnListBehindWaitAsync(row, AppResources.Wait_BuyingBook) == DownloadOutcome.Cancelled || KeptForNewerApp(row))
+		{
+			return; // Slice 806 D2: nobody pays for a book this app cannot read; a list that could not be read again leaves the buy as it always was
 		}
 
 		HideRestoreMessage(); // a buy changes what the last restore counted
@@ -2037,6 +2046,11 @@ public partial class StorePage : ContentView, ICornerTabView
 	// settleFirst false (the tour, which leaves the Store at once): the book is queued before any wait; the download waits for the purchase read itself.
 	private async Task GetAsync(StoreRow row, bool settleFirst = true)
 	{
+		if (KeptForNewerApp(row))
+		{
+			return; // Slice 806 D4: the one check behind Get, the download after buying, "Thank you!", a restore and the tour; the page and the card say why
+		}
+
 		row.SetState(StoreRowState.Downloading);
 		// The filters in use when Get was tapped, not when the download ends (Slice 134). Slice 776 part C: the Author filter is back, so the author value is real; the age value reads the new 1-5 and 6-9 filters through the same Age group.
 		bool ageFilterSet = _selection.Has(StoreFilterGroup.Age);
