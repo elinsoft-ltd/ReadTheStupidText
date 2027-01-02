@@ -290,4 +290,4 @@ Part B.
 
 - 20 lines, moved to docs/plan/small-findings.md (19 of parts A and B, and one for the stale comments in `BookSales.Kept.cs` named under *Not yet verified*). Two more lines were fixed by item A4 and not moved: `PRIVACY.md` now names `kept_free`, and `KeptFreeBooksTests.cs` ties the app's 4 ids to `worker/kept-free.ts`.
 - 1 line (item A6), moved to docs/plan/small-findings.md
-- .maestro/dino/high-res-choice-tablet.yaml:23 (and high-res-choice-phone.yaml:24) still wait only 60 s for `StoryTile` after `clearState`, so a slow first start can fail the flow with no app fault; older than A7 (reviews/s773a7-medium.md #1)
+- 1 line (item A7), moved to docs/plan/small-findings.md
