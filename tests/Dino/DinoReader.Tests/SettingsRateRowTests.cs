@@ -73,11 +73,11 @@ public class SettingsRateRowTests
     [Fact]
     public void The_line_under_the_title_is_in_every_language_and_keeps_its_store_placeholder()
     {
-        string dir = Path.Combine(App, "Resources", "Strings", "Features");
-        string[] files = Directory.GetFiles(dir, "RateReminder*.resx");
+        string[] languages = ["", ".ar", ".da", ".de", ".es", ".fa", ".fi", ".fr", ".hi", ".it", ".ja", ".ko", ".nb", ".nl", ".pl", ".pt", ".ro", ".ru", ".sv", ".tr", ".uk", ".zh"];
 
-        Assert.Equal(22, files.Length);
-        Assert.All(files, file => Assert.Matches("RateReminder_SettingsLine\" xml:space=\"preserve\"><value>[^<]*\\{0\\}[^<]*</value>", File.ReadAllText(file)));
+        Assert.All(languages, language => Assert.Matches(
+            "RateReminder_SettingsLine\" xml:space=\"preserve\"><value>[^<]*\\{0\\}[^<]*</value>",
+            Read("Resources", "Strings", "Features", $"RateReminder{language}.resx")));
     }
 
     private sealed class MemoryStore(Dictionary<string, string> values) : IRateReminderStore
