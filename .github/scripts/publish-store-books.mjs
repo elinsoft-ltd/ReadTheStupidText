@@ -35,9 +35,9 @@
  *   Previews (Slice 804 A): with --by-book, a paid book's free 2-page preview (`preview-v<n>.dino` at the settled story version and `preview-audio-<lang>-v<n>.zip` for every pack version its meta.json lists) is built where the
  *                        private bucket lacks it and uploaded there only (never the public copy) BEFORE that book's meta.json, in the same per-book step (also for a live book that is otherwise up to date). A preview that cannot be built or sent
  *                        leaves that book unpublished and named (the job ends red); the next book still goes. There is no limit of books per run.
- *   --delist             (dino-store.yml passes it on every run; the guards below make that safe) a live story whose content folder is gone loses its listing, i.e. its meta.json only (packages stay for installed copies).
+ *   --delist             (dino-store.yml passes it on every run; the guards below make that safe) a live story whose content folder is gone is withdrawn: its meta.json is marked `withdrawn`, every file stays (Slice 806: nothing here deletes a store file).
  *                        Only stories this pipeline manages (the live meta.json carries a contentHash) and whose id has no content folder at all (an invalid book is skipped, not delisted) are delisted.
- *                        The ids are logged first (the dry-run line), then deleted; more than MAX_DELETIONS ids, or half the live list, is refused (a broken checkout, not a deletion).
+ *                        The ids are logged first (the dry-run line), then marked; more than MAX_DELETIONS ids, or half the live list, is refused (a broken checkout, not a withdrawal).
  *
  * Usage: node publish-store-books.mjs [--dry-run] [--verify] [--delist] [--live-state <file>] [--root <store folder>] [--live-file <api json>]
  *   (no flag)   upload what is behind (with --delist, then delist what has no content folder); fails when CLOUDFLARE_API_TOKEN is unset
@@ -68,7 +68,7 @@ import { fileURLToPath } from 'node:url';
 import { isSoldOneByOne } from './books-sold-one-by-one.mjs';
 import { fetchOne, inParallel } from './fetch-live-audio-packs.mjs';
 import { HIDDEN, LINE_HIDDEN, hideBookText } from './hide-book-text.mjs';
-import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand, wranglerDeleteArgs } from './r2-wrangler.mjs';
+import { BUCKET_NAME, publishedStateFrom,wranglerArgs, wranglerCommand } from './r2-wrangler.mjs';
 
 export const STORE_API_URL = 'https://dinoreader.sirous.uk/api/stories';
 export const APP_CONFIG_URL = 'https://dinoreader.sirous.uk/api/app-config';
@@ -95,8 +95,6 @@ export const MAX_VERSION_BUMPS = 20;
 const CONTENT_ROOT = 'content/dino';
 const BOOK_FILE = 'book.json';
 const STORE_KIND = 'store';
-/** The kinds whose public files a run cleans when book.json makes the book paid: a paid starter that is not published in a run counts too (Slice 719). */
-const CLEANED_KINDS = [STORE_KIND, 'starter'];
 
 export const Outcome = { Upload: 'upload', UpToDate: 'upToDate', LiveNewer: 'liveNewer', Invalid: 'invalid', AudioGap: 'audioGap', NoAuthorNames: 'noAuthorNames' };
 
@@ -1096,7 +1094,7 @@ export function checkDeletionLimit(deletions, live) {
     }
 }
 
-/** Pure: the one object a delisting removes: meta.json (the Worker lists a folder only with it); the packages stay for installed copies. */
+/** Pure: the one object a delisting rewrites: meta.json, marked `withdrawn` (see withdrawnMetaText); every file stays. */
 export function delistKey(id) {
     return `${KEY_PREFIX}/${id}/${META_FILE}`;
 }
@@ -1318,12 +1316,6 @@ export async function storeSafeOf(args, env, fetchFn = fetch, wait = sleep) {
 // ---- Slice 570: free books also live in the public bucket `dino-free-files` (custom domain files.elinsoft.co.uk), which the Worker reads through the CDN ----
 
 export const FREE_BUCKET_NAME = 'dino-free-files';
-export const FREE_FILES_HOST = 'files.elinsoft.co.uk';
-export const FREE_FILES_ZONE = 'elinsoft.co.uk';
-const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
-const PURGE_BATCH = 30;
-const LIST_PAGE = 1000;
-const HTTP_NOT_FOUND = 404;
 
 /** Pure: `free` or `paid` from a meta.json text, as the Worker's parseAccess (worker/stories.ts): free only when `access` is absent, null or exactly `free`; any other value is paid. Null when it cannot be read. */
 export function accessOfMeta(metaText) {
@@ -1346,15 +1338,10 @@ export function freeWranglerArgs(upload) {
     return ['r2', 'object', 'put', `${FREE_BUCKET_NAME}/${upload.key}`, '--file', upload.path, '--remote', '--content-type', upload.contentType];
 }
 
-/** Pure: the story id of an object key under `dinoreader/stories/<id>/`, else null. */
-export function storyIdOfKey(key) {
-    return new RegExp(`^${KEY_PREFIX}/([0-9a-f]{32})/`).exec(key)?.[1] ?? null;
-}
-
 /**
  * Pure wrapper: `put(upload)` as before, plus the public copy. A FREE book's file goes to the public bucket right after its private put (so before meta.json, which is always last);
- * a failed copy is a warning only (the Worker falls back to the private bucket for a file the public one lacks). A PAID book copies nothing; its public files are deleted by `deletePaidPublicFiles`
- * BEFORE any upload of the run (so before its paid meta.json goes up). `readMeta(upload)` is the book's built meta.json text.
+ * a failed copy is a warning only (the Worker falls back to the private bucket for a file the public one lacks). A PAID book copies nothing. Public files left from when it
+ * was free stay there (Slice 806: nothing deletes store files); worker/files-gate.ts answers 404 for them once the paid meta.json is up. `readMeta(upload)` is the book's built meta.json text.
  */
 export function withPublicCopy(put, { putFree, readMeta, warn = console.warn }) {
     return (upload) => {
@@ -1376,60 +1363,8 @@ export function nextCursorOf(body) {
 }
 
 /**
- * The public bucket through the Cloudflare API (wrangler cannot list a bucket): `list(prefix)` -> keys (any non-2xx answer, a 404 too, throws), `remove(key)`,
- * `purge(keys)` (the CDN keeps a file for 30 days, so a deleted file is purged by URL; the zone is looked up by name; a failure throws). `fetchFn` is injectable.
- */
-export function freeBucketApi(env, fetchFn = fetch) {
-    if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) throw new Error('CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are both needed to list and delete the public files.');
-    const headers = { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' };
-    // The CDN purge needs Zone Read and Cache Purge on the free-files zone, which the upload token lacks: CI passes a separate CLOUDFLARE_PURGE_TOKEN for it.
-    const purgeHeaders = env.CLOUDFLARE_PURGE_TOKEN ? { ...headers, Authorization: `Bearer ${env.CLOUDFLARE_PURGE_TOKEN}` } : headers;
-    const bucket = `${CLOUDFLARE_API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/r2/buckets/${FREE_BUCKET_NAME}/objects`;
-    const call = async (url, init = {}, callHeaders = headers) => {
-        const response = await fetchFn(url, { headers: callHeaders, ...init });
-        return { status: response.status, ok: response.ok, body: await response.json().catch(() => null) };
-    };
-    return {
-        async list(prefix) {
-            const keys = [];
-            let cursor = null;
-            do {
-                const query = `prefix=${encodeURIComponent(prefix)}&per_page=${LIST_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
-                const answer = await call(`${bucket}?${query}`);
-                if (!answer.ok) throw new Error(`listing ${FREE_BUCKET_NAME} answered ${answer.status}`);
-                keys.push(...(answer.body?.result ?? []).map((object) => object.key));
-                cursor = nextCursorOf(answer.body);
-            } while (cursor !== null);
-            return keys;
-        },
-        async remove(key) {
-            const answer = await call(`${bucket}/${encodeURIComponent(key)}`, { method: 'DELETE' });
-            if (!answer.ok && answer.status !== HTTP_NOT_FOUND) throw new Error(`deleting ${key} from ${FREE_BUCKET_NAME} answered ${answer.status}`);
-        },
-        async purge(keys) {
-            const zone = await call(`${CLOUDFLARE_API}/zones?name=${FREE_FILES_ZONE}`, {}, purgeHeaders);
-            const zoneId = zone.body?.result?.[0]?.id;
-            if (!zone.ok || !zoneId) throw new Error(`zone ${FREE_FILES_ZONE} not found (${zone.status})`);
-            for (let start = 0; start < keys.length; start += PURGE_BATCH) {
-                const files = keys.slice(start, start + PURGE_BATCH).map((key) => `https://${FREE_FILES_HOST}/${key}`);
-                const answer = await call(`${CLOUDFLARE_API}/zones/${zoneId}/purge_cache`, { method: 'POST', body: JSON.stringify({ files }) }, purgeHeaders);
-                if (!answer.ok) throw new Error(`purging answered ${answer.status}`);
-            }
-        },
-    };
-}
-
-/** The same API, built on first use: a run with no paid or delisted book never needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for it. */
-export function lazyFreeBucketApi(env, fetchFn = fetch) {
-    let api = null;
-    const real = () => (api ??= freeBucketApi(env, fetchFn));
-    return { list: async (prefix) => real().list(prefix), remove: async (key) => real().remove(key), purge: async (keys) => real().purge(keys) };
-}
-
-/**
  * Pure (Slice 570): the public keys a book can have had, from what is known without a list: the cover, the current and the one-behind package, high-res and quick package (the backfill copies
- * those two versions) and every audio pack zip. `state` is `{ version, audio }` (a meta.json or a live list entry); an unknown or malformed field adds nothing. These are purged on every cleanup
- * even when the list is empty, so a purge that failed in an earlier run (after its delete succeeded) is redone.
+ * those two versions) and every audio pack zip. `state` is `{ version, audio }` (a meta.json or a live list entry); an unknown or malformed field adds nothing. Used by tools/dino/free-cdn/backfill.mjs.
  */
 export function knownPublicKeys(id, { version = null, audio = null } = {}) {
     const key = (name) => `${KEY_PREFIX}/${id}/${name}`;
@@ -1452,98 +1387,27 @@ export function knownStateOfMeta(metaText) {
 }
 
 /**
- * Deletes every public file of one book, then ALWAYS purges the CDN copies of every key it deleted plus `knownKeys` (even when the list was empty: a purge that failed last run left its files
- * deleted and still cached). Returns the keys deleted. Nothing here is best effort: a failed list (a 404 too, the bucket must exist), a failed delete or a failed purge throws. When a delete fails
- * midway, the purge still runs (for what was deleted and the known keys) and the delete error is then thrown.
+ * The books about to go up (`ids`) whose built meta.json cannot be read or is not a JSON object: free or paid is unknown, so their uploads are dropped from the run and each is an error; the other
+ * books go on. Returns `{ blocked, errors }`.
  */
-export async function deletePublicBook(id, api, knownKeys = []) {
-    if (id === null) return [];
-    const keys = await api.list(`${KEY_PREFIX}/${id}/`);
-    const deleted = [];
-    let failure = null;
-    for (const key of keys) {
-        try {
-            await api.remove(key);
-            deleted.push(key);
-        } catch (error) {
-            failure = error;
-            break;
-        }
-    }
-    if (deleted.length > 0) console.log(`removed ${deleted.length} file(s) of ${id} from ${FREE_BUCKET_NAME}`);
-    const toPurge = [...new Set([...deleted, ...knownKeys])];
-    if (toPurge.length > 0) await api.purge(toPurge);
-    if (failure !== null) throw failure;
-    return deleted;
-}
-
-/**
- * Slice 570: runs before any upload. Every paid book (`knownOf(id)` gives its known keys) has its public files deleted and its CDN copies purged first, on every run (an empty list is cheap,
- * the purge is redone), so the paid meta.json never goes up while a public copy exists and a failed cleanup is retried by the next run. Returns `{ blocked, errors }`: the ids whose cleanup failed
- * (their uploads are dropped from the run) and the errors.
- */
-export async function deletePaidPublicFiles(ids, api, consequence = 'nothing of it was published', knownOf = () => []) {
+export function blockUnknownAccess(root, ids) {
     const blocked = new Set();
     const errors = [];
     for (const id of ids) {
-        try {
-            await deletePublicBook(id, api, knownOf(id));
-        } catch (error) {
-            blocked.add(id);
-            errors.push(new Error(`public files of ${id} could not be deleted or purged, so ${consequence}: ${error.message}`));
-        }
+        const reason = unreadableMetaReason(root, id);
+        if (reason === null) continue;
+        blocked.add(id);
+        errors.push(new Error(`${id}: meta.json could not be read (${reason}), so its access is unknown and nothing of it was published`));
     }
     return { blocked, errors };
 }
 
-/**
- * Slice 570: a delisted book's public files are deleted and purged BEFORE its meta.json is removed. A failure keeps that book out of `removable` (it stays live, and the next run plans the
- * delisting again), so the files can never be left behind with the book gone from the live list. Returns `{ removable, errors }`.
- */
-export async function deleteBeforeDelisting(deletions, api) {
-    const known = (id) => knownPublicKeys(id, deletions.find((story) => story.id === id));
-    const { blocked, errors } = await deletePaidPublicFiles(deletions.map((story) => story.id), api, 'it was not delisted (retried next run)', known);
-    return { removable: deletions.filter((story) => !blocked.has(story.id)), errors };
-}
-
-/**
- * Slice 570: every book whose public files must be cleaned this run, as `{ targets, blocked, errors }`; `targets` maps the id to the keys known for it (purged even when the list is empty).
- * A target is (a) a folder of the built store folder (built or not, whatever its outcome) whose meta.json says paid, and (b) a store book or starter of the content folders that book.json makes paid and
- * that has no built folder this run (a book not rebuilt, or whose built folder is gone), so a free book turned paid is never missed. A folder whose meta.json cannot be read or parsed never
- * aborts the run: it is warned about and skipped (book.json still decides for it), unless that book is being published (`publishing`): its access is unknown, so it is blocked (its uploads
- * are dropped) and an error is returned.
- */
-export function planPaidCleanup(root, built, { publishing = new Set(), warn = console.warn, contentById = new Map(), live = [] } = {}) {
-    const targets = new Map();
-    const blocked = new Set();
-    const errors = [];
-    const liveKeys = (id) => knownPublicKeys(id, live.find((story) => story.id === id));
-    const paidByContent = (id) => { const content = contentById.get(id); return content !== undefined && CLEANED_KINDS.includes(String(content.info?.kind ?? '').toLowerCase()) && accessOf(content.info, content.stem).access === 'paid'; };
-    for (const { id } of built) {
-        const result = metaAccessOf(root, id);
-        if (result.access === null && publishing.has(id)) {
-            blocked.add(id);
-            errors.push(new Error(`${id}: meta.json could not be read (${result.reason}), so its access is unknown and nothing of it was published`));
-        } else if (result.access === null) {
-            warn(`::warning::${id}: meta.json could not be read (${result.reason}); its public files are cleaned only if book.json says paid`);
-        }
-        if (result.access === 'paid' || (result.access === null && paidByContent(id))) targets.set(id, [...knownPublicKeys(id, result.state), ...liveKeys(id)]);
-    }
-    const builtIds = new Set(built.map((book) => book.id));
-    for (const id of contentById.keys()) {
-        if (STORY_ID_PATTERN.test(id) && !builtIds.has(id) && paidByContent(id)) targets.set(id, liveKeys(id));
-    }
-    return { targets, blocked, errors };
-}
-
-/** `{ access, state, reason }` of one built folder's meta.json: `access` is `paid`, `free` or null (unreadable or not a JSON object). Never throws. */
-function metaAccessOf(root, id) {
+/** Why one built folder's meta.json does not say free or paid, or null when it does. Never throws. */
+function unreadableMetaReason(root, id) {
     try {
-        const text = readFileSync(join(root, id, META_FILE), 'utf8');
-        const access = accessOfMeta(text);
-        return access === null ? { access, state: {}, reason: 'not a JSON object' } : { access, state: knownStateOfMeta(text), reason: '' };
+        return accessOfMeta(readFileSync(join(root, id, META_FILE), 'utf8')) === null ? 'not a JSON object' : null;
     } catch (error) {
-        return { access: null, state: {}, reason: error instanceof Error ? error.message : String(error) };
+        return error instanceof Error ? error.message : String(error);
     }
 }
 
@@ -1604,13 +1468,6 @@ export function builtMetaOf(upload, read = readFileSync) {
         if (error?.code === 'ENOENT') return ''; // no meta.json beside the file (a refresh from another folder): access unknown, so no public copy
         throw error;
     }
-}
-
-function removeFromBucket(key) {
-    console.log(`Deleting ${BUCKET_NAME}/${key}`);
-    const result = runWrangler(wranglerDeleteArgs(key));
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`wrangler delete of ${key} exited with status ${result.status}.`);
 }
 
 /** Slice 806 B2: a book with no content folder is withdrawn: its live meta.json is read and written back with `withdrawn` (private bucket only, no public copy); no object is deleted. Throws when the live meta.json cannot be read. */
@@ -1834,8 +1691,8 @@ async function main() {
     }
     const io = bucketIo(root);
     checkDeletionLimit(deletions, live);
-    const { plan, uploaded, refreshed, errors } = await uploadGated(root, built, gated, { live, bucketAudio, cleanupContent: contentById }, io);
-    const delist = await delistGone(deletions, io);
+    const { plan, uploaded, refreshed, errors } = await uploadGated(root, gated, { live, bucketAudio }, io);
+    const delist = delistGone(deletions, io);
     errors.push(...delist.errors);
     writeSummary(summaryText(plan, uploaded, refreshed, delist.delisted));
     errors.push(...planErrors(plan, args));
@@ -1850,9 +1707,7 @@ function plannedDeletions(built, live) {
 /** The real bucket work behind uploadGated and delistGone (tests pass their own). */
 function bucketIo(root) {
     return {
-        api: lazyFreeBucketApi(process.env),
         put: withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf }),
-        remove: removeFromBucket,
         withdraw: withdrawInBucket, // Slice 806 B2
         packageExists: packageInBucket,
         packageSize: packageSizeInBucket,
@@ -1875,13 +1730,10 @@ export function gatePlan(root, built, { live, writerNames, contentById, storeSaf
     return refuseUnnamedWriters(audioChecked, live, (id) => builtMetaFor(root, id), writerNames); // Slice 776 A1
 }
 
-/** Cleans the paid books' public files, then uploads and refreshes what the gated plan says, from the built folders of `built` only. Returns `{ plan, uploaded, refreshed, errors }`. */
-export async function uploadGated(root, built, gated, { live, bucketAudio, cleanupContent }, io) {
-    const publishing = new Set(gated.filter((item) => item.outcome === Outcome.Upload).map((item) => item.id));
-    const paid = planPaidCleanup(root, built, { publishing, contentById: cleanupContent, live });
-    const cleanup = await deletePaidPublicFiles([...paid.targets.keys()], io.api, undefined, (id) => paid.targets.get(id)); // Slice 570: before any upload, so a paid meta.json never goes up while a public copy exists
-    const errors = [...paid.errors, ...cleanup.errors];
-    const plan = gated.filter((item) => !cleanup.blocked.has(item.id) && !paid.blocked.has(item.id));
+/** Uploads and refreshes what the gated plan says, from the built folders only; nothing in a store bucket is deleted (Slice 806). Returns `{ plan, uploaded, refreshed, errors }`. */
+export async function uploadGated(root, gated, { live, bucketAudio }, io) {
+    const { blocked, errors } = blockUnknownAccess(root, gated.filter((item) => item.outcome === Outcome.Upload).map((item) => item.id));
+    const plan = gated.filter((item) => !blocked.has(item.id));
     warnUnsentAudio(plan, root);
     const audioExists = (upload) => audioUploadExists(live, upload, bucketAudio); // Slice 265: the live list says which zips are in the bucket (none is downloaded to ask); Slice 281: a track is live only when the bucket's meta.json lists it (no request)
     const insideExists = await io.insideChecker(plan);
@@ -1903,16 +1755,12 @@ function runStep(step, errors) {
 }
 
 /**
- * Slice 806 B2: a book with no content folder is withdrawn FIRST (its meta.json is marked), so it is closed at once; the public host is gated on that mark (worker/files-gate.ts), so a
- * failed public cleanup (a purge token, a listing) can no longer keep a withdrawn book open. The old public cleanup that is still here runs afterwards, for the books just withdrawn, and
- * only reports its errors (B3 removes it).
+ * Slice 806 B: a book with no content folder is withdrawn: its meta.json is marked, which closes it at once, at the public host too (worker/files-gate.ts). Its files stay in both buckets.
+ * Returns `{ delisted, errors }`.
  */
-export async function delistGone(deletions, io) {
+export function delistGone(deletions, io) {
     const errors = [];
     const delisted = runStep(() => runDeletions(deletions, { withdraw: io.withdraw }), errors);
-    const done = new Set(delisted);
-    const cleanup = await deleteBeforeDelisting(deletions.filter((story) => done.has(story.id)), io.api);
-    errors.push(...cleanup.errors);
     return { delisted, errors };
 }
 
@@ -2312,8 +2160,7 @@ export async function publishBuiltBook(id, root, ctx, io) {
     if (removed.length > 0) throw new Error(`${id}: meta.json lists audio pack(s) ${removed.join(', ')} that are neither live nor built in this run, so nothing of it was published.`);
     const built = [{ id, version: JSON.parse(readFileSync(metaPath, 'utf8')).version }];
     const gated = gatePlan(root, built, ctx);
-    const own = new Map([...ctx.contentById].filter(([contentId]) => contentId === id));
-    const outcome = await uploadGated(root, built, gated, { ...ctx, cleanupContent: own }, io);
+    const outcome = await uploadGated(root, gated, ctx, io);
     return { ...outcome, errors: [...outcome.errors, ...planErrors(outcome.plan, ctx.args)] };
 }
 
@@ -2435,8 +2282,8 @@ export function byBookOutputs({ built, audioFailed, buildStatus, failed, left })
     return ['ran=true', `built=${built}`, `audio_failed=${audioFailed.join(' ')}`, `build_status=${buildStatus}`, `failed=${failed.join(' ')}`, `left=${left.join(' ')}`].join('\n');
 }
 
-/** What `publishBook` does with one book, in its order. `published` collects the ids that went up in this run. */
-function bookSteps(root, ctx, { readKeys, io, published }) {
+/** What `publishBook` does with one book, in its order. */
+function bookSteps(root, ctx, { readKeys, io }) {
     const bookBuilder = bookBuilderRunner(valueOf(ctx.args, '--build-errors'));
     const stageRoot = mkdtempSync(join(tmpdir(), 'audio-stage-'));
     const idOf = (book) => String(book.id).toLowerCase();
@@ -2444,11 +2291,7 @@ function bookSteps(root, ctx, { readKeys, io, published }) {
         fetch: bookPuller(readKeys),
         packs: (stem, pairs) => buildAudioPacks(stem, pairs, { bookBuilder, stageRoot, storeRoot: root }),
         build: (stem) => bookBuilder(['build', stem, '--live', valueOf(ctx.args, '--bucket-state')]),
-        publish: async (book) => {
-            const outcome = await publishBuiltBook(idOf(book), root, ctx, io);
-            published.add(idOf(book));
-            return outcome;
-        },
+        publish: (book) => publishBuiltBook(idOf(book), root, ctx, io),
         discard: (book) => rmSync(join(root, idOf(book)), { recursive: true, force: true }),
     };
 }
@@ -2541,14 +2384,6 @@ function previewStepFor(books, live, io, { bookBuilder, readKeys }) {
     };
 }
 
-/** The paid books (starters too) whose public files are cleaned every run although this run did not upload them. */
-async function cleanUnpublishedPaid(root, contentById, published, live, io) {
-    const rest = new Map([...contentById].filter(([id]) => !published.has(id)));
-    const paid = planPaidCleanup(root, [], { contentById: rest, live });
-    const { errors } = await deletePaidPublicFiles([...paid.targets.keys()], io.api, 'the next run retries it', (id) => paid.targets.get(id));
-    return errors;
-}
-
 /** `--by-book` (Slice 711 B): see the usage above. Delisting looks at every book; a book that was not built here is never written. */
 async function publishByBook(args, root) {
     if (args.includes('--dry-run')) throw new Error('--dry-run is not supported with --by-book, so nothing was published or delisted.');
@@ -2569,19 +2404,16 @@ async function publishByBook(args, root) {
     const deletions = args.includes('--delist') ? plannedDeletions([], live) : [];
     checkDeletionLimit(deletions, live);
     mkdirSync(root, { recursive: true });
-    const published = new Set();
-    const steps = bookSteps(root, ctx, { readKeys, io, published });
+    const steps = bookSteps(root, ctx, { readKeys, io });
     const result = await runByBook(bookOrder(books, behind), behind, { publishOne: (book, pairs) => publishBook(book, pairs, steps), outOfTime });
-    await finishByBook(root, result, { contentById, published, live, deletions }, io);
+    finishByBook(result, deletions, io);
 }
 
-/** After the last book: the other paid books' public files, the delistings, the summary and the outputs. */
-async function finishByBook(root, result, { contentById, published, live, deletions }, io) {
-    const errors = await cleanUnpublishedPaid(root, contentById, published, live, io);
-    const delist = await delistGone(deletions, io);
-    errors.push(...delist.errors);
-    errors.forEach((error) => console.log(`::error::${error.message}`));
-    if (errors.length > 0) result.failed.push('(public files or delisting)');
+/** After the last book: the delistings, the summary and the outputs. */
+function finishByBook(result, deletions, io) {
+    const delist = delistGone(deletions, io);
+    delist.errors.forEach((error) => console.log(`::error::${error.message}`));
+    if (delist.errors.length > 0) result.failed.push('(delisting)');
     writeSummary(summaryText(result.plan, result.uploaded, result.refreshed, delist.delisted));
     if (result.left.length > 0) writeSummary(`Out of time; not started in this run: ${result.left.join(', ')}. The daily run or a hand start continues.`);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${byBookOutputs(result)}\n`);

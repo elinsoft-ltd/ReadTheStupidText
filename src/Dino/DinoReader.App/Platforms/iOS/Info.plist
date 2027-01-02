@@ -118,6 +118,9 @@
 
 	<!-- The microphone is asked for only on the Record screen, behind the grown-up gate, when a parent records their own reading of a
 	     page (Slice 111). The recording stays on the device (and in a backup the grown-up makes) and is never uploaded. -->
+	<!-- Slice 826 part A: Face ID opens the grown-up lock when the parent turns it on. Dino never sees or stores a face; the phone answers yes or no. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock Dino with Face ID. Dino never sees or stores your face: the phone only answers yes or no.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A parent can record their own voice reading a page of a story. The recording stays on this device and is never uploaded.</string>
 </dict>
