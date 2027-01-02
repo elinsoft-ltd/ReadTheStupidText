@@ -28,11 +28,23 @@ onFlowComplete:
     # No clearState: iOS has none; a single-flow run installs the app fresh.
     arguments:
       cmd: skip-first-run
-      lang: fa
+      lang: en
 - extendedWaitUntil:
     visible:
       id: StoryTile
     timeout: 300000
+# skip-first-run lang= does not switch the screens on iOS; set-language does.
+- openLink: "dino-test://set-language?lang=fa&voice=0"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
 - openLink: "dino-test://rate-reminder?mode=reset"
 - extendedWaitUntil:
     visible: ".*Open in.*"
@@ -79,7 +91,7 @@ onFlowComplete:
     id: SettingsReportProblemRow
     below:
       id: SettingsRateDinoRow
-- assertVisible: "به داینو امتیاز بدهید.*باز کردن.*App Store.*"
+- assertVisible: ".*به داینو امتیاز بدهید.*باز کردن.*App Store.*"
 - takeScreenshot: ios827-settings-rate-row-fa
 - tapOn:
     id: SettingsRateDinoRow
