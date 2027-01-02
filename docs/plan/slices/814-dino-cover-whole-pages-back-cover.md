@@ -1,7 +1,7 @@
 ### Slice 814 — Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 **Product:** Dino
 
-*Built 2027-01-01, draft PR #3040, not merged: held until the owner has seen the cover pictures and says go (see "Hold before the merge"). Device checks on 2027-01-02; see Not yet verified.*
+*Built 2027-01-01, device checks 2027-01-02, merged 2027-01-02 (PR #3040) on the owner's "814 ok"; see Not yet verified.*
 
 **Go to build:** owner, 2027-01-01: "814! start it". The merge still waits for the owner's look at the cover screenshots (see "Hold before the merge").
 
@@ -91,7 +91,7 @@ Decision 184 records it. It replaces Slice 485 decision 3 (title and ending over
 - [x] **4. Events.** The five new events, each with a test for its moment, once, with its fields; the covers never count as pages read.
 - [x] **5. Test scripts.** The Maestro flows and VM checks that press "Next sentence" / "Previous sentence" or expect page 1 on opening; `dino-left-back.ps1` is rewritten for pages.
 
-Built 2027-01-01 in a cloud session, which did not build the app heads or run a flow or VM check; the device runs came on 2027-01-02 (below). Done 2027-01-02, after #3039 merged: the sentence about the cover counts is in `site/dino/privacy.html` and `STORE.md` (`PRIVACY.md` had it), and the effective date in `site/dino/privacy.html` and `PRIVACY.md` is 2 January 2027. Still to add: the same sentence and date in `elinsoft-ltd/elinsoft-site` (`src/pages/dino/privacy.astro`), with this merge; `privacy-in-step.yml` is red until that page is live.
+Built 2027-01-01 in a cloud session, which did not build the app heads or run a flow or VM check; the device runs came on 2027-01-02 (below). Done 2027-01-02, after #3039 merged: the sentence about the cover counts is in `site/dino/privacy.html` and `STORE.md` (`PRIVACY.md` had it), and the effective date in `site/dino/privacy.html` and `PRIVACY.md` is 2 January 2027. The same sentence and date go to `elinsoft-ltd/elinsoft-site` (`src/pages/dino/privacy.astro`) in its PR #36, merged with this one; `privacy-in-step.yml` is red until that page is live.
 
 #### Device checks (2027-01-02)
 
