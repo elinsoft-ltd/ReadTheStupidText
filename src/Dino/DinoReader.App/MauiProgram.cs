@@ -63,6 +63,7 @@ public static class MauiProgram
 		// Slice 278 part B: this registers the shared speech reader and voice services too, but nothing in Dino ever resolves them (ReadingSessionNeverAsksForASpeechEngineTests scans the sources for that).
 		builder.AddMobileSharedServices();
 		builder.Services.AddSingleton<ILanguageChangeNotifier, InertLanguageNotifier>(); // replaces the shared one (last registration wins): a language change must never start a voice pack download in Dino
+		builder.Services.AddSingleton<DinoReader.Core.IDeviceUnlock>(sp => MakeDeviceUnlock(sp.GetRequiredService<ExternalActivityGuard>())); // Slice 826 part A: the phone's own face, fingerprint or code box; no page uses it yet
 		// Slice 560: one Add<Area> per file in Registration/, in the order the registrations always had. A new feature adds its own file and one call here.
 		builder.Services
 			.AddReading()
@@ -121,12 +122,24 @@ public static class MauiProgram
 		DinoReader.Testing.DinoTestCommands.ChainTrialReminderHooks(); // Slice 777 part B: the day-5 reminder's set-ahead hook
 		DinoReader.Testing.DinoTestCommands.ChainBigShelfHooks(); // Slice 601: the big-shelf and main-stall hooks, and the stall meter's start
 		DinoReader.Testing.DinoTestCommands.ChainGateSolveHooks(); // Slice 638: the gate-solve hook
+		DinoReader.Testing.DinoTestCommands.ChainDeviceUnlockHooks(); // Slice 826 part A: the device-unlock hook (a fake answer from the phone's own box)
 		DinoReader.Testing.DinoTestCommands.ChainMusicDownloadHooks(); // Slice 656d: hold the music queue, fake a track's percent
 		CrashTestHook.Install(); // Slice 227: after the app's own Debug commands, so it chains onto them
 		DinoReader.Testing.StartupMarks.Mark("CreateMauiApp.End");
 		DinoReader.Testing.StartupMarks.Flush(); // Slice 631 item 1: the marks made so far are written now that the services exist
 #endif
 		return app;
+	}
+
+	// Slice 826 part A: the phone's own box; a Debug build wraps it so the device-unlock hook can give a fake answer.
+	private static DinoReader.Core.IDeviceUnlock MakeDeviceUnlock(ExternalActivityGuard guard)
+	{
+		DinoReader.Core.IDeviceUnlock real = new DeviceUnlockService(guard);
+#if DEBUG
+		return new DinoReader.Testing.TestableDeviceUnlock(real);
+#else
+		return real;
+#endif
 	}
 
 #if DEBUG && (ANDROID || IOS)

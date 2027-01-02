@@ -1,1 +1,2 @@
+"NSFaceIDUsageDescription" = "Face ID로 Dino 잠금을 해제합니다. Dino는 얼굴을 보거나 저장하지 않으며, 기기가 예 또는 아니요만 알려 줍니다.";
 "NSMicrophoneUsageDescription" = "부모님이 이야기 페이지를 직접 읽어 목소리를 녹음할 수 있어요. 녹음은 이 기기에만 저장되며 절대 업로드되지 않아요.";
