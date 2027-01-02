@@ -184,13 +184,15 @@ public partial class GatePage
 	// the new parts on top of each other. So every switch between the lock's screens measures again, once the current pass is over: each swapped part and everything above it up to the page.
 	private void MeasureAgain() => Dispatcher.Dispatch(() =>
 	{
-		foreach (View part in new View[] { HoldStep, QuestionStep, SheetWay, SheetOthers, CardBody, CardWay, CardOthers })
+		foreach (View part in new View[] { HoldStep, QuestionStep, SheetWay, SheetOthers, CardBody, CardWay, CardOthers, CardFoot })
 		{
 			for (Element? element = part; element is View view; element = view.Parent)
 			{
 				((IView)view).InvalidateMeasure();
 			}
 		}
+
+		FitScrolls(); // what swapped may have made the content taller or shorter than the room (Slice 830 part B batch 3)
 	});
 
 	private void Fill(ContentView host, View? content)

@@ -14,6 +14,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 {
 	// Slice 363, mock Missing States G1-G3: the card's sizes. Upright (G1, G2) padding 28 36 26; short (G3) padding 20 28 18.
 	private const int CardUprightRows = 4;
+	private const int ShortBodyRows = 4;
 	private const double CardRingSize = 150;
 	private const double CardShortRing = 110;
 	private const double CardUprightEyebrow = 14;
@@ -62,6 +63,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	public GatePage(bool screenReaderOn, GateOrigin origin)
 	{
 		_counts = UiUsage.GateCountsFor(origin);
+		TightButtonChrome.EnsureRegistered(); // before the keys and Back are built: their native minimum height goes
 		InitializeComponent();
 		// A modal page does not inherit the navigation page's direction: the number pad stays left to right.
 		FlowDirection = UiFlow.Screen;
@@ -74,6 +76,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardRingHost.SizeChanged += OnCreaseMeasureChanged;
 		CardBackHost.SizeChanged += OnCreaseMeasureChanged;
 		CardContinue.SizeChanged += OnCreaseMeasureChanged;
+		CardScroll.SizeChanged += OnScrollMeasureChanged; // Slice 830 part B batch 3: one scroll view per card and per sheet, vertical only when the content does not fit
+		SheetScroll.SizeChanged += OnScrollMeasureChanged;
 		_screenReaderOn = screenReaderOn;
 		ShowHoldAlternative(screenReaderOn);
 		CardHoldHint.LineHeight = DesktopTips.LineHeight(CardHintLineHeight);
@@ -231,16 +235,34 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			if (key.AutomationId is DeleteKeyId or OkKeyId)
 			{
-				key.FontSize = GateLayout.LineSize(key.Text, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
+				FitWordKey(key, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Slice 830 part B batch 4 (H2): a key's word (Delete, OK) is fitted from its measured width on the attached key, at the size in question and without the system's scale when it must shrink
+	/// (<see cref="LabelFit.LineFit"/>), so Windows at 225% no longer cuts its last letter. Not measurable yet (not attached): the letter-share estimate (<see cref="GateLayout.LineSize"/>) stands in, and the next size change fits again.
+	/// </summary>
+	internal static void FitWordKey(Button key, double full, double room, double scale)
+	{
+		string text = key.Text ?? string.Empty;
+		var fit = LabelFit.LineFit(full, text, room, (line, size, followSystem) =>
+		{
+			key.FontSize = size;
+			key.FontAutoScalingEnabled = followSystem;
+			return key.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		});
+		key.FontAutoScalingEnabled = !fit.Known || fit.FollowSystem;
+		key.FontSize = fit.Known ? fit.FontSize : GateLayout.LineSize(text, full, room, scale);
 	}
 
 	// Slice 363: only the mode (sheet, card, short card) and the card's width come from the size. The size comes through WindowShapeSeam.Effective first, which can shrink the height on Windows (900 wide gives 599), so the rule sees that height.
 	private void ApplyShape()
 	{
-		GateShape shape = OnboardingLayout.Gate(_windowSize.Width, _windowSize.Height);
-		// No fixed height cap: CardRoot (Container safe area + 24 dp padding) hands the card only the room left after the notch, the bars and its padding, so a tall card scrolls in that room.
+		GateShape shape = OnboardingLayout.Gate(_windowSize.Width, _windowSize.Height, TextScale());
+		Card.MaximumHeightRequest = GateLayout.CardMaxHeight(_windowSize.Height); // Slice 830 B, Slice 836: the card's scroll view always has a bound
+		// The card's height is bounded by the window (above) and by what CardRoot (Container safe area + 24 dp padding) hands it after the notch, so a tall card scrolls in that room.
 		if (shape != _shape)
 		{
 			_shape = shape;
@@ -302,6 +324,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
 		CardBody.RowDefinitions = [.. Enumerable.Range(0, CardUprightRows).Select(_ => new RowDefinition(GridLength.Auto))];
+		RequestFoot();
 		Place(CardHead, 0, 0, 1, 1);
 		Place(CardRingBox, 1, 0, 1, 1);
 		Place(CardField, 1, 0, 1, 1);
@@ -317,27 +340,102 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// G3: the ring left of the heading on the hold step; on the question step the question and field left and the number pad right, all inside the card.
 	private void PlaceShortBody(bool question)
 	{
-		CardBody.RowDefinitions = [new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto)];
+		// Slice 830 part B batch 2: two columns. The ring or the pad on one side; the words, the other ways and "Back to my books" on the other (the foot has its own scroll bound), so Back never depends on the pad's height.
+		// Decided here, when the body is placed for a step, a size or a door: the foot is moved between its two parents only when that differs, never in a layout pass of its own.
+		CardBody.RowDefinitions = [.. Enumerable.Range(0, ShortBodyRows).Select(_ => new RowDefinition(GridLength.Auto))];
 		CardPad.VerticalOptions = LayoutOptions.Center;
+		CardHead.VerticalOptions = LayoutOptions.Start;
+		RequestFoot();
 		if (question)
 		{
 			double padWidth = (GateLayout.PadColumns * GateLayout.ShortKeyWidth) + ((GateLayout.PadColumns - 1) * GateLayout.ShortKeyGap);
 			CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(padWidth))];
 			Place(CardHead, 0, 0, 1, 1);
 			Place(CardField, 1, 0, 1, 1);
-			Place(CardPad, 0, 1, 2, 1);
-			Place(CardTypeHint, 2, 0, 1, 2);
-			CardHead.VerticalOptions = LayoutOptions.End;
+			Place(CardPad, 0, 1, 3, 1);
+			Place(CardTypeHint, 3, 0, 1, 2);
 			CardField.HorizontalOptions = LayoutOptions.Start;
 			return;
 		}
 
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)];
-		Place(CardRingBox, 0, 0, 1, 1);
+		Place(CardRingBox, 0, 0, 2, 1);
 		Place(CardHead, 0, 1, 1, 1);
-		Place(CardHoldHint, 1, 0, 1, 2);
+		Place(CardHoldHint, 2, 0, 1, 2);
 		CardRingBox.HorizontalOptions = LayoutOptions.Start;
-		CardHead.VerticalOptions = LayoutOptions.Center;
+		CardRingBox.VerticalOptions = LayoutOptions.Center;
+	}
+
+	// The foot (the other ways and Back) stands in the words column of the short card's body, under the heading and the field, and is bounded so it scrolls by itself; on a way screen (the body is hidden) and on the other shapes it stays in the card's grid.
+	private bool FootInBody => _shape is { Short: true } && !_wayScreen;
+
+	// Review #4: the body is placed from OnSizeAllocated, a layout pass; a view is taken out of one parent and put in the other only after the pass (Dispatcher), never inside it. Grid placement and the bound are plain properties and apply at once.
+	private void RequestFoot()
+	{
+		if (CardFoot.Parent != (FootInBody ? CardBody : CardGrid))
+		{
+			Dispatcher.Dispatch(SettleFoot);
+			return;
+		}
+
+		SettleFoot();
+	}
+
+	// Works from the current state, so a request that was overtaken by another step or size still ends in the right place.
+	private void SettleFoot()
+	{
+		bool inBody = FootInBody;
+		Grid target = inBody ? CardBody : CardGrid;
+		if (CardFoot.Parent != target)
+		{
+			(CardFoot.Parent as Grid)?.Remove(CardFoot);
+			target.Add(CardFoot);
+		}
+
+		if (inBody)
+		{
+			Place(CardFoot, _questionStep ? 2 : 1, _questionStep ? 0 : 1, 1, 1);
+		}
+		else
+		{
+			Place(CardFoot, 2, 0, 1, 1);
+		}
+
+		MeasureAgain();
+	}
+
+	private void OnScrollMeasureChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(FitScrolls); // after the layout pass, never inside it
+
+	// Slice 830 part B batch 3 (H1): one scroll view holds the whole card and one the whole sheet. The sum and a way's screen always scroll; the hold step scrolls only when its content is taller than the room,
+	// so a press and hold never turns into a scroll where the step fits. Only the orientation changes here, no view is added or removed.
+	private void FitScrolls()
+	{
+		bool always = _questionStep || _wayScreen;
+		SetScroll(CardScroll, CardGrid, always, CardScrollRoom(), true);
+		SetScroll(SheetScroll, SheetStack, always, SheetScroll.Height, false);
+	}
+
+	// The room the card's scroll view has: the card's tallest (the window less its margins) less the card's own padding. Read from the window, never from the scroll view, which may already be as tall as its content.
+	private double CardScrollRoom() => Math.Max(0, Card.MaximumHeightRequest - Card.Padding.VerticalThickness);
+
+	// Slice 830 part B batch 4 (H1): a scroll view with Orientation Neither is not sized to its content on Windows (the hold card took the whole cap, half empty), so while the card does not scroll its height is pinned to the
+	// content's own (GateLayout.ScrollPin) and freed again when the content is taller than the room. Only properties change here, no view is added or removed, so it is safe after a layout pass.
+	private static void SetScroll(ScrollView scroll, View content, bool always, double room, bool pin)
+	{
+		bool shown = scroll.IsVisible && scroll.Width > 0 && room > 0;
+		double contentHeight = shown ? content.Measure(scroll.Width, double.PositiveInfinity).Height : 0;
+		bool needed = always || (shown && GateLayout.Overflows(contentHeight, room));
+		ScrollOrientation want = needed ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
+		if (scroll.Orientation != want)
+		{
+			scroll.Orientation = want;
+		}
+
+		double height = pin ? GateLayout.ScrollPin(needed, contentHeight) : -1;
+		if (Math.Abs(scroll.HeightRequest - height) > 0.5)
+		{
+			scroll.HeightRequest = height;
+		}
 	}
 
 	private static void Place(View view, int row, int column, int rowSpan, int columnSpan)
@@ -737,7 +835,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	private Button MakeDigitKey(string key)
 	{
-		var button = new Button
+		var button = new TightButton
 		{
 			AutomationId = KeyIdPrefix + key,
 			Text = NativeDigits.Shown(key, AppResources.BackCover_Digits),
@@ -755,7 +853,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// Delete (a word on no fill) and OK (brand once a digit is typed, see ShowAnswer).
 	private Button MakeWordKey(string key, string automationId, string text)
 	{
-		var button = new Button
+		var button = new TightButton
 		{
 			AutomationId = automationId,
 			Text = text,

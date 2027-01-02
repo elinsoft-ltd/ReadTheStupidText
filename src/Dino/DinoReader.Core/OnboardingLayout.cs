@@ -444,20 +444,26 @@ public static class OnboardingLayout
     public const double GateShortBelowHeight = 540;
 
     /// <summary>Size rule after review: under 540 high is the short card (G3) at any width; else 600 or wider is the card; else the bottom sheet (phone upright).</summary>
-    public static GateShape Gate(double width, double height)
+    public static GateShape Gate(double width, double height, double textScale = 1)
     {
         if (height < GateShortBelowHeight)
         {
-            return new GateShape(GateMode.ShortCard, Math.Max(0, Math.Min(GateShortCardWidth, width - (2 * GateCardMargin))));
+            return new GateShape(GateMode.ShortCard, Math.Max(0, Math.Min(GateShortCardWidth * GrowthFor(textScale), width - (2 * GateCardMargin))));
         }
 
         if (width >= SplitFromWidth)
         {
-            return new GateShape(GateMode.Card, Math.Max(0, Math.Min(GateCardWidth, width - (2 * GateCardMargin))));
+            return new GateShape(GateMode.Card, Math.Max(0, Math.Min(GateCardWidth * GrowthFor(textScale), width - (2 * GateCardMargin))));
         }
 
         return new GateShape(GateMode.Sheet);
     }
+
+    /// <summary>Slice 830 part B: the card grows with the system text size, so a word keeps its room, but never past this share of its normal width (the window still caps it).</summary>
+    public const double GateCardMaxGrowth = 1.6;
+
+    /// <summary>How much wider than normal the gate card is at this system text scale: 1 at 100% or less, in step with the text above it, at most <see cref="GateCardMaxGrowth"/>.</summary>
+    public static double GrowthFor(double textScale) => Math.Clamp(textScale <= 1 ? 1 : textScale, 1, GateCardMaxGrowth);
 
     /// <summary>Where the item at <paramref name="index"/> goes in a grid of <paramref name="columns"/> columns, filled row by row.</summary>
     public static GridCell CellOf(int index, int columns)

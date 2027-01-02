@@ -44,6 +44,46 @@ public static class GateLayout
 
     private const char FirstWide = '\u2E80'; // from here on Chinese, Japanese and Korean: a character is as wide as the font size
 
+    /// <summary>
+    /// Slice 830 part B and Slice 836: the tallest the card may be, so its scroll view always has a bound (a window, a phone held sideways, a tall tablet). The card is only as tall as its content up to this,
+    /// and what does not fit scrolls. Never negative.
+    /// </summary>
+    public static double CardMaxHeight(double windowHeight) => Math.Max(0, windowHeight - (2 * OnboardingLayout.GateCardMargin));
+
+    /// <summary>
+    /// Slice 830 part B batch 3: whether content <paramref name="contentHeight"/> tall does not fit a scroll view <paramref name="roomHeight"/> tall (a dp of slack for rounding), so the one scroll view of the card or
+    /// the sheet must scroll. There is no other scroll view inside it, so every part is reached by one swipe anywhere.
+    /// </summary>
+    public static bool Overflows(double contentHeight, double roomHeight) => roomHeight > 0 && contentHeight > roomHeight + 1;
+
+    /// <summary>
+    /// Slice 830 part B batch 4 (H1): the height request of the card's scroll view: its content's own height (rounded up) while it does not scroll, so the card is only as tall as its content on every step;
+    /// -1 (no request) when it scrolls or the content is not measured yet.
+    /// </summary>
+    public static double ScrollPin(bool scrolls, double contentHeight) => scrolls || !(contentHeight > 0) ? -1 : Math.Ceiling(contentHeight);
+
+    /// <summary>The share of <see cref="LetterWidth"/> a word really takes in the app's fonts on average: the estimate for where a word would break, not for a size that must surely fit.</summary>
+    private const double NaturalShare = 0.7;
+
+    /// <summary>
+    /// Slice 830 part B batch 3 (H2): whether the longest word of any of <paramref name="texts"/> is wider than <paramref name="room"/> when drawn at <paramref name="size"/> with the system text <paramref name="scale"/> times
+    /// as large, so a button holding it would break inside the word. Two buttons side by side stand one above the other then.
+    /// </summary>
+    public static bool WordBreaks(IEnumerable<string> texts, double size, double room, double scale) =>
+        room > 0 && texts.Any(text => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(word => word.Sum(WidthOf) * NaturalShare * size * Math.Max(1, scale) > room));
+
+    /// <summary>Slice 830 part B batch 2: the "Make a passcode" page is sideways (wider than tall and under this tall) when a phone is held on its side: the words and the foot then stand beside the pad.</summary>
+    public const double PasscodeSidewaysHeight = 500;
+    public const double PasscodeSidewaysKeyHeight = 44;
+
+    public static bool PasscodeSideways(double width, double height) => width > height && height > 0 && height < PasscodeSidewaysHeight;
+
+    /// <summary>The pad's key height on the passcode page: the sideways height keeps the dots and the whole pad in the room of a phone held sideways; upright keeps the design's <see cref="KeyHeight"/>.</summary>
+    public static double PasscodeKeyHeight(bool sideways) => sideways ? PasscodeSidewaysKeyHeight : KeyHeight;
+
+    /// <summary>Whether the card's content (its height when laid out in full) is taller than the room, so it must scroll.</summary>
+    public static bool NeedsScroll(double contentHeight, double windowHeight) => contentHeight > CardMaxHeight(windowHeight);
+
     /// <summary>The width the question has in this arrangement.</summary>
     public static double QuestionRoom(GateShape shape, double windowWidth) => shape.Mode switch
     {

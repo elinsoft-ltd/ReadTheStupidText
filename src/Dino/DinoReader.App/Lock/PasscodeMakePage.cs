@@ -45,7 +45,15 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly Label _message = new() { FontSize = 16, AutomationId = "PasscodeMessage", MinimumHeightRequest = 22, HorizontalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(MessageColour) };
 	private readonly HorizontalStackLayout _dots = new() { Spacing = DotGap, HorizontalOptions = LayoutOptions.Center, AutomationId = "PasscodeDots" };
 	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
-	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, HeightRequest = 52, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
+	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 52, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
+	private const double KeyGap = 9;
+	private readonly ScrollView _page = new(); // Slice 830 part B batch 3 (H1): the one scroll view of the page; nothing inside it scrolls by itself
+	private readonly VerticalStackLayout _leftStack = new();
+	private View? _centre;
+	private Grid? _root;
+	private View? _stepBar;
+	private View? _foot;
+	private bool _sideways;
 	private string _announced = string.Empty;
 	private int _claimed; // set before any await by the first of Continue, Skip or Back, so a second tap or a Back during the save does nothing
 	private bool _shown;
@@ -109,14 +117,84 @@ internal sealed class PasscodeMakePage : ContentPage
 		var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
 		if (_steps > 0)
 		{
-			grid.Add(StepBar(step), 0, 0);
+			_stepBar = StepBar(step);
+			grid.Add(_stepBar, 0, 0);
 		}
 
 		grid.Add(_title, 0, 1);
 		grid.Add(_sub, 0, 2);
-		grid.Add(Centre(), 0, 3);
-		grid.Add(Foot(), 0, 4);
-		return grid;
+		_centre = Centre();
+		grid.Add(_centre, 0, 3);
+		_foot = Foot();
+		grid.Add(_foot, 0, 4);
+		grid.Add(_leftStack, 0, 0); // only filled held sideways, when it holds the bar, title, subtitle and foot
+		Grid.SetRowSpan(_leftStack, 5);
+		_root = grid;
+		_page.Content = grid;
+		_page.SizeChanged += (_, _) => FillRoom();
+		return _page;
+	}
+
+	// The grid is at least as tall as the scroll view, so the foot stays at the bottom when everything fits; when it does not fit, the one scroll view scrolls the whole page.
+	private void FillRoom()
+	{
+		if (_root is { } root && _page.Height > 0 && Math.Abs(root.MinimumHeightRequest - _page.Height) > 0.5)
+		{
+			root.MinimumHeightRequest = _page.Height;
+		}
+	}
+
+	protected override void OnSizeAllocated(double width, double height)
+	{
+		base.OnSizeAllocated(width, height);
+		bool sideways = GateLayout.PasscodeSideways(width, height);
+		if (sideways != _sideways)
+		{
+			_sideways = sideways;
+			Dispatcher.Dispatch(ArrangeForCurrent); // after this layout pass: parts are moved between parents, never inside it
+		}
+	}
+
+	private void ArrangeForCurrent() => ArrangeFor(_sideways);
+
+	// Slice 830 part B batch 2: held sideways the words and the foot stand in the left column and the dots and the pad in the right one, so the pad is never squeezed by the bars above and the foot below.
+	// Slice 830 part B batch 3: both columns are in the page's one scroll view (no scroll view inside it), so a large text size or a long translation is reached by one swipe anywhere.
+	// Review #4: the parts are moved between the grid and the left stack only from a Dispatcher turn after the layout pass (see OnSizeAllocated).
+	private void ArrangeFor(bool sideways)
+	{
+		if (_root is not { } root || _foot is null)
+		{
+			return;
+		}
+
+		List<View> left = [.. new View?[] { _stepBar, _title, _sub, _foot }.OfType<View>()];
+		foreach (View part in left)
+		{
+			(part.Parent as Layout)?.Remove(part);
+		}
+
+		root.ColumnDefinitions = sideways ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] : [new ColumnDefinition(GridLength.Star)];
+		_leftStack.IsVisible = sideways;
+		foreach (View part in left)
+		{
+			if (sideways)
+			{
+				_leftStack.Children.Add(part);
+			}
+			else
+			{
+				root.Add(part, 0, part == _stepBar ? 0 : part == _title ? 1 : part == _sub ? 2 : 4);
+			}
+		}
+
+		if (_centre is { } centre)
+		{
+			Grid.SetColumn(centre, sideways ? 1 : 0);
+			Grid.SetRow(centre, sideways ? 0 : 3);
+			Grid.SetRowSpan(centre, sideways ? 5 : 1);
+		}
+
+		_pad.Arrange(3, KeyGap, GateLayout.PasscodeKeyHeight(sideways));
 	}
 
 	private View StepBar(int step)
