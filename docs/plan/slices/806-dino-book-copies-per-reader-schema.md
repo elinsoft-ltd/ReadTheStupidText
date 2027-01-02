@@ -150,6 +150,13 @@ Part A:
 
 #### From review
 
+Part B, batch 1 (PR #3055). No fixer report file was read; the fix was read in the commit.
+
+- review read: reviews/s806b-high.md findings 7/7 "Withdrawal still deletes public files first and depends on that delete succeeding"
+- review read: reviews/s806b-medium.md findings 3/3 "a failed public cleanup of a withdrawn book is reported once and never retried"
+- Applied: reviews/s806b-high.md #1 in `611870195` (withdraw first, the public cleanup only reports), confirmed by reviews/s806b-medium.md (0 important).
+- Small, not fixed: s806b-high.md #2 to #7 and s806b-medium.md #1 to #3 (the CLAUDE.md wording before B3 and B4 are done, `withdrawnAt` rewritten by a second withdrawal, no cache of the not-found verdict in `files-gate.ts`, a broad skip regex in `check-no-store-deletes.mjs`, the cleanup error text "retried next run" and a missing mixed-failure test; B3 removes the cleanup).
+
 Part A. Every important finding was applied; no fixer report file was read.
 
 - review read: reviews/s806a-high.md findings 9/9 "which drops listening tracks once an older edition is chosen"
