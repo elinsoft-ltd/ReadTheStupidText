@@ -89,6 +89,7 @@ internal static partial class DinoTestCommands
 			StorePage.ThankYouInTests = command.Flag(PurchasesHookPlan.ThanksKey); // Slice 775 part D: "Thank you!" shows in a Debug build only when the flow asks for it
 			sales.Purchases.MarkStale(); // the next listing asks the (new) store again
 			sales.Purchases.ForgetFinishingForTest(); // Slice 754 part D: a pretend purchase an earlier flow left unlisted is not this store's
+			sales.Purchases.ForgetTrialAnswerForTest(); // Slice 829 part D: the earlier store's trial answer is not this store's either
 			(switchable.Override as FakePurchases)?.Stop();
 			if (command.Get(ModeKey, string.Empty) != OnMode)
 			{
