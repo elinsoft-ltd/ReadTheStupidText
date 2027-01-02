@@ -17,7 +17,7 @@ public class LocalizedUiLatinStartTests
     // A bare name or key label (a single run, no sentence) or a data map: nothing to reorder.
     private static readonly HashSet<string> NameOnly =
     [
-        "Key_Enter", "Key_Esc", "StoryLanguages_NameMap", "Sub_Title", "BookPage_PlusName",
+        "Key_Enter", "Key_Esc", "StoryLanguages_NameMap", "Sub_Title", "BookPage_PlusName", "Gate_FaceId",
         "RateReminder_StoreGooglePlay", "RateReminder_StoreAppStore", "RateReminder_StoreMicrosoft",
     ];
 

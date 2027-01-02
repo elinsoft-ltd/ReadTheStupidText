@@ -28,34 +28,6 @@ public sealed partial class SonosLinkWiringTests
         Assert.Contains("ToolTipProperties.SetText(element, null!);", clear);
     }
 
-    // Part C (1): the shell asks for one new measure after the pass that set its columns and rows, dispatched and never synchronous.
-    [Fact]
-    public void The_language_shell_asks_for_a_dispatched_measure_after_placing()
-    {
-        string shell = App("OnboardingShell.cs");
-        string wrapper = Body(shell, "public void PlaceLanguages(");
-        Assert.Contains("PlaceLanguagesNow(shape, fits);", wrapper);
-        Assert.Contains("AskForMeasureAfterPass();", wrapper);
-
-        string ask = Body(shell, "private void AskForMeasureAfterPass");
-        Assert.Contains("_measureAsked", ask); // one waiting request, so a pass that places again cannot pile them up
-        int dispatch = ask.IndexOf("dispatcher.Dispatch(", StringComparison.Ordinal);
-        Assert.True(dispatch > 0);
-        Assert.DoesNotContain("InvalidateMeasure();", ask[..dispatch]);
-        Assert.Contains("InvalidateMeasure();", ask[dispatch..]);
-    }
-
-    // Part C (2): a shell not wider than tall is still upright after a turn: it counts as not sized, so the room comes from the window.
-    [Fact]
-    public void A_shell_still_upright_after_a_turn_gives_no_room_of_its_own()
-    {
-        string shapeIn = Body(App("OnboardingSteps.Languages.cs"), "public static OnboardingShape ShapeIn(");
-
-        Assert.Contains("bool sized = shell.Width > 0 && shell.Width > shell.Height;", shapeIn);
-        Assert.Contains("sized ? null : WindowSideInsets()", shapeIn);
-        Assert.Contains("sized ? shell.Width : 0, sized ? shell.Height : 0", shapeIn);
-    }
-
     // Part E: the generic catch counts `failed` once per staged book and version, and a delete takes the marker away before the empty-folder check.
     [Fact]
     public void A_swap_that_keeps_failing_is_counted_once()

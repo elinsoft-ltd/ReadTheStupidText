@@ -250,10 +250,8 @@ internal sealed class LanguageButtonGrid : Grid
 	public static OnboardingShape ShapeIn(Size window, OnboardingShell shell)
 	{
 		OnboardingShape shape = OnboardingLayout.LanguagesShape(window.Width, window.Height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
-		// Slice 838 part C: a shell that is not wider than tall is still upright after a turn, so it counts as not sized yet: 0, 0 and the window's insets (an unknown inset gives no room, as before).
-		bool sized = shell.Width > 0 && shell.Width > shell.Height;
-		double? sideInsets = sized ? null : WindowSideInsets(); // a sized shell has none of them
-		double width = OnboardingLayout.LanguageRoomWidth(window.Width, window.Height, sized ? shell.Width : 0, sized ? shell.Height : 0, sideInsets);
+		double? sideInsets = shell.Width <= 0 ? WindowSideInsets() : null; // a sized shell has none of them
+		double width = OnboardingLayout.LanguageRoomWidth(window.Width, window.Height, shell.Width, shell.Height, sideInsets);
 		return OnboardingLayout.WithLanguageRoom(shape, OnboardingShell.RightWidth(width, shape));
 	}
 
