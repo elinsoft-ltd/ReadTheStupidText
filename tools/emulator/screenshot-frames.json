@@ -233,5 +233,5 @@
   { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "preview-chip-en", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, English (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "preview-chip-fa", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Farsi (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
-  { "shot": "preview-chip-uk", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Ukrainian(Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" }
+  { "shot": "preview-chip-uk", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Ukrainian (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]
