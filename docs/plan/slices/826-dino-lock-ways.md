@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*In progress: part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A, B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part A merged as PR #3058 (017c826) and part C as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
@@ -124,7 +124,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 ## Work
 
 **A. The phone's own box on Android, iPhone and Windows**
-*Built 2027-01-02, not yet fully verified (see below).*
+*Built 2027-01-02, merged as PR #3058 (017c826); not yet fully verified (see below).*
 
 **Touches, part A:** `src/Dino/DinoReader.Core/DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/FakeDeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DeviceUnlock/` (new) (whole folder: the new service and its three platform files) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Info.plist` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/InfoPlist.strings` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/AndroidManifest.xml` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/ExternalActivityGuard.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** none
@@ -199,19 +199,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Skipped #6 (`reviews/826a-high.md`): "`PlatformAskPhoneCodeAsync` creates the `SecAccessControl` before the `CanEvaluatePolicy(DeviceOwnerAuthentication)` check that maps "no phone code" to `NotAvailable`." - small finding, not promoted to important (Slice 114)
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.Core/DeviceUnlock.cs:133 Android errors 5 (cancelled by the system) and 3 (timeout) map to `Error`, while Apple's system cancel maps to `Cancelled` (reviews/826a-high.md #4)
-- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:67 the change stamps from iOS 18 and before are compared as plain text, so an upgrade may give one false "changed" (reviews/826a-high.md #5)
-- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:47 the access control is created before the no-phone-code check (reviews/826a-high.md #6)
-- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:60 the texts of the phone's own boxes are hard-coded English on all three systems; a later part that shows them must pass resx text in (reviews/826a-high.md #7)
-- src/Dino/DinoReader.App/Platforms/iOS/Info.plist:121 the Face ID key sits between the microphone comment and its key (reviews/826a-high.md #8)
-- src/Dino/DinoReader.Core/FakeDeviceUnlock.cs:71 the fake in mode `changed` keeps answering "changed" after trust (reviews/826a-high.md #9)
-- tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs:177 A3 is tested with a guard written in the test, not on the service; the Info.plist test finds the repo by six `..` steps (reviews/826a-high.md #11)
-- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:108 `StartPrompt` catches only `Java.Lang.Exception` (reviews/826a-medium.md #2)
-- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:28 a Hello ask with no app window returns `Error` and writes no trace line (reviews/826a-check-hello.md #1)
-- src/Dino/DinoReader.Core/DeviceUnlock.cs:196 any explorer window except a folder window counts as the desktop, so Dino can take the front from one (reviews/826a-check-front.md #1)
-- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:107 a front window destroyed during the check reads as another app, so the refocus gives up with no trace line (reviews/826a-check-front.md #2)
-- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
-- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
+- 13 lines, moved to docs/plan/small-findings.md
 
 **B. The Dino passcode: stored safely, made and typed**
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `.claude/test-map.json` (generated)

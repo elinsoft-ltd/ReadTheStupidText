@@ -6,6 +6,22 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A)
+
+- src/Dino/DinoReader.Core/DeviceUnlock.cs:133 Android errors 5 (cancelled by the system) and 3 (timeout) map to `Error`, while Apple's system cancel maps to `Cancelled` (reviews/826a-high.md #4)
+- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:67 the change stamps from iOS 18 and before are compared as plain text, so an upgrade may give one false "changed" (reviews/826a-high.md #5)
+- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:47 the access control is created before the no-phone-code check (reviews/826a-high.md #6)
+- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:60 the texts of the phone's own boxes are hard-coded English on all three systems; a later part that shows them must pass resx text in (reviews/826a-high.md #7)
+- src/Dino/DinoReader.App/Platforms/iOS/Info.plist:121 the Face ID key sits between the microphone comment and its key (reviews/826a-high.md #8)
+- src/Dino/DinoReader.Core/FakeDeviceUnlock.cs:71 the fake in mode `changed` keeps answering "changed" after trust (reviews/826a-high.md #9)
+- tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs:177 A3 is tested with a guard written in the test, not on the service; the Info.plist test finds the repo by six `..` steps (reviews/826a-high.md #11)
+- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:108 `StartPrompt` catches only `Java.Lang.Exception` (reviews/826a-medium.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:28 a Hello ask with no app window returns `Error` and writes no trace line (reviews/826a-check-hello.md #1)
+- src/Dino/DinoReader.Core/DeviceUnlock.cs:196 any explorer window except a folder window counts as the desktop, so Dino can take the front from one (reviews/826a-check-front.md #1)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:107 a front window destroyed during the check reads as another app, so the refocus gives up with no trace line (reviews/826a-check-front.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
+
 ### Slice 773: Dino: people who already have the free books keep them (item A7)
 
 - .maestro/dino/high-res-choice-tablet.yaml:23 (and high-res-choice-phone.yaml:24) still wait only 60 s for `StoryTile` after `clearState`, so a slow first start can fail the flow with no app fault; older than A7 (reviews/s773a7-medium.md #1)
