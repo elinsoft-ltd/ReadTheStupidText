@@ -63,7 +63,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **A new install (iPhone, Windows):** install fresh, start it and wait for the shelf: `api_requests` shows no `stories` request from that device. Android is verified.
 - [phone] **Start time on the S21:** run the script of Slice 775 C1e under the PC lock, 23 and 200 books (part C: `reviews/s789c-probe/probe-db.mjs`): the shelf is drawn no later than 2311 and 2322 ms. Not run for part D.
 - [session] **Start time on Windows, like for like:** run `dino-start-time` in the same VM on the build before part D and on this build, with the same processor count (2, then 4) and a similar PC load, and compare the cold start and the warm median: this build is not slower.
-- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds.
+- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds. (live check 2027-01-02: unreachable: no `book_list_sync` row in `dino_usage` in the last 10 days)
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A) ([slice](slices/826-dino-lock-ways.md))
 - [owner] **You:** On a real iPhone, once the lock screens are built (part A has no screen, so there is nothing to try yet): a real Face ID and Touch ID match and failure; Face ID lockout after repeated failures and the fall to the phone's code; adding a second face or finger in iOS Settings and meeting the "another way once" ask.
