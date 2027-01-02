@@ -56,7 +56,7 @@ public sealed class BookDoorWiringTests
     [Fact]
     public void A_saved_list_that_failed_to_load_still_draws_the_closed_covers_and_is_read_again_in_the_background()
     {
-        Assert.Contains("public bool ListReadyNow => _liveListingRead || _savedList.IsSettled;", App("StoreClient.cs"));
+        Assert.Contains("public bool ListReadyNow => _liveListingRead || _books.IsSettled;", App("StoreClient.cs"));
         Assert.Contains("GetRequiredService<ShelfAudioPacks>().ListStillToRead", App("GalleryPage.Arrivals.cs"));
     }
 
