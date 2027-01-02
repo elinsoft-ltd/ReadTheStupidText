@@ -1,9 +1,9 @@
 ### Slice 814 — Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 **Product:** Dino
 
-*Planned 2027-01-01, not started. The owner gives the go to build and, later, the go to merge (see "Hold before the merge").*
+*Planned 2027-01-01; the owner gave the go to build the same day. The go to merge comes later (see "Hold before the merge").*
 
-**Needs owner:** say "build 814"; the plan was approved on 2027-01-01 ("plan it"), the question "shall I start building Slice 814 now?" has no answer yet. Remove this line with the answer.
+**Go to build:** owner, 2027-01-01: "814! start it". The merge still waits for the owner's look at the cover screenshots (see "Hold before the merge").
 
 **Untried:** none
 

@@ -1,6 +1,8 @@
 ### Slice 771 — Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name
 **Product:** Dino
 
+**Now (2027-01-01):** part G's parser fix (G3) is built, PR #3038; left here: the counted real play after it is live (*Not yet verified*). The other waits are as below.
+
 **Checked 2026-12-31 about 12:15 UTC (plan cleanup): keep open.** Left here: a real Sonos play that is counted (part G; `dino_usage` holds no `sonos` `book_listened` row and no report since the `no_id` one of 2026-12-30 16:53:34Z), with a parser fix if it is skipped again. D3's page words, D4 and D5's rule-on cases wait on the public phone stores (App Store 1.150.6, Play 1.150.18; neither holds db5c707f3) and are now a *Watch* line in `plan.md`. Since the lines below were written: `dino-v1.152.0` to `1.152.3` are released and hold parts C and G (1.152.3 went to TestFlight and Play's internal track, release-dino run 52885498773); part D's Worker change (D1) is live, since its merge precedes the 15:32Z Worker deploy of 2026-12-30.
 
 *In progress (2026-12-30): part A done; part B merged as PR #2796 (5e4e13367); part E done, PRs #2795 (0df5a0ec9) and #2807 (336e4467d); part C merged as PR #2801 (939845633), released in dino-v1.151.0; part D: D1 and D2 done, D3's texts and clips done (PR #2823); part F live (PR #2835); part G merged as PR #2838 (db5c707f3), its Worker half live, its app half in the next Dino release; D3's page words, D4 and D5 open, see `resume:`.*
@@ -173,6 +175,8 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
 **Live since 13:32:43Z, 2026-12-30** (PR #2835, 854c360b2; Workers Builds run of `main` through its deploy hook, success). Real Sonos and S21, dino 1.150.16, 13:50Z to 14:01Z, `reviews/s771-f4/`: F1 works, Reauthorize now gets its link code and opens Dino. F3 named the cause of the missing counts, see G2.
 
 **G. Reauthorize ends in Sonos on Android, and the plays are counted**
+
+*G1 and G2 merged as PR #2838; G3 built (2027-01-01, PR #3038). Left: the real play on the Sonos, under *Not yet verified*; it can pass only once G3's Worker change is live.*
 **Touches, part G:** `src/Dino/DinoReader.Core/SonosLink.cs` (under 20 lines), `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/*Sonos*.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Sonos.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/SonosLinkTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs` (under 20 lines), `worker/sonos-reporting.ts` (over 20 lines), `worker/sonos-reporting.test.mjs` (over 20 lines), `worker/sonos/media.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 **Waits for:** F (uses its link code without a state and its skip reasons)
 
@@ -182,7 +186,14 @@ Found by D5's first run on the real Sonos (2026-12-30, Workers Logs 12:55Z to 13
 - [x] **G2.** Count the plays. Confirmed cause: Sonos's reports carry no `objectId` or `id`, only `mediaUrl`, `type`, `positionMillis`, `positionMillisAtSegmentStart`, `durationPlayedMillis` and `timeSincePlaybackMillis`, so a finished book was skipped as `no_id`. With no id, read the book and language from `mediaUrl` when it is on one of our hosts and is either our media address (the path `mediaUrl` in `worker/sonos/smapi.ts` builds) or a listed book's own listening address (the catalogue's `listenUrl`, whatever its `v` and `t`), with or without the `/dino` prefix; any other address stays `no_id`. The listening address was added by this session, 2026-12-30, because a free book gets that address while "Sonos needs Plus" is off. These reports have no `reportId` either, so a report sent twice must still give one row: say in the code what tells a repeat from a second play. The address is never logged.
   - **Built (2026-12-30):** as above. Sonos's documentation names no resend, so without a `reportId` a report of the same book with the same `durationPlayedMillis`, `positionMillis` and `positionMillisAtSegmentStart` is a repeat for as long as that play lasted (a speaker cannot finish the same length again sooner). Limits: a later repeat, or one at another data centre, counts again; two homes that end the same book with the same three numbers in that time at one data centre count once. What a real player writes in `mediaUrl` has not been seen (only the field's name was logged). Sonos's own example for a service is `x-sonosapi-hls-static:<item id>?sid=..`, for an HLS track; the form for a plain sound file like ours is not documented, so none is read into a book and such a report stays `no_id`. The log line now also names the kind of each address, from a closed list (`media=ours|our_host_other_path|foreign_http|sonos_scheme|other|none`), so the next play on the real Sonos after this is live shows which it is.
 - [ ] **G3.** (added 2027-01-01 by Slice 815, from board card `slice-771/bug-sonos-report-no-id`) Count a real player's report. A real report was still skipped as `no_id` after the fix of G2 (82720697b, 2026-12-30 16:53:34Z; `D:/ReadTheStupidText-worktrees/reviews/s771-f4/results.txt`). Likely the player writes an address in `mediaUrl` that `worker/sonos-reporting.ts` does not accept. Read the `media=` word of the `sonos report` log line for one real play, accept that form with a test, and change nothing on a guess.
-  - **Check:** one free and one paid book played to the end on the real Sonos, when nobody is using it, give one `book_listened` row each.
+  - **Cause read live (2027-01-01):** Workers Logs hold 8 reports since G2 went live (2026-12-30 16:51Z to 2027-01-01 17:45Z, 4 of them `final`), every one `media=sonos_scheme` with the same fields as before.
+  - **The form, read from the real speaker's own queue (2027-01-01 23:46Z, a book added to the end of the queue, not played, and removed again; `reviews/s771-g3/results.txt`):** `x-sonos-http:track%3aen%3a<32 hex story id>.mp4?sid=1812&flags=8232&sn=<n>`, `protocolInfo` `sonos.com-http:*:audio/mp4:*`. So: the scheme `x-sonos-http:`, then our own item id (`trackId` in `worker/sonos/catalogue.ts`) percent-encoded with small letters, then `.mp4`, then a query.
+  - **Build:** with no `objectId` or `id`, a `mediaUrl` of exactly that form gives the item id: take the part before the query, drop the `.mp4` end, decode it (capital or small hex; a broken escape gives no id and never throws), and let `findTrack` decide whether it is a book. Every other `x-sonos...` form (the HLS one too, never seen for our books) stays skipped as `no_id` and logged as `sonos_scheme`; so does an address of that form that does not name one of our tracks (an id without our `track:` start is another service's). The address, its `sid` and its `sn` are still never logged or stored. A report read this way counts like any other: once for a repeat with the same play marks, not under 30 s, capped at the book's length. Update the comments that say the form is not known, the two tests that now expect a skip for it, and the `no_id` words in `docs/analytics/events.md`.
+  - **Built (2027-01-01):** `worker/sonos-reporting.ts` reads `x-sonos-http:<encoded id>.mp4?<query>` into the item id when a report has no `objectId` or `id` (an id in the report wins); an id without `track:` or a broken escape is skipped as `no_id`, any other x-sonos form (HLS too) stays `no_id`, the log word stays `sonos_scheme`; `findTrack` decides the book. Tests in `worker/sonos-reporting.test.mjs`, the `no_id` words in `docs/analytics/events.md`. Not run on a real speaker.
+  - **Check:** moved to *Not yet verified*, not run: one free and one paid book played to the end on the real Sonos, when nobody is using it, give one `book_listened` row each; possible only after the Worker change is live.
+  - **Live:** not live at the merge. The merge carries `[skip ci]`, and the Worker goes live only through a Workers Builds run of `main`, so it waits for the next merge to `main` without that marker that the Worker build picks up, or such a run.
+
+*Small review findings, part G3, not fixed (`s771g3-medium.md`, 2 small):* the doc comment of `parseReports` (`worker/sonos-reporting.ts`) does not name the `x-sonos-http` form; `SONOS_HTTP_TRACK` is case-sensitive while the log kind lowercases the scheme (no real input reaches it).
 
 *Small review findings, part G, not fixed (`s771g-high.md`, 8 small):* #1 a made-up `reportId` can equal the key of a play with no id and block one real count (an `id:` prefix would fix it); #3 the Debug hook's `real` step can still send a proof read earlier in the process, so D5's "without Plus" case starts with a fresh process; the others are in the file.
 
@@ -221,6 +232,12 @@ Part G (G1 and G2):
 
 - `D:/ReadTheStupidText-worktrees/reviews/s771g-high.md`: high, at 82720697b, 0 important, 8 small. Device: the probe under G1, before the review as planned.
 
+Part G (G3):
+
+- `D:/ReadTheStupidText-worktrees/reviews/s771g3-medium.md`: medium, at e4938fe0e, 0 important, 2 small (listed under part G, not fixed).
+- Checks at a54b75687: `node --test worker/sonos-reporting.test.mjs` 58 pass, 0 fail (in the cloud); `test-map.mjs run` exit 0, its one group `worker-node` passed on GitHub in `test-downloads` (run 53219477913); `npm run typecheck` exit 0.
+- No device check after the build: nothing reaches a device before the Worker is live.
+
 Part F (F1 to F3):
 
 - `D:/ReadTheStupidText-worktrees/reviews/s771f-high.md`: high, at 0decc6fb1, 2 important (both skipped with a reason, F4 and *Outstanding work*), 4 small.
@@ -243,6 +260,9 @@ Part D (D1, D2, D3's texts):
 - Skipped #5 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "Stale text after D1: still lists `free` as a shelf and" - the rule line in `worker/CLAUDE.md` is lifted in the index pass; comments change nothing a user meets.
 - Skipped #6 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "The old-Free branch of `folderOfId` is one line of about 260 characters that rebuilds a shelf view inline" - style only, nothing behaves differently.
 - Skipped #7 (`D:/ReadTheStupidText-worktrees/reviews/s771d-high.md`): "still show the Free shelf and" - D1 of this slice removes the shelf and the labels; the mocks are a record of the earlier design.
+- review read: D:/ReadTheStupidText-worktrees/reviews/s771g3-medium.md findings 2/2 "now also gives an id, so the comment is out of date"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s771g3-medium.md`): "now also gives an id, so the comment is out of date" - a comment only, nothing behaves differently.
+- Skipped #2 (`D:/ReadTheStupidText-worktrees/reviews/s771g3-medium.md`): "`SONOS_HTTP_TRACK` is case-sensitive, while `mediaKind` reads the scheme from the parsed URL" - no real input reaches it, the speaker writes the scheme in small letters.
 
 #### Small review findings (not fixed)
 
@@ -261,7 +281,7 @@ Part D (D1, D2, D3's texts):
 
 - [phone] D5: the new spoken message (accepted by the owner 2026-12-30) playing on the real Sonos, as part of the D5 device try.
 - [phone] D5: part D's Sonos listing without the Free shelf and access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened.
-- [phone] Part G: a real Sonos play gives one `book_listened` row (the one report since G2 went live was skipped as `no_id`; see part D's `resume:`).
+- [phone] Part G, G3: after the Worker holding PR #3038 is live, one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds G1 (the probe used the Debug build and a link without a proof).
 - [owner] **You:** on your iPhone, in the Sonos app, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (Part G: the iPhone opens Sonos's address and was not changed; never tried with a callback that has no `state`.)
   - Read 2026-12-30 about 16:40 UTC: the accept-no-state change is in the Worker (part F, live since 13:32:43Z); on `origin/main` 15475b5b7 the activity result is Android only and the iPhone opens the callback address (`SonosLinkPage.xaml.cs:487-521`). TestFlight's newest Dino build is 1.150.18, in its two tester groups. No agent route: nothing on this PC drives a real iPhone's screen.
