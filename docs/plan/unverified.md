@@ -38,6 +38,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 838: Dino: small faults people see in the app ([slice](slices/838-dino-small-faults-people-see.md))
+- [session] **Device:** iPhone not seen for A (Arabic counts), B (Farsi close question) and F (the Sonos Connect sentence); all three passed on the Android emulator.
+- [owner] **For the owner (native read):** the Farsi `SonosPlus_OwnSonos` sentence of part F is machine-written, not read by a native reader (the Arabic, Polish, Romanian and Japanese ones are too, and are never an owner step).
+
 ### Slice 839: Dino: Alexa book names, Sonos covers and store price faults ([slice](slices/839-dino-alexa-names-sonos-covers-price-faults.md))
 - [session] **Device:** a live Sonos cover with `?sq=1` comes back square. Read 2027-01-02 18:40 UTC: 288x384 still (the Worker change deploys with the batch release; the squares are uploaded by the next `dino-store` run, daily cron 03:30 UTC).
 

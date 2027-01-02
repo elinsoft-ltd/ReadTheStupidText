@@ -614,6 +614,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 832 | Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover | built, merged #3089 (1e4c02059, 2027-01-02, `[skip ci]`), not released yet; checks in unverified.md (the real iPhone VoiceOver check is Slice 801's line), small review findings in small-findings.md | #3089 | | [832](../slices/832-dino-covers-voiceover-and-cut-pictures.md) |
 | 834 | Dino: flows, a Windows check and a test group that fail or may fail | built, merged #3086 (dc209170c, 2027-01-02, `[skip ci]`); checks in unverified.md, small review findings in small-findings.md, one Watch line in plan.md | #3086 | | [834](../slices/834-dino-flows-and-checks-that-fail.md) |
 | 837 | Dino: server errors, slow answers and the second Sonos account | built, merged #3118 (e2cdc82bf, 2027-01-02), the `sonos_logins` table live (read 2027-01-02); check in unverified.md, small review findings in the slice file, an alert change proposed and not applied | #3118 | | [837](../slices/837-dino-server-errors-slow-answers-second-sonos-account.md) |
+| 838 | Dino: small faults people see in the app | built, merged #3121 (c3e3b98ad, 2027-01-02, `[skip ci]`), parts A, B, D, E and F; part C (two wide columns on a turn) tried and taken out, back in plan.md, Outstanding work; not released yet; checks in unverified.md, small review findings in small-findings.md | #3121 | | [838](../slices/838-dino-small-faults-people-see.md) |
 
 ## Shared
 

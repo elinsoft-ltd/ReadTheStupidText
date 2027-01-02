@@ -1,13 +1,13 @@
 # Slice 838 — Dino: small faults people see in the app
 **Product:** Dino
 
-*Planned 2027-01-02. Owner: "cant you put anything to be implemented now?" These are faults found earlier that stood in `plan.md`, Outstanding work, with no slice.*
+*Built and merged as PR #3121 (c3e3b98ad, 2027-01-02, `[skip ci]`), not released yet; not yet seen on an iPhone. Planned 2027-01-02, owner: "cant you put anything to be implemented now?" These are faults found earlier that stood in `plan.md`, Outstanding work, with no slice.*
 
 **Untried:** none
 
-Part D rests on a cause read from code, not proven (likely); it needs a mouse on the Windows VM. Part C (the two wide columns when a phone is turned on a language step) was tried and did not work on the emulator, so its code was taken out again; it is back in `plan.md`, Outstanding work.
+Part D rested on a cause read from code; its Windows VM check passed on 2027-01-02 (below). Part C (the two wide columns when a phone is turned on a language step) was tried and did not work on the emulator, so its code was taken out again; it is back in `plan.md`, Outstanding work.
 
-**Analytics:** none: no new screen, button or choice. Words, a layout timing and a tooltip change; `book_update` `failed` (existing event) is now counted once per staged book and version.
+**Analytics:** none: no new screen, button or choice. Words and a tooltip change; `book_update` `failed` (existing event) is now counted once per staged book and version.
 
 **Touches:** `src/Dino/DinoReader.App/Resources/Strings/AppResources.{ar,pl,ru,uk,ro}.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/{Music,BookPage,Playlists,PaidShelf,StoreHome,StoreSearch}*.resx` (counted lines only), `src/Dino/DinoReader.App/Resources/Strings/Features/SonosPlus*.resx`, `src/Dino/DinoReader.App/Resources/Strings/AppResources.SonosPlus.cs`, `src/Dino/DinoReader.App/CloseQuestionPage.cs`, `src/Dino/DinoReader.App/UiCulture.cs`, `src/Dino/DinoReader.App/SonosLinkPage.xaml`, `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs`, `src/Dino/DinoReader.App/TransportRow.cs`, `src/Dino/DinoReader.App/DinoKeyTarget.cs`, `src/Dino/DinoReader.App/Reading/ReadingPage.Preview.cs`, `src/Dino/DinoReader.App/StagedBookUpdates.cs`, `src/Dino/DinoReader.Core/ReportedFailures.cs` (new), `tests/Dino/DinoReader.Tests/` (new tests), `docs/analytics/events.md` (one row).
 
@@ -31,25 +31,29 @@ Part D rests on a cause read from code, not proven (likely); it needs a mouse on
 
 ## Not yet verified
 
-- The iOS head is built only by GitHub; iPhone is unseen for A, B and F. D is unseen on Windows and rests on a cause read from code.
-- D: whether MAUI's Windows handler turns a null tooltip text into no tooltip (the reader of `ViewExtensions.UpdateToolTip` says `SetToolTip(view, null)` on main, but the mapper from `ToolTipProperties.Text` was not read); check on the Windows VM that no empty box shows.
+- The iOS head is built only by GitHub; iPhone is unseen for A, B and F.
 - Arabic, Farsi, Polish, Romanian and Japanese sentence of F are machine-written plain translations; a native read is not done.
 
 ## Review
 
-Review 1 (`/root/reviews/s838-1-high.md`, findings posted on PR #3121): important #1 (the `.failed` marker outlived a package staged afresh) fixed in `StagedBookUpdates.Stage` (marker deleted before the move, and for the older packages it replaces; that also closed small #2) with a source test. Small, not fixed:
-
-- The new Sonos sentence also shows above "See plans" and "Try again" (`SonosLinkPage.xaml.cs` around line 345), not only above Connect.
-- `SonosPlus.ro.resx` `SonosPlus_DaysLeft` now has two colons ("Dino Plus: zile rămase: {0}, până pe {1}").
-- The Polish and Japanese sentences of F are clumsy; a native read is not done.
-- A null tooltip text on Windows is unconfirmed (see *Not yet verified*); if it shows an empty box, use `ClearValue`.
-- The test that nothing reads the unused `Language_Subtitle` was dropped (a folder-listing test needs an entry in the test picker's `scan-tests-picked.test.mjs`, outside this slice's Touches); a hand check of 2027-01-02 found no reader.
+Review 1 (`/root/reviews/s838-1-high.md`, findings posted on PR #3121): important #1 (the `.failed` marker outlived a package staged afresh) fixed in `StagedBookUpdates.Stage` (marker deleted before the move, and for the older packages it replaces; that also closed small #2) with a source test.
 
 Review 2 (medium, the review-1 fix): no important finding.
 
-Findings files: `reviews/838-high.md`, `reviews/838-medium.md`.
+Check pass (medium, the later commits): no important finding, 2 small. The `Analytics` line naming part C's layout timing is corrected; the Farsi `Gate_Failed` direction is a line in `plan.md`, Outstanding work.
+
+Small findings:
+
+- 8 lines, moved to docs/plan/small-findings.md.
+- The null tooltip text on Windows (review 1, unconfirmed then): the Windows VM check below found no tooltip while the pop-up was open.
+
+Findings files: `reviews/838-high.md`, `reviews/838-medium.md`, `reviews/838-check.md`.
 
 ## Checked on the emulator (2027-01-02, dev build of c4344eb3d plus the tooltip compile fix)
 
 - A passed (Arabic Record intro: "الأسطر: 25"), B passed (Farsi close question reads right to left), F passed (sentence above Connect in English and Farsi). Screenshots in `reviews/838-emu/`.
 - C failed: two very wide columns over the heading for about 0.25 to 0.35 s on two of three turns, and on the second language step (`reviews/838-emu/C-FAULT-turn-8916ms.png`). The dispatched new measure did not help, so both C changes were removed.
+
+## Checked on the Windows VM (2027-01-02)
+
+- D passed (`dino-store-tips`, `reviews/838-vm/run.log`): the "Next page" tooltip showed on hover before the pop-up, no tooltip with the pointer resting on or arriving at Next while the pop-up was open, and the page tooltips showed again after Esc. Screenshots in `reviews/838-vm/shots/`.
