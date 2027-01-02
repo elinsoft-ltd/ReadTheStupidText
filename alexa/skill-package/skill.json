@@ -36,7 +36,7 @@
       "distributionCountries": ["GB", "US"],
       "distributionMode": "PUBLIC",
       "category": "CHILDRENS_EDUCATION_AND_REFERENCE",
-      "testingInstructions": "No account linking and no sign-in. The skill sells one In-Skill Purchasing subscription (monthly or yearly) that opens the paid books. Say 'Alexa, open Dino Books' to be offered a free book, then say 'yes' to hear it or 'search' to hear the list of free books and say one of them. Ask for a paid book by name (for example 'the lion and the mouse'): Alexa offers the subscription; after a test purchase in the developer console the paid book plays. Pause, resume, next, previous, start over and stop all work with the standard Alexa commands. The books come from the live store list, so a book appears here only once its listening track is published."
+      "testingInstructions": "No account linking and no sign-in. The skill sells one In-Skill Purchasing subscription (monthly) that opens the paid books. Say 'Alexa, open Dino Books' to be offered a free book, then say 'yes' to hear it or 'search' to hear the list of free books and say one of them. Ask for a paid book by name (for example 'the lion and the mouse'): Alexa offers the subscription; after a test purchase in the developer console the paid book plays. Pause, resume, next, previous, start over and stop all work with the standard Alexa commands. The books come from the live store list, so a book appears here only once its listening track is published."
     },
     "privacyAndCompliance": {
       "allowsPurchases": true,

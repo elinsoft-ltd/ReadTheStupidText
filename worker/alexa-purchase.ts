@@ -1,5 +1,5 @@
 // Slice 415 item D: Alexa In-Skill Purchasing for the kid skill. Amazon sells and holds the subscription (product reference name
-// `dino_subscription_monthly` 1.99 USD and `dino_subscription_yearly` 9.99 USD in the product files, US only (Amazon allows kid-skill purchases only there, at most 9.99), no trial: Decision 7); this Worker only asks Amazon whether the
+// `dino_subscription_monthly` 1.99 USD in the product file (no yearly plan on Alexa, Slice 839 B), US only (Amazon allows kid-skill purchases only there, at most 9.99), no trial: Decision 7); this Worker only asks Amazon whether the
 // customer is entitled, and nothing new is stored. Kept free of enums and parameter properties so node's type stripping can run it in tests.
 //
 // Entitlement: GET <context.System.apiEndpoint>/v1/users/~current/skills/~current/inSkillProducts with `Authorization: bearer <apiAccessToken>`
@@ -16,7 +16,7 @@ import type { ObjectServer } from "./stories.ts";
 import type { AlexaEnvelope } from "./alexa-verify.ts";
 
 /** The two Amazon products (monthly first: it is the one Alexa offers); reference names in alexa/skill-package/isps/. */
-export const SUBSCRIPTION_REFERENCE_NAMES: readonly string[] = ["dino_subscription_monthly", "dino_subscription_yearly"];
+export const SUBSCRIPTION_REFERENCE_NAMES: readonly string[] = ["dino_subscription_monthly"];
 export const MEDIA_KEY_SECRET_NAME = "ALEXA_MEDIA_KEY";
 export const MEDIA_TTL_MS = 6 * 60 * 60 * 1000;
 export const MEDIA_QUERY = { Media: "m", Version: "v", Expires: "exp", Signature: "sig" } as const;
@@ -57,7 +57,7 @@ export function entitlementOf(body: unknown): Entitlement {
   const products = objectAt(body, "inSkillProducts");
   if (!Array.isArray(products)) return NOT_ENTITLED;
   const ours = products.filter((candidate) => SUBSCRIPTION_REFERENCE_NAMES.includes(String(objectAt(candidate, "referenceName"))));
-  if (ours.some((product) => objectAt(product, "entitled") === ENTITLED)) return { entitled: true, offerProductId: null }; // either the monthly or the yearly plan opens the books
+  if (ours.some((product) => objectAt(product, "entitled") === ENTITLED)) return { entitled: true, offerProductId: null }; // the monthly plan opens the books (Alexa sells no yearly plan, Slice 839 B)
   const offered = SUBSCRIPTION_REFERENCE_NAMES.map((name) => ours.find((product) => objectAt(product, "referenceName") === name)).find((product) => product !== undefined && offerableId(product) !== null);
   return offered === undefined ? NOT_ENTITLED : { entitled: false, offerProductId: offerableId(offered) };
 }

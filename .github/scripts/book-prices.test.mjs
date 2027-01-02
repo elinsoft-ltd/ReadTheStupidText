@@ -196,7 +196,13 @@ test('Microsoft: ListPrice below MSRP with an end date is an offer beside the MS
     assert.deepEqual(offer.offers, [{ from: '2027-01-05', to: '2027-01-20', micros: 790000 }]);
     const open = microsoftMarket(msAnswer('9ABC', 0.79, 0.99), 'GB').get('9ABC');
     assert.deepEqual(open.offers, []);
-    assert.equal(open.normal.micros, 790000);
+    assert.equal(open.normal.micros, 990000, 'the normal price is the MSRP whenever it is above the list price (Slice 839 D), even with no end date');
+    const same = microsoftMarket(msAnswer('9ABC', 0.99, 0.99), 'GB').get('9ABC');
+    assert.equal(same.normal.micros, 990000);
+    assert.deepEqual(same.offers, []);
+    const above = microsoftMarket(msAnswer('9ABC', 1.29, 0.99), 'GB').get('9ABC');
+    assert.equal(above.normal.micros, 1290000, 'an MSRP below the list price is not the normal price');
+    assert.deepEqual(above.offers, []);
 });
 
 test('Microsoft: one call per market, a market that is not sold gives no row, and a failing market fails the store', async () => {
