@@ -1,7 +1,7 @@
 # Slice 461 device check (to commit): after the intro the shelf is locked (the first-book highlight is gone, Slice 701 part D); the corner store lists free books first with no empty slot; Restore with nothing bought says so and points to the free books.
 # Not scripted here: the "Checking prices..." overlay and Cancel/Try again (no Debug hook makes the price lookup slow; the fake store answers at once).
-# The launch puts The Three Little Pigs on the shelf (hook import-test-book; Slice 701 took the books step out); the test store goes on right after, on the language page.
-# expect-log: HOOK import-test-book ok three-little-pigs
+# The launch puts Good Enough on the shelf (hook import-test-book; Slice 701 took the books step out; Slice 834 A1: not Three Little Pigs, which the pretend store sells below, as the shelf holds only the family's books since Slice 805); the test store goes on right after, on the language page.
+# expect-log: HOOK import-test-book ok good-enough
 # expect-log: HOOK test-store ok ok
 # expect-log: HOOK fake-purchases ok on paid=2 owned=0
 # expect-log: [StoreOrder] free=2 sold=2 firstFree=True
@@ -23,7 +23,7 @@ onFlowComplete:
       all: allow
     arguments:
       cmd: import-test-book
-      id: three-little-pigs
+      id: good-enough
 - runFlow:
     file: helpers/tour-done.yaml
 - extendedWaitUntil:

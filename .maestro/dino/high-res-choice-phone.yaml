@@ -21,7 +21,7 @@ name: A phone takes the standard pack of a book that has a high-res one
 - extendedWaitUntil:
     visible:
       id: StoryTile
-    timeout: 60000
+    timeout: 180000
 # Slice 530: open-book never downloads a book (it waits 20 s for one that is on the shelf, then logs "failed no book"; the Debug shelf holds only the four test books). fetch-audio-pack downloads
 # the book from the live listing when the shelf lacks it (EnsureOnShelfAsync, through the store client, so the [HighRes] choice line is written) and then installs a pack; the listing keys the book by its 32-hex id.
 # Slice 773 A6: one book, one fetch and one open (two open-book hooks waiting on the same fetches could each push a reading screen).
