@@ -35,4 +35,8 @@ Open the store on the `duo-inner` emulator with both screens in use while the pr
 - [x] **1.** With two screens in use, both price messages stand in one screen's column, never over the fold, in left-to-right and right-to-left languages; on one screen nothing changes.
 - [ ] **2.** The `[StoreDuo]` log line is written again when one of them appears, so a check can read whether the fold is clear. How: in `ApplyPricesNotice`, when either message changes from hidden to shown, forget the last written line before `ScheduleDuoLog()`, so the next one is written even when its text is the same. When nothing newly appears, a repeated line is still left out. Debug only.
 
+**Built, item 2:** `ApplyPricesNotice` (`StorePage.xaml.cs`) remembers whether each message was shown before and, when either one newly appears, sets `_lastDuoLine = null` before `ScheduleDuoLog()`, so the `[StoreDuo]` line is written again with the same text. A message that only goes away, or no change, still leaves a repeated line out. All inside `#if DEBUG`. Test: `StorePaneRulesTests.A_price_message_that_newly_appears_forgets_the_last_duo_line_in_debug_only` (fails without the change, passes with it). Item 2 stays unticked until the `duo-inner` emulator check on the PC.
+
+**Review:** (filled in below)
+
 **Verification:** `duo-inner` emulator with prices that fail, in English and Persian: a screenshot with the message on one screen, and the log line says the fold is clear with at least one message up.

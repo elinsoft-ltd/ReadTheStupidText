@@ -709,6 +709,10 @@ public partial class StorePage : ContentView, ICornerTabView
 		ShowNoticeText(notice);
 		CountIfPaymentsBlocked(notice); // Slice 754 E3
 		CountOffer();
+#if DEBUG
+		bool failedWasShown = PricesFailedBlock.IsVisible;
+		bool loadingWasShown = PricesLoadingBlock.IsVisible;
+#endif
 		if (PricesNoticeView.Changes(PricesFailedBlock.IsVisible, failed))
 		{
 			PricesFailedBlock.IsVisible = failed;
@@ -726,6 +730,12 @@ public partial class StorePage : ContentView, ICornerTabView
 		}
 
 		RefreshBookPage(); // an open book page redraws when the price state changes (its message, strip and Plus price follow the same notice)
+#if DEBUG
+		if ((failed && !failedWasShown) || (loading && !loadingWasShown))
+		{
+			_lastDuoLine = null; // Slice 824: a message that newly appears writes its [StoreDuo] line again, also when the text is the same (strip replaced by message)
+		}
+#endif
 		ScheduleDuoLog();
 	}
 

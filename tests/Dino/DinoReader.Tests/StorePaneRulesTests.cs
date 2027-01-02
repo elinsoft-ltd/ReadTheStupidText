@@ -553,6 +553,19 @@ public class StorePaneRulesTests
     public void The_shelf_title_takes_the_semibold_face_after_its_words_are_set() =>
         Assert.Contains("ContentTitle.Text = title; DinoFonts.ApplyBold(ContentTitle);", ShelfPageSource());
 
+    // Slice 824: the strip "Checking prices" and the failure message give the same [StoreDuo] text, so a message that newly appears forgets the last line (Debug only) or no line says the fold is clear.
+    [Fact]
+    public void A_price_message_that_newly_appears_forgets_the_last_duo_line_in_debug_only()
+    {
+        string page = AppSource("StorePage.xaml.cs");
+        int start = page.IndexOf("private void ApplyPricesNotice()", StringComparison.Ordinal);
+        string body = page[start..page.IndexOf("ScheduleDuoLog();", start, StringComparison.Ordinal)];
+
+        Assert.Contains("#if DEBUG if ((failed && !failedWasShown) || (loading && !loadingWasShown)) { _lastDuoLine = null;", body);
+        Assert.Contains("} #endif", body);
+        Assert.True(body.IndexOf("_lastDuoLine = null;", StringComparison.Ordinal) > body.IndexOf("PricesLoadingBlock.IsVisible = loading;", StringComparison.Ordinal));
+    }
+
     private static string StoreSource(string file) => AppSource("Store", file);
 
     private static string AppSource(params string[] path) =>
