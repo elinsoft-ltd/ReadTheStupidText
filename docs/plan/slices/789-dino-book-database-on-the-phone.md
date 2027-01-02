@@ -202,6 +202,7 @@ Dead code removed: `BookListPlan.FilesToFetch`, `FileToFetch` and `Readable` wit
 #### Small findings (not fixed)
 
 - `BookFileRow.NeedsDownload`, `BookDatabase.MarkFileHeld` and `FilesToFetchSql` (part A/B) have no caller in the app, only tests (second run); removing them touches the merged part A schema tests, so it is left to a later part.
+- From the D3 reviews (`/root/reviews/s789d-d3-medium.md`, `s789d-d3-medium2.md`): a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date (three moves of one file); a `PreviewSound` row is bridged against the full sound's installed number; every list read scans the library and pack folders for the copies (`HeldFromBeforeAsync`) and a failed scan fails the read; one D3 test reads source text for the recorded number; `Bridged`'s `date is not null` check is now always true after the no-date early return; the no-files test's last `Fetches` compares a number with itself; a book that loses its book file and gets it back at the same date is fetched once more.
 - A book re-listed or a row lost, whose copy has no recorded number that equals the number of its date, is fetched once (the date of the copy is not known).
 
 - `StoreClient.AlignPartAsync` costs one extra request per try of a books download (a first download too).
