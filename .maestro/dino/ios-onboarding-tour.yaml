@@ -18,6 +18,11 @@ name: iOS two-stop tour after setup, killed at stop 2 and resumed, the tap on th
     visible: "Choose your language|Stories in|Hear Dino read|Read Pip’s line"
     timeout: 300000
 - runFlow:
+    # Slice 826 part G: this flow unlocks after the tour; the page after the update must not cover that unlock.
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: skip
+- runFlow:
     when:
       visible: "Choose your language"
     commands:

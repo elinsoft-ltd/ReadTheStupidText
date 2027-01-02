@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>2つが一致しませんでした。最初からやり直してください。</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{1}桁中{0}桁を入力しました</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>パスコードをスキップ</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>おとなのロック</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>ストア、せってい、ろくおんをひらくほうほうです。</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>長おしとたし算</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>スマホのロックかいじょとおなじで、すばやくひらけます</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>おとなだけがしっている数字のコード</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>1びょう長おしして、かんたんなたし算にこたえます</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>標準</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>標準にする</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>パスコードを変更</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>このスマホに登録されている顔なら、どれでもロックがひらきます。お子さまの顔が登録されているときは、{0}をオフにしてください。</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>このスマホに登録されている指紋なら、どれでもロックがひらきます。お子さまの指紋が登録されているときは、{0}をオフにしてください。</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>このスマホに登録されている顔や指紋なら、どれでもロックがひらきます。お子さまのものが登録されているときは、{0}をオフにしてください。</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>{0}でこのパソコンにサインインできる人なら、だれでもロックがひらきます。お子さまができるときは、{0}をオフにしてください。</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0}をゆるす</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0}を標準にする</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}が標準です</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>しばらくおまちください…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>新機能：Dinoのロック解除の方法を選べます</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>顔、指、パスコードを使うか、いま解いた計算のままにできます。</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>これはいつでも「設定」で変更できます。</value></data>
 </root>

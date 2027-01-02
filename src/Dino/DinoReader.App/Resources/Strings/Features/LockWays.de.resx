@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Die beiden stimmen nicht überein. Noch einmal von vorn.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} von {1} Zahlen eingegeben</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Code überspringen</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Erwachsenensperre</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>So öffnest du den Shop, die Einstellungen und die Aufnahme.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Halten und eine Rechenaufgabe</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Schnell, so wie du dein Telefon entsperrst</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Ein Zahlencode, den nur Erwachsene kennen</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>1 Sekunde halten, dann eine kleine Rechenaufgabe lösen</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Als Standard festlegen</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Ausgeschaltet</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Code ändern</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Jedes Gesicht, das auf diesem Telefon gespeichert ist, öffnet die Sperre. Ist das Gesicht deines Kindes gespeichert, schalte {0} aus.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Jeder Finger, der auf diesem Telefon gespeichert ist, öffnet die Sperre. Ist der Finger deines Kindes gespeichert, schalte {0} aus.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Jedes Gesicht und jeder Finger, die auf diesem Telefon gespeichert sind, öffnen die Sperre. Ist das deines Kindes gespeichert, schalte {0} aus.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Jeder, der sich mit {0} an diesem Computer anmelden kann, öffnet die Sperre. Kann das dein Kind, schalte {0} aus.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0} erlauben</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} als Standard festlegen</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} ist der Standard</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Einen Moment…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Neu: Wähle, wie du Dino entsperrst</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Nutze dein Gesicht, einen Finger oder einen Code – oder bleib bei der Rechenaufgabe von eben.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kannst das jederzeit in den Einstellungen ändern.</value></data>
 </root>

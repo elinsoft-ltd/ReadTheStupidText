@@ -26,7 +26,7 @@ internal static partial class DinoTestCommands
 	{
 		if (name != LockWaysName)
 		{
-			return null;
+			return RunSeedOldInstallRequest(name, get); // Slice 826 part G: seed-old-install
 		}
 
 		string on = Or(get(WaysOnKey), WaysNone);

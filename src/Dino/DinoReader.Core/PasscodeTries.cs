@@ -95,7 +95,12 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
         return true;
     }
 
-    public Task RecordRightAsync() => SaveAsync(default);
+    /// <summary>A right try forgets the wrong tries. True when the count reads back as cleared; false when the erase failed (the count is then kept in memory until the app closes, and the caller sees it).</summary>
+    public async Task<bool> RecordRightAsync()
+    {
+        await SaveAsync(default);
+        return _unsaved is null;
+    }
 
     public async Task<int> TriesLeftAsync() => Math.Max(0, MaxWrong - (await LoadAsync()).Wrong);
 

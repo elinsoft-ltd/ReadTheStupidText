@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>لم يتطابق الرمزان. ابدأ من جديد.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>تمت كتابة {0} من {1} أرقام</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>تخطَّ رمز المرور</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>قفل الكبار</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>كيف تفتح المتجر والإعدادات والتسجيل.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>الضغط مطولًا ثم مسألة جمع</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>سريع، بالطريقة نفسها التي تفتح بها هاتفك</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>رمز من أرقام لا يعرفه إلا الكبار</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>اضغط مطولًا ثانية واحدة ثم أجب عن مسألة جمع بسيطة</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>الافتراضي</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>اجعله الافتراضي</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>متوقف</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>تغيير الرمز</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>أي وجه محفوظ على هذا الهاتف يفتح القفل. إذا كان وجه طفلك محفوظًا، فأوقف {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>أي بصمة محفوظة على هذا الهاتف تفتح القفل. إذا كانت بصمة طفلك محفوظة، فأوقف {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>أي وجه أو بصمة محفوظة على هذا الهاتف تفتح القفل. إذا كان وجه طفلك أو بصمته محفوظًا، فأوقف {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>كل من يستطيع تسجيل الدخول إلى هذا الكمبيوتر عبر {0} يفتح القفل. إذا كان طفلك يستطيع ذلك، فأوقف {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>السماح بـ{0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>اجعل {0} الافتراضي</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} هو الافتراضي</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>لحظة…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>جديد: اختر كيف تفتح قفل Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>استخدم وجهك أو إصبعك أو رمز مرور، أو أبقِ مسألة الجمع التي حللتها للتو.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>يمكنك تغيير ذلك في أي وقت من الإعدادات.</value></data>
 </root>

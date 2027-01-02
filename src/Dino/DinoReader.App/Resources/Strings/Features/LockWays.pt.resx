@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Os dois não combinaram. Comece de novo.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} de {1} números digitados</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Pular o código</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Bloqueio para adultos</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Como você abre a loja, os ajustes e a gravação.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Segurar e uma soma</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Rápido, do jeito que você desbloqueia o celular</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Um código de números que só os adultos sabem</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Segure por 1 segundo e responda a uma soma simples</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Padrão</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Tornar padrão</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Desativado</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Alterar código</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Qualquer rosto salvo neste celular abre o bloqueio. Se o do seu filho estiver salvo, desative {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Qualquer digital salva neste celular abre o bloqueio. Se a do seu filho estiver salva, desative {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Qualquer rosto ou digital salvo neste celular abre o bloqueio. Se os do seu filho estiverem salvos, desative {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Qualquer pessoa que possa entrar neste computador com {0} abre o bloqueio. Se o seu filho puder, desative {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Permitir {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Tornar {0} o padrão</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} é o padrão</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Um momento…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Novidade: escolha como desbloquear o Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Use o rosto, um dedo ou um código, ou mantenha a conta que acabou de fazer.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Você pode mudar isso a qualquer momento em Configurações.</value></data>
 </root>

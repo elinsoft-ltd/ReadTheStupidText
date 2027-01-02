@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>De to stemte ikke. Begynn på nytt.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} av {1} tall skrevet</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Hopp over koden</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Voksenlås</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Slik åpner du butikken, innstillingene og opptaket.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Hold inne og et regnestykke</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Raskt, slik du låser opp telefonen din</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>En tallkode som bare voksne kjenner</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Hold inne i 1 sekund, og svar på et lite regnestykke</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Gjør til standard</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Slått av</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Bytt kode</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Ethvert ansikt som er lagret på denne telefonen, åpner låsen. Hvis barnets ansikt er lagret, slå av {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Ethvert fingeravtrykk som er lagret på denne telefonen, åpner låsen. Hvis barnets er lagret, slå av {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Ethvert ansikt eller fingeravtrykk som er lagret på denne telefonen, åpner låsen. Hvis barnets er lagret, slå av {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Alle som kan logge på denne datamaskinen med {0}, åpner låsen. Hvis barnet ditt kan det, slå av {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Tillat {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Gjør {0} til standard</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} er standard</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Et øyeblikk…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nytt: velg hvordan du låser opp Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Bruk ansiktet, en finger eller en kode, eller behold regnestykket du nettopp løste.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan endre dette når som helst i Innstillinger.</value></data>
 </root>

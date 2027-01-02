@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Oba kody się nie zgadzają. Zacznij od nowa.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>Wpisano cyfr: {0} z {1}</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Pomiń kod</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Blokada dla dorosłych</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Jak otwierasz sklep, ustawienia i nagrywanie.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Przytrzymanie i dodawanie</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Szybko, tak jak odblokowujesz telefon</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Kod z cyfr, który znają tylko dorośli</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Przytrzymaj przez 1 sekundę, a potem rozwiąż proste dodawanie</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Domyślny</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Ustaw jako domyślny</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Wyłączony</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Zmień kod</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Każda twarz zapisana w tym telefonie otwiera blokadę. Jeśli twarz dziecka jest zapisana, wyłącz {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Każdy odcisk palca zapisany w tym telefonie otwiera blokadę. Jeśli odcisk dziecka jest zapisany, wyłącz {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Każda twarz lub odcisk palca zapisane w tym telefonie otwierają blokadę. Jeśli dane dziecka są zapisane, wyłącz {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Każdy, kto może zalogować się na tym komputerze przez {0}, otwiera blokadę. Jeśli dziecko może, wyłącz {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Zezwól na {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Ustaw {0} jako domyślny</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} jest domyślny</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Chwileczkę…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Nowość: wybierz, jak odblokowujesz Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Użyj twarzy, palca lub kodu albo zostaw działanie, które przed chwilą wykonano.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Możesz to zmienić w dowolnej chwili w Ustawieniach.</value></data>
 </root>

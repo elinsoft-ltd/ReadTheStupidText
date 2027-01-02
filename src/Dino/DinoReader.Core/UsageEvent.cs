@@ -142,6 +142,11 @@ public static class UsageEventName
     public const string GateFaceFailed = "gate_face_failed";
     public const string PasscodeForgot = "passcode_forgot";
 
+    // Slice 826 part E (LockWaysUsage): lock_method_set ("<ways>:<default>:<where>"), lock_ways_page ("<where>:<end>") and settings_row ("grown_up_lock"), all about no book.
+    public const string LockMethodSet = LockWaysUsage.MethodSetEvent;
+    public const string LockWaysPage = LockWaysUsage.PageEvent;
+    public const string SettingsRow = LockWaysUsage.SettingsRowEvent;
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";

@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>I due non corrispondono. Ricomincia.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} numeri su {1} scritti</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Salta il codice</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Blocco per adulti</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Come apri il negozio, le impostazioni e la registrazione.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Tieni premuto e una somma</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Veloce, come quando sblocchi il telefono</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un codice di numeri che solo gli adulti conoscono</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Tieni premuto per 1 secondo, poi rispondi a una piccola somma</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Predefinito</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Rendi predefinito</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Disattivato</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Cambia codice</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Qualsiasi volto salvato su questo telefono apre il blocco. Se c’è quello di tuo figlio, disattiva {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Qualsiasi impronta salvata su questo telefono apre il blocco. Se c’è quella di tuo figlio, disattiva {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Qualsiasi volto o impronta salvati su questo telefono apre il blocco. Se ci sono quelli di tuo figlio, disattiva {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Chiunque possa accedere a questo computer con {0} apre il blocco. Se può farlo tuo figlio, disattiva {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Consenti {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Rendi {0} predefinito</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} è predefinito</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Un momento…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>Novità: scegli come sbloccare Dino</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>Usa il viso, un dito o un codice, oppure tieni la somma che hai appena fatto.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Puoi cambiarlo quando vuoi in Impostazioni.</value></data>
 </root>

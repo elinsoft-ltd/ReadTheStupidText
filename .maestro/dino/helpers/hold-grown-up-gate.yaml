@@ -4,8 +4,8 @@ appId: uk.sirous.dinoreader.dbg
 name: Pass the grown-up gate from the open sheet (helper)
 ---
 - extendedWaitUntil:
-    # English, or Japanese for rate-reminder-card-ja.yaml.
-    visible: "Press and hold for 1 second.*|1秒間長押ししてください.*"
+    # English, Japanese for rate-reminder-card-ja.yaml, or Persian for lock-update-fa.yaml.
+    visible: "Press and hold for 1 second.*|1秒間長押ししてください.*|برای ۱ ثانیه فشار دهید و نگه دارید.*"
     timeout: 15000
 - launchApp:
     stopApp: false
@@ -28,7 +28,7 @@ name: Pass the grown-up gate from the open sheet (helper)
           id: GateHoldRing
 # The hold took: its line is gone.
 - extendedWaitUntil:
-    notVisible: "Press and hold for 1 second.*|1秒間長押ししてください.*"
+    notVisible: "Press and hold for 1 second.*|1秒間長押ししてください.*|برای ۱ ثانیه فشار دهید و نگه دارید.*"
     timeout: 15000
 # The answer took: the question is gone too (GateQuestion, the question label of the sheet and of the card).
 - extendedWaitUntil:

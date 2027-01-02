@@ -21,3 +21,8 @@ name: Set the tour to done (helper)
           file: ios-hook.yaml
           env:
             URL: "dino-test://tour?mode=done"
+# Slice 826 part G: a flow that walks setup itself then unlocks: the page after the update (an install with no saved ways) must not cover that unlock, so this helper also keeps it away (seed-old-install mode=skip).
+- runFlow:
+    file: seed-old-install.yaml
+    env:
+      MODE: skip

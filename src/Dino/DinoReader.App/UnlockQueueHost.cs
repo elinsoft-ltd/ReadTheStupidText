@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DinoReader;
 
@@ -16,6 +17,7 @@ internal static class UnlockQueueHost
 	// A step with nothing to show yet (the choose-your-ways page has no place filled) is not ready, so it holds nothing back.
 	private static bool IsReady(UnlockQueueStep step) => step switch
 	{
+		UnlockQueueStep.ChooseWays => ChooseWaysReady(), // Slice 826 part G: the page after the update, first in the queue
 		UnlockQueueStep.NotifyAsk => NotifyAskReady(),
 		UnlockQueueStep.Message => GalleryShowing && ChangesMessageHost.IsReady(), // Slice 828: waits for the new free list
 		UnlockQueueStep.RateCard => RateReminderHost.IsScheduleDue(),
@@ -25,6 +27,25 @@ internal static class UnlockQueueHost
 	/// <summary>True while the gallery is the page on screen: only then does it hear an unlock, so only then can it run its steps (an unlock from the reading page or a playlist must not hold the rate card back for a step that never starts).</summary>
 	public static bool GalleryShowing =>
 		Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Page is NavigationPage nav && nav.Navigation.NavigationStack.LastOrDefault() is GalleryPage;
+
+	// Slice 826 part G: due when setup is finished and no ways were ever saved; a test install that skipped the first run stays out of it (Debug and test builds only).
+	private static bool ChooseWaysReady() =>
+		GalleryShowing && !SuppressedForTest() && LockWaysUpdateRule.IsDue(new LockWaysUpdateFacts(FirstRunNeeded(), SetupPending(), TourSession.IsPending, LockWaysStore.Read() is not null));
+
+	private static bool SetupPending() => FirstBooksGate.Pending || FirstBooksGate.StoryLanguagesPending || OnboardingState.InProgress;
+
+	// No language chosen yet is the first run; services not built yet count as "not finished".
+	private static bool FirstRunNeeded() =>
+		IPlatformApplication.Current?.Services.GetService<Sirous.Reading.Application.Settings.ISettingsStore>() is not { } settings || FirstRunState.IsNeeded(settings);
+
+	private static bool SuppressedForTest()
+	{
+#if DEBUG || DINO_TEST_BOOKS
+		return Testing.LockWaysUpdateSuppress.IsSet;
+#else
+		return false;
+#endif
+	}
 
 	private static bool NotifyAskReady() =>
 		GalleryShowing && NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted).Count > 0;

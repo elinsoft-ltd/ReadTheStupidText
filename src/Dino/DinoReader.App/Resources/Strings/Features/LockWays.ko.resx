@@ -13,4 +13,26 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>두 번이 서로 달라요. 처음부터 다시 해 주세요.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{1}개 중 {0}개 입력됨</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>암호 건너뛰기</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>어른용 잠금</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>스토어, 설정, 녹음을 여는 방법이에요.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>길게 누르기와 덧셈</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>휴대폰을 잠금 해제할 때처럼 빠르게</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>어른만 아는 숫자 코드</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>1초 동안 길게 누른 뒤 간단한 덧셈에 답하세요</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>기본</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>기본으로 설정</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>꺼짐</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>비밀번호 변경</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>이 휴대폰에 저장된 얼굴은 모두 잠금을 열 수 있어요. 아이의 얼굴이 저장되어 있다면 {0}을(를) 끄세요.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>이 휴대폰에 저장된 지문은 모두 잠금을 열 수 있어요. 아이의 지문이 저장되어 있다면 {0}을(를) 끄세요.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>이 휴대폰에 저장된 얼굴이나 지문은 모두 잠금을 열 수 있어요. 아이의 것이 저장되어 있다면 {0}을(를) 끄세요.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>{0}(으)로 이 컴퓨터에 로그인할 수 있는 사람은 누구나 잠금을 열 수 있어요. 아이가 할 수 있다면 {0}을(를) 끄세요.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0} 허용</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0}을(를) 기본으로 설정</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}이(가) 기본이에요</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>잠시만요…</value></data>
+  <!-- Slice 826 part G: the page after the update (board UpgradeLock) -->
+  <data name="LockWays_UpdateTitle" xml:space="preserve"><value>새 기능: Dino 잠금을 푸는 방법을 고르세요</value></data>
+  <data name="LockWays_UpdateIntro" xml:space="preserve"><value>얼굴, 손가락 또는 암호를 쓰거나, 방금 푼 덧셈을 그대로 쓸 수 있어요.</value></data>
+  <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>이 설정은 언제든지 설정에서 바꿀 수 있어요.</value></data>
 </root>
