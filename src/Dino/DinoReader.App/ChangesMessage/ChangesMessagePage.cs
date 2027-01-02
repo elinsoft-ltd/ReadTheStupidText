@@ -74,6 +74,8 @@ internal sealed class ChangesMessagePage : ContentPage
 		_panel = BuildPanel();
 		_heading = LanguageButtonGrid.Heading(IsPlus ? AppResources.ChangesMessage_PlusTitle : AppResources.ChangesMessage_Title);
 		_heading.AutomationId = "ChangesMessageTitle";
+		_heading.LineHeight = DesktopTips.LineHeight(_heading.LineHeight); // grows with the text size set in Windows (Slice 746)
+		_heading.FlowDirection = UiFlow.ForText(_heading.Text); // the page never mirrors; its words follow their language, as in Words
 		DinoFonts.ApplyBold(_heading);
 		BuildFoot();
 		_column.Children.Add(BuildWords());
@@ -287,7 +289,7 @@ internal sealed class ChangesMessagePage : ContentPage
 	private VerticalStackLayout BuildWords()
 	{
 		Label body = Words(IsPlus ? AppResources.ChangesMessage_PlusBody : AppResources.ChangesMessage_Body, BodySize, DinoTokens.Get(DinoTokens.Body));
-		body.LineHeight = 1.4;
+		body.LineHeight = DesktopTips.LineHeight(1.4);
 		return new VerticalStackLayout { Spacing = BodyGap, Children = { _heading, body } };
 	}
 
@@ -322,7 +324,7 @@ internal sealed class ChangesMessagePage : ContentPage
 		Label heading = Words(title, BodySize, DinoTokens.Get(DinoTokens.Ink));
 		DinoFonts.ApplyBold(heading);
 		Label line = Words(body, RowBodySize, DinoTokens.Get(DinoTokens.Body));
-		line.LineHeight = 1.38;
+		line.LineHeight = DesktopTips.LineHeight(1.38);
 		line.AutomationId = bodyId;
 		var row = new Grid { ColumnSpacing = RowGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)] };
 		row.Add(BuildTile(icon), 0);

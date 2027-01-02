@@ -1,7 +1,7 @@
 ### Slice 828 — Dino: a one-time message for people who already have the app (your books stay yours)
 **Product:** Dino
 
-*In progress (2027-01-02), draft PR.*
+*Built 2027-01-02 in PR #3066, not merged; device runs passed on Android, the iPhone simulator and the Windows VM, some checks not yet verified (below). The message stays silent until the live store list sells one of the 4 old free books.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the message is useful without the new lock ways and needs only the one-page-per-unlock queue of Slice 826 part C.
 
@@ -67,13 +67,58 @@ Not drawn (reuse today's page layouts and colours): tablet, foldable, Windows, b
 
 Notes: the message also waits while a tour is saved part way; on the Windows VM the wrapped title drew its two lines over each other, fixed by mapping its line height again after its size is set.
 
+*Changed while building:* the wait for an unfinished tour was not in the plan (the first review's important finding), so `Tour/TourSession.cs` is touched too. The Persian title's alignment and the line heights under a larger Windows text size were fixed as well. The 20 languages besides English and Persian were translated by the builder, with no native read.
+
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`; the Worker's tests.
 - Device, scripted with the Debug hook, English and Persian: Android, the iPhone simulator and the Windows VM, each case of item 1; "Make a backup" lands on the Backup page.
 - Screenshots for the owner of both versions: phone, tablet, an open foldable, Windows, bedtime colours; English and Persian.
 
+*Device runs (2027-01-02):* Android emulator, flows `changes-message`, `changes-message-versions` and `changes-message-fa` passed (head 8359a6cf8); iPhone simulator, `ios-changes-message` passed (run 53266915879, head 8359a6cf8); Windows VM, `dino-changes-message` passed (head 8e89420de).
+
+*Release:* the Worker must be live with or before the app, or `changes_message` counts are refused.
+
 ## Not in this slice
 
 - Changing the free list itself: the owner's step (Slice 773, C3, in *Outstanding work*). Until then this message is built and silent.
 - Any store listing or price.
+
+#### For CLAUDE.md
+
+- (`src/Dino/DinoReader.App/CLAUDE.md`) An after-unlock page that can move the tab (the one-time message's "Make a backup", `ChangesMessage/ChangesMessageHost.cs`) waits while `TourSession.IsPending`, or the tour's next poll pulls the person off the page it led them to. (Slice 828: docs/plan/slices/828-dino-changes-message.md)
+- (`src/Dino/DinoReader.App/CLAUDE.md`) `ChangesMessageHost.WriteInstallMark` runs at app start before anything can store a language, and the mark is never rewritten; else a new install counts as "had the app before". (Slice 828: docs/plan/slices/828-dino-changes-message.md)
+- (`src/Dino/DinoReader.App/CLAUDE.md`) On Windows a label's `LineHeight` goes through `DesktopTips.LineHeight(...)`, and a `FontSize` set later needs `Handler?.UpdateValue(nameof(Label.LineHeight))`, or wrapped lines draw over each other (`ChangesMessage/ChangesMessagePage.cs`). (Slice 828: docs/plan/slices/828-dino-changes-message.md)
+
+#### Not yet verified
+
+- [phone] The message waiting for a tour saved part way has not been seen on a device.
+- [session] The real grown-up gate before the message on iPhone: the simulator flow's unlock hook stands in for it.
+- [session] Persian on iPhone beyond the first version: only the first version was run.
+- [session] The row of 3 covers: the Debug hook seeds 2 old free books.
+- [session] Windows at 225% text size: the title, body and row lines (covered by a source test only).
+- [phone] Screenshots for the owner on a phone, a tablet and an open foldable (the Verification list): only the Windows ones are saved in the reviews folder.
+
+#### Small review findings (not fixed)
+
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:77 OtherBooks drops the 4 old free ids even when they are not kept, so such a shelf counts as "no books" (reviews/828-high.md #2)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:70 The message needs a store list read in this run but never asks for one (reviews/828-high.md #3)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:196 `ShowChangesMessageAsync` is 50 lines and does several things (reviews/828-high.md #4)
+- src/Dino/DinoReader.App/UiUsage.cs:81 `ChangesMessagePage` has no screen name in `ScreenOf`, so counts recorded while it is up are stamped as the shelf (reviews/828-high.md #5)
+- src/Dino/DinoReader.App/SettingsPage.cs:465 "Make a backup" does nothing, but counts `backup`, when a Settings sub-page is already open (reviews/828-high.md #6)
+- src/Dino/DinoReader.Core/ChangesMessage.cs:55 Missing space after a comma (`bool FreeListLive,bool IsPlus`) (reviews/828-medium.md #1)
+- src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:142 The setup pages set the `Heading` size later without mapping the line height again (reviews/828-medium-2.md #2)
+
+#### From review
+
+third review: device-stage fix of the message title on Windows
+
+Fixed finding #1 (828-medium-2.md): src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs - tests/Dino/DinoReader.Tests/ChangesMessageTests.cs (Every_line_height_grows_with_the_text_size_set_in_Windows)
+
+- Skipped #2 (`reviews/828-medium-2.md`): "The setup pages share `Heading` and set its size later without mapping the line height again." - small: listed, not fixed in the slice that found it; the setup pages are not this slice's screen and no run has shown a title overlapping there.
+- Also fixed, seen on the Windows VM: the Persian title stood at the left while the lines under it were at the right; the title now takes the direction of its own text, as the other words do (`The_titles_text_follows_its_language_as_the_other_words_do`).
+- Applied #1 (`reviews/828-high.md`, fixer report): the message is not ready while a tour is saved part way.
+
+review read: reviews/828-high.md findings 6/6 "pulls the tab away from the Backup page"
+review read: reviews/828-medium.md findings 1/1 "Missing space after a comma"
+review read: reviews/828-medium-2.md findings 2/2 "title, body and row lines can still draw over each other"

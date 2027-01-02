@@ -243,6 +243,22 @@ public class ChangesMessageTests
         Assert.Matches(new Regex(@"_heading\.FontSize = [^;]+;\s+_heading\.Handler\?\.UpdateValue\(nameof\(Label\.LineHeight\)\);"), App("ChangesMessage/ChangesMessagePage.cs"));
     }
 
+    [Fact]
+    public void Every_line_height_grows_with_the_text_size_set_in_Windows()
+    {
+        // Windows enlarges the glyphs but not a fixed line height (Slice 746), so the title, body and row lines would draw over each other.
+        MatchCollection set = Regex.Matches(App("ChangesMessage/ChangesMessagePage.cs"), @"\.LineHeight = ([^;]+);");
+        Assert.Equal(3, set.Count); // title, body, row line
+        Assert.All(set, found => Assert.StartsWith("DesktopTips.LineHeight(", found.Groups[1].Value));
+    }
+
+    [Fact]
+    public void The_titles_text_follows_its_language_as_the_other_words_do()
+    {
+        // The page never mirrors (Decision 100): on Windows a Persian title stood at the left, over right-aligned lines.
+        Assert.Contains("_heading.FlowDirection = UiFlow.ForText(_heading.Text);", App("ChangesMessage/ChangesMessagePage.cs"));
+    }
+
     private static string App(string path) => SourceText.Read("src/Dino/DinoReader.App/" + path);
 
     private static IEnumerable<string> WordsOf(string source, string list)
