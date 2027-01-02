@@ -91,7 +91,8 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 
 **B. No script deletes, and a closed book is blocked at once**
 
-*In progress: B1 and B2 merged as PR #3055 (ba9b2d13f, 2027-01-02); B3 and B4 open.*
+*In progress: B1 and B2 merged as PR #3055 (ba9b2d13f, 2027-01-02); B3 and B4 being built (2027-01-02), draft PR.*
+*In progress (claimed).*
 
 resume: B3 needs the owner's go in their own words: on 2027-01-02 auto mode ([Undermining Oversight]) refused a cloud session's edit that removed the delete code from `publish-store-books.mjs`, and it was not retried another way. Then B4 is wired into `pr-gate.yml`.
 
