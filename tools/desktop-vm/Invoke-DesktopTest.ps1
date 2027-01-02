@@ -7,10 +7,14 @@
   .\Invoke-DesktopTest.ps1 -App rtst -Check rtst-panel-screenshot -WithPack supertonic-3 -CopyOut D:\ReadTheStupidText-worktrees\_shots   # Slice 215: pack copied into the offline guest
   .\Invoke-DesktopTest.ps1 -App dino -Package D:\path\DinoReader.App_1.0.0.0_x64.msix
   .\Invoke-DesktopTest.ps1 -App dino -Group reading   # Slice 825 part B: one named group of the Dino checks (reading, shelf, window), each under 10 minutes, each with its prerequisites first; together they hold the whole default list. Never with -Check.
+  .\Invoke-DesktopTest.ps1 -App dino     # no -Group and no -Check: runs every group one after another through this script, each with its own VM start (not one session: the whole list is over 10 minutes). Use -Group for one run under a 10 minute limit.
   .\Invoke-DesktopTest.ps1 -App auto      # only the apps the change touches (tools/test-targets.ps1), skipped ones are listed
 .NOTES
   Slice 180: without -Package the MSIX is the one built for the current build key (Build-TestPackage.ps1; built first, outside
   the VM lock, when no build with this key exists), never "the newest file", so a stale package is not tested by accident.
+  Slice 825 part B, several groups (-App dino, or -App auto for a Dino change, with no -Group and no -Check): each group is its own run with its own VM start; a failing group does not hide the next; each start and result is printed as `DINO GROUP <name>`;
+  the exit code is 1 when any group failed, else 3 when one was a preflight NO-GO, else 0. Options go on to every group unchanged (-Sabotage, -Processors, -SkipPreflight, -MinFreeMemoryGB, -VmRoot, the -With... ones), with three exceptions:
+  the package is found or built once and passed on; -KeepRunning applies to the last group only (each start restores 'clean' anyway); -CopyOut gets a sub-folder per group.
   Exit code 0 when every check passes, 1 otherwise. -Sabotage KillApp stops the app after its launch check, so the
   remaining checks must fail (proof that a check can fail). Checks run in order and share the one running app.
   Slice 194 (opt-in): -Check <name> runs the app's first (launch) check, then only that check (a file in checks\, even one
@@ -72,14 +76,13 @@ if ($App -eq 'auto') {
     $touched = @(& "$PSScriptRoot\..\test-targets.ps1" -Platform windows -Raw)
     if ($env:RTST_ALLOW_TESTS -ne '1') { $touched = @($touched | Where-Object { "$_" -ne 'rtst' }) }   # Slice 510: RTST is skipped, not failed
     if ($touched.Count -eq 0) { Write-Host 'NO WINDOWS APP IS TOUCHED BY THIS CHANGE: no desktop test ran. That is a skip, not a test pass.'; exit 0 }
-    $worst = 0
+    $codes = @()
     foreach ($name in $touched) {
         & $PSCommandPath -App $name -VmRoot $VmRoot -Sabotage $Sabotage -KeepRunning:$KeepRunning -SkipPreflight:$SkipPreflight -MinFreeMemoryGB $MinFreeMemoryGB
-        # A real failed check (1) outranks a NO-GO (3) from another app, whatever the order, so a caller that reads 3 as "environment, ask" never misses a failure.
-        if ($LASTEXITCODE -eq $script:PreflightExitCode) { if ($worst -eq 0) { $worst = $script:PreflightExitCode } }
-        elseif ($LASTEXITCODE -ne 0) { $worst = 1 }
+        $codes += $LASTEXITCODE   # -App dino runs its groups one after another (below), so one Dino change is several VM sessions
     }
-    exit $worst
+    # A real failed check (1) outranks a NO-GO (3) from another app, whatever the order, so a caller that reads 3 as "environment, ask" never misses a failure.
+    exit (Get-CombinedExitCode $codes $script:PreflightExitCode)
 }
 
 # One row per product: the package identity name, where a fresh MSIX is usually found and the ordered checks.
@@ -114,6 +117,26 @@ function Find-Package {
     $built = @(& "$PSScriptRoot\Build-TestPackage.ps1" -App $App) | Select-Object -Last 1
     if (-not $built -or -not (Test-Path $built)) { throw "Build-TestPackage.ps1 -App $App did not return a package path." }
     return $built
+}
+
+# Slice 825 part B: -App dino with no -Group and no -Check never runs the whole list in one VM session (it is longer than the 10 minute limit, Slice 765). It runs each named group one after another
+# through this same script, each with its own VM start, so a failing group does not hide the next; the package is found or built once here and handed to every group.
+$groupRuns = @(Resolve-DinoRunGroups -App $App -Group $Group -Check $Check)
+if ($groupRuns.Count -gt 0) {
+    $groupPackage = Find-Package
+    $codes = @()
+    for ($i = 0; $i -lt $groupRuns.Count; $i++) {
+        $groupName = $groupRuns[$i]
+        Write-Host "DINO GROUP $groupName ($($i + 1) of $($groupRuns.Count)): starting"
+        $groupArgs = New-GroupRunArguments -Given $PSBoundParameters -Name $groupName -Package $groupPackage -IsLast ($i -eq $groupRuns.Count - 1)
+        & $PSCommandPath @groupArgs
+        $codes += $LASTEXITCODE
+        Write-Host "DINO GROUP ${groupName}: $(if ($LASTEXITCODE -eq 0) { 'PASS' } elseif ($LASTEXITCODE -eq $script:PreflightExitCode) { 'NO-GO' } else { 'FAIL' }) (exit $LASTEXITCODE)"
+    }
+    $combined = Get-CombinedExitCode $codes $script:PreflightExitCode
+    $summary = @(for ($i = 0; $i -lt $groupRuns.Count; $i++) { "$($groupRuns[$i])=$($codes[$i])" })
+    Write-Host "DINO GROUPS: $($summary -join ', ') -> exit $combined"
+    exit $combined
 }
 
 function Copy-ToGuest {

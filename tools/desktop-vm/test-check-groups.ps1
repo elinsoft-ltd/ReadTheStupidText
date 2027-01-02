@@ -47,6 +47,41 @@ $message = ''
 try { Resolve-DinoGroup 'no-such-group' $checksDir | Out-Null } catch { $message = $_.Exception.Message }
 Assert-Equal 'unknown group is refused' $true ($message -like '*no such group*' -and $message -like "*$($names[0])*")
 
+# -App dino with no -Group and no -Check runs every group, one after another; anything else is one session.
+Assert-Equal 'dino, no group, no check: every group' ($names -join ',') (@(Resolve-DinoRunGroups -App 'dino' -Group '' -Check '') -join ',')
+Assert-Equal 'dino with -Group: one session' 0 @(Resolve-DinoRunGroups -App 'dino' -Group 'shelf' -Check '').Count
+Assert-Equal 'dino with -Check: one session' 0 @(Resolve-DinoRunGroups -App 'dino' -Group '' -Check 'dino-record').Count
+Assert-Equal 'rtst has no groups' 0 @(Resolve-DinoRunGroups -App 'rtst' -Group '' -Check '').Count
+Assert-Equal 'the groups run are the ones that hold the default list' $true (@(Resolve-DinoRunGroups -App 'dino' -Group '' -Check '').Count -eq $names.Count)
+
+# How the exit codes combine: a failure (1) outranks a NO-GO (3) whatever the order, a NO-GO outranks a pass, a failing group does not hide the next.
+Assert-Equal 'all pass' 0 (Get-CombinedExitCode @(0, 0, 0))
+Assert-Equal 'one fail then passes' 1 (Get-CombinedExitCode @(1, 0, 0))
+Assert-Equal 'a fail after a NO-GO wins' 1 (Get-CombinedExitCode @(3, 1, 0))
+Assert-Equal 'a fail before a NO-GO wins' 1 (Get-CombinedExitCode @(0, 1, 3))
+Assert-Equal 'a NO-GO alone stays a NO-GO' 3 (Get-CombinedExitCode @(0, 3, 0))
+Assert-Equal 'any other non-zero code is a failure' 1 (Get-CombinedExitCode @(0, 7))
+Assert-Equal 'no runs is a pass' 0 (Get-CombinedExitCode @())
+Assert-Equal 'a single failure is 1, not its own code' 1 (Get-CombinedExitCode @(5))
+
+# What each group's own run gets from the caller's options.
+$given = @{ App = 'dino'; VmRoot = 'X:\vm'; Sabotage = 'KillApp'; SkipPreflight = $true; Processors = 2; KeepRunning = $true; CopyOut = 'X:\out'; WithPack = 'p1'; MinFreeMemoryGB = 9 }
+$first = New-GroupRunArguments -Given $given -Name 'reading' -Package 'X:\pkg.msix' -IsLast $false
+$last = New-GroupRunArguments -Given $given -Name 'window' -Package 'X:\pkg.msix' -IsLast $true
+Assert-Equal 'group run: the group' 'reading' $first['Group']
+Assert-Equal 'group run: the one package' 'X:\pkg.msix' $first['Package']
+Assert-Equal 'group run: options go on (Sabotage)' 'KillApp' $first['Sabotage']
+Assert-Equal 'group run: options go on (Processors)' 2 $first['Processors']
+Assert-Equal 'group run: options go on (WithPack)' 'p1' $first['WithPack']
+Assert-Equal 'group run: options go on (VmRoot)' 'X:\vm' $first['VmRoot']
+Assert-Equal 'group run: options go on (MinFreeMemoryGB)' 9 $first['MinFreeMemoryGB']
+Assert-Equal 'group run: options go on (SkipPreflight)' $true $first['SkipPreflight']
+Assert-Equal 'group run: KeepRunning not on a group that is not the last' $false $first.ContainsKey('KeepRunning')
+Assert-Equal 'group run: KeepRunning on the last group' $true $last['KeepRunning']
+Assert-Equal 'group run: CopyOut sub-folder per group' 'X:\out\reading' $first['CopyOut']
+Assert-Equal 'group run: the caller hashtable is not changed' 'X:\out' $given['CopyOut']
+Assert-Equal 'group run: no CopyOut given, none made' $false (New-GroupRunArguments -Given @{ App = 'dino' } -Name 'shelf' -Package 'p' -IsLast $true).ContainsKey('CopyOut')
+
 if ($script:failed -gt 0) { Write-Host "$($script:failed) check(s) failed."; exit 1 }
 Write-Host 'test-check-groups: all passed.'
 exit 0
