@@ -121,6 +121,9 @@ internal sealed partial class CornerTabs : Grid
 	private bool IsCurrent(int i, Border root) => ReferenceEquals(_roots[i], root);
 
 	// Slice 704e E4: a bar label wider than its column ("Çalma listeleri") shrinks to fit on its one line; one that fits keeps the mock's size.
+	/// <summary>Slice 830 A2: fits every name again from its full size, for a system text size that changed while the app was open (a name drawn smaller without the system's scale raises no size change of its own).</summary>
+	public void RefitLabels() => FitAllBarLabels();
+
 	private void FitAllBarLabels()
 	{
 		for (int i = 0; i <= LockIndex; i++)

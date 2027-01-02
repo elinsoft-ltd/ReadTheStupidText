@@ -461,6 +461,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnAppearing();
 		_appeared = true;
+		WatchTextScale();
 		AttachTour(); // Slice 701 part D: this page carries the tour while it is on screen
 		FoldState.Changed -= OnFoldChanged;
 		FoldState.Changed += OnFoldChanged;
@@ -553,6 +554,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnDisappearing();
 		_appeared = false;
+		UnwatchTextScale();
 #if DEBUG
 		ForgetTabSettled(); // Slice 704 A6: a later visit to the same tab writes its settled line again
 #endif
@@ -1053,6 +1055,51 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private Size _windowSize;
 	private string? _shapeKey; // what the last layout pass built, so a pass that changes nothing does nothing
+	private double _textScale = 1; // Slice 830 A1: the system's text size at the last layout pass; a larger one gives the titles more lines (ShelfTitleRules.ExtraTitleLines)
+	private Window? _resumeWindow;
+
+	/// <summary>The system's text size as the words are drawn: Windows' setting, Android's font scale, iOS' preferred size against its 16 pt body; 1 when unknown.</summary>
+	private static double SystemTextScale()
+	{
+#if ANDROID
+		return Platform.AppContext.Resources?.Configuration?.FontScale ?? 1;
+#elif IOS || MACCATALYST
+		return UIKit.UIFontMetrics.DefaultMetrics.GetScaledValue(16) / 16;
+#else
+		return DesktopTips.TextScale;
+#endif
+	}
+
+	// Slice 830 A1/A2: no platform tells the page that the text size changed while the app is open, but the settings are changed outside the app, so the app comes back to the front afterwards: the shape is asked again then.
+	private void WatchTextScale()
+	{
+		UnwatchTextScale();
+		_resumeWindow = Window;
+		if (_resumeWindow is not null)
+		{
+			_resumeWindow.Resumed += OnWindowBackInFront;
+			_resumeWindow.Activated += OnWindowBackInFront;
+		}
+	}
+
+	private void UnwatchTextScale()
+	{
+		if (_resumeWindow is not null)
+		{
+			_resumeWindow.Resumed -= OnWindowBackInFront;
+			_resumeWindow.Activated -= OnWindowBackInFront;
+			_resumeWindow = null;
+		}
+	}
+
+	private void OnWindowBackInFront(object? sender, EventArgs e)
+	{
+		if (_appeared && Math.Abs(SystemTextScale() - _textScale) > 0.01)
+		{
+			RequestChrome();
+			_tabs.RefitLabels(); // A2: the side menu's names grow back too
+		}
+	}
 	private string? _anchorBookId; // the first book on screen (its id, not an index), kept across a rotation; null means the first book
 	private ScrollSwapPhase _swapPhase; // the list raises Scrolled itself when its layout is replaced and for the ScrollTo that follows; those events are not the user scrolling
 	private int _swapGeneration; // bumped by every layout swap, so a swap's timeout never ends a newer swap
@@ -1114,7 +1161,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
 		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, FoldState.FillsDisplay);
-		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}|{TourPages() is null}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
+		_textScale = SystemTextScale();
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}|{TourPages() is null}|{ShelfTitleRules.ExtraTitleLines(_textScale)}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
 		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, FoldState.FillsDisplay, CornerTab.Books));
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, FoldState.FillsDisplay);
 		if (rail)
@@ -1507,7 +1555,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = TourTiles(chrome, ShelfTitleRules.SizesOf(chrome, fold, FoldState.FillsDisplay));
-		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay);
+		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay, _textScale);
 		_tileSizes = chrome.Narrow ? _tileSizes with { TitleSize = s.TileTitle } : _tileSizes;
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);

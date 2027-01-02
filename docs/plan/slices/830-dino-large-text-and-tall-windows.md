@@ -21,8 +21,8 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 **Touches, part A:** `src/Dino/DinoReader.App/GalleryPage.xaml` (under 20 lines), `src/Dino/DinoReader.Core/ShelfTitleRules.cs` (over 20 lines), `src/Dino/DinoReader.App/CornerTabs.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: title rule tests) (over 20 lines)
 **Waits for:** none
 
-- [ ] **A1.** Book titles under the covers are whole at 225% on Windows and at the largest phone text size.
-- [ ] **A2.** A side-menu name that was made smaller returns to full size when the system text size is lowered while the app is open (`CornerTabs.cs:178`).
+- [x] **A1.** Book titles under the covers are whole at 225% on Windows and at the largest phone text size.
+- [x] **A2.** A side-menu name that was made smaller returns to full size when the system text size is lowered while the app is open (`CornerTabs.cs:178`).
 
 **B. The grown-ups' gate**
 **Touches, part B:** `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: gate layout tests) (over 20 lines)

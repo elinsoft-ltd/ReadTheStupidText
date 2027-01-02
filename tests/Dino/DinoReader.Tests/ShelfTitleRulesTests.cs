@@ -198,6 +198,29 @@ public class ShelfTitleRulesTests
         Assert.Equal((34d, 8d, 18d), (sizes.MenuCircle, sizes.MenuInset, sizes.MenuGlyph));
     }
 
+    // Slice 830 A1: a large system text size gives the titles more lines, so words wrap whole instead of ending in dots.
+    [Theory]
+    [InlineData(1.0, 0)]
+    [InlineData(1.3, 0)]
+    [InlineData(1.31, 1)]
+    [InlineData(1.75, 1)]
+    [InlineData(1.76, 2)]
+    [InlineData(2.25, 2)]
+    public void A_larger_text_size_adds_title_lines(double scale, int extra) => Assert.Equal(extra, ShelfTitleRules.ExtraTitleLines(scale));
+
+    [Theory]
+    [InlineData(1100, 760, true, 4)]
+    [InlineData(393, 852, false, 3)]
+    public void The_title_lines_grow_with_the_text_size_and_the_rest_stays(double w, double h, bool windows, int columns)
+    {
+        ChromeShape shape = CornerLayout.ChromeOf(w, h, windows);
+        ShelfTileSizes normal = ShelfTitleRules.TileSizesOf(shape, columns);
+        ShelfTileSizes large = ShelfTitleRules.TileSizesOf(shape, columns, textScale: 2.25);
+
+        Assert.Equal(normal.TitleLines + 2, large.TitleLines);
+        Assert.Equal(normal with { TitleLines = large.TitleLines }, large);
+    }
+
     [Fact]
     public void The_header_sizes_follow_frames_K1_to_K4()
     {

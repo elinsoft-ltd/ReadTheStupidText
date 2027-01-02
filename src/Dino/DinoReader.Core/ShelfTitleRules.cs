@@ -77,10 +77,19 @@ public static class ShelfTitleRules
     /// smaller with a third line and its menu circle is smaller and nearer the corner; every other shelf keeps two lines at its own title size and Slice 618's circle. Narrow are the closed Galaxy Z Fold8 and
     /// a half-width split on an inner screen; the closed Duo's covers use the full width, so they are not (decision 5).
     /// </summary>
-    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default, bool fillsDisplay = true) =>
-        shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay)
+    public static ShelfTileSizes TileSizesOf(ChromeShape shape, int columns, FoldScreen screen = default, bool fillsDisplay = true, double textScale = 1)
+    {
+        ShelfTileSizes sizes = shape.Family == ChromeFamily.Phone && columns >= NarrowCoverColumns && !FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay)
             ? new ShelfTileSizes { TitleLines = 3, TitleSize = 13, MenuCircle = 26, MenuInset = 4, MenuGlyph = 14 }
             : new ShelfTileSizes { TitleSize = SizesOf(shape, screen, fillsDisplay).TileTitle };
+        return sizes with { TitleLines = sizes.TitleLines + ExtraTitleLines(textScale) };
+    }
+
+    /// <summary>Slice 830 A1: the lines a title gains at a large system text size, so its words wrap whole instead of ending in dots: none up to 1.3 times, one up to 1.75, two above (Windows' 225%, the largest phone text size).</summary>
+    public static int ExtraTitleLines(double textScale) => textScale > LargeTextScale ? 2 : textScale > MediumTextScale ? 1 : 0;
+
+    private const double MediumTextScale = 1.3;
+    private const double LargeTextScale = 1.75;
 
     /// <summary>The grid sizes of <paramref name="shape"/> on a foldable's screen: the closed Duo's are mock F's (Slice 714), every other screen's <see cref="SizesOf(ChromeShape)"/>. The header's sizes are <see cref="HeaderSizesOf"/>.</summary>
     public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay) =>
