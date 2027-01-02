@@ -776,7 +776,7 @@ test('Slice 346 review #2: an Apple product that exists but has no price or list
         'GET /v1/apps/1/inAppPurchasesV2': okJson({ data: [{ id: '77' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseLocalizations': okJson({ data: [{ id: 'l' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseAvailability': okJson({ data: { id: 'a' } }),
-        'GET /v2/inAppPurchases/77/iapPriceSchedule': { status: 404, ok: false, json: null },
+        'GET /v1/inAppPurchasePriceSchedules/77/manualPrices': { status: 404, ok: false, json: null },
         'GET /v2/inAppPurchases/77/pricePoints': okJson({ data: [{ id: 'p99', attributes: { customerPrice: '0.99' } }] }),
         'POST /v1/inAppPurchasePriceSchedules': okJson({ data: {} }),
         ...SCREENSHOT_DONE,
@@ -787,11 +787,32 @@ test('Slice 346 review #2: an Apple product that exists but has no price or list
         'GET /v1/apps/1/inAppPurchasesV2': okJson({ data: [{ id: '77' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseLocalizations': okJson({ data: [{ id: 'l' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseAvailability': okJson({ data: { id: 'a' } }),
-        'GET /v2/inAppPurchases/77/iapPriceSchedule': okJson({ data: { id: 's' } }),
+        'GET /v1/inAppPurchasePriceSchedules/77/manualPrices': okJson({ data: [{ id: 'm' }] }),
         ...SCREENSHOT_DONE,
     });
     assert.equal(await createAppleProduct(whole, BOOK, '1'), Outcome.Exists);
     assert.equal(whole.calls.filter((c) => c.startsWith('POST')).length, 0);
+});
+
+test('Slice 773: an Apple price schedule that exists with no manual price gets the price, one with a price does not, and a failed read is an error', async () => {
+    const product = (manualPrices) => fakeAsc({
+        ...completeProduct({}),
+        'GET /v2/inAppPurchases/77/iapPriceSchedule': okJson({ data: { id: '77' } }), // Apple answers this also when no price was ever set (read live 2027-01-02)
+        'GET /v1/inAppPurchasePriceSchedules/77/manualPrices': manualPrices,
+        'GET /v2/inAppPurchases/77/pricePoints': okJson({ data: [{ id: 'p99', attributes: { customerPrice: '0.99' } }] }),
+        'POST /v1/inAppPurchasePriceSchedules': okJson({ data: {} }),
+        ...SCREENSHOT_DONE, // last: its product route is a prefix of the ones above
+    });
+    const posts = (asc) => asc.calls.filter((c) => c.startsWith('POST'));
+    const unpriced = product(okJson({ data: [] }));
+    assert.equal(await createAppleProduct(unpriced, BOOK, '1'), Outcome.Completed);
+    assert.deepEqual(posts(unpriced), ['POST /v1/inAppPurchasePriceSchedules']);
+    const priced = product(okJson({ data: [{ id: 'm' }] }));
+    assert.equal(await createAppleProduct(priced, BOOK, '1'), Outcome.Exists);
+    assert.deepEqual(posts(priced), []);
+    const failing = product({ status: 500, ok: false, json: null });
+    await assert.rejects(createAppleProduct(failing, BOOK, '1'), /check the price: HTTP 500/);
+    assert.deepEqual(posts(failing), []);
 });
 
 // ---- Slice 416: review screenshot and the product's own submission ----
@@ -804,7 +825,7 @@ function completeProduct(extra) {
         'GET /v1/apps/1/inAppPurchasesV2?filter[productId]': okJson({ data: [{ id: '77' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseLocalizations': okJson({ data: [{ id: 'l' }] }),
         'GET /v2/inAppPurchases/77/inAppPurchaseAvailability': okJson({ data: { id: 'a' } }),
-        'GET /v2/inAppPurchases/77/iapPriceSchedule': okJson({ data: { id: 's' } }),
+        'GET /v1/inAppPurchasePriceSchedules/77/manualPrices': okJson({ data: [{ id: 'm' }] }),
         ...extra,
     };
 }
