@@ -9,7 +9,7 @@
 
 **Analytics:** none: test tooling only.
 
-**Touches:** `.maestro/dino/helpers/hold-grown-up-gate.yaml` (under 20 lines), `tools/desktop-vm/Invoke-DesktopTest.ps1` (over 20 lines), `.maestro/dino/record-save-fails.yaml` (under 20 lines), `tools/emulator/start-warm.ps1` (over 20 lines), `tools/emulator/test-snapshot-health.ps1` (new) (over 20 lines), `tools/desktop-vm/_groups.ps1` (new) (over 20 lines), `tools/desktop-vm/test-check-groups.ps1` (new) (over 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/speed.ps1` (10 lines), `.github/scripts/ios-sim-flows.mjs` (under 20 lines), `.github/scripts/ios-sim-flows.test.mjs` (under 20 lines)
+**Touches:** `.maestro/dino/helpers/hold-grown-up-gate.yaml` (under 20 lines), `tools/desktop-vm/Invoke-DesktopTest.ps1` (over 20 lines), `.maestro/dino/record-save-fails.yaml` (under 20 lines), `tools/emulator/start-warm.ps1` (over 20 lines), `tools/emulator/test-snapshot-health.ps1` (new) (over 20 lines), `tools/desktop-vm/_groups.ps1` (new) (over 20 lines), `tools/desktop-vm/test-check-groups.ps1` (new) (over 20 lines), `tools/emulator/common.ps1` (under 20 lines), `tools/emulator/speed.ps1` (10 lines), `.github/scripts/ios-sim-flows.mjs` (under 20 lines), `.github/scripts/ios-sim-flows.test.mjs` (under 20 lines), `.claude/test-map.json` (2 lines), `.github/workflows/tools-selftests.yml` (under 20 lines)
 
 **Kind:** bug
 
