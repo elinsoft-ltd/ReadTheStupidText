@@ -83,7 +83,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		Grid.SetColumn(_previewChip, 1);
 		Header.Children.Add(_previewChip);
 		WatchPreviewChipRoom();
-		_endSheet =new PreviewEndSheet(preview.End, _services.GetService<IPixelImageLoader>()) { PageSize = DesktopTips.IsWindows ? null : () => new Size(Width, Height) };
+		_endSheet = new PreviewEndSheet(preview.End, _services.GetService<IPixelImageLoader>()) { PageSize = DesktopTips.IsWindows ? null : () => new Size(Width, Height) };
 		_endSheet.Chosen += OnPreviewChosen;
 		_endSheet.Dismissed += CloseEndSheet;
 		_endSheet.PageChanged += OnEndPageChanged;
@@ -262,12 +262,14 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		_previewChip!.ParentChanged += (_, _) => FitPreviewChip();
 		Header.SizeChanged += (_, _) => FitPreviewChip();
 		HeaderControls.SizeChanged += (_, _) => FitPreviewChip();
+		_languageButton.SizeChanged += (_, _) => FitPreviewChip();
+		Transport.SizeChanged += (_, _) => FitPreviewChip(); // the rail's width is a column of the page
 		Root.SizeChanged += (_, _) => FitPreviewChip();
 	}
 
 	private void FitPreviewChip()
 	{
-		if (_previewChip is null || _previewChipLabel is null || _previewChip.Parent is null || Root.Width <= 0)
+		if (_previewChip is null || _previewChipLabel is null || _previewChip.Parent is null || Root.Width <= 0 || (!FloatingHeader && Header.Width <= 0))
 		{
 			return;
 		}
@@ -277,12 +279,43 @@ public partial class ReadingPage : IPictureUnderStatusBar
 			MeasurePreviewChipWords();
 		}
 
-		double room = PreviewChipFit.RoomFor(Root.Width, PreviewChipOtherParts(), _previewChip.Padding.HorizontalThickness);
+		double room = PreviewChipFit.RoomFor(HeaderCellWidth(), PreviewChipOtherParts(), _previewChip.Padding.HorizontalThickness);
 		double size = PreviewChipFit.SizeFor(ChipTextSize, _previewChipWords, room);
 		if (Math.Abs(_previewChipLabel.FontSize - size) > 0.05)
 		{
 			_previewChipLabel.FontSize = size;
 		}
+	}
+
+	// The width the page gives the header: its own width while it fills its cell, else (the floating header, whose width follows its content) the Root columns under it less its margin. Never the chip's or the floating header's own width, so it cannot loop.
+	private double HeaderCellWidth()
+	{
+		if (!FloatingHeader)
+		{
+			return Header.Width;
+		}
+
+		return ColumnsUnderHeader() - Header.Margin.HorizontalThickness;
+	}
+
+	// The Root columns the header spans: an open-book page is a fixed column, the sideways rail is an Auto column holding the transport, the rest is the star column; no columns means the whole page.
+	private double ColumnsUnderHeader()
+	{
+		var columns = Root.ColumnDefinitions;
+		if (columns.Count == 0)
+		{
+			return Root.Width;
+		}
+
+		IReadOnlyList<double?> fixedWidths = columns.Select(FixedColumnWidth).ToList();
+		return PreviewChipFit.ColumnsWidth(Root.Width, fixedWidths, Grid.GetColumn(Header), Grid.GetColumnSpan(Header));
+	}
+
+	// An absolute column's width, an Auto column's content (only the rail's transport sits in one), null for a star column.
+	private double? FixedColumnWidth(ColumnDefinition column)
+	{
+		GridLength width = column.Width;
+		return width.IsAbsolute ? width.Value : width.IsAuto ? Math.Max(Transport.Width, 0) : null;
 	}
 
 	// Everything else in the header's row: its padding, the back button, the gaps between the three columns and the controls (the view switch and the story-language button) or, in the split and two-pane previews, the story-language button beside the chip.

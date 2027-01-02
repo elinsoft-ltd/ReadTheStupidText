@@ -49,5 +49,20 @@ public class PreviewChipFitTests
     public void Unknown_room_keeps_full_size() => Assert.Equal(Full, PreviewChipFit.SizeFor(Full, 140, double.NaN));
 
     [Fact]
+    public void No_columns_give_the_header_the_whole_page() => Assert.Equal(700, PreviewChipFit.ColumnsWidth(700, [], 0, 1));
+
+    [Fact]
+    public void The_rail_takes_its_width_off_the_header_column() => Assert.Equal(640, PreviewChipFit.ColumnsWidth(700, [null, 60], 0, 1));
+
+    [Fact]
+    public void An_open_book_header_has_its_page_column_only() => Assert.Equal(500, PreviewChipFit.ColumnsWidth(1000, [500, null], 0, 1));
+
+    [Fact]
+    public void A_header_across_both_pages_has_both_columns() => Assert.Equal(1000, PreviewChipFit.ColumnsWidth(1000, [500, null], 0, 2));
+
+    [Fact]
+    public void A_column_span_past_the_last_column_stops_there() => Assert.Equal(500, PreviewChipFit.ColumnsWidth(1000, [500, null], 1, 5));
+
+    [Fact]
     public void Room_is_the_page_less_the_other_parts_and_the_padding() => Assert.Equal(86, PreviewChipFit.RoomFor(360, 250, 24));
 }
