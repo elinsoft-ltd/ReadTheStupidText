@@ -38,6 +38,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 837: Dino: server errors, slow answers and the second Sonos account ([slice](slices/837-dino-server-errors-slow-answers-second-sonos-account.md))
+- [phone] On real Sonos, both accounts of one household browse after one is reauthorized.
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part D) ([slice](slices/826-dino-lock-ways.md))
 - [owner] Part D: the passcode's Keychain write on a real iPhone (the simulator uses a simulator-only entitlement).
 - [phone] Part D: no picture of the sum screen in Farsi or on Android was taken.

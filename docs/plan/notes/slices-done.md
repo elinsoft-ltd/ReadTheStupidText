@@ -613,6 +613,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 816 | Dino: the server-error alarm ignores Sonos's expected answers | built, merged #3027 (9a9436e75), Worker deployed and the alert saved 2027-01-02; its open episode is a Watch line; check in unverified.md | #3027 | | [816](../slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md) |
 | 832 | Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover | built, merged #3089 (1e4c02059, 2027-01-02, `[skip ci]`), not released yet; checks in unverified.md (the real iPhone VoiceOver check is Slice 801's line), small review findings in small-findings.md | #3089 | | [832](../slices/832-dino-covers-voiceover-and-cut-pictures.md) |
 | 834 | Dino: flows, a Windows check and a test group that fail or may fail | built, merged #3086 (dc209170c, 2027-01-02, `[skip ci]`); checks in unverified.md, small review findings in small-findings.md, one Watch line in plan.md | #3086 | | [834](../slices/834-dino-flows-and-checks-that-fail.md) |
+| 837 | Dino: server errors, slow answers and the second Sonos account | built, merged #3118 (e2cdc82bf, 2027-01-02), the `sonos_logins` table live (read 2027-01-02); check in unverified.md, small review findings in the slice file, an alert change proposed and not applied | #3118 | | [837](../slices/837-dino-server-errors-slow-answers-second-sonos-account.md) |
 
 ## Shared
 

@@ -1,7 +1,7 @@
 # Slice 837 — Dino: server errors, slow answers and the second Sonos account
 **Product:** Dino
 
-*Planned and built 2027-01-02: faults found earlier that stood in `plan.md`, Outstanding work, with no slice.*
+*Planned and built 2027-01-02, merged as PR #3118 (e2cdc82bf), check on a real Sonos open: faults found earlier that stood in `plan.md`, Outstanding work, with no slice.*
 
 **Untried:** none
 
