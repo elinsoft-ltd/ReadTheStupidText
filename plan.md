@@ -4,7 +4,7 @@ Index of the plan. Every slice has its own file under `docs/plan/slices/`; the n
 
 ## Status
 
-Open slices only. Finished slices (800 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
+Open slices only. Finished slices (801 rows) are in [slices-done](docs/plan/notes/slices-done.md); each slice's full record is its own file under `docs/plan/slices/`.
 
 ### Read The Stupid Text
 
@@ -84,14 +84,12 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 ## Outstanding work
 
 - **Deploy the Worker before the next Dino app release (Slice 826 part D):** its merge (#3080) carried `[skip ci]`, so neither the app release nor the Worker deploy has run from it; an older Worker drops the new lock usage words. Release pipeline only. ([slice](docs/plan/slices/826-dino-lock-ways.md))
-- **Two findings from shipping books, no slice yet:** Alexa takes small title words as a book; one slow answer stops a store upload. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
-- **Server alerts `api-errors-24h` and `api-timeouts-24h` were firing at 2027-01-01 22:52Z, not read since, no slice yet** (the 5xx one is Slice 816). Read with the Ninjalog tool `list_alerts` or on https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/alerts ; if still firing, find the cause and write a slice. ([slice](docs/plan/slices/813-dino-alarms-on-app-failures.md))
+- **A finding from shipping books, no slice yet:** Alexa takes small title words as a book. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 - **`.maestro/dino/default-view-per-book.yaml` still opens `good-enough`, which is locked without a subscription (not run since Slice 794), no slice yet:** Slice 794 kept it on purpose (it asserts that book's own view mode). Check: `tools/emulator/run-flows.ps1 -App dino -Flow default-view-per-book`; since Slice 801 the `open-book` hook and `StoryActions.ReadAsync` refuse a book `BookSales.IsLocked` calls locked. ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
 - **Dino, a book title ending in "!" or "?" is spoken as "?." or "!." in the story-of lines, no slice yet:** `StoryEndingLine.Compose` handles only the Hindi danda. Take it with the next reader version bump (new clips). ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
 - **Dino, the Arabic app text `Record_Lines` reads "{0} أسطر" for every count (25 needs "سطرًا"), no slice yet:** `src/Dino/DinoReader.App/Resources/Strings/AppResources.ar.resx:217`, also `Record_LinesRecorded` at 249 to check. ([slice](docs/plan/slices/794-dino-leftovers-of-night-1230.md))
 - **Two `dino-book-store-products` runs failed on 2026-12-31 (52930623519, 52961659440) with no later run, error not read, no slice yet.** New books since are Dino Plus only and need no product.
 - docs/analytics/events/slice-756b.md line 10 still says the two rows in docs/analytics/events.md are Android only and are updated later; they name iPhone since #3038 merged. Drop that sentence. Check: `git grep -n "Android only" origin/main -- docs/analytics/events/slice-756b.md`
-- **Dino on Sonos, a second account of the same Sonos household showed "account access has expired. Reauthorize" after the first was linked again, no slice yet (seen once 2027-01-02, cause not verified; likely both share one home row):** check `sonos_homes` handling in `worker/sonos-link.ts` before changing anything. ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
 
 - **`play-alpha-catch-up.yml` ends red while Play has a submission in review, no slice yet (read 2026-12-31):** on purpose in the code. ([detail](docs/plan/notes/2027-01-01-book-ship-findings.md))
 
@@ -101,9 +99,8 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 - **The "Close Dino?" question's title reads in the wrong order in Farsi, no slice yet (Slice 771):** `Close_Question` in `AppResources.fa.resx` starts with the app's name. ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
 - **`.maestro/dino/helpers/ios-hook.yaml` taps iOS's "Open in Dino?" once, no slice yet (run 52684531820):** on a slow Mac the question can come later; the repeat loop in `sonos-link-farsi.yaml` is the pattern. ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
 - **The Connect page should make clear which Sonos is being linked before the press, no slice yet (review of Slice 771 part F, 2026-12-30).** ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
-- **The route comment at the top of `worker/stories.ts` still names only `listen-<lang>-v<n>.m4a`, not the take, no slice yet (Slice 771 part E).** ([slice](docs/plan/slices/771-dino-sonos-needs-dino-plus.md))
 - **Owner decision, ElevenLabs music plan (re-read 2027-01-02):** listed books already carry ElevenLabs songs made on the Creator plan (The Crow and the Pitcher, The Emperor's New Clothes, The Man, the Boy and the Donkey, and the six of Slice 811), and the music terms give Starter, Creator and Pro "For Individual Use Only" (all plans allow commercial use; Scale covers organizations with fewer than 10 employees). Choose: move to Scale, or keep Creator; music for the marketing videos waits on the same choice. https://elevenlabs.io/music-terms ([slice](docs/plan/slices/770-dino-sung-lines-elevenlabs-songs.md))
-- **Not yet tried on a device:** 1362 checks across 454 slices (Dino Reader 1157, Shared 197), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
+- **Not yet tried on a device:** 1363 checks across 455 slices (Dino Reader 1158, Shared 197), in [docs/plan/unverified.md](docs/plan/unverified.md) under a heading per product, each tagged **You** or **Device** (only what can be tested here; user, 2026-11-08).
 - **Config follow-up of Slice 437 (built, #1398), re-read 2027-01-02:** Sonos covers are still served uncropped (live cover with `?sq=1` comes back 288x384): no `"images"` binding in `wrangler.jsonc` or `wrangler.workers-dev.jsonc` (`git show origin/main:wrangler.jsonc | grep -c images` prints 0). Check the account has Cloudflare Images, add `"images": { "binding": "IMAGES" }` to both, deploy through the pipeline only, then curl a cover with `?sq=1`. [slice](docs/plan/slices/437-dino-sonos-browse-shelves.md)
 - **Dino Play key is a repo-level secret (Slice 521, medium finding 1), open (re-read 2027-01-02):** a branch dispatch can reach `DINOREADER_PLAY_SERVICE_ACCOUNT_JSON` (only environment: `github-pages`); the Environment fix is a live secrets change, only on the owner's ask. Six workflows read the key now (`dino-book-prices`, `dino-new-books-push`, `play-alpha-catch-up`, `play-submit`, `release-dino`, `release-shared`). ([slice](docs/plan/slices/521-play-upload-owner-only.md))
 - **Play sales report folders empty (re-read 2027-01-02):** no `sales/`, `earnings/` or `financial-stats/` files, cause not proven. Owner step: open [Play Console, Users and permissions](https://play.google.com/console/u/0/developers/5892509739539100062/users-and-permissions) and, if "View financial data" is not ticked at account (Global) level for `auto-deploy-to-google-play@read-the-stupid-text.iam.gserviceaccount.com`, tick it. ([full text](docs/plan/notes/2026-12-24-outstanding-detail.md), [2027-01-02](docs/plan/notes/2027-01-02-outstanding-detail.md))
@@ -121,6 +118,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 **Needs you (checked 2026-12-23).**
 
 - **Owner (Slice 415), re-read 2027-01-02:** one test purchase in the Alexa console [Test tab](https://developer.amazon.com/alexa/console/ask/test/amzn1.ask.skill.32f02175-4e96-4a88-98c1-b858c48c048d/development/en_US/) (US-marketplace account): ask for a paid book, expect the offer, buy, ask again, expect it plays. Certification passed 2026-12-17 and the monthly product is published and purchasable. ([slice](docs/plan/slices/415-dino-speaker-subscription-link.md))
+- **Owner (Slice 837):** the alert change in the slice file ("Alert change proposed", `api-timeouts-24h`) is not applied, a live setting: apply it on [Ninjalog alerts](https://app.ninjalog.dev/t/ashkan-sirous/dino-book-reader/-/alerts) if you want it. The real-Sonos two-account check is also open, in unverified.md. ([slice](docs/plan/slices/837-dino-server-errors-slow-answers-second-sonos-account.md))
 
 - 144 of the unverified checks are tagged **You** (`[owner]`, struck-through lines not counted, recounted 2027-01-02; For the owner 6, Dino Reader 123, Shared 15) in [docs/plan/unverified.md](docs/plan/unverified.md); they block nothing.
 
