@@ -802,7 +802,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9 ([slice](slices/717-dino-chinese-narration-missing-on-older-apps.md))
 - [phone] Parts A and B: once part A is live, a `dino-v1.148.0` debug build (S21, dev app only, clean first run, Chinese picked) downloads and plays the `zh` pack of The Three Little Pigs. The cause has not been reproduced on a device. (live check 2026-12-29: release not live)
-- [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50. (live check 2026-12-29: release not live)
+- [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50. (live check 2027-01-02: unreachable: the live store list holds far fewer than 50 listed languages)
 - [phone] Part C: on the Windows VM the first-run language list ends Turkish, Korean. (live check 2026-12-29: release not live)
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done ([slice](slices/711-dino-store-publish-saves-progress.md))
@@ -2198,7 +2198,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `premade-audio-past-roar` fixture clash (a real fa pack replaces `fixture-13.m4a` after `pm clear`): untouched, still open as item 2's second half. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 
 ### Slice 354: Feedback loop 2026-11-12-1337 leftovers ([slice](slices/354-feedback-loop-2026-11-12-1337-leftovers.md))
-- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-12-26: unreachable: no no-runner cancel to rerun; run 51928370871 answered "No job was cancelled without running a step") (live check 2026-12-29: release not live)
+- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-12-26: unreachable: no no-runner cancel to rerun; run 51928370871 answered "No job was cancelled without running a step") (live check 2027-01-02: unreachable: no no-runner cancel to rerun; run 53269339172 answered "not rerunning")
 - [session] The TestFlight verdict on a real 500-then-success upload. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [session] **Check (Claude on the next Gemini draw run; not the owner's):** `gemini-grab.js` on a non-English Gemini page. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [phone] Item 9: the Mono SIGSEGV at cold start; no crash-store match, needs a device run (10 cold starts). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
