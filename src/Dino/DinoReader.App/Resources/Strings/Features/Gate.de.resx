@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>Was ist {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Nicht ganz. Versuche es mit dieser Frage.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Zurück zu meinen Büchern</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Schau auf dein Handy</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Mit {0} entsperren</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} hat nicht geklappt</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Versuche es noch einmal oder entsperre auf andere Weise.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>{0} noch einmal versuchen</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Gesicht oder Fingerabdruck</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Entsperre mit Gesicht oder Fingerabdruck</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Gesicht oder Fingerabdruck hat nicht geklappt</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Gesicht oder Fingerabdruck noch einmal versuchen</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Code</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>Rechenaufgabe</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Gib deinen Code ein</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Das ist nicht der richtige Code. Versuche es noch einmal.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Warte {0} s und versuche es dann noch einmal.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Code vergessen?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Code deines Handys</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Gib den Code deines Handys ein, um zu zeigen, dass du es bist</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Neuen Dino-Code erstellen</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Dino entsperren</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Die Sperre wird vorbereitet…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Dein Code wird geprüft…</value></data>
 </root>

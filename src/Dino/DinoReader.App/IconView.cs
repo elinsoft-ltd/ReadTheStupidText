@@ -50,6 +50,10 @@ public enum IconKind
 	Bag,
 	Paperback,
 	OpensOutside,
+	FaceId,
+	Fingerprint,
+	Passcode,
+	Sum,
 }
 
 /// <summary>Draws one <see cref="IconKind"/> as a stroked path, so colour and size follow the design tokens.</summary>
@@ -89,10 +93,13 @@ public sealed class IconView : ContentView
 	private const string AddBookPlus = "M18 15.9v4.2M15.9 18h4.2";
 
 	// Slice 189: the grown-ups button (a book with a plus at its lower right) and the cover's "⋯" dots are drawn on the exact 24-unit grid of the mock, not stretched to their own bounds.
-	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff, IconKind.Retry, IconKind.Alert, IconKind.TwoBooks, IconKind.PlainLock, IconKind.Bag, IconKind.Paperback, IconKind.OpensOutside];
+	private static readonly HashSet<IconKind> ExactGridKinds = [IconKind.BookPlus, IconKind.MoreDots, IconKind.MoreDotsVertical, IconKind.Speech, IconKind.Page, IconKind.ReadAloud, IconKind.SkipNext, IconKind.Phone, IconKind.Wifi, IconKind.SoundOff, IconKind.TabBooks, IconKind.TabStore, IconKind.TabSettings, IconKind.TabPlaylists, IconKind.CloudOff, IconKind.Retry, IconKind.Alert, IconKind.TwoBooks, IconKind.PlainLock, IconKind.Bag, IconKind.Paperback, IconKind.OpensOutside, IconKind.FaceId, IconKind.Fingerprint, IconKind.Passcode, IconKind.Sum];
 
 	// The Wi-Fi icon's dot: a filled circle of r 1 at (12, 19.5), unstroked, as the mock draws it.
 	private const string WifiDot = "M11 19.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z";
+
+	// The passcode icon's three dots: the mock draws them with a stroke of 3, so they are filled circles of r 1.5.
+	private const string PasscodeIconDots = "M6 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z M15 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0z";
 
 	// Path data copied from the mock's inline SVGs (rects and circles rewritten as arcs).
 	private static readonly Dictionary<IconKind, string> Paths = new()
@@ -141,6 +148,11 @@ public sealed class IconView : ContentView
 		// Slice 775 E (mock Paper): the paperback row's book and its box-and-arrow ("opens outside Dino").
 		[IconKind.Paperback] = "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10",
 		[IconKind.OpensOutside] = "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+		// Slice 826 part D: the lock's ways (2026-12-30-store-plus-lock: LockFace, PassEnter, SetupFinger)
+		[IconKind.FaceId] = "M4 8V6a2 2 0 0 1 2-2h2 M16 4h2a2 2 0 0 1 2 2v2 M20 16v2a2 2 0 0 1-2 2h-2 M8 20H6a2 2 0 0 1-2-2v-2 M9 9.5v1 M15 9.5v1 M9 15c1.8 1.4 4.2 1.4 6 0",
+		[IconKind.Fingerprint] = "M12 12c0 3.2-.5 5.8-1.7 8 M4 13.5V12a8 8 0 0 1 13.3-6 M19.7 9.7c.2.7.3 1.5.3 2.3 0 1.5-.1 2.9-.3 4.2 M6.5 17.5c.8-1.7 1-3.5 1-5.5a4.5 4.5 0 0 1 9 0c0 2.2-.2 4.3-.9 6.3",
+		[IconKind.Passcode] = "M6 7h12a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z",
+		[IconKind.Sum] = "M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M8.5 8h7 M9 12.5h.01 M12 12.5h.01 M15 12.5h.01 M9 16.5h.01 M12 16.5h.01 M15 16.5h.01",
 		[IconKind.Download] ="M12 4v11M7 10l5 5 5-5 M5 20h14",
 		[IconKind.Mic] = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21",
 		[IconKind.Book] = "M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z M12 6.5v13",
@@ -281,6 +293,10 @@ public sealed class IconView : ContentView
 		if (Kind == IconKind.Wifi)
 		{
 			layout.Add(GridLayer(WifiDot, Color, new SolidColorBrush(Color), Size / GridSize, 0));
+		}
+		else if (Kind == IconKind.Passcode)
+		{
+			layout.Add(GridLayer(PasscodeIconDots, Color, new SolidColorBrush(Color), Size / GridSize, 0));
 		}
 
 		return layout;

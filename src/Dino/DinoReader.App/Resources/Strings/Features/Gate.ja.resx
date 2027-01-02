@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>{0}たす{1}はいくつですか？</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>ちょっと違います。この問題を試してください。</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>わたしの本にもどる</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>スマホを見てください</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>{0}でロックを解除</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0}でうまくいきませんでした</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>もう一度試すか、ほかの方法で解除してください。</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>{0}をもう一度試す</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>顔または指紋</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>顔または指紋でロックを解除してください</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>顔または指紋でうまくいきませんでした</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>顔または指紋をもう一度試す</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>パスコード</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>足し算</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>パスコードを入力してください</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>パスコードが違います。もう一度試してください。</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>{0}秒待ってから、もう一度試してください。</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>パスコードを忘れましたか？</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>スマホ本体のパスコード</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>ご本人の確認のため、スマホ本体のパスコードを入力してください</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Dinoの新しいパスコードを作る</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Dinoのロックを解除</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>ロックを準備しています…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>パスコードを確認しています…</value></data>
 </root>

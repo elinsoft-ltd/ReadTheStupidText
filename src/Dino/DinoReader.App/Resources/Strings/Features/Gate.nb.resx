@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>Hva er {0} pluss {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Ikke helt. Prøv denne.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Tilbake til bøkene mine</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Se på telefonen</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Lås opp med {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} virket ikke</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Prøv igjen, eller lås opp på en annen måte.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>Prøv {0} igjen</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Ansikt eller fingeravtrykk</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Lås opp med ansiktet eller fingeravtrykket</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Ansikt eller fingeravtrykk virket ikke</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Prøv ansikt eller fingeravtrykk igjen</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Kode</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>Et plusstykke</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Skriv inn koden din</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Det er ikke riktig kode. Prøv igjen.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Vent {0} s, og prøv igjen.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Har du glemt koden?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Telefonens egen kode</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Skriv inn telefonens egen kode for å vise at det er deg</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Lag en ny Dino-kode</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Lås opp Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Gjør låsen klar…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Sjekker koden din…</value></data>
 </root>

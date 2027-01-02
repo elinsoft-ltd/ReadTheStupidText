@@ -12,6 +12,19 @@ public static class GateKeypad
 
     public static bool IsSubmit(string key) => key == OkKey;
 
+    /// <summary>
+    /// Whether Delete or Enter from a keyboard goes to what is typed, or is left to the button that has the focus. A window can give a button the focus without anyone asking for it.
+    /// On the passcode screen Delete always takes a number back (no button uses it), and Enter is left to a button only when the person walked to it with the keyboard:
+    /// any other Enter there would press "Back to my books" by accident.
+    /// </summary>
+    /// <param name="erase">The key is Delete, not Enter.</param>
+    /// <param name="passcode">The passcode screen shows, not the sum.</param>
+    /// <param name="buttonFocused">A button of the lock holds the keyboard focus.</param>
+    /// <param name="focusIsTheUsers">The sum's rule: that focus counts as the person's own.</param>
+    /// <param name="walkedThere">The person moved the focus with the keyboard since this screen was shown.</param>
+    public static bool KeyIsForTyping(bool erase, bool passcode, bool buttonFocused, bool focusIsTheUsers, bool walkedThere) =>
+        !buttonFocused || (passcode ? erase || !walkedThere : !focusIsTheUsers);
+
     /// <summary>The answer after a digit or backspace key; OK leaves it unchanged (the caller submits).</summary>
     public static string Press(string answer, string key)
     {

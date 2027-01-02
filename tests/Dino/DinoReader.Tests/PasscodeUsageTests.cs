@@ -43,7 +43,7 @@ public sealed class PasscodeUsageTests
     public void The_closed_words_are_the_ones_the_worker_is_told()
     {
         Assert.Equal(["made", "skipped", "changed", "reset", "left"], PasscodeUsage.Hows);
-        Assert.Equal(["setup", "update", "settings"], PasscodeUsage.Wheres);
+        Assert.Equal(["setup", "update", "settings", "lock"], PasscodeUsage.Wheres);
         Assert.Equal("passcode_set", PasscodeUsage.SetEvent);
         Assert.Equal("passcode_wait", PasscodeUsage.WaitEvent);
         Assert.Equal("passcode_shown", PasscodeUsage.ShownEvent);
@@ -53,6 +53,7 @@ public sealed class PasscodeUsageTests
     [InlineData(PasscodeWhere.Setup, "setup")]
     [InlineData(PasscodeWhere.Update, "update")]
     [InlineData(PasscodeWhere.Settings, "settings")]
+    [InlineData(PasscodeWhere.Lock, "lock")]
     public void Passcode_shown_is_sent_with_where_the_page_was_opened(PasscodeWhere where, string detail)
     {
         var sent = new List<(string Name, string Detail)>();

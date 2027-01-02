@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>{0}加{1}等于多少？</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>不太对。试试这一题。</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>回到我的书</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>请看着手机</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>用{0}解锁</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0}没有成功</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>再试一次，或用其他方式解锁。</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>再试一次{0}</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>面容或指纹</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>用面容或指纹解锁</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>面容或指纹没有成功</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>再试一次面容或指纹</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>密码</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>加法题</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>请输入密码</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>密码不对，请再试一次。</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>请等 {0} 秒，然后再试。</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>忘记密码了？</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>手机本身的密码</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>请输入手机本身的密码，以确认是您本人</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>设置新的 Dino 密码</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>解锁 Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>面容 ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>触控 ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>正在准备锁…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>正在检查密码…</value></data>
 </root>
