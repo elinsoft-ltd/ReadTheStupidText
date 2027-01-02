@@ -50,9 +50,12 @@ class FakeApple {
         this.writes = [];
         this.polls = new Map();
         this.ignoreText = new Set();
+        /** Type -> what appears in the store after the script's last read and just before its POST of that type. */
+        this.race = new Map();
+        this.makesVersionLoc = true;
         this.n = 1;
         this.get = async (path) => ok(this.read(path));
-        this.post = async (path, body) => ok(this.create(path, body));
+        this.post = async (path, body) => this.create(path, body);
         this.patch = async (path, body) => ok(this.change(path, body));
         this.delete = async (path) => ok(this.remove(path));
     }
@@ -69,7 +72,7 @@ class FakeApple {
         if (parts[2] === 'appStoreVersions') return { data: this.versions.map((v) => ({ id: v.id, attributes: { versionString: v.versionString, appVersionState: v.state } })) };
         if (parts[2] === 'appInfos') return { data: this.infos.map((i) => ({ id: i.id, attributes: { appStoreState: i.state } })) };
         if (parts[2] === 'appInfoLocalizations') return { data: this.infoLocs.filter((l) => l.parent === parts[1]).map((l) => ({ id: l.id, attributes: l.attributes })) };
-        if (parts[2] === 'appStoreVersionLocalizations') return { data: this.versionLocs.filter((l) => l.parent === parts[1]).map((l) => ({ id: l.id, attributes: l.attributes })) };
+        if (parts[2] === 'appStoreVersionLocalizations') return { data: this.versionLocs.filter((l) => l.parent === parts[1] && !this.isLagging(l)).map((l) => ({ id: l.id, attributes: l.attributes })) };
         if (parts[2] === 'appScreenshotSets') return { data: this.sets.filter((s) => s.parent === parts[1]).map((s) => ({ id: s.id, attributes: { screenshotDisplayType: s.type } })) };
         if (parts[2] === 'appScreenshots') return this.readShots(parts[1]);
         return assert.fail(`GET ${path}`);
@@ -93,17 +96,62 @@ class FakeApple {
         return { data };
     }
 
+    /** A row Apple's list leaves out for its first `lagReads` reads. */
+    isLagging(row) {
+        return (row.lagReads ?? 0) > 0 && row.lagReads-- > 0;
+    }
+
+    /** What already exists (a locale of the same parent, a set of the same display type) is refused the way Apple does. */
     create(path, body) {
         this.writes.push({ method: 'POST', path, body });
         const { type, attributes, relationships } = body.data;
         const parent = Object.values(relationships ?? {})[0]?.data.id;
+        this.race.get(type)?.(parent, attributes);
+        const taken = this.takenBy(type, parent, attributes);
+        if (taken) return { status: 409, ok: false, json: { errors: [{ detail: `Entity with ${taken} already exists. Try updating.` }] } };
+        return ok(this.insert(type, parent, attributes));
+    }
+
+    takenBy(type, parent, { locale, screenshotDisplayType }) {
+        const rows = { appInfoLocalizations: this.infoLocs, appStoreVersionLocalizations: this.versionLocs }[type] ?? [];
+        if (rows.some((l) => l.parent === parent && l.attributes.locale === locale)) return `locale: ${locale}`;
+        return type === 'appScreenshotSets' && this.sets.some((s) => s.parent === parent && s.type === screenshotDisplayType) ? `display type: ${screenshotDisplayType}` : null;
+    }
+
+    insert(type, parent, attributes) {
         const id = this.id(type);
         if (type === 'appStoreVersions') return this.createVersion(id, attributes);
-        if (type === 'appInfoLocalizations') this.infoLocs.push({ id, parent, attributes: { ...attributes } });
+        if (type === 'appInfoLocalizations') this.createInfoLoc(id, parent, attributes);
         if (type === 'appStoreVersionLocalizations') this.versionLocs.push({ id, parent, attributes: { ...attributes } });
         if (type === 'appScreenshotSets') this.sets.push({ id, parent, type: attributes.screenshotDisplayType });
         if (type === 'appScreenshots') return this.createShot(id, parent, attributes);
         return { data: { id } };
+    }
+
+    /** Apple makes the empty version localization of a new app-info locale by itself (seen live 2027-01-02). */
+    createInfoLoc(id, parent, attributes) {
+        this.infoLocs.push({ id, parent, attributes: { ...attributes } });
+        const version = this.versions.find((v) => v.state === 'PREPARE_FOR_SUBMISSION');
+        if (this.makesVersionLoc && !this.versionLocOf(attributes.locale)) this.addEmptyVersionLoc(version.id, attributes.locale);
+    }
+
+    addEmptyVersionLoc(parent, locale, lagReads = 0) {
+        this.versionLocs.push({ id: this.id('appStoreVersionLocalizations'), parent, lagReads, attributes: { locale, description: '', whatsNew: '' } });
+    }
+
+    addSet(parent, type, checksums) {
+        const id = this.id('appScreenshotSets');
+        this.sets.push({ id, parent, type });
+        for (const checksum of checksums) this.shots.push({ id: this.id('appScreenshots'), parent: id, fileName: `${checksum}.png`, checksum, state: 'COMPLETE' });
+    }
+
+    /** Takes one locale out of the version: its texts, sets and screenshots. */
+    dropVersionLoc(locale) {
+        const row = this.versionLocOf(locale);
+        const sets = this.sets.filter((s) => s.parent === row.id).map((s) => s.id);
+        this.shots = this.shots.filter((s) => !sets.includes(s.parent));
+        this.sets = this.sets.filter((s) => s.parent !== row.id);
+        this.versionLocs = this.versionLocs.filter((l) => l !== row);
     }
 
     createVersion(id, attributes) {
@@ -113,6 +161,7 @@ class FakeApple {
     }
 
     createShot(id, parent, attributes) {
+        assert.ok(this.shots.filter((s) => s.parent === parent).length < 10, 'Apple allows 10 screenshots per set');
         this.shots.push({ id, parent, fileName: attributes.fileName, checksum: null, state: 'AWAITING_UPLOAD' });
         return { data: { id, attributes: { uploadOperations: [{ method: 'PUT', url: 'https://upload.invalid/part', offset: 0, length: attributes.fileSize, requestHeaders: [] }] } } };
     }
@@ -475,21 +524,117 @@ test('files that are all there in the wrong order are only reordered', async () 
     assert.equal(fake.writes[0].body.data.length, 7);
 });
 
-test('a locale missing in the app info and the version is created in both', async () => {
+const VERSION_TEXTS = ['description', 'keywords', 'promotionalText', 'whatsNew'];
+const VERSION_LOC_PATH = '/v1/appStoreVersionLocalizations';
+const postsOfType = (fake, type) => writesOf(fake, 'POST').filter((w) => w.body.data.type === type);
+const versionPatches = (fake) => writesOf(fake, 'PATCH').filter((w) => w.path.startsWith(`${VERSION_LOC_PATH}/`));
+
+/** A filled store in which one locale is in neither the app info nor the version. */
+async function filledWithout(locale) {
     const fake = await filled();
-    fake.infoLocs = fake.infoLocs.filter((l) => l.attributes.locale !== 'hi');
-    const hindi = fake.versionLocOf('hi');
-    fake.shots = fake.shots.filter((s) => !fake.sets.some((set) => set.id === s.parent && set.parent === hindi.id));
-    fake.sets = fake.sets.filter((set) => set.parent !== hindi.id);
-    fake.versionLocs = fake.versionLocs.filter((l) => l !== hindi);
+    fake.infoLocs = fake.infoLocs.filter((l) => l.attributes.locale !== locale);
+    fake.dropVersionLoc(locale);
+    return fake;
+}
+
+test('a locale missing in both: the version texts Apple made with the app info are patched, not posted', async () => {
+    const fake = await filledWithout('hi');
     const result = await go(fake, { apply: true });
     assert.equal(result.code, 0, result.logs.join('\n'));
-    const created = writesOf(fake, 'POST').map((w) => w.body.data.type);
-    assert.equal(created.filter((t) => t === 'appInfoLocalizations').length, 1);
-    assert.equal(created.filter((t) => t === 'appStoreVersionLocalizations').length, 1);
-    assert.equal(created.filter((t) => t === 'appScreenshots').length, 14);
+    assert.equal(postsOfType(fake, 'appInfoLocalizations').length, 1);
+    assert.equal(postsOfType(fake, 'appStoreVersionLocalizations').length, 0);
+    assert.equal(postsOfType(fake, 'appScreenshots').length, 14);
+    assert.equal(versionPatches(fake).length, 1);
+    assert.deepEqual(Object.keys(versionPatches(fake)[0].body.data.attributes).sort(), [...VERSION_TEXTS, 'supportUrl', 'marketingUrl'].sort());
+    assert.equal(fake.versionLocOf('hi').attributes.supportUrl, LIST.supportUrl);
     assert.equal(fake.infoLocs.find((l) => l.attributes.locale === 'hi').attributes.name, 'Dino: बच्चों की कहानियाँ');
 });
+
+test('version texts are posted when Apple made no row for the new locale', async () => {
+    const fake = await filledWithout('hi');
+    fake.makesVersionLoc = false;
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.equal(postsOfType(fake, 'appStoreVersionLocalizations').length, 1);
+    assert.equal(versionPatches(fake).length, 0);
+});
+
+for (const lagReads of [0, 2]) {
+    test(`a version row that appears just before the POST (409, listed after ${lagReads} more reads) is patched`, async () => {
+        const fake = await filledWithout('hi');
+        fake.makesVersionLoc = false;
+        fake.race.set('appStoreVersionLocalizations', (parent, { locale }) => fake.addEmptyVersionLoc(parent, locale, lagReads));
+        const result = await go(fake, { apply: true });
+        assert.equal(result.code, 0, result.logs.join('\n'));
+        assert.equal(postsOfType(fake, 'appStoreVersionLocalizations').length, 1);
+        assert.equal(versionPatches(fake).length, 1);
+        assert.ok(!('locale' in versionPatches(fake)[0].body.data.attributes));
+        assert.equal(fake.versionLocs.filter((l) => l.attributes.locale === 'hi').length, 1);
+    });
+}
+
+test('a 409 for another reason (no such row ever appears) still stops the run with Apple\'s words', async () => {
+    const fake = await filledWithout('hi');
+    fake.makesVersionLoc = false;
+    const { post } = fake;
+    fake.post = async (path, body) => (path === VERSION_LOC_PATH ? { status: 409, ok: false, json: { errors: [{ detail: 'The version is locked.' }] } } : post(path, body));
+    await assert.rejects(go(fake, { apply: true }), /409.*The version is locked/);
+});
+
+test('an app-info row that appears just before its POST is patched', async () => {
+    const fake = await filled();
+    fake.infoLocs = fake.infoLocs.filter((l) => l.attributes.locale !== 'hi');
+    fake.race.set('appInfoLocalizations', (parent, { locale }) => fake.infoLocs.push({ id: 'late-info', parent, attributes: { locale } }));
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.deepEqual(fake.writes.map((w) => w.method), ['POST', 'PATCH']);
+    assert.equal(fake.infoLocs.filter((l) => l.attributes.locale === 'hi').length, 1);
+});
+
+test('a rerun after a stop half way (app info there, version row empty) sends only what is missing and sets the URLs', async () => {
+    const fake = await filled();
+    fake.dropVersionLoc('it');
+    fake.addEmptyVersionLoc(EDITABLE.id, 'it');
+    const dry = await go(fake);
+    assert.ok(dry.logs.some((l) => l.startsWith('it: app info same, version texts update [description, keywords, promotionalText, whatsNew, supportUrl, marketingUrl]')), dry.logs.join('\n'));
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.deepEqual(writesOf(fake, 'POST').map((w) => w.path).filter((p) => p !== '/v1/appScreenshots'), ['/v1/appScreenshotSets', '/v1/appScreenshotSets']);
+    assert.equal(postsOfType(fake, 'appScreenshots').length, 14);
+    assert.deepEqual(versionPatches(fake).map((w) => w.path), [`${VERSION_LOC_PATH}/${fake.versionLocOf('it').id}`]);
+    assert.equal(fake.versionLocOf('it').attributes.supportUrl, LIST.supportUrl);
+    assert.equal(fake.versionLocOf('it').attributes.marketingUrl, LIST.marketingUrl);
+});
+
+test('a locale that has its description stays as it is without URLs; an empty one keeps the URL it has', async () => {
+    const fake = await filled();
+    fake.versionLocOf('fr-FR').attributes.supportUrl = null;
+    Object.assign(fake.versionLocOf('it').attributes, { description: '', supportUrl: 'https://own.test', marketingUrl: null });
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.deepEqual(fake.writes.map((w) => Object.keys(w.body.data.attributes)), [['description', 'marketingUrl']]);
+    assert.equal(fake.versionLocOf('it').attributes.supportUrl, 'https://own.test');
+});
+
+test('screenshot sets that appeared since the plan (before the read, or just before the POST) are adopted and planned again', async () => {
+    const fake = await filled();
+    const wanted = fake.shotsOf('it', 'APP_IPHONE_67').map((s) => s.checksum);
+    fake.dropVersionLoc('it');
+    fake.addEmptyVersionLoc(EDITABLE.id, 'it');
+    const old = (type) => [...Array.from({ length: 8 }, (_, i) => `old-${type}-${i}`), ...(type === 'APP_IPHONE_67' ? [wanted[3]] : [])];
+    const { patch } = fake;
+    fake.patch = async (path, body) => {
+        if (path.startsWith(`${VERSION_LOC_PATH}/`)) fake.addSet(path.split('/').at(-1), 'APP_IPHONE_67', old('APP_IPHONE_67'));
+        return patch(path, body);
+    };
+    fake.race.set('appScreenshotSets', (parent, { screenshotDisplayType }) => fake.addSet(parent, screenshotDisplayType, old(screenshotDisplayType)));
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.deepEqual(postsOfType(fake, 'appScreenshotSets').map((w) => w.body.data.attributes.screenshotDisplayType), ['APP_IPAD_PRO_3GEN_129']);
+    assert.equal(writesOf(fake, 'DELETE').length, 16);
+    assert.equal(postsOfType(fake, 'appScreenshots').length, 6 + 7);
+    assert.deepEqual(fake.shotsOf('it', 'APP_IPHONE_67').map((s) => s.checksum), wanted);
+    assert.equal(fake.shotsOf('it', 'APP_IPAD_PRO_3GEN_129').length, 7);});
 
 test('when no version is editable one is created with the newest build, release type after approval; a dry run only says so', async () => {
     const dry = new FakeApple({ versions: [LIVE], infos: [{ id: 'info-live', state: 'READY_FOR_DISTRIBUTION' }] });

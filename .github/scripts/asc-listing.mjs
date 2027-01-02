@@ -34,6 +34,7 @@ const SET_PAGE_SIZE = 50;
 const POLL_DELAY_MS = 15_000;
 const PROCESSING_POLLS = 40;
 const MISMATCH_POLLS = 4;
+const HTTP_CONFLICT = 409;
 const GIT_MAX_BYTES = 64 * 1024 * 1024;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 const ENGLISH = 'en';
@@ -310,14 +311,19 @@ function planDisplay(display, sets, wantedShots) {
     return { display, setId: set?.id ?? null, wanted: wantedShots, ...planSet(set?.shots ?? [], wantedShots) };
 }
 
+/** Pure: the support and marketing URL a version row still needs: none once it has a description, else those it lacks. */
+function missingUrls(row, english, list) {
+    if (row?.description) return {};
+    const urls = { supportUrl: english?.supportUrl || list.supportUrl, marketingUrl: english?.marketingUrl || list.marketingUrl };
+    return Object.fromEntries(Object.entries(urls).filter(([name]) => !row?.[name]));
+}
+
 /** One entry per locale: what to write for its app info, its version texts and each of its screenshot sets. */
 function planLocale({ locale, lang }, remote, list, texts, shots) {
     const text = texts.get(lang);
     const versionRow = remote.versionLocs.get(locale) ?? null;
-    const english = remote.versionLocs.get(BASE_LOCALE);
-    const urls = { supportUrl: english?.supportUrl ?? list.supportUrl, marketingUrl: english?.marketingUrl ?? list.marketingUrl };
-    const versionWanted = Object.fromEntries(VERSION_FIELDS.map((name) => [name, text[name]]));
-    const version = diffFields(versionRow, versionRow ? versionWanted : { ...versionWanted, ...urls });
+    const urls = missingUrls(versionRow, remote.versionLocs.get(BASE_LOCALE), list);
+    const version = diffFields(versionRow, { ...Object.fromEntries(VERSION_FIELDS.map((name) => [name, text[name]])), ...urls });
     return {
         locale,
         lang,
@@ -387,42 +393,80 @@ async function readEditableInfo(asc, appId, sleep, lenient) {
 
 // ---------------------------------------------------------------- writing
 
-async function writeInfo(asc, plan, infoId) {
-    const { kind, id, attributes } = plan.info;
-    if (kind === 'create') {
-        await writeOrThrow(asc, 'POST', '/v1/appInfoLocalizations', {
-            data: { type: 'appInfoLocalizations', attributes: { locale: plan.locale, ...attributes }, relationships: { appInfo: { data: { type: 'appInfos', id: infoId } } } },
-        });
-    } else if (kind === 'update') {
-        await writeOrThrow(asc, 'PATCH', `/v1/appInfoLocalizations/${id}`, { data: { type: 'appInfoLocalizations', id, attributes } });
+/** Reads a row Apple says exists; its lists can lag, so a few times. `null` when it never shows, so the 409 had another reason. */
+async function findAfterConflict(find, sleep) {
+    for (let poll = 1; ; poll++) {
+        const row = await find();
+        if (row || poll >= MISMATCH_POLLS) return row ?? null;
+        await sleep(POLL_DELAY_MS);
     }
 }
 
-async function writeVersionTexts(asc, plan, versionId) {
-    const { kind, id, attributes } = plan.version;
+/**
+ * `found`: the row that is there since the plan was made; else `created`: the answer of the POST that made it. Apple makes some rows by itself (a new app-info
+ * locale brings an empty version localization), at once or a moment later, so a 409 on the POST is answered by reading again.
+ */
+async function findOrCreate({ sleep, log }, label, find, create) {
+    let row = await find();
+    if (!row) {
+        try {
+            return { created: await create() };
+        } catch (error) {
+            row = error.status === HTTP_CONFLICT ? await findAfterConflict(find, sleep) : null;
+            if (!row) throw error;
+        }
+    }
+    log(`${label}: already made by Apple, updated instead of created`);
+    return { found: row };
+}
+
+async function writeInfo(context, plan, infoId) {
+    const { asc } = context;
+    const { kind, attributes } = plan.info;
+    if (kind === 'same') return;
+    let { id } = plan.info;
     if (kind === 'create') {
-        const json = await writeOrThrow(asc, 'POST', '/v1/appStoreVersionLocalizations', {
+        const { found } = await findOrCreate(context, `${plan.locale} app info`, async () => (await readInfoLocalizations(asc, infoId)).get(plan.locale), () => writeOrThrow(asc, 'POST', '/v1/appInfoLocalizations', {
+            data: { type: 'appInfoLocalizations', attributes: { locale: plan.locale, ...attributes }, relationships: { appInfo: { data: { type: 'appInfos', id: infoId } } } },
+        }));
+        if (!found) return;
+        id = found.id;
+    }
+    await writeOrThrow(asc, 'PATCH', `/v1/appInfoLocalizations/${id}`, { data: { type: 'appInfoLocalizations', id, attributes } });
+}
+
+async function writeVersionTexts(context, plan, versionId) {
+    const { asc } = context;
+    const { kind, attributes } = plan.version;
+    let { id } = plan.version;
+    if (kind === 'same') return id;
+    if (kind === 'create') {
+        const { found, created } = await findOrCreate(context, `${plan.locale} version texts`, async () => (await readVersionLocalizations(asc, versionId)).get(plan.locale), () => writeOrThrow(asc, 'POST', '/v1/appStoreVersionLocalizations', {
             data: {
                 type: 'appStoreVersionLocalizations',
                 attributes: { locale: plan.locale, ...attributes },
                 relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: versionId } } },
             },
-        });
-        return json.data.id;
+        }));
+        if (!found) return created.data.id;
+        id = found.id;
     }
-    if (kind === 'update') await writeOrThrow(asc, 'PATCH', `/v1/appStoreVersionLocalizations/${id}`, { data: { type: 'appStoreVersionLocalizations', id, attributes } });
+    await writeOrThrow(asc, 'PATCH', `/v1/appStoreVersionLocalizations/${id}`, { data: { type: 'appStoreVersionLocalizations', id, attributes } });
     return id;
 }
 
-async function createSet(asc, localizationId, type) {
-    const json = await writeOrThrow(asc, 'POST', '/v1/appScreenshotSets', {
+/** Makes the planned set; one that is there by now is planned again from its own screenshots, so nothing is uploaded twice. */
+async function createSet(context, localizationId, set) {
+    const { asc } = context;
+    const { type, token } = set.display;
+    const { found, created } = await findOrCreate(context, `${token} set`, async () => (await readSets(asc, localizationId, [set.display])).get(type), () => writeOrThrow(asc, 'POST', '/v1/appScreenshotSets', {
         data: {
             type: 'appScreenshotSets',
             attributes: { screenshotDisplayType: type },
             relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: localizationId } } },
         },
-    });
-    return json.data.id;
+    }));
+    return found ? { setId: found.id, ...planSet(found.shots, set.wanted) } : { ...set, setId: created.data.id };
 }
 
 /** Reserves the file, sends its bytes in the parts Apple asked for and commits it with its MD5. */
@@ -473,17 +517,17 @@ async function orderShots(asc, setId, shots, wanted) {
 async function writeSet(context, localizationId, set) {
     const { asc } = context;
     if (set.kind === 'same') return;
-    const setId = set.setId ?? await createSet(asc, localizationId, set.display.type);
-    for (const row of set.remove) await writeOrThrow(asc, 'DELETE', `/v1/appScreenshots/${row.id}`);
-    for (const shot of set.add) await uploadShot(context, setId, shot);
+    const { setId, remove, add } = set.setId ? set : await createSet(context, localizationId, set);
+    for (const row of remove) await writeOrThrow(asc, 'DELETE', `/v1/appScreenshots/${row.id}`);
+    for (const shot of add)await uploadShot(context, setId, shot);
     const shots = await waitForShots(context, setId, set.wanted);
     await orderShots(asc, setId, shots, set.wanted);
 }
 
 async function writeLocale(context, plan, { infoId, versionId }) {
-    const { asc, log } = context;
-    await writeInfo(asc, plan, infoId);
-    const localizationId = await writeVersionTexts(asc, plan, versionId);
+    const { log } = context;
+    await writeInfo(context, plan, infoId);
+    const localizationId = await writeVersionTexts(context, plan, versionId);
     for (const set of plan.sets) {
         if (set.kind !== 'same') log(`${plan.locale}: ${set.display.token} ${set.kind} (delete ${set.remove.length}, upload ${set.add.length}; Apple processes the pictures, this can take minutes)`);
         await writeSet(context, localizationId, set);
