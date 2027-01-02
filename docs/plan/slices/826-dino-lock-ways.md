@@ -124,7 +124,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 ## Work
 
 **A. The phone's own box on Android, iPhone and Windows**
-*In progress (claimed).*
+*Built 2027-01-02, not yet fully verified (see below).*
+
 **Touches, part A:** `src/Dino/DinoReader.Core/DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/FakeDeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DeviceUnlock/` (new) (whole folder: the new service and its three platform files) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Info.plist` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/InfoPlist.strings` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/AndroidManifest.xml` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/ExternalActivityGuard.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** none
 
@@ -169,8 +170,48 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Every box runs in `ExternalActivityGuard.RunSheetAsync` (the visit guard).
 - **What cannot work on Android 9 and 10:** the phone's code screen also accepts a saved finger, so "ask for the code only" does not exist there: a finger added later can pass it.
 
+*Built:*
+- One service, `DeviceUnlockService` behind `IDeviceUnlock` (`src/Dino/DinoReader.Core/DeviceUnlock.cs`, `src/Dino/DinoReader.App/DeviceUnlock/`, one file per platform). No page uses it yet.
+
+*Changed while building:*
+- Windows Hello goes through the SDK's `UserConsentVerifierInterop`: the hand-written interop opened no box.
+- A box that throws is logged `[DeviceUnlock] box fault` (Windows: `window-trace.log`; elsewhere Debug builds only).
+- The app window is brought back to the front after the Hello box.
+- The Debug hook also has the modes `state`, `ask-face`, `ask-code`, `ask-changed` and `trust`, which call the real phone (Android: broadcast; Windows: `LocalState/device-unlock.request`).
+- On Android 29 the phone's code screen still logs `app_backgrounded` (`App.xaml.cs`, `UiUsage.cs`), so a box counts as leaving in usage data. Later parts must wait for the ask and show a loading state.
+
+*Checked 2027-01-02:*
+- Android API 36 emulator: all checks passed (state, PIN box, finger Matched and Cancel, not available with no finger saved, no lock from the box, changed false after trust).
+- Android API 29 emulator: the old confirm screen answered Matched and Cancelled.
+- Windows VM: the PIN box answered Matched and Cancelled; with no Hello the ask gave NotAvailable; no crash.
+- Not run: the API 28 ask, the S21.
+
 #### From review
+- review read: reviews/826a-high.md findings 11/11 "The Windows Hello box will probably fail on every ask"
+- review read: reviews/826a-medium.md findings 2/2 "duplicates a helper the Windows SDK projection already ships"
+- review read: reviews/826a-check-medium.md findings 2/2 "is now both a fake mode and a real mode"
+- review read: reviews/826a-check-hello.md findings 1/1 "A Hello ask with no app window returns Error and writes nothing to window-trace.log."
+- review read: reviews/826a-check-front.md findings 4/4 "so Dino can take the front from one."
+- Applied #1, #2, #3 (`reviews/826a-high.md`): the Hello interop shape, the iOS lockout state and the Android prompt start (commit 91fb1e99f, checked by `reviews/826a-medium.md`).
+- Applied #10 (`reviews/826a-high.md`): the window takes the front back only when it had it before the box and no other app holds it (commit 4e4efe0df, checked by `reviews/826a-check-front.md`).
+- Applied #1 (`reviews/826a-medium.md`): the SDK's interop replaced the hand-written one (commit 5329a7890, checked by `reviews/826a-check-hello.md`).
+- Applied #1, #2 (`reviews/826a-check-medium.md`): the hook starts its task through `BackgroundWork.Run`, and the real mode is now `ask-changed`.
 - Skipped #6 (`reviews/826a-high.md`): "`PlatformAskPhoneCodeAsync` creates the `SecAccessControl` before the `CanEvaluatePolicy(DeviceOwnerAuthentication)` check that maps "no phone code" to `NotAvailable`." - small finding, not promoted to important (Slice 114)
+
+#### Small review findings (not fixed)
+- src/Dino/DinoReader.Core/DeviceUnlock.cs:133 Android errors 5 (cancelled by the system) and 3 (timeout) map to `Error`, while Apple's system cancel maps to `Cancelled` (reviews/826a-high.md #4)
+- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:67 the change stamps from iOS 18 and before are compared as plain text, so an upgrade may give one false "changed" (reviews/826a-high.md #5)
+- src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs:47 the access control is created before the no-phone-code check (reviews/826a-high.md #6)
+- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:60 the texts of the phone's own boxes are hard-coded English on all three systems; a later part that shows them must pass resx text in (reviews/826a-high.md #7)
+- src/Dino/DinoReader.App/Platforms/iOS/Info.plist:121 the Face ID key sits between the microphone comment and its key (reviews/826a-high.md #8)
+- src/Dino/DinoReader.Core/FakeDeviceUnlock.cs:71 the fake in mode `changed` keeps answering "changed" after trust (reviews/826a-high.md #9)
+- tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs:177 A3 is tested with a guard written in the test, not on the service; the Info.plist test finds the repo by six `..` steps (reviews/826a-high.md #11)
+- src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:108 `StartPrompt` catches only `Java.Lang.Exception` (reviews/826a-medium.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:28 a Hello ask with no app window returns `Error` and writes no trace line (reviews/826a-check-hello.md #1)
+- src/Dino/DinoReader.Core/DeviceUnlock.cs:196 any explorer window except a folder window counts as the desktop, so Dino can take the front from one (reviews/826a-check-front.md #1)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:107 a front window destroyed during the check reads as another app, so the refocus gives up with no trace line (reviews/826a-check-front.md #2)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
+- src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
 
 **B. The Dino passcode: stored safely, made and typed**
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `.claude/test-map.json` (generated)
@@ -227,7 +268,11 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
 - [phone] Part C: nothing was run on the S21.
 - [session] Part C: nothing was run on the Windows VM.
-- [session] Part A: the Android, iOS and Windows `DeviceUnlock` files and the Debug hook `device-unlock` were written in a Linux cloud session and never compiled or run (no context7 either). First: build all three heads. Then on the Windows VM run the Hello ask; if its hand-written interop fails, switch to the SDK's own `UserConsentVerifierInterop.RequestVerificationForWindowAsync(hwnd, message)` (review 2, small #1). On Android 28, 29 and an S21 and the iPhone simulator run the hook's flows.
+- [owner] Part A: a real iPhone, by the "Needs a real iPhone" list under *Verification*.
+- [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
+- [phone] Part A: real fingers and faces, and whether an added finger is detected, on a real Android phone (the S21 was not run).
+- [phone] Part A: the ask on an Android API 28 emulator.
+- [owner] Part A: on a real Windows PC with Windows Hello, the Dino window comes back to the front after the box (seen on the VM on 2027-01-02 with script-injected input only: PIN, Esc, Cancel).
 
 #### For CLAUDE.md
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
