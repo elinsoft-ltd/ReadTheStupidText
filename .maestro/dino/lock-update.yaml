@@ -216,14 +216,10 @@ onFlowComplete:
     file: helpers/set-lock-ways.yaml
     env:
       UNLOCK: cancelled
-      ON: none
+      ON: sum
       DEFAULT: sum
       CODE: clear
-# The hook above cleared the ways on purpose, for the test's own unlock: the page after the update is due again for an install with no saved ways, so it is suppressed here by the hook the saved-ways install would not need.
-- runFlow:
-    file: helpers/seed-old-install.yaml
-    env:
-      MODE: skip
+# The ways stay saved (the sum only), so the page after the update is not due, with no test switch needed.
 - runFlow:
     file: helpers/restart-locked.yaml
 - runFlow:
