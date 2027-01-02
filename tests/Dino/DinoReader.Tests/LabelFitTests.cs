@@ -9,7 +9,10 @@ public class LabelFitTests
 
     [Theory]
     [InlineData("build.RowDefinitions = [new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto)];")] // the rows take what the foot leaves
-    [InlineData("build.Add(new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows }, 0, 0);")]
+    [InlineData("var scroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows };")]
+    [InlineData("build.Add(scroll, 0, 0);")]
+    [InlineData("CornerLayout.RailSpacingFor(Height, _sizes, ownLock, grownLock, grown)")] // Slice 841: the gaps and rows tighten by the Core rule before the menu scrolls
+    [InlineData("ScrollBarVisibility.Always")] // when it does scroll, the scroll bar says so
     [InlineData("build.Add(foot, 0, 1);")] // the foot is never drawn over a row
     public void The_side_menu_rows_scroll_above_the_foot(string text) => Assert.Contains(text, Source());
 }
