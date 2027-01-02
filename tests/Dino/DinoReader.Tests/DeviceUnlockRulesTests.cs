@@ -48,7 +48,9 @@ public sealed class DeviceUnlockRulesTests
     [InlineData(9, DeviceUnlockResult.LockedOut)]
     [InlineData(11, DeviceUnlockResult.NotAvailable)]
     [InlineData(14, DeviceUnlockResult.NotAvailable)]
-    [InlineData(5, DeviceUnlockResult.Error)]
+    [InlineData(3, DeviceUnlockResult.Cancelled)] // timed out
+    [InlineData(5, DeviceUnlockResult.Cancelled)] // taken away: the screen locked, another ask pending
+    [InlineData(8, DeviceUnlockResult.Error)]
     public void Android_prompt_errors_map_to_results(int code, DeviceUnlockResult expected) =>
         Assert.Equal(expected, DeviceUnlockRules.FromAndroidError(code));
 
@@ -66,6 +68,7 @@ public sealed class DeviceUnlockRulesTests
     [InlineData(-7, DeviceUnlockResult.NotAvailable)]
     [InlineData(-5, DeviceUnlockResult.NotAvailable)]
     [InlineData(-1000, DeviceUnlockResult.Error)]
+    [InlineData(-1003, DeviceUnlockResult.Cancelled)] // the box left alone
     public void Apple_errors_map_to_results(int code, DeviceUnlockResult expected) =>
         Assert.Equal(expected, DeviceUnlockRules.FromAppleError(code));
 
@@ -173,6 +176,7 @@ public sealed class DeviceUnlockRulesTests
     [InlineData("none", FakeUnlockMode.NoneSaved)]
     [InlineData("changed", FakeUnlockMode.Changed)]
     [InlineData("nocode", FakeUnlockMode.NoPhoneCode)]
+    [InlineData("waits", FakeUnlockMode.Waits)]
     [InlineData("off", FakeUnlockMode.Off)]
     public void The_hook_words_parse(string word, FakeUnlockMode expected) => Assert.Equal(expected, FakeUnlockModes.Parse(word));
 

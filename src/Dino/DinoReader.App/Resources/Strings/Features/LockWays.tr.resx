@@ -13,4 +13,22 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>İkisi uyuşmadı. Baştan başlayın.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{1} rakamdan {0} tanesi yazıldı</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Şifreyi atla</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Yetişkin kilidi</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Mağazayı, ayarları ve kaydı nasıl açtığınız.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Basılı tutma ve bir toplama</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Telefonunuzun kilidini açtığınız gibi hızlı</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Yalnızca yetişkinlerin bildiği rakamlardan oluşan bir kod</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>1 saniye basılı tutun, sonra küçük bir toplamayı yanıtlayın</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Varsayılan</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Varsayılan yap</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Kodu değiştir</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Bu telefonda kayıtlı her yüz kilidi açar. Çocuğunuzun yüzü kayıtlıysa {0} seçeneğini kapatın.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Bu telefonda kayıtlı her parmak izi kilidi açar. Çocuğunuzun parmak izi kayıtlıysa {0} seçeneğini kapatın.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Bu telefonda kayıtlı her yüz veya parmak izi kilidi açar. Çocuğunuzunki kayıtlıysa {0} seçeneğini kapatın.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Bu bilgisayara {0} ile giriş yapabilen herkes kilidi açar. Çocuğunuz yapabiliyorsa {0} seçeneğini kapatın.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0} seçeneğine izin ver</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} seçeneğini varsayılan yap</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} varsayılandır</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Bir saniye…</value></data>
 </root>

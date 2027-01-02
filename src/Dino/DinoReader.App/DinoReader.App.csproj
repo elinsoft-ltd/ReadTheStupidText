@@ -97,6 +97,13 @@
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('Platforms\iOS\AppLinks.enabled') And !('$(Configuration)' == 'Release' And Exists('Platforms\iOS\GoogleService-Info.plist')) And !$(RuntimeIdentifier.StartsWith('iossimulator'))">
 		<CodesignEntitlements>Platforms\iOS\Entitlements.AppLinks.plist</CodesignEntitlements>
 	</PropertyGroup>
+	<!-- Slice 826 part D: a Debug simulator build cannot write to the Keychain without a keychain access group (MAUI's SecureStorage page), so the passcode was never saved there. Simulator only: a device takes the group from its provisioning profile. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(Configuration)' == 'Debug' And $(RuntimeIdentifier.StartsWith('iossimulator'))">
+		<CodesignEntitlements>Platforms\iOS\Entitlements.Simulator.plist</CodesignEntitlements>
+		<!-- Entitlements make the iOS build ask for a signing certificate and a profile, which a Mac without them (CI) does not have: sign ad hoc. -->
+		<CodesignKey>-</CodesignKey>
+		<CodesignRequireProvisioningProfile>false</CodesignRequireProvisioningProfile>
+	</PropertyGroup>
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
 		<!-- The privacy manifest App Store Connect requires. -->
 		<BundleResource Include="Platforms\iOS\Resources\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />

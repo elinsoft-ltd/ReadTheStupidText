@@ -205,6 +205,87 @@ public sealed class PasscodeTriesTests
         Assert.Equal(PasscodeOutcome.Right, Try(gate, "1357").Outcome);
     }
 
+    // Slice 826 part D: a damaged passcode is no way to open the lock, so nobody is asked for numbers that can never be right.
+    [Theory]
+    [InlineData("rubbish")]
+    [InlineData("v1$sha256$1000$***$***")]
+    [InlineData("v1$sha256$0$AAAA$AAAA")]
+    public void A_damaged_passcode_is_no_passcode(string stored)
+    {
+        (PasscodeLock gate, MemorySecrets secrets, _, _) = Make();
+        secrets.Values[PasscodeKeys.Hash] = stored;
+
+        Assert.False(new PasscodeVault(secrets).ExistsAsync().Result);
+        Assert.Equal(PasscodeOutcome.NoPasscode, Try(gate, "1357").Outcome);
+    }
+
+    [Fact]
+    public async Task Tries_made_at_the_same_time_are_counted_one_by_one()
+    {
+        var secrets = new SlowSecrets();
+        var waits = new List<string>();
+        var vault = new PasscodeVault(secrets);
+        await vault.SaveAsync("1357", FastIterations);
+        var gate = new PasscodeLock(vault, new PasscodeTries(secrets, new FakeClock(), () => waits.Add("wait")));
+
+        PasscodeCheck[] checks = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => gate.CheckAsync("0000")));
+
+        Assert.Equal([4, 3, 2, 1, 0, 0], checks.Select(check => check.TriesLeft));
+        Assert.Equal(PasscodeOutcome.Waiting, checks[5].Outcome);
+        Assert.Single(waits);
+    }
+
+    [Fact]
+    public void The_wait_left_is_read_without_a_try()
+    {
+        (PasscodeLock gate, _, FakeClock clock, _) = Make();
+        Assert.Equal(0, gate.WaitLeftAsync().Result);
+
+        for (int i = 0; i < PasscodeTries.MaxWrong; i++)
+        {
+            Try(gate, "0000");
+        }
+
+        clock.Pass(10);
+        Assert.Equal(20, gate.WaitLeftAsync().Result);
+    }
+
+    [Fact]
+    public void A_store_that_cannot_write_still_answers_and_still_counts()
+    {
+        (PasscodeLock gate, MemorySecrets secrets, FakeClock clock, List<string> waits) = Make();
+        secrets.ThrowOnWrite = true;
+
+        for (int i = 0; i < PasscodeTries.MaxWrong; i++)
+        {
+            Try(gate, "0000");
+        }
+
+        Assert.Single(waits);
+        Assert.Equal(PasscodeOutcome.Waiting, Try(gate, "1357").Outcome);
+        clock.Pass(31);
+        Assert.Equal(PasscodeOutcome.Right, Try(gate, "1357").Outcome);
+    }
+
+    private sealed class SlowSecrets : IPasscodeSecrets
+    {
+        private readonly MemorySecrets _inner = new();
+
+        public async Task<string?> GetAsync(string key)
+        {
+            await Task.Delay(2);
+            return await _inner.GetAsync(key);
+        }
+
+        public async Task SetAsync(string key, string value)
+        {
+            await Task.Delay(2);
+            await _inner.SetAsync(key, value);
+        }
+
+        public void Remove(string key) => _inner.Remove(key);
+    }
+
     [Fact]
     public void Without_a_passcode_there_is_nothing_to_try()
     {

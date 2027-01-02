@@ -64,7 +64,7 @@ public sealed class PasscodeNotLeakedTests
     [Fact]
     public void Only_the_store_class_touches_the_secret_storage_of_the_lock()
     {
-        string[] others = [Path.Combine("Lock", "PasscodeMakePage.cs"), Path.Combine("Lock", "PasscodePad.cs"), Path.Combine("Lock", "PasscodeUsageCounter.cs"), "GrownUpGate.cs", "GatePage.xaml.cs", "BackupPage.xaml.cs", "App.xaml.cs", Path.Combine("Testing", "DinoTestCommands.Passcode.cs")];
+        string[] others = [Path.Combine("Lock", "PasscodeMakePage.cs"), Path.Combine("Lock", "PasscodePad.cs"), Path.Combine("Lock", "PasscodeUsageCounter.cs"), Path.Combine("Lock", "PasscodeEnterView.cs"), Path.Combine("Lock", "LockWayViews.cs"), Path.Combine("Lock", "LockWaysStore.cs"), "GatePage.Ways.cs", Path.Combine("Testing", "DinoTestCommands.LockWays.cs"), "GrownUpGate.cs", "GatePage.xaml.cs", "BackupPage.xaml.cs", "App.xaml.cs", Path.Combine("Testing", "DinoTestCommands.Passcode.cs")];
         foreach (string name in others)
         {
             string source = Read(AppFolder, name);
@@ -78,7 +78,7 @@ public sealed class PasscodeNotLeakedTests
     [Fact]
     public void The_pages_never_log_write_or_count_the_numbers()
     {
-        foreach (string name in new[] { "PasscodeStore.cs", "PasscodeMakePage.cs", "PasscodePad.cs", "PasscodeUsageCounter.cs" })
+        foreach (string name in new[] { "PasscodeStore.cs", "PasscodeMakePage.cs", "PasscodePad.cs", "PasscodeUsageCounter.cs", "PasscodeEnterView.cs", "LockWayViews.cs" })
         {
             string source = Read(AppFolder, "Lock", name);
             Assert.DoesNotMatch(new Regex(@"(DinoLog|Console\.Write|Debug\.Write|Trace\.Write|TestHookLog\.Write)[^;]*(digits|typed|Value|passcode)", RegexOptions.IgnoreCase), source);

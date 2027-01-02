@@ -112,6 +112,43 @@ test("the gate's three counts carry one of six origins about no book, never an a
   }
 });
 
+test("the lock's counts say which way was used, from closed words, and an older app's origin alone still counts (Slice 826 D6)", () => {
+  const methods = ["face", "passcode", "sum", "phone_code"];
+  for (const name of ["gate_passed", "gate_wrong_answer"]) {
+    for (const method of methods) assert.equal(parseEvent(ui(name, `lock:${method}`))?.detail, `lock:${method}`, `${name} ${method}`);
+    for (const bad of ["passcode", "lock:1357", "lock:passcode:1357", "lock:finger", "shelf:sum", "lock:"]) assert.equal(parseEvent(ui(name, bad)), null, `${name} ${bad}`);
+  }
+  assert.equal(parseEvent(ui("gate_left", "lock:sum")), null, "leaving has no method");
+  for (const next of ["retry", "passcode", "sum", "phone_code", "left"]) assert.equal(parseEvent(ui("gate_face_failed", next))?.detail, next, next);
+  for (const bad of ["", "face", "1357", "retry:lock"]) assert.equal(parseEvent(ui("gate_face_failed", bad)), null, `face failed ${bad}`);
+  for (const end of ["phone_code", "sum", "cancelled"]) assert.equal(parseEvent(ui("passcode_forgot", end))?.detail, end, end);
+  for (const bad of ["", "face", "1357", "reset"]) assert.equal(parseEvent(ui("passcode_forgot", bad)), null, `forgot ${bad}`);
+  for (const [name, detail] of [["gate_face_failed", "retry"], ["passcode_forgot", "sum"]]) {
+    assert.equal(parseEvent({ ...shelf, name, detail }), null, `${name} about a book`);
+    assert.ok(!JSON.stringify(toDataPoint(parseEvent(ui(name, detail, { passcode: "1357", typed: "1357", count: 1357 })))).includes("1357"), `${name} keeps nothing typed`);
+  }
+});
+
+test("the choose-your-ways counts carry closed words about no book, and nothing typed (Slice 826 E4)", () => {
+  for (const detail of ["face-passcode-sum:face:settings", "sum:sum:settings", "passcode-sum:sum:update", "face-sum:face:setup", "face:face:settings"]) {
+    assert.equal(parseEvent(ui("lock_method_set", detail))?.detail, detail, detail);
+  }
+  for (const bad of ["", "face:face", "sum:face:settings", "face-passcode-sum:sum:home", "sum-face:sum:settings", "none:sum:settings", "1357:sum:settings", "face-sum:passcode:settings", "sum:sum:settings:1"]) {
+    assert.equal(parseEvent(ui("lock_method_set", bad)), null, `method ${bad}`);
+  }
+  for (const where of ["settings", "setup", "update"]) {
+    for (const end of ["shown", "continue", "left"]) assert.equal(parseEvent(ui("lock_ways_page", `${where}:${end}`))?.detail, `${where}:${end}`, `${where} ${end}`);
+  }
+  for (const bad of ["", "settings", "settings:done", "home:shown", "shown:settings", "settings:shown:1"]) assert.equal(parseEvent(ui("lock_ways_page", bad)), null, `page ${bad}`);
+  assert.equal(parseEvent(ui("settings_row", "grown_up_lock"))?.detail, "grown_up_lock");
+  for (const bad of ["", "language", "Grown_up_lock", "grown_up_lock:1"]) assert.equal(parseEvent(ui("settings_row", bad)), null, `row ${bad}`);
+  assert.equal(parseEvent(ui("tap", "grown_up_lock:toggle"))?.detail, "grown_up_lock:toggle", "the new screen is a closed screen name");
+  for (const [name, detail] of [["lock_method_set", "sum:sum:settings"], ["lock_ways_page", "settings:shown"], ["settings_row", "grown_up_lock"]]) {
+    assert.equal(parseEvent({ ...shelf, name, detail }), null, `${name} about a book`);
+    assert.ok(!JSON.stringify(toDataPoint(parseEvent(ui(name, detail, { passcode: "1357", typed: "1357", count: 1357 })))).includes("1357"), `${name} keeps nothing typed`);
+  }
+});
+
 test("book_opened and read_started carry a read origin, an older build's empty detail still works", () => {
   for (const name of ["book_opened", "read_started"]) {
     for (const origin of READ_ORIGINS) assert.equal(parseEvent({ ...shelf, name, detail: origin })?.detail, origin);
@@ -194,9 +231,9 @@ test("trial_reminder takes its five details, names no book and is never written 
 });
 
 test("the passcode counts take closed details, name no book and are never written by a test build (Slice 826 part B)", () => {
-  for (const detail of ["setup", "update", "settings"]) assert.equal(parseEvent(ui("passcode_shown", detail))?.detail, detail, detail);
+  for (const detail of ["setup", "update", "settings", "lock"]) assert.equal(parseEvent(ui("passcode_shown", detail))?.detail, detail, detail);
   for (const bad of ["", "Setup", "made", "setup:1"]) assert.equal(parseEvent(ui("passcode_shown", bad)), null, `shown ${bad}`);
-  for (const how of ["made", "skipped", "changed", "reset", "left"]) for (const where of ["setup", "update", "settings"]) assert.equal(parseEvent(ui("passcode_set", `${how}:${where}`))?.detail, `${how}:${where}`, `${how}:${where}`);
+  for (const how of ["made", "skipped", "changed", "reset", "left"]) for (const where of ["setup", "update", "settings", "lock"]) assert.equal(parseEvent(ui("passcode_set", `${how}:${where}`))?.detail, `${how}:${where}`, `${how}:${where}`);
   for (const bad of ["", "made", "made:home", "done:setup", "made:setup:1", "1234:setup"]) assert.equal(parseEvent(ui("passcode_set", bad)), null, `set ${bad}`);
   assert.ok(parseEvent(ui("passcode_wait", "")), "wait has no detail");
   assert.equal(parseEvent(ui("passcode_wait", "5")), null, "wait takes no count of tries");

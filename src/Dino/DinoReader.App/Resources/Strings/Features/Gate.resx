@@ -8,4 +8,30 @@
   <data name="Gate_Question" xml:space="preserve"><value>What is {0} plus {1}?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Not quite. Try this one.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Back to my books</value></data>
+  <!-- Slice 826 part D, the boards LockFace, LockFaceNo, PassEnter and PassForgot. {0} is the phone's own name: Face ID, Touch ID, Optic ID or Windows Hello; the FaceFinger lines are for Android, which has no such name. -->
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Look at your phone</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>Unlock with {0}</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} didn’t work</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Try again, or unlock another way.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>Try {0} again</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Face or fingerprint</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Unlock with your face or fingerprint</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Face or fingerprint didn’t work</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Try face or fingerprint again</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Passcode</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>A sum</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Enter your passcode</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Not the right passcode. Try again.</value></data>
+  <!-- {0} is the seconds left, 1 to 30, in the language's own digits; "s" is the short word for seconds, so no language needs a plural. -->
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>Wait {0} s, then try again.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Forgot the passcode?</value></data>
+  <!-- The phone's own code is the PIN, pattern or password that unlocks the phone itself, not the Dino passcode. -->
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Your phone’s own code</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Enter your phone’s own code to show it’s you</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Make a new Dino passcode</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Unlock Dino</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Getting the lock ready…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Checking your passcode…</value></data>
 </root>

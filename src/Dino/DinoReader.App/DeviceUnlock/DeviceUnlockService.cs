@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using DinoReader.Resources.Strings;
 
 namespace DinoReader;
 
@@ -15,7 +16,14 @@ internal sealed partial class DeviceUnlockService(ExternalActivityGuard guard) :
 
 	public Task<DeviceUnlockResult> AskBiometricAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskBiometricAsync, TraceFault);
 
-	public Task<DeviceUnlockResult> AskPhoneCodeAsync() => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, PlatformAskPhoneCodeAsync, TraceFault);
+	public Task<DeviceUnlockResult> AskPhoneCodeAsync(bool newPasscode = false) => DeviceUnlockRunner.RunAsync(guard.RunSheetAsync, () => PlatformAskPhoneCodeAsync(CodeTitle(newPasscode)), TraceFault);
+
+	// Slice 826 part D: the words Dino puts in the phone's own boxes, in the app's language.
+	private static string FaceTitle => AppResources.Gate_UnlockDino;
+
+	private static string CodeLine => AppResources.Gate_PhoneCodeAsk;
+
+	private static string CodeTitle(bool newPasscode) => newPasscode ? AppResources.Gate_NewPasscode : AppResources.Gate_UnlockDino;
 
 	// A box that threw shows only "Error" to the caller; the reason stays on this device, for whoever reads a Debug or test build (no personal data, not sent anywhere).
 	private static void TraceFault(Exception ex)
@@ -50,7 +58,7 @@ internal sealed partial class DeviceUnlockService(ExternalActivityGuard guard) :
 
 	private partial Task<DeviceUnlockResult> PlatformAskBiometricAsync();
 
-	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync();
+	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync(string title);
 
 	/// <summary>The phone's stamp of the saved faces and fingers now, or null when the phone cannot tell.</summary>
 	private partial Task<string?> PlatformStampAsync();

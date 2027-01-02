@@ -13,4 +13,22 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Los dos no coinciden. Empieza de nuevo.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} de {1} números escritos</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Omitir el código</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Bloqueo para adultos</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Cómo abres la tienda, los ajustes y la grabación.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Mantener pulsado y una suma</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Rápido, como desbloqueas tu teléfono</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un código de números que solo conocen los adultos</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Mantén pulsado 1 segundo y resuelve una suma sencilla</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Hacer predeterminado</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Cambiar código</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Cualquier rostro guardado en este teléfono abre el bloqueo. Si el de tu hijo está guardado, desactiva {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Cualquier huella guardada en este teléfono abre el bloqueo. Si la de tu hijo está guardada, desactiva {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Cualquier rostro o huella guardados en este teléfono abre el bloqueo. Si los de tu hijo están guardados, desactiva {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Cualquiera que pueda iniciar sesión en este ordenador con {0} abre el bloqueo. Si tu hijo puede, desactiva {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Permitir {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Hacer {0} predeterminado</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} es el predeterminado</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Un momento…</value></data>
 </root>

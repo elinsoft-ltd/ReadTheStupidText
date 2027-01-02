@@ -28,10 +28,11 @@ internal static class PasscodeStore
 		PasscodeFreshInstall.AfterSave(new PreferencesMark()); // this install wrote it: the next start never wipes it as a leftover
 	}
 
-	public static async Task ClearAsync()
+	/// <summary>Erases the passcode and its tries; false when it could not be erased (the old code then opens nothing until a new one is made).</summary>
+	public static async Task<bool> ClearAsync()
 	{
 		await _fresh;
-		await Vault.ClearAsync();
+		return await Vault.ClearAsync();
 	}
 
 	/// <summary>One try: right, wrong, the wait started, or waiting (part D's lock page).</summary>
@@ -39,6 +40,13 @@ internal static class PasscodeStore
 	{
 		await _fresh;
 		return await Gate.CheckAsync(digits);
+	}
+
+	/// <summary>Seconds left of the 30-second wait, 0 when none runs (also after a restart of the app).</summary>
+	public static async Task<int> WaitLeftAsync()
+	{
+		await _fresh;
+		return await Gate.WaitLeftAsync();
 	}
 
 	/// <summary>A reinstall starts clean, also on iPhone where the Keychain outlives the app: on the first run of an install the lock's own entries are cleared and read back (called once at start; it never blocks the start, and every call here waits for it).</summary>

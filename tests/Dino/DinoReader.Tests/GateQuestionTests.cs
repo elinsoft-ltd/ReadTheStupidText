@@ -12,6 +12,7 @@ public class GateQuestionTests
 {
     private const string QuestionKey = "Gate_Question";
     private const string DigitsKey = "BackCover_Digits";
+    private const string NumberWordKeyPrefix = "Gate_Number";
     private const char LeftToRightOverride = '\u202D';
     private const char PopDirection = '\u202C';
     private static readonly string[] SentenceKeys = [QuestionKey, "Gate_NotQuite", "Gate_BackToMyBooks"];
@@ -69,9 +70,16 @@ public class GateQuestionTests
         }
     }
 
+    // Slice 803 took the number words (Gate_Number3 and so on) out of this set. None comes back, and no language has a key more or less than English, the lock's words of Slice 826 included.
     [Theory]
     [MemberData(nameof(Languages))]
-    public void No_number_word_is_left_in_any_language(string language) => Assert.Equal(SentenceKeys.Order(), Load("Features/Gate", language).Keys.Order());
+    public void No_number_word_is_left_in_any_language(string language)
+    {
+        string[] keys = [.. Load("Features/Gate", language).Keys.Order()];
+
+        Assert.Equal(Load("Features/Gate", UiLanguage.English).Keys.Order(), keys);
+        Assert.DoesNotContain(keys, key => key.StartsWith(NumberWordKeyPrefix, StringComparison.Ordinal));
+    }
 
     // Through the app's own code: the embedded English set.
     [Fact]

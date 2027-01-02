@@ -220,6 +220,21 @@ internal sealed class PasscodeMakePage : ContentPage
 		await CloseAsync(PasscodeMakeResult.Skipped);
 	}
 
+	/// <summary>Slice 826 D4: the app closes the page by itself (it left the foreground while the page was open over the lock): nothing is counted, and it ends as left. A save that is already running ends by itself.</summary>
+	public async Task DismissAsync()
+	{
+		bool idle = Claim();
+		if (Navigation.ModalStack.Contains(this))
+		{
+			await Navigation.PopModalAsync(false);
+		}
+
+		if (idle)
+		{
+			_result.TrySetResult(PasscodeMakeResult.Left);
+		}
+	}
+
 	private Task CloseAsync(PasscodeMakeResult result) => CloseAsync(() => _result.TrySetResult(result));
 
 	private Task CloseAsync(Exception failure) => CloseAsync(() => _result.TrySetException(failure));

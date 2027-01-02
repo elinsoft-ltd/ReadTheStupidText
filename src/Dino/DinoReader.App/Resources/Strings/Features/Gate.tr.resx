@@ -7,4 +7,27 @@
   <data name="Gate_Question" xml:space="preserve"><value>Sizce {0} artı {1} kaç eder?</value></data>
   <data name="Gate_NotQuite" xml:space="preserve"><value>Tam olmadı. Bir de bunu deneyin.</value></data>
   <data name="Gate_BackToMyBooks" xml:space="preserve"><value>Kitaplarıma dön</value></data>
+  <data name="Gate_LookAtPhone" xml:space="preserve"><value>Telefonunuza bakın</value></data>
+  <data name="Gate_UnlockWith" xml:space="preserve"><value>{0} ile kilidi aç</value></data>
+  <data name="Gate_Failed" xml:space="preserve"><value>{0} ile olmadı</value></data>
+  <data name="Gate_FailedSub" xml:space="preserve"><value>Tekrar deneyin ya da kilidi başka bir yolla açın.</value></data>
+  <data name="Gate_TryAgain" xml:space="preserve"><value>{0} ile tekrar dene</value></data>
+  <data name="Gate_FaceFinger" xml:space="preserve"><value>Yüz veya parmak izi</value></data>
+  <data name="Gate_FaceFingerUnlock" xml:space="preserve"><value>Kilidi yüzünüzle veya parmak izinizle açın</value></data>
+  <data name="Gate_FaceFingerFailed" xml:space="preserve"><value>Yüz veya parmak izi ile olmadı</value></data>
+  <data name="Gate_FaceFingerAgain" xml:space="preserve"><value>Yüz veya parmak izi ile tekrar dene</value></data>
+  <data name="Gate_Passcode" xml:space="preserve"><value>Şifre</value></data>
+  <data name="Gate_Sum" xml:space="preserve"><value>Toplama işlemi</value></data>
+  <data name="Gate_EnterPasscode" xml:space="preserve"><value>Şifrenizi girin</value></data>
+  <data name="Gate_WrongPasscode" xml:space="preserve"><value>Şifre doğru değil. Tekrar deneyin.</value></data>
+  <data name="Gate_PasscodeWait" xml:space="preserve"><value>{0} sn bekleyin, sonra tekrar deneyin.</value></data>
+  <data name="Gate_Forgot" xml:space="preserve"><value>Şifreyi mi unuttunuz?</value></data>
+  <data name="Gate_PhoneCode" xml:space="preserve"><value>Telefonunuzun kendi şifresi</value></data>
+  <data name="Gate_PhoneCodeAsk" xml:space="preserve"><value>Siz olduğunuzu göstermek için telefonunuzun kendi şifresini girin</value></data>
+  <data name="Gate_NewPasscode" xml:space="preserve"><value>Yeni bir Dino şifresi oluşturun</value></data>
+  <data name="Gate_UnlockDino" xml:space="preserve"><value>Dino'nun kilidini aç</value></data>
+  <data name="Gate_FaceId" xml:space="preserve"><value>Face ID</value></data>
+  <data name="Gate_TouchId" xml:space="preserve"><value>Touch ID</value></data>
+  <data name="Gate_GettingReady" xml:space="preserve"><value>Kilit hazırlanıyor…</value></data>
+  <data name="Gate_CheckingPasscode" xml:space="preserve"><value>Şifreniz kontrol ediliyor…</value></data>
 </root>

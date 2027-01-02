@@ -13,4 +13,22 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>दोनों मेल नहीं खाए। फिर से शुरू करें।</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{1} में से {0} अंक लिखे गए</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>पासकोड छोड़ें</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>बड़ों का लॉक</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>आप स्टोर, सेटिंग और रिकॉर्डिंग कैसे खोलते हैं।</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>दबाए रखें और एक जोड़</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>तेज़, वैसे ही जैसे आप अपना फ़ोन खोलते हैं</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>अंकों का एक कोड, जो सिर्फ़ बड़े जानते हैं</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>1 सेकंड दबाए रखें, फिर एक छोटा जोड़ हल करें</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>डिफ़ॉल्ट</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>डिफ़ॉल्ट बनाएँ</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>बंद</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>पासकोड बदलें</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>इस फ़ोन में सहेजा गया कोई भी चेहरा लॉक खोल देता है। अगर आपके बच्चे का चेहरा सहेजा है, तो {0} बंद करें।</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>इस फ़ोन में सहेजी गई कोई भी उँगली लॉक खोल देती है। अगर आपके बच्चे की उँगली सहेजी है, तो {0} बंद करें।</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>इस फ़ोन में सहेजा गया कोई भी चेहरा या उँगली लॉक खोल देती है। अगर आपके बच्चे का सहेजा है, तो {0} बंद करें।</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>जो भी {0} से इस कंप्यूटर में साइन इन कर सकता है, वह लॉक खोल देता है। अगर आपका बच्चा कर सकता है, तो {0} बंद करें।</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>{0} की अनुमति दें</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>{0} को डिफ़ॉल्ट बनाएँ</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} डिफ़ॉल्ट है</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>एक पल…</value></data>
 </root>
