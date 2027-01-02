@@ -280,7 +280,7 @@ onFlowComplete:
     id: FilterChipKidsFavourite
 - assertVisible:
     id: AllBooksCount
-# The free preview: picture left, header, words panel and controls right. Paused first: the test book has no sound, so its pages read through in seconds and the choices opened by themselves before the "Next sentence" tap below.
+# The free preview: picture left, header, words panel and controls right. Paused first: the test book has no sound, so its pages read through in seconds and the choices opened by themselves before the "Next page" tap below.
 - runFlow:
     file: helpers/fold-open-store-book.yaml
     env:
@@ -303,7 +303,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*2 of 2"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
@@ -317,7 +317,7 @@ onFlowComplete:
 - assertNotVisible:
     id: PreviewEnd
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd

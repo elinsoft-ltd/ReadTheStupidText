@@ -299,8 +299,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>valgt</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>Afspil</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>Pause</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>Forrige sætning</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>Næste sætning</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Forrige side</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Næste side</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>Indlæser…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>Kunne ikke læse den tekst</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>Noget gik galt under læsningen.</value></data>

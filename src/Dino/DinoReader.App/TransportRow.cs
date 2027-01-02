@@ -4,7 +4,7 @@ using Microsoft.Maui.Controls.Shapes;
 namespace DinoReader;
 
 /// <summary>
-/// Previous sentence, play or pause, next sentence (Slice 174, mock Batch 37 frames 91-93): three flat circles of one family, the coral play button a little
+/// Previous page, play or pause, next page (Slices 174, 814, mock Batch 37 frames 91-93): three flat circles of one family, the coral play button a little
 /// bigger than the tinted skip buttons, with no under-edge and no halo (a child who has wandered is told by the "reading page" pill instead).
 /// </summary>
 public sealed class TransportRow : StackLayout
@@ -47,11 +47,11 @@ public sealed class TransportRow : StackLayout
 		Children.Add(_previous);
 		Children.Add(_play);
 		Children.Add(_next);
-		Wire(_previous, () => PreviousTapped?.Invoke(this, EventArgs.Empty), ReadingText.PreviousSentence);
-		Wire(_next, () => NextTapped?.Invoke(this, EventArgs.Empty), ReadingText.NextSentence);
+		Wire(_previous, () => PreviousTapped?.Invoke(this, EventArgs.Empty), ReadingText.PreviousPage);
+		Wire(_next, () => NextTapped?.Invoke(this, EventArgs.Empty), ReadingText.NextPage);
 		Wire(_play, () => PlayTapped?.Invoke(this, EventArgs.Empty), ReadingText.Play);
-		DesktopTips.Set(_previous, ReadingText.PreviousSentence, DinoKey.Left); // Slice 235 part B: Windows tooltips name the key
-		DesktopTips.Set(_next, ReadingText.NextSentence, DinoKey.Right);
+		DesktopTips.Set(_previous, ReadingText.PreviousPage, DinoKey.Left); // Slice 235 part B: Windows tooltips name the key
+		DesktopTips.Set(_next, ReadingText.NextPage, DinoKey.Right);
 		DesktopTips.Set(_play, ReadingText.Play, DinoKey.Space);
 		DesktopTips.Hover(_previous); // Slice 235 part C: hand and one-step darker fill under the mouse (Windows only)
 		DesktopTips.Hover(_next);
@@ -156,18 +156,18 @@ public sealed class TransportRow : StackLayout
 
 	public event EventHandler? NextTapped;
 
-	/// <summary>Slice 598 item 10: in a playlist the two skip buttons move between stories, so they say so ("Previous story", "Next story"); null restores the sentence words.</summary>
+	/// <summary>Slice 598 item 10: in a playlist the two skip buttons move between stories, so they say so ("Previous story", "Next story"); null restores the page words.</summary>
 	public void SetSkipWords(string? previous, string? next)
 	{
-		string previousWords = previous ?? ReadingText.PreviousSentence;
-		string nextWords = next ?? ReadingText.NextSentence;
+		string previousWords = previous ?? ReadingText.PreviousPage;
+		string nextWords = next ?? ReadingText.NextPage;
 		SemanticProperties.SetDescription(_previous, previousWords);
 		SemanticProperties.SetDescription(_next, nextWords);
 		DesktopTips.Set(_previous, previousWords, DinoKey.Left);
 		DesktopTips.Set(_next, nextWords, DinoKey.Right);
 	}
 
-	public void Apply(SessionState state, ReadingTheme theme, bool onBackCover = false)
+	public void Apply(SessionState state, ReadingTheme theme, bool readAgain = false)
 	{
 		_previous.BackgroundColor = theme.SkipFill;
 		_next.BackgroundColor = theme.SkipFill;
@@ -178,7 +178,7 @@ public sealed class TransportRow : StackLayout
 		_glyph.Kind = state == SessionState.Playing ? IconKind.Pause : IconKind.Play;
 		_play.Opacity = state == SessionState.Loading ? 0.7 : 1;
 		SemanticProperties.SetDescription(_play, Describe(state));
-		DesktopTips.Set(_play, onBackCover && state != SessionState.Loading ? ReadingText.ReadAgain : Describe(state), DinoKey.Space); // Space on the back cover reads the book again
+		DesktopTips.Set(_play, readAgain && state != SessionState.Loading ? ReadingText.ReadAgain : Describe(state), DinoKey.Space); // Space on the back cover reads the book again, once its ending line is over (Slice 814)
 	}
 
 	private static string Describe(SessionState state) => state switch

@@ -90,6 +90,14 @@ public static class UsageEventName
     public const string RecordLine = "record_line";
     public const string SpokenLine = "spoken_line";
 
+    // Slice 814: the two covers of a book on the reading screen and "Read again" (CoverCounts decides when; all name the book). cover_shown: once per opening (detail CoverWithTitle or CoverSilent); cover_left: once per opening, when it goes
+    // (detail CoverItself, CoverNext, CoverSwipe or CoverClosed); back_cover_shown: each time it comes on screen (detail CoverItself, CoverNext or CoverSwipe); ending_done: the ending line stopped (detail EndingWhole or EndingLeft); read_again: no detail.
+    public const string CoverShown = "cover_shown";
+    public const string CoverLeft = "cover_left";
+    public const string BackCoverShown = "back_cover_shown";
+    public const string EndingDone = "ending_done";
+    public const string ReadAgain = "read_again";
+
     // Slice 735: a take of the Record screen did not save (detail: RecordSaveRules.Detail, "<where>:<outcome>").
     public const string RecordSaveFailed = "record_save_failed";
 
@@ -287,6 +295,7 @@ public static class DemoReadCounting
         UsageEventName.ReadStarted, UsageEventName.ReadPaused, UsageEventName.ReadResumed, UsageEventName.ReadStopped, UsageEventName.ReadVoice, UsageEventName.SpokenLine, UsageEventName.BookListened,
         UsageEventName.BookFirstFinish, UsageEventName.BookReplayed, UsageEventName.BookStartedMonth, // Slice 643: a demo read writes no play note either
         UsageEventName.PackWait, // Slice 750 G: the other reading counts leave the demo out, so does the wait for its pack
+        UsageEventName.CoverShown, UsageEventName.CoverLeft, UsageEventName.BackCoverShown, UsageEventName.EndingDone, UsageEventName.ReadAgain, // Slice 814: nor its covers (a free preview is a demo read too)
     ];
 
     /// <summary>Whether the count <paramref name="eventName"/> may be recorded for a read that is (<paramref name="demoRead"/>) or is not a demo.</summary>
@@ -478,6 +487,23 @@ public static class UsageDetail
     /// <summary>Slice 486: whose voice said a line of a read.</summary>
     public const string VoiceFamily = "family";
     public const string VoiceNarrator = "narrator";
+
+    /// <summary>Slice 814: whether the title is said over the front cover (the detail of <c>cover_shown</c>).</summary>
+    public const string CoverWithTitle = "title";
+    public const string CoverSilent = "silent";
+
+    /// <summary>Slice 814: how a cover came or went (the detail of <c>cover_left</c> and <c>back_cover_shown</c>): the reading turned the page, the child pressed Next, or swiped; <see cref="CoverClosed"/> is the book closed on its front cover.</summary>
+    public const string CoverItself = "itself";
+    public const string CoverNext = "next";
+    public const string CoverSwipe = "swipe";
+    public const string CoverClosed = "closed";
+
+    /// <summary>The ways a page turn reaches or leaves a cover; the front cover also goes with <see cref="CoverClosed"/>.</summary>
+    public static readonly IReadOnlyList<string> CoverTurns = [CoverItself, CoverNext, CoverSwipe];
+
+    /// <summary>Slice 814: whether the ending line was said to its end (the detail of <c>ending_done</c>).</summary>
+    public const string EndingWhole = "whole";
+    public const string EndingLeft = "left";
 
     /// <summary>The detail of a <c>record_line</c> count (Slice 486): <c>&lt;line&gt;:&lt;action&gt;</c>, like <c>title:skip</c>.</summary>
     public static string RecordLine(SpokenLine line, string action) => string.Concat(LineName(line), WaitSeparator, action);

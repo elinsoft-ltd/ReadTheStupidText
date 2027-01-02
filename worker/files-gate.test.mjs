@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import { FILES_HOST, cacheOptionsFor, handleFilesGate, publicTarget } from "./files-gate.ts";
 import { FREE_FILES_TTL_BY_STATUS } from "./stories.ts";
+import { withAccess, withdrawnMetaText } from "../.github/scripts/publish-store-books.mjs";
 
 const ID = "bee62232085d4c1ab50cdf574530f473";
 const OTHER = "0123456789abcdef0123456789abcdef";
@@ -111,6 +112,19 @@ test("a book that changed from free to paid is blocked on the very next request"
   assert.equal((await ask()).status, 404);
   metas[ID] = goodMeta();
   assert.equal((await ask()).status, 200, "a book that comes back is served again");
+});
+
+test("Slice 806 B3: the public copy the publisher leaves behind stays closed: the meta.json it writes for a withdrawn book and for a free book that turned paid both give a 404", async () => {
+  const free = JSON.stringify(goodMeta({ access: "free" }));
+  const leftover = () => new Response("the old public file", { status: 200 });
+  assert.equal((await run(`/${ID}/story-v3.dino`, { metas: { [ID]: JSON.parse(free) }, answer: leftover })).response.status, 200, "open while it is free");
+  for (const text of [withdrawnMetaText(free), withAccess(free, { access: "paid" })]) {
+    for (const name of ["story-v3.dino", "story-v2.dino", "audio-en-v1.zip", "cover.jpg"]) {
+      const { response, calls } = await run(`/${ID}/${name}`, { metas: { [ID]: JSON.parse(text) }, answer: leftover });
+      assert.equal(response.status, 404, name);
+      assert.equal(calls.length, 0, name);
+    }
+  }
 });
 
 test("a resumed download: Range is forwarded, 206 and Content-Range come back", async () => {

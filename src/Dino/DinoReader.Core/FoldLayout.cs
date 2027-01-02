@@ -75,6 +75,14 @@ public static class FoldLayout
         screen.IsInner && ClassOf(width) == FoldWidthClass.Phone ? screen with { Inner = false } : screen;
 
     /// <summary>
+    /// The grid column and span of the controls under an open book's front cover (Slice 814), column 0 being the left page with the gutter and column 1 the right page:
+    /// centred across both, and on the right page where a hinge would hide one of them. A gap no wider than the preview's pane line (<see cref="StoreLayout.PaneLine"/>, there even on a flat fold) is no hinge.
+    /// </summary>
+    public static (int Column, int Span) CoverControlsOf(BookPages pages) => pages.Right.X - pages.Left.Width > StoreLayout.PaneLine + LineRounding ? (1, 1) : (0, 2);
+
+    private const double LineRounding = 0.5; // the panes' edges are sums of halves, never exactly the line apart
+
+    /// <summary>
     /// The two pages when a fold lies inside the window, else null (no fold, or a gutter that does not sit strictly inside the window: the rules do not change). The pages meet the gutter's edges and run the window's full height.
     /// </summary>
     public static BookPages? PagesOf(double width, double height, FoldGutter? fold)

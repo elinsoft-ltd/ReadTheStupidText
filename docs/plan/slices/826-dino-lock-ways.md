@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*In progress: part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A, B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part A merged as PR #3058 (017c826) and part C as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
@@ -124,14 +124,82 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 ## Work
 
 **A. The phone's own box on Android, iPhone and Windows**
-**Touches, part A:** `src/Dino/DinoReader.Core/DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DeviceUnlock/` (new) (whole folder: the new service and its three platform files) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Info.plist` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/InfoPlist.strings` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/AndroidManifest.xml` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/ExternalActivityGuard.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.DeviceUnlock.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs` (new), `.claude/test-map.json` (generated)
+*Built 2027-01-02, merged as PR #3058 (017c826); not yet fully verified (see below).*
+
+**Touches, part A:** `src/Dino/DinoReader.Core/DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/FakeDeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/DeviceUnlock/` (new) (whole folder: the new service and its three platform files) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/DeviceUnlock.ios.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Info.plist` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/*.lproj/InfoPlist.strings` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Android/AndroidManifest.xml` (under 20 lines), `src/Dino/DinoReader.App/DinoReader.App.csproj` (under 20 lines), `src/Dino/DinoReader.App/ExternalActivityGuard.cs` (under 20 lines), `src/Dino/DinoReader.App/MauiProgram.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.DeviceUnlock.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/DeviceUnlockRulesTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** none
 
-- [ ] **A1.** Probe, before any design is built (results written here): on an Android API 28 and an API 29 emulator and the S21, which call asks the phone's own code (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL` or `KeyguardManager.createConfirmDeviceCredentialIntent`), what `canAuthenticate` answers with no finger saved, and whether a face is offered on 29; on the iPhone simulator, the `LAError` codes for cancel, a non-matching face, lockout and no phone code, and that the Face ID menu can enrol, match and not match; on the Windows VM, `UserConsentVerifierInterop.RequestVerificationForWindowAsync` and each availability value; on all three, whether the box raises the window events `LockVisit` reads. Query context7 for each API first.
-- [ ] **A2.** One service, no page: is face or fingerprint saved on this phone, its name for the card (Face ID, Touch ID, Face or fingerprint, Windows Hello), ask for face or fingerprint, ask for the phone's own code (and "the phone has no code"), and "a face or finger was added or changed since last trusted". Only LocalAuthentication, BiometricPrompt (`androidx.biometric`, direct, no plugin: none documents the phone-code fallback) and Windows Hello; Dino never sees a face or a finger. Windows: Hello with the PIN, no "saved" or "changed" answer (owner's answer).
-- [ ] **A3.** Every box runs inside the visit guard, so it never counts as leaving the app (one unlock per visit and Decision 182 unchanged), with a test on the guard rules.
-- [ ] **A4.** `NSFaceIDUsageDescription` in `Info.plist` and in every `InfoPlist.strings` (all 22 languages), worded from the boards ("Unlock Dino").
-- [ ] **A5.** A Debug hook that drives the service with a fake answer (matched, not matched, cancelled, none saved, changed, no phone code), for the scripted flows of the later parts. Nothing a user can reach changes in this part.
+- [x] **A1.** Probe, before any design is built (results written here): on an Android API 28 and an API 29 emulator and the S21, which call asks the phone's own code (`BIOMETRIC_WEAK | DEVICE_CREDENTIAL` or `KeyguardManager.createConfirmDeviceCredentialIntent`), what `canAuthenticate` answers with no finger saved, and whether a face is offered on 29; on the iPhone simulator, the `LAError` codes for cancel, a non-matching face, lockout and no phone code, and that the Face ID menu can enrol, match and not match; on the Windows VM, `UserConsentVerifierInterop.RequestVerificationForWindowAsync` and each availability value; on all three, whether the box raises the window events `LockVisit` reads. Query context7 for each API first.
+- [x] **A2.** One service, no page: is face or fingerprint saved on this phone, its name for the card (Face ID, Touch ID, Face or fingerprint, Windows Hello), ask for face or fingerprint, ask for the phone's own code (and "the phone has no code"), and "a face or finger was added or changed since last trusted". Only LocalAuthentication, BiometricPrompt (`androidx.biometric`, direct, no plugin: none documents the phone-code fallback) and Windows Hello; Dino never sees a face or a finger. Windows: Hello with the PIN, no "saved" or "changed" answer (owner's answer).
+- [x] **A3.** Every box runs inside the visit guard, so it never counts as leaving the app (one unlock per visit and Decision 182 unchanged), with a test on the guard rules.
+- [x] **A4.** `NSFaceIDUsageDescription` in `Info.plist` and in every `InfoPlist.strings` (all 22 languages), worded from the boards ("Unlock Dino").
+- [x] **A5.** A Debug hook that drives the service with a fake answer (matched, not matched, cancelled, none saved, changed, no phone code), for the scripted flows of the later parts. Nothing a user can reach changes in this part.
+
+#### A1 probe results (2027-01-02; throwaway apps, nothing of Dino)
+
+**Android** (API 28, 29 and 36 emulators; the S21 on API 35 with no screen code, read only; `androidx.biometric` 1.1.0.33):
+
+- `canAuthenticate(BIOMETRIC_WEAK)`: no code 12 (28), 11 (29, S21); code with no finger -1 (28), 11 (29); code and finger -1 (28), 0 (29). So on 28 it never says whether a finger is saved.
+- Prompt with `DEVICE_CREDENTIAL` alone throws on 28 and 29; on 36 it shows the PIN view and answers (success, Back = error 10).
+- `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` on 29: after "USE PIN", or 5 wrong fingers, the prompt sends error 5 and the right PIN then gives **no answer at all**. It cannot be used there.
+- `createConfirmDeviceCredentialIntent` on 28 and 29 answered in every case run (-1 right PIN or finger, 0 Back), and is null with no code. With a finger saved it shows a fingerprint box first, and accepts any saved finger.
+- Fingerprint-only prompt: Cancel 13, Back 10, wrong finger = failed (stays open), error 7 after 4-5; no `OnStop`.
+- The PIN screens on 28 and 29 fire `OnStop` (MAUI `Window.Stopped`, which locks the app): the visit guard is required. The prompt on 36 fires none.
+- A key with `setInvalidatedByBiometricEnrollment` was **not** invalidated by adding a second finger on the 28 and 29 emulators; it was by removing all fingers or the screen code. Creating it with no finger throws. Whether adding is detected needs a real phone.
+- Not observable: a face on 29; a phone with no fingerprint reader; permanent lockout.
+
+**iPhone** (iOS 27.2 simulator):
+
+- Nothing enrolled: -7, `biometryType` Face ID. Match passes. A non-match gives no answer: the box offers "Try Face ID Again" and Cancel (-2). `invalidate()` -9; a box left alone -1003 after about 5 minutes; -1000 was seen once right after enrolling.
+- The Face ID box raises `willResignActive` only, never `didEnterBackground`.
+- `evaluatedPolicyDomainState` and `domainState.biometry.stateHash` hold the same value, and do not change on re-enrolment in the simulator.
+- `notifyutil` enrols, matches and fails a face from a script.
+- Not observable there: lockout, the passcode sheet, "no passcode set" (-5), a changed face.
+
+**Windows** (test VM, plain desktop app, not the packaged one):
+
+- No Hello set up: `DeviceNotPresent`, and asking returns it at once with no box. With a PIN: `Available`; right PIN `Verified`, Esc `Canceled`, a wrong PIN stays in the box.
+- The box only deactivates the app window (never minimized or hidden). After it closed, the window did not get the focus back within 4 seconds.
+
+**Design from the probe (decided by this session, not the owner's words):**
+
+- Phone's own code on Android: API 28 and 29 the confirm-credential screen; API 30 and newer the prompt with `DEVICE_CREDENTIAL` alone. "No phone code" is `!KeyguardManager.IsDeviceSecure`.
+- Face or finger on Android: prompt with `BIOMETRIC_WEAK` and a Cancel button. Saved: `FingerprintManager.HasEnrolledFingerprints` on 28, `canAuthenticate(BIOMETRIC_WEAK) == 0` from 29. Changed: the keystore key above (no key possible = no check).
+- iPhone: face with `deviceOwnerAuthenticationWithBiometrics` and no fallback button. The phone's code with `EvaluateAccessControl` and a `DevicePasscode` access control, so a newly added face cannot stand in for the code. Changed: `domainState.biometry.stateHash` from iOS 18, else `evaluatedPolicyDomainState`.
+- Windows: Hello `Available` means saved and "has a code"; both asks are the same Hello box; bring the app window back to the front after it.
+- Every box runs in `ExternalActivityGuard.RunSheetAsync` (the visit guard).
+- **What cannot work on Android 9 and 10:** the phone's code screen also accepts a saved finger, so "ask for the code only" does not exist there: a finger added later can pass it.
+
+*Built:*
+- One service, `DeviceUnlockService` behind `IDeviceUnlock` (`src/Dino/DinoReader.Core/DeviceUnlock.cs`, `src/Dino/DinoReader.App/DeviceUnlock/`, one file per platform). No page uses it yet.
+
+*Changed while building:*
+- Windows Hello goes through the SDK's `UserConsentVerifierInterop`: the hand-written interop opened no box.
+- A box that throws is logged `[DeviceUnlock] box fault` (Windows: `window-trace.log`; elsewhere Debug builds only).
+- The app window is brought back to the front after the Hello box.
+- The Debug hook also has the modes `state`, `ask-face`, `ask-code`, `ask-changed` and `trust`, which call the real phone (Android: broadcast; Windows: `LocalState/device-unlock.request`).
+- On Android 29 the phone's code screen still logs `app_backgrounded` (`App.xaml.cs`, `UiUsage.cs`), so a box counts as leaving in usage data. Later parts must wait for the ask and show a loading state.
+
+*Checked 2027-01-02:*
+- Android API 36 emulator: all checks passed (state, PIN box, finger Matched and Cancel, not available with no finger saved, no lock from the box, changed false after trust).
+- Android API 29 emulator: the old confirm screen answered Matched and Cancelled.
+- Windows VM: the PIN box answered Matched and Cancelled; with no Hello the ask gave NotAvailable; no crash.
+- Not run: the API 28 ask, the S21.
+
+#### From review
+- review read: reviews/826a-high.md findings 11/11 "The Windows Hello box will probably fail on every ask"
+- review read: reviews/826a-medium.md findings 2/2 "duplicates a helper the Windows SDK projection already ships"
+- review read: reviews/826a-check-medium.md findings 2/2 "is now both a fake mode and a real mode"
+- review read: reviews/826a-check-hello.md findings 1/1 "A Hello ask with no app window returns Error and writes nothing to window-trace.log."
+- review read: reviews/826a-check-front.md findings 4/4 "so Dino can take the front from one."
+- Applied #1, #2, #3 (`reviews/826a-high.md`): the Hello interop shape, the iOS lockout state and the Android prompt start (commit 91fb1e99f, checked by `reviews/826a-medium.md`).
+- Applied #10 (`reviews/826a-high.md`): the window takes the front back only when it had it before the box and no other app holds it (commit 4e4efe0df, checked by `reviews/826a-check-front.md`).
+- Applied #1 (`reviews/826a-medium.md`): the SDK's interop replaced the hand-written one (commit 5329a7890, checked by `reviews/826a-check-hello.md`).
+- Applied #1, #2 (`reviews/826a-check-medium.md`): the hook starts its task through `BackgroundWork.Run`, and the real mode is now `ask-changed`.
+- Skipped #6 (`reviews/826a-high.md`): "`PlatformAskPhoneCodeAsync` creates the `SecAccessControl` before the `CanEvaluatePolicy(DeviceOwnerAuthentication)` check that maps "no phone code" to `NotAvailable`." - small finding, not promoted to important (Slice 114)
+
+#### Small review findings (not fixed)
+- 13 lines, moved to docs/plan/small-findings.md
 
 **B. The Dino passcode: stored safely, made and typed**
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `.claude/test-map.json` (generated)
@@ -181,6 +249,11 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
 - [phone] Part C: nothing was run on the S21.
 - [session] Part C: nothing was run on the Windows VM.
+- [owner] Part A: a real iPhone, by the "Needs a real iPhone" list under *Verification*.
+- [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
+- [phone] Part A: real fingers and faces, and whether an added finger is detected, on a real Android phone (the S21 was not run).
+- [phone] Part A: the ask on an Android API 28 emulator.
+- [owner] Part A: on a real Windows PC with Windows Hello, the Dino window comes back to the front after the box (seen on the VM on 2027-01-02 with script-injected input only: PIN, Esc, Cancel).
 
 #### For CLAUDE.md (lifted 2027-01-02)
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
