@@ -6,6 +6,15 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail
+- .maestro/dino/high-res-limited-then-wifi.yaml:36 still fetches the `fa` pack and likely fails the same way (read, not run) (reviews/s834-medium.md #1)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 a late live read could still replace the fixtures (reviews/s834-medium.md #2)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:73 the list call also runs in `offline` and `liststall` modes, once per book (reviews/s834-medium.md #3)
+- .claude/test-map.json:10 `dino-own` still runs `PremadeAudioTests` one case at a time (reviews/s834-medium.md #4)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:235 the Stop path and a dropped press write no trace line (reviews/s834-high.md #3)
+- src/Dino/DinoReader.App/OnboardingVoicePage.cs:182 `StartAsync` is 35 lines; tools/test-test-targets.ps1:60 comment is stale (reviews/s834-high.md #5)
+- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 in `offline` mode a held live list is not replaced by the fixtures (reviews/s834-high.md #4)
+
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
 - `src/Dino/DinoReader.App/ArrivingCover.cs:154` the height-0 `MeasureOverride` was a guess at review time, its comment states a cause as fact (reviews/s832-medium.md #2)
 - `src/Dino/DinoReader.App/ArrivingCover.cs:133` with the description on an input-transparent face, a double tap on a downloading cover may not reach the shake; not checked with VoiceOver or TalkBack (reviews/s832-medium.md #3)
