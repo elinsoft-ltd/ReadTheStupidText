@@ -41,6 +41,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 821: Dino: the side menu's words are cut ([slice](slices/821-dino-side-menu-labels-cut.md))
+- [cloud] The side menu on an iPad, the iPhone Duo and iOS in general was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [phone] No language other than English was seen on screen in the side menu.
+- [phone] The tour's Store rows after a 180-degree turn were not checked.
+- [session] The system text size changed while the app is open was not tried (Windows VM).
+
 ### Slice 822: Dino: the page is empty for a moment when switching to picture only ([slice](slices/822-dino-empty-page-on-switch-to-picture-only.md))
 - [session] The view switch on Windows (test VM) was built but not looked at.
 - [cloud] The view switch on the iPhone was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
@@ -69,10 +75,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 810: Dino: sideways, the free preview's buttons never cover the first line ([slice](slices/810-dino-sideways-preview-bar-covers-words.md))
 - [session] Windows: the look in a small sideways window was not checked.
 
-### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (part A) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
+### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A and B) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
-- [session] The live before/after list comparison after the deploy; the before list is `D:/ReadTheStupidText-worktrees/reviews/s806a-live-before.json`. (The Worker was deployed 2027-01-02 from 0cbde956a; can be run now.)
-- [session] The live read of the probe (commands in A1), after the next batched release deploys the Worker. (Deployed 2027-01-02 from 0cbde956a; can be run now.)
+- [session] Part B, after the release's deploy: the public files host serves a free book's package (200, resumed 206) and answers 404 for meta.json, unknown, paid and encoded paths, 405 for POST (commands in the slice file, Not yet verified).
+- [session] Part B, after the release's deploy: a free download through `dinoreader.sirous.uk` gives 200 with no `free_files fallback` line in the Worker log (slice file, Not yet verified).
+- [session] Part B, after the first publish run that withdraws a book: it is gone from `/api/stories?schema=latest`, and its cover and package give 404 (slice file, Not yet verified).
 - [owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031
 
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
@@ -585,7 +592,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 738: Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge ([slice](slices/738-dino-inner-duo-side-menu-reaches-the-edge.md))
 - [session] The 42 captioned inner shots are not added to the marketing repo and nothing is uploaded to a store. (live check 2026-12-29: release not live)
 - [session] Item 3 is not fully shown: the hook "fold-state fold8-inner" answered ok but the insets log said device=None in the first run. (live check 2026-12-29: release not live)
-- [phone] A fold-out phone with a left cutout in landscape: see small finding (a); the cut side-menu labels are Slice 821.
+- [phone] A fold-out phone with a left cutout in landscape: see small finding (a); the cut side-menu labels were Slice 821 (built): see that the side menu's words are whole in both landscape turns.
 - [cloud] The inner iPhone Duo was photographed in one landscape rotation only; the other is unchecked, and small finding (a), the cut side-menu labels, may show there too. (live check 2026-12-29: release not live)
 
 ### Slice 740: Dino: the caption card on the sideways reading page shows half a line ([slice](slices/740-dino-sideways-caption-card-cuts-a-line.md))

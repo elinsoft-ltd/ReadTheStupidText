@@ -164,6 +164,13 @@ public static class FoldLayout
     public static double? ShelfRailWidth(double width, FoldScreen screen) =>
         EffectiveScreen(screen, width).IsInner ? InnerShelfRail : null;
 
+    /// <summary>
+    /// Slice 821 item 1: the side menu's width is its content (<see cref="InnerShelfRail"/>) plus the strip the system keeps free at the left (the camera cutout, <paramref name="leftInset"/>), so the words keep the same room in
+    /// both landscape turns. The shelf, the reorder mode and the tour take the rail's width from this one rule and so agree on where the shelf starts. Null off an inner screen; a negative inset counts as 0.
+    /// </summary>
+    public static double? ShelfRailWidth(double width, FoldScreen screen, double leftInset) =>
+        ShelfRailWidth(width, screen) is { } rail ? rail + Math.Max(0, leftInset) : null;
+
     /// <summary>The shelf grid's columns on a foldable's screen (DO1, DI4), the same locked and unlocked: Slice 418 made one shelf, so unlocking never reflows it (review 1 #1, review 2 #1). The corner's own counts (DO2, DI1) are <see cref="CornerBookColumns"/>, used by <see cref="CornerLayout"/>'s Books-tab rules. Null off a foldable.</summary>
     public static int? GalleryColumns(FoldScreen screen, bool grownUp) => ShelfColumns(screen); // grownUp is accepted so the page's call states the lock state it is the same for
 

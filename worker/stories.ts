@@ -498,9 +498,16 @@ export function parseThemes(raw: unknown): StoreTheme[] {
   return kept;
 }
 
-/** A checked meta, or null when a required field is missing or malformed (the story is then not offered). */
+/** Slice 806 B2: a meta.json the publisher marked `withdrawn` (any value but absent, null or false; fail closed) is a book that is taken out of the store: it is not offered anywhere, its files stay. */
+export function isWithdrawnMeta(parsed: unknown): boolean {
+  if (typeof parsed !== "object" || parsed === null) return false;
+  const value = (parsed as Record<string, unknown>)["withdrawn"];
+  return value !== undefined && value !== null && value !== false;
+}
+
+/** A checked meta, or null when a required field is missing or malformed, or the book is withdrawn (the story is then not offered). */
 export function parseMeta(parsed: unknown): StoryMeta | null {
-  if (typeof parsed !== "object" || parsed === null) return null;
+  if (typeof parsed !== "object" || parsed === null || isWithdrawnMeta(parsed)) return null;
   const raw = parsed as Record<string, unknown>;
   const schemaVersion = positiveIntegerOrNull(raw["schemaVersion"]);
   const title = boundedText(raw["title"], MAX_TITLE_LENGTH);
@@ -813,18 +820,20 @@ async function listStoryKeys(bucket: R2Bucket, prefix: string = STORIES_PREFIX, 
 
 // A missing or malformed meta.json means "not offered"; a failed R2 read throws, so the whole list is
 // "unavailable" (503, not cached) instead of silently dropping the stories that could not be read.
-async function readMeta(bucket: R2Bucket, id: string): Promise<StoryMeta | null> {
+async function readMeta(bucket: R2Bucket, id: string, withdrawn?: Set<string>): Promise<StoryMeta | null> {
   const object = await bucket.get(storyMetaKey(id));
   if (!object) return null;
   try {
-    return parseMeta(await object.json());
+    const json = await object.json();
+    if (isWithdrawnMeta(json)) withdrawn?.add(id); // Slice 806 B2: a withdrawn book is gone on purpose, not unreadable
+    return parseMeta(json);
   } catch {
     return null;
   }
 }
 
-async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<StoryEntry | null> {
-  const meta = await readMeta(bucket, id);
+async function entryFor(bucket: R2Bucket, id: string, folder: Folder, withdrawn?: Set<string>): Promise<StoryEntry | null> {
+  const meta = await readMeta(bucket, id, withdrawn);
   const version = meta === null ? null : offeredVersion(meta, folder.versions);
   return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside, heldPreview: folder.preview, heldPreviewAudio: folder.previewAudio, ...(folder.editionFiles === undefined ? {} : { editionFiles: folder.editionFiles }) };
 }
@@ -846,13 +855,14 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
   const folders = groupFolders(await listStoryKeys(bucket, STORIES_PREFIX, strict));
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
+  const withdrawn = new Set<string>();
   const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, async (id) => {
     const folder = folders.get(id) ?? emptyFolder();
-    const entry = await entryFor(bucket, id, folder);
+    const entry = await entryFor(bucket, id, folder, withdrawn);
     return entry !== null && editions ? withFolderEditions(bucket, entry, folder, skippedEditions) : entry;
   });
   // Slice 786 A3: a folder with a meta.json and a package that gave no entry (unparseable meta, a version not uploaded) is named to the book update, which keeps it listed.
-  if (unreadable !== undefined) ids.forEach((id, index) => { if (entries[index] === null) unreadable.push(id); });
+  if (unreadable !== undefined) ids.forEach((id, index) => { if (entries[index] === null && !withdrawn.has(id)) unreadable.push(id); });
   return entries.filter((entry): entry is StoryEntry => entry !== null);
 }
 

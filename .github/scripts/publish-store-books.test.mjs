@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
+import { delistGone, withdrawnMetaText } from './publish-store-books.mjs';
 import { md5FromEtag, audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
@@ -837,17 +838,49 @@ test('Slice 239: a live story with no built folder is planned for delisting, nev
     assert.deepEqual(deletions.map((d) => d.id), [B]);
 });
 
-test('Slice 239: delisting removes meta.json only, logs first, and reports each id', () => {
-    const removed = [];
-    assert.deepEqual(runDeletions([{ id: B, version: 4, title: 'Gone' }], { remove: (key) => removed.push(key) }), [B]);
-    assert.deepEqual(removed, [delistKey(B)]);
+test('Slice 806 B2: a book with no content folder is withdrawn (its meta.json is rewritten), logged first, and each id is reported', () => {
+    const withdrawn = [];
+    assert.deepEqual(runDeletions([{ id: B, version: 4, title: 'Gone' }], { withdraw: (id) => withdrawn.push(id) }), [B]);
+    assert.deepEqual(withdrawn, [B]);
     assert.equal(delistKey(B), `dinoreader/stories/${B}/meta.json`);
 });
 
-test('Slice 239: a failed delisting is reported after the others ran', () => {
-    const removed = [];
-    assert.throws(() => runDeletions([{ id: A }, { id: B }], { remove: (key) => { if (key.includes(A)) throw new Error('boom'); removed.push(key); } }), (error) => error.done.length === 1 && /boom/.test(error.message));
-    assert.equal(removed.length, 1);
+test('Slice 806 B2: a failed withdrawal is reported after the others ran', () => {
+    const withdrawn = [];
+    assert.throws(() => runDeletions([{ id: A }, { id: B }], { withdraw: (id) => { if (id === A) throw new Error('boom'); withdrawn.push(id); } }), (error) => error.done.length === 1 && /boom/.test(error.message) && /withdrawal\(s\) failed/.test(error.message));
+    assert.deepEqual(withdrawn, [B]);
+});
+
+test('Slice 806 B2: the withdrawn meta.json is the live one with `withdrawn` and the time; anything else is refused', () => {
+    const live = JSON.stringify({ schemaVersion: 1, title: 'T', language: 'en', version: 4, access: 'paid', contentHash: 'h' });
+    const out = JSON.parse(withdrawnMetaText(live, new Date('2027-01-02T04:00:00Z')));
+    assert.deepEqual(out, { schemaVersion: 1, title: 'T', language: 'en', version: 4, access: 'paid', contentHash: 'h', withdrawn: true, withdrawnAt: '2027-01-02T04:00:00.000Z' });
+    assert.equal(withdrawnMetaText(live).endsWith('\n'), true);
+    for (const bad of ['not json', '[]', 'null', '7']) assert.throws(() => withdrawnMetaText(bad));
+});
+
+test('Slice 806 B2: a book that is not live any more (withdrawn) is planned as an ordinary upload, so it is listed again by a normal publish', () => {
+    const planned = planStoreUploads([{ id: B, version: 5 }], []);
+    assert.equal(planned[0].outcome, 'upload');
+});
+
+test('Slice 806 B2 (review #1): the withdrawal comes first and a failing public cleanup cannot keep the book open', async () => {
+    const order = [];
+    const api = { list: async () => { order.push('list'); throw new Error('listing answered 403'); }, remove: async () => {}, purge: async () => { throw new Error('no purge token'); } };
+    const result = await delistGone([{ id: A }, { id: B }], { api, withdraw: (id) => order.push(`withdraw ${id}`) });
+    assert.deepEqual(result.delisted, [A, B]);
+    assert.deepEqual(order.slice(0, 2), [`withdraw ${A}`, `withdraw ${B}`], 'both books are withdrawn before any public cleanup is tried');
+    assert.equal(result.errors.length, 2, 'the cleanup errors are still reported');
+});
+
+test('Slice 806 B2 (review #1): a book whose withdrawal failed is not cleaned and the error is kept', async () => {
+    const listed = [];
+    const api = { list: async (prefix) => { listed.push(prefix); return []; }, remove: async () => {}, purge: async () => {} };
+    const result = await delistGone([{ id: A }, { id: B }], { api, withdraw: (id) => { if (id === A) throw new Error('boom'); } });
+    assert.deepEqual(result.delisted, [B]);
+    assert.ok(result.errors.some((error) => /boom/.test(error.message)));
+    assert.equal(listed.length, 1);
+    assert.ok(listed[0].includes(B));
 });
 
 test('Slice 239: too many delistings at once (a broken checkout) is refused', () => {
@@ -1572,12 +1605,12 @@ test('Slice 804 A1: the preparer proves the cut, pulls only the clips it names, 
     assert.throws(() => make({ status: 0, clips: [] }, () => 1)('bee', { version: 4, needPackage: true, audio: {} }), /build-preview of bee exited 1/);
 });
 
-test('Slice 648 E2: delisting removes the book\'s preview files before its meta.json; a book with none removes meta.json only', () => {
+test('Slice 648 E2: the preview keys of a book; Slice 806 B2: withdrawing it removes no preview file', () => {
     const story = { id: B, version: 4, previewUrl: `/api/stories/${B}/preview?v=4`, previewAudio: { fa: { version: 2, url: 'x' } } };
     assert.deepEqual(previewKeysOf(story), [`dinoreader/stories/${B}/preview-v4.dino`, `dinoreader/stories/${B}/preview-audio-fa-v2.zip`]);
     const removed = [];
-    assert.deepEqual(runDeletions([story], { remove: (key) => removed.push(key) }), [B]);
-    assert.deepEqual(removed, [...previewKeysOf(story), delistKey(B)]);
+    assert.deepEqual(runDeletions([story], { withdraw: (id) => removed.push(id), remove: (key) => removed.push(key) }), [B]);
+    assert.deepEqual(removed, [B]);
     assert.deepEqual(previewKeysOf({ id: A, version: 1 }), []);
     assert.deepEqual(previewKeysOf({ id: A, previewUrl: 'nonsense', previewAudio: { fa: {}, 'X!': { version: 1 } } }), []);
 });
