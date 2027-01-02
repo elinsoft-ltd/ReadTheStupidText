@@ -7,14 +7,20 @@
 
 **Analytics:** none: no screen, button or choice changes (word lists, a removed unused product file, how a Sonos picture is cut, store scripts)
 
-**Touches:** `tools/dino/alexa-book-names.mjs` and its test, `alexa/skill-package/**`, `worker/alexa-purchase.ts`, `worker/alexa.test.mjs`, `worker/alexa.ts`, `wrangler.jsonc`, `wrangler.workers-dev.jsonc`, `worker/CLAUDE.md`, `.github/scripts/book-prices.mjs`, `.github/scripts/msstore-output.mjs` and their tests
+**Touches:** `tools/dino/alexa-book-names.mjs` and its test, `alexa/skill-package/**`, `worker/alexa-purchase.ts`, `worker/alexa.test.mjs`, `worker/alexa.ts`, `.github/scripts/book-prices.mjs`, `.github/scripts/msstore-output.mjs` and their tests; part C: `tools/dino/DinoReader.BookBuilder/**`, `.github/scripts/publish-square-covers.mjs` (new), `.github/workflows/dino-store.yml`, `worker/sonos-art.ts`, `worker/sonos-art.test.mjs`, `worker/CLAUDE.md`
 
 ## Work items
 
 - [x] **A. Alexa: a small word of a title starts no book.** "his" alone named The Fisherman and His Wife, "who" and "cried" The Boy Who Cried Wolf. All 33 live titles (`/api/stories`, read 2027-01-02) were checked: "his", "who", "cried" go into `STOP_WORDS`; the ordinary words "new", "happy", "magic", "north" and "forty" into `GENERIC_WORDS`; models rewritten with `--write`. The Worker's own matcher (`findBooks` in `worker/alexa.ts`) sees the bare spoken word too, so "his", "who" and "cried" go into its stop words.
 - [x] **B. Alexa: no yearly plan** (owner, 2026-12-10). Remove `dino_subscription_yearly.json`, its name in `worker/alexa-purchase.ts` with its tests, and "or yearly" in `skill.json` `testingInstructions`. Read 2027-01-02 (`ask smapi get-isp-list-for-skill-id`, stages `live` and `development`): only `dino_subscription_monthly`. Nothing is sent to Amazon.
-- [x] **C. Sonos covers are cut square.** Add `"images": { "binding": "IMAGES" }` to both wrangler configs (`check-configs.mjs` already fails when they differ). Cost, read 2027-01-02 (developers.cloudflare.com/images/pricing): the binding is on the free plan of every account, 5,000 unique transformations a month at no charge; above that the free plan answers an error (the Worker then serves the uncut cover) and charges nothing. A unique transformation is one source picture with one set of parameters a month: 33 live covers now.
+- [ ] **C. Sonos covers are cut square** (its own pull request, after A, B, D and E). No `IMAGES` binding: the account's Images plan could not be read on 2027-01-02 (subscriptions and billing API 403; the dashboard's billing and plan pages never finished loading), so its cost cannot be shown to be nothing. Instead a square copy of each cover is made in the book publish pipeline (the book builder cuts the centre; a script of its own in `dino-store.yml` uploads `cover-square.jpg` beside the cover for every live book, and again when it changes), and the Worker (`worker/sonos-art.ts`) answers `cover?sq=1` with it, else the uncut cover. Nothing here edits `worker/stories.ts`, `worker/sonos-link.ts` or `publish-store-books.mjs` (Slice 837 holds them).
 - [x] **D. Microsoft sale price.** `microsoftMarket` takes `MSRP` as the normal price whenever it is higher than `ListPrice`; still no offer row without an end date (*Known fault, part E* in Slice 786).
 - [x] **E. A failed Microsoft Store publish keeps the reason of a failed read.** `msstore-output.mjs` also keeps the "Received HTTP response headers ... - 4xx/5xx" and "Could not retrieve your application" lines (Slice 511 item 5).
 
-**Verification:** the tests of each part; after the deploy a live cover with `?sq=1` measures 600x600.
+**Verification:** the tests of each part; for part C, after the deploy and the publish run a live cover with `?sq=1` comes back square.
+
+## Small findings, not fixed (reviews of 2027-01-02)
+
+- `msstore-output.mjs`: with six or more reason lines, two can give way to two failed-read lines (the cap is six).
+- `worker/alexa.ts`: the model's ordinary words ("new", "happy" ...) are not stop words of the Worker's matcher.
+- `msstore-output.test.mjs`: no test for a 2xx line whose first word the cleaner took.

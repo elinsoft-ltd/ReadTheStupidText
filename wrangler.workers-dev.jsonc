@@ -65,8 +65,6 @@
     ]
   },
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
-  // Slice 839: same as wrangler.jsonc (free Images transformations for the square Sonos cover).
-  "images": { "binding": "IMAGES" },
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
   // Slice 458: the notification-id dedup namespace (same id as wrangler.jsonc).
