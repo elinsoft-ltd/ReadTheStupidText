@@ -47,4 +47,15 @@ No sure way yet. Narrator on, open the gate, finish the hold, and take the focus
 - [x] **2.** (code written, its pure part unit-tested on Linux; the Windows head is not built here; the VM run is open) Guard it in the Windows head, so a second deactivation in a row is ignored and the app keeps running. If item 1 shows another cause, fix that one.
 - [x] **3.** (script `tools/desktop-vm/checks/dino-gate-focus.ps1` written, parses, dry run clean; the VM run and the proof that it fails before and passes after the guard are open, done on the PC) A VM check that repeats item 1's steps and fails on a crash in the event log.
 
+## Review
+
+Review 1 (cloud, high, findings file `s819-high.md`, code at 55c802b4): Important findings: 0. Small findings, not fixed:
+
+- `dino-gate-focus.ps1:60`: the result of `SetForegroundWindow` is ignored, so the check could pass with no focus change if Windows refuses it; watch it on the first VM run.
+- `App.xaml.cs:707`: a deferred Resumed subscriber could run after a Stopped that came in between (no path reaches it); `window.Handler is not null` stays true after Stopped.
+- `App.xaml.cs:150`: the subscribers of `CrashReporter`, `AppTrace`, `ScreenAwakeAndWindow`, `OnboardingListenPage` and `NewBooksPushCard` still run inside the activation; the reviewer read each and found no path to the network check, so the VM run (item 1) shows whether the crash is gone.
+- `App.xaml.cs:707`: the return value of `Dispatcher.Dispatch` is dropped (false only when the window is closing).
+- `AfterActivationTests.cs`: no test that every `window.Resumed +=` in `App.xaml.cs` goes through `ResumedWork`.
+- This file: items 2 and 3 are ticked for the code and script only; the VM run is open, and the Touches line lists the files added in this batch.
+
 **Verification:** the check of item 3 fails on the code before the fix (or item 1 says why it could not be made to) and passes after it, with no Dino crash in the VM's event log.
