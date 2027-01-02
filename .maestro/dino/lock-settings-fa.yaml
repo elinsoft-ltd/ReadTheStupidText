@@ -1,0 +1,142 @@
+# Slice 826 part E: the words and the look of Settings, Grown-up lock, in Persian, on Android and the iPhone simulator (what each switch does is lock-settings.yaml, in English). The layout is the English one, never mirrored (Decision 100); only the text runs right to left.
+# Written in a cloud session that could not run it: the first run is the PC's. The pictures are the look check against the boards LockSettings, Settings and PassMake. Ends in English with no ways saved, no passcode and the real phone back, in onFlowComplete.
+# expect-log: [LockUsage] lock_ways_page settings:shown
+# expect-log: [LockUsage] settings_row grown_up_lock
+# expect-log: [LockUsage] lock_method_set face-passcode-sum:sum:settings
+appId: uk.sirous.dinoreader.dbg
+name: Settings, Grown-up lock, in Persian
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only opens Settings.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: matched
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+# On iOS a running app reads no new launch arguments (helpers/ios-hook.yaml), so the hook goes as a link there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: enter-grown-up
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsGrownUpLockRow
+    timeout: 15000
+- assertVisible: قفل بزرگسال
+- takeScreenshot: 826e-settings-row-fa
+- tapOn:
+    id: SettingsGrownUpLockRow
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+    timeout: 15000
+- assertVisible: چطور فروشگاه، تنظیمات و ضبط صدا را باز می‌کنید.
+- assertVisible:
+    id: LockWaysCard_face
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible:
+    id: LockWaysCard_sum
+- takeScreenshot: 826e-lock-ways-fa
+# Face on by a match, then the passcode made: every card on, the warning line and "Change passcode" show.
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+      enabled: true
+    timeout: 15000
+- tapOn:
+    id: LockWaysSwitch_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- takeScreenshot: 826e-passcode-make-fa
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey2
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey3
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey4
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeContinue
+    timeout: 15000
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysChangePasscode
+    timeout: 15000
+- assertVisible:
+    id: LockWaysWarning
+- takeScreenshot: 826e-lock-ways-all-on-fa

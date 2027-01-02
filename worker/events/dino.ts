@@ -204,6 +204,15 @@ const PASSCODE_WHERES = ["setup", "update", "settings", "lock"] as const; // loc
 const LOCK_METHODS = ["face", "passcode", "sum", "phone_code"] as const;
 const FACE_FAILED_NEXTS = ["retry", "passcode", "sum", "phone_code", "left"] as const;
 const PASSCODE_FORGOT_ENDS = ["phone_code", "sum", "cancelled"] as const;
+// Slice 826 part E (LockWaysUsage in the app): lock_method_set "<ways on, joined by '-'>:<default>:<where>", lock_ways_page "<where>:<end>", settings_row "grown_up_lock". `continue` and the wheres setup and update are for parts F and G.
+const LOCK_WAYS_MIXES = ["face", "passcode", "sum", "face-passcode", "face-sum", "passcode-sum", "face-passcode-sum"] as const;
+const LOCK_WAY_DEFAULTS = ["face", "passcode", "sum"] as const;
+const LOCK_WAYS_WHERES = ["setup", "update", "settings"] as const;
+const LOCK_WAYS_ENDS = ["shown", "continue", "left"] as const;
+const lockMethodSetDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 3 && oneOf(LOCK_WAYS_MIXES, parts[0]) && oneOf(LOCK_WAY_DEFAULTS, parts[1]) && oneOf(LOCK_WAYS_WHERES, parts[2]) && parts[0].split("-").includes(parts[1]); // the default is a way that is on
+};
 const gateDetail = (value: unknown): boolean => oneOf(GATE_ORIGINS, value) || pairDetail(GATE_ORIGINS, LOCK_METHODS)(value); // "<origin>:<method>"; released apps send the origin alone
 
 // Slice 352: "<left>:<right>", both halves on closed lists.
@@ -345,6 +354,9 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   gate_face_failed: { sources: [NO_BOOK], detail: detailIn(FACE_FAILED_NEXTS) }, // Slice 826 part D
   passcode_forgot: { sources: [NO_BOOK], detail: detailIn(PASSCODE_FORGOT_ENDS) }, // Slice 826 part D
   gate_left: { sources: [NO_BOOK], detail: detailIn(GATE_ORIGINS) },
+  lock_method_set: { sources: [NO_BOOK], detail: lockMethodSetDetail }, // Slice 826 part E
+  lock_ways_page: { sources: [NO_BOOK], detail: pairDetail(LOCK_WAYS_WHERES, LOCK_WAYS_ENDS) }, // Slice 826 part E
+  settings_row: { sources: [NO_BOOK], detail: detailIn(["grown_up_lock"]) }, // Slice 826 part E: a tap on the Settings row
   // Slice 648 E5: the store redesign. A book page and the free preview are about a store book (shelf source, its id); the Dino Plus page and a filter are about no book.
   book_page_opened: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(BOOK_PAGE_ORIGINS, value) }, // Slice 724 part A: the origin of a visit that began on the new-books pop-up
   preview_started: { sources: [SHELF_SOURCE], detail: (value) => emptyDetail(value) || oneOf(PREVIEW_STARTED_FROM, value) }, // Slice 775: from the shelf or the book page; released apps send no detail

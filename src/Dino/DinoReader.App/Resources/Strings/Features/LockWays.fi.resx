@@ -13,4 +13,22 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Nämä kaksi eivät täsmänneet. Aloita alusta.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} / {1} numeroa kirjoitettu</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Ohita pääsykoodi</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Aikuisten lukko</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Näin avaat kaupan, asetukset ja äänityksen.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Pito ja laskutehtävä</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Nopea, samalla tavalla kuin avaat puhelimesi</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Numerokoodi, jonka vain aikuiset tietävät</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Pidä pohjassa 1 sekunti ja ratkaise pieni laskutehtävä</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Oletus</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Tee oletukseksi</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Pois päältä</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Vaihda koodi</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Mikä tahansa tähän puhelimeen tallennettu kasvo avaa lukon. Jos lapsesi kasvot on tallennettu, laita {0} pois päältä.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Mikä tahansa tähän puhelimeen tallennettu sormenjälki avaa lukon. Jos lapsesi sormenjälki on tallennettu, laita {0} pois päältä.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Mikä tahansa tähän puhelimeen tallennettu kasvo tai sormenjälki avaa lukon. Jos lapsesi on tallennettu, laita {0} pois päältä.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Kuka tahansa, joka voi kirjautua tälle tietokoneelle {0}-toiminnolla, avaa lukon. Jos lapsesi voi, laita {0} pois päältä.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Salli {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Tee {0} oletukseksi</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} on oletus</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Hetki…</value></data>
 </root>
