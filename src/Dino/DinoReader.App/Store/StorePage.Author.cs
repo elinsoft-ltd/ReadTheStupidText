@@ -33,7 +33,9 @@ public partial class StorePage
 		StoryLanguages.PickChanged -= OnAuthorStoryPickChanged; // one watch while any author page is open
 		StoryLanguages.PickChanged += OnAuthorStoryPickChanged;
 		_usage.RecordGeneral(UsageEventName.AuthorOpened, UsageEvent.NoLanguage, from);
-		_authors.Open(page.Writer, fromBook, _bookTrail); // before the book page closes: closing it forgets its trail
+		_authors.RememberPlace(_authorFirstIndex); // Slice 831 item 3: an author page under the new one is shown again where it stood
+		_authors.Open(page.Writer, fromBook, _bookTrail, fromBook is null ? 0 : BookPageScrollY()); // before the book page closes: closing it forgets its trail
+		_authorFirstIndex = 0;
 		if (fromBook is not null)
 		{
 			CloseBookPage();
@@ -47,6 +49,37 @@ public partial class StorePage
 		RenderAuthor();
 	}
 
+	private int _authorFirstIndex; // the first cover showing on the top author page, kept by the list's own scrolling
+
+	// Slice 831 item 3: how far the book page on screen is scrolled (the right screen's own scroll in two panes).
+	private double BookPageScrollY() => _sizes.IsTwoPane && _sizes.Panes is not null ? BookRightScroll.ScrollY : BookScroll.ScrollY;
+
+	// Back to a book page: it shows at the place it was left (the "More by" row and what lies under it), once its rows are laid out.
+	private void RestoreBookScroll(double y)
+	{
+		if (y <= 0)
+		{
+			return;
+		}
+
+		ScrollView scroll = _sizes.IsTwoPane && _sizes.Panes is not null ? BookRightScroll : BookScroll;
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(BookScrollRestoreDelayMs), () => _ = scroll.ScrollToAsync(0, y, false));
+	}
+
+	private const int BookScrollRestoreDelayMs = 150; // the book page fills its rows on the main thread first
+
+	private void OnAuthorBooksScrolled(object? sender, ItemsViewScrolledEventArgs e) => _authorFirstIndex = Math.Max(0, e.FirstVisibleItemIndex);
+
+	// Puts the list back at the cover it was left at, once the new list is laid out.
+	private void ScrollAuthorTo(int index)
+	{
+		_authorFirstIndex = index;
+		if (index > 0)
+		{
+			Dispatcher.Dispatch(() => AuthorBooks.ScrollTo(index, position: ScrollToPosition.Start, animate: false));
+		}
+	}
+
 	// Made on the first opening: the three sort chips and the watch on the story-language pick.
 	private void WireAuthor()
 	{
@@ -56,6 +89,7 @@ public partial class StorePage
 		}
 
 		_authorWired = true;
+		AuthorBooks.Scrolled += OnAuthorBooksScrolled;
 		AddAuthorChip(AuthorSort.Popular, AppResources.BookPage_SortPopular, "StoreAuthorSortPopular");
 		AddAuthorChip(AuthorSort.Newest, AppResources.BookPage_SortNewest, "StoreAuthorSortNewest");
 		AddAuthorChip(AuthorSort.AToZ, AppResources.BookPage_SortAZ, "StoreAuthorSortAZ");
@@ -99,7 +133,8 @@ public partial class StorePage
 		RenderAuthor();
 	}
 
-	private void RenderAuthor()
+	// keepPlace: the same page drawn again (a list change, or Back to it) stays at its cover; a new sort or a new page starts at the top, as All books does.
+	private void RenderAuthor(bool keepPlace = false)
 	{
 		if (!_authorOpen)
 		{
@@ -116,8 +151,11 @@ public partial class StorePage
 
 		SetAuthorHeader(page);
 		RenderAuthorSort(frame.Sort);
-		AuthorBooks.ItemsSource = null; // a new order starts at the top, as All books does
-		AuthorBooks.ItemsSource = StoreAuthors.Sorted(page.Books, frame.Sort, language).Select(item => _allRows.FirstOrDefault(row => row.Item.Id == item.Id)).OfType<StoreRow>().ToList();
+		int place = keepPlace ? frame.FirstIndex : 0;
+		AuthorBooks.ItemsSource = null;
+		List<StoreRow> books = StoreAuthors.Sorted(page.Books, frame.Sort, language).Select(item => _allRows.FirstOrDefault(row => row.Item.Id == item.Id)).OfType<StoreRow>().ToList();
+		AuthorBooks.ItemsSource = books;
+		ScrollAuthorTo(Math.Min(place, Math.Max(0, books.Count - 1)));
 	}
 
 	// The covers stand as the board draws them: as many across as the window fits (Core's StoreLayout.AuthorGrid). In two panes the grid is the right screen's, as All books' is.
@@ -209,7 +247,7 @@ public partial class StorePage
 
 		if (_authorOpen)
 		{
-			RenderAuthor(); // the writer before this one (a book page of two writers)
+			RenderAuthor(keepPlace: true); // the writer before this one (a book page of two writers), at the cover it was left at
 		}
 		else
 		{
@@ -221,6 +259,7 @@ public partial class StorePage
 			_bookTrail.Clear();
 			_bookTrail.AddRange(left.Trail);
 			OpenBookPage(book, BookOpen.Back);
+			RestoreBookScroll(left.BookScroll);
 		}
 	}
 
