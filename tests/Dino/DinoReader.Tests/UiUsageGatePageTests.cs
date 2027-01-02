@@ -58,8 +58,8 @@ public sealed class UiUsageGatePageTests
     // Slice 826: an answer that comes after the gate closed, or for a way that is not asked any more, opens nothing.
     [Theory]
     [InlineData("PrepareAsync", "if (_closing)")]
-    [InlineData("AskPhoneAsync", "if (_closing || answer is not { } result)")]
-    [InlineData("ProveByPhoneAsync", "if (_closing || answer is not { } result || !_flow!.Forgot)")]
+    [InlineData("AskPhoneAsync", "if (_closing)")]
+    [InlineData("ProveByPhoneAsync", "if (_closing || !_flow!.Forgot)")]
     [InlineData("MakeNewPasscodeAsync", "if (_closing)")]
     [InlineData("CheckPasscodeAsync", "if (_closing || _flow is not { Door: LockDoor.Passcode })")]
     public void A_late_answer_is_looked_at_only_while_the_gate_still_asks_for_it(string method, string guard)
@@ -94,19 +94,13 @@ public sealed class UiUsageGatePageTests
         Assert.Contains("ReadOut(SpokenTitle(door));", SourceText.BodyOf(Ways, "ShowDoor"));
     }
 
-    // A phone whose box never comes and never answers locks nobody out: the next press after five seconds counts the ask as failed, and the way out shows. A box that answers late after that changes nothing unless it says yes.
+    // An open box is never given up on by the page, however long it stays silent: no press counts it as failed. "Back to my books" leaves, and the next open asks again.
     [Fact]
-    public void A_box_that_never_comes_counts_as_failed_on_the_next_press()
+    public void A_box_that_has_not_answered_is_not_counted_as_failed()
     {
-        string pressed = SourceText.BodyOf(Ways, "OnDiscPressed");
-        string givenUp = SourceText.BodyOf(Ways, "GiveUpTheBox");
-
-        Assert.Contains("if (BoxIsLost)", pressed);
-        Assert.Contains("GiveUpTheBox();", pressed);
-        Assert.Contains("FaceAnswered(DeviceUnlockResult.Error);", givenUp);
-        Assert.Contains("PhoneCodeAnswered(DeviceUnlockResult.Error);", givenUp);
-        Assert.Contains("GiveUpTheBox();", SourceText.BodyOf(Ways, "ForgotPasscode"));
-        Assert.Contains("return result == DeviceUnlockResult.Matched ? result : null;", Ways);
+        Assert.Contains("if (_closing || _flow is null || _asking)", SourceText.BodyOf(Ways, "ForgotPasscode"));
+        Assert.Contains("LockWayViews.Disc(icon, said, look, Ask)", SourceText.BodyOf(Ways, "AskScreen"));
+        Assert.DoesNotContain("DeviceUnlockResult.Error", Ways);
     }
 
     // The 30-second wait stops only the keys:the other ways and "Forgot the passcode?" are not part of the pad that is switched off.

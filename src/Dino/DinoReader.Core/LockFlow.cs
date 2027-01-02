@@ -100,7 +100,7 @@ public sealed class LockFlow
         }
 
         FaceFailed = true;
-        _faceBroken = !IsGivenUp(result);
+        _faceBroken = IsBroken(result);
         return false;
     }
 
@@ -117,7 +117,8 @@ public sealed class LockFlow
     }
 
     /// <summary>
-    /// The phone's own code box closed; true when it was right. Given up: the same screen stays, and it can be asked again. A box that failed or cannot be shown is no way out, so the hold and the sum is asked instead.
+    /// The phone's own code box closed; true when it was right. Given up, or locked out for a while on a phone with a code: the same screen stays, and it can be asked again.
+    /// A box that failed or cannot be shown is no way out, so the hold and the sum is asked instead.
     /// </summary>
     public bool PhoneCodeAnswered(DeviceUnlockResult result)
     {
@@ -126,13 +127,13 @@ public sealed class LockFlow
             return true;
         }
 
-        if (IsGivenUp(result))
+        if (IsBroken(result))
         {
-            Forgot = false;
+            Door = LockDoor.Sum;
         }
         else
         {
-            Door = LockDoor.Sum;
+            Forgot = false;
         }
 
         return false;
@@ -148,7 +149,13 @@ public sealed class LockFlow
     /// <summary>The reset made or skipped the passcode page: the ways to save. Skipping turns the passcode off; if it was the only way, the sum stays on.</summary>
     public static LockWays AfterReset(LockWays? saved, bool made) => made ? saved ?? LockWays.SumOnly : (saved ?? LockWays.SumOnly).WithoutPasscode();
 
-    private static bool IsGivenUp(DeviceUnlockResult result) => result is DeviceUnlockResult.Cancelled or DeviceUnlockResult.NotMatched;
+    // A box that the person gave up on works. A lockout ends by itself, so on a phone with a code it opens no easier way either.
+    private bool IsBroken(DeviceUnlockResult result) => result switch
+    {
+        DeviceUnlockResult.Cancelled or DeviceUnlockResult.NotMatched => false,
+        DeviceUnlockResult.LockedOut => !_phone.State.PhoneHasCode,
+        _ => true,
+    };
 
     private bool CanOpen(LockWay way) => way switch
     {

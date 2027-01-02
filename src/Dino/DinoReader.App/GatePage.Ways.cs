@@ -20,7 +20,6 @@ public partial class GatePage
 	private const double SheetBottom = 26;
 	private const double WayTitleLift = -8;
 	private static readonly TimeSpan WaitTick = TimeSpan.FromSeconds(1);
-	private static readonly TimeSpan BoxLimit = TimeSpan.FromSeconds(5);
 
 	private readonly LockWayCounts _wayCounts = UiUsage.LockWayCounts();
 	private readonly PasscodeTyping _typing = new();
@@ -37,8 +36,6 @@ public partial class GatePage
 	private bool _wayScreen; // face, passcode or the phone's code shows instead of the hold and the sum
 	private bool _prepared;
 	private bool _asking; // one box of the phone at a time
-	private int _ask; // the newest ask: an older one that answers late no longer frees the box
-	private TimeSpan _askedAt;
 
 	/// <summary>The family's ways, before the gate is shown. Null keeps the hold and the sum. The gate then stays out of sight until the phone said what it can do (usually at once; over half a second the wait shows).</summary>
 	public void UseWays(LockWays? ways)
@@ -214,7 +211,7 @@ public partial class GatePage
 	private View AskScreen(string title, IconKind icon, string said, LockLook look)
 	{
 		Label heading = Heading(title, look);
-		View disc = LockWayViews.Disc(icon, said, look, OnDiscPressed);
+		View disc = LockWayViews.Disc(icon, said, look, Ask);
 		if (!look.Shape.Short)
 		{
 			return new VerticalStackLayout { Spacing = 14, Children = { heading, disc } };
@@ -294,50 +291,13 @@ public partial class GatePage
 
 	private void Ask() => BackgroundWork.Run(FallbackArea.Ui, () => MainThread.InvokeOnMainThreadAsync(AskPhoneAsync));
 
-	// The phone's box covers the lock, so a press that reaches the lock this long after an ask means that no box came: the ask counts as failed and the way out shows. Without this a silent box would lock out a family whose only way is face or fingerprint.
-	private bool BoxIsLost => _asking && _clock.Elapsed - _askedAt > BoxLimit;
-
-	private void OnDiscPressed()
+	// A box that never answers keeps the others from opening; "Back to my books" leaves, and the next open asks again.
+	private async Task<DeviceUnlockResult> AskOnceAsync(Func<Task<DeviceUnlockResult>> box)
 	{
-		if (BoxIsLost)
-		{
-			GiveUpTheBox();
-		}
-		else
-		{
-			Ask();
-		}
-	}
-
-	private void GiveUpTheBox()
-	{
-		_asking = false;
-		_ask++;
-		TraceWays("no box came");
-		if (_flow is { Door: LockDoor.Face })
-		{
-			FaceAnswered(DeviceUnlockResult.Error);
-		}
-		else
-		{
-			PhoneCodeAnswered(DeviceUnlockResult.Error);
-		}
-	}
-
-	// Null for a box that was given up on and then failed: that failure was already shown and counted. A late yes still counts.
-	private async Task<DeviceUnlockResult?> AskOnceAsync(Func<Task<DeviceUnlockResult>> box)
-	{
-		int ask = ++_ask;
 		_asking = true;
-		_askedAt = _clock.Elapsed;
 		DeviceUnlockResult result = await LockPhoneReader.AskAsync(box);
-		if (ask == _ask)
-		{
-			_asking = false;
-			return result;
-		}
-
-		return result == DeviceUnlockResult.Matched ? result : null;
+		_asking = false;
+		return result;
 	}
 
 	// Opens the phone's own box for the door shown, one at a time. The answer counts only for the door that asked it.
@@ -349,9 +309,9 @@ public partial class GatePage
 		}
 
 		LockDoor asked = flow.Door;
-		DeviceUnlockResult? answer = await AskOnceAsync(asked == LockDoor.Face ? _unlock!.AskBiometricAsync : () => _unlock!.AskPhoneCodeAsync());
-		TraceWays($"{LockDoors.NameOf(asked)} answered {answer?.ToString() ?? "too late"}");
-		if (_closing || answer is not { } result)
+		DeviceUnlockResult result = await AskOnceAsync(asked == LockDoor.Face ? _unlock!.AskBiometricAsync : () => _unlock!.AskPhoneCodeAsync());
+		TraceWays($"{LockDoors.NameOf(asked)} answered {result}");
+		if (_closing)
 		{
 			return;
 		}
@@ -397,14 +357,8 @@ public partial class GatePage
 	// "Forgot the passcode?": the phone's own code over this screen, or the hold and the sum on a phone with no code.
 	private void ForgotPasscode()
 	{
-		if (_closing || _flow is null || (_asking && !BoxIsLost))
+		if (_closing || _flow is null || _asking)
 		{
-			return;
-		}
-
-		if (_asking && _flow.Forgot)
-		{
-			GiveUpTheBox();
 			return;
 		}
 
@@ -423,9 +377,9 @@ public partial class GatePage
 
 	private async Task ProveByPhoneAsync()
 	{
-		DeviceUnlockResult? answer = await AskOnceAsync(() => _unlock!.AskPhoneCodeAsync(newPasscode: true));
-		TraceWays($"forgot answered {answer?.ToString() ?? "too late"}");
-		if (_closing || answer is not { } result || !_flow!.Forgot)
+		DeviceUnlockResult result = await AskOnceAsync(() => _unlock!.AskPhoneCodeAsync(newPasscode: true));
+		TraceWays($"forgot answered {result}");
+		if (_closing || !_flow!.Forgot)
 		{
 			return; // the gate closed, or another way was chosen meanwhile
 		}
@@ -519,7 +473,7 @@ public partial class GatePage
 			BackgroundWork.Run(FallbackArea.Ui, _unlock!.TrustCurrentAsync);
 		}
 
-		_ = CloseAsync(true);
+		BackgroundWork.Run(FallbackArea.Ui, () => CloseAsync(true));
 	}
 
 	// A number or Delete, from the pad or a keyboard. Enter has nothing to send here (the fourth number sends by itself), and it must not press "Back to my books" by accident.

@@ -122,6 +122,8 @@ public static class DeviceUnlockRules
 
     // Android BiometricPrompt error codes (androidx.biometric BiometricPrompt.ERROR_*).
     private const int AndroidErrorHwUnavailable = 1;
+    private const int AndroidErrorTimeout = 3;
+    private const int AndroidErrorCanceled = 5;
     private const int AndroidErrorLockout = 7;
     private const int AndroidErrorLockoutPermanent = 9;
     private const int AndroidErrorUserCanceled = 10;
@@ -130,10 +132,13 @@ public static class DeviceUnlockRules
     private const int AndroidErrorNegativeButton = 13;
     private const int AndroidErrorNoDeviceCredential = 14;
 
-    /// <summary>An Android prompt error code as a result: Back or the Cancel button is cancelled, a lockout is locked out, nothing saved or no reader or no phone code is not available.</summary>
+    /// <summary>
+    /// An Android prompt error code as a result: Back or the Cancel button is cancelled, and so is an interruption (the box timed out, or the phone took it away: the screen locked, another ask was pending), which says nothing against the box.
+    /// A lockout is locked out, nothing saved or no reader or no phone code is not available.
+    /// </summary>
     public static DeviceUnlockResult FromAndroidError(int code) => code switch
     {
-        AndroidErrorUserCanceled or AndroidErrorNegativeButton => DeviceUnlockResult.Cancelled,
+        AndroidErrorUserCanceled or AndroidErrorNegativeButton or AndroidErrorTimeout or AndroidErrorCanceled => DeviceUnlockResult.Cancelled,
         AndroidErrorLockout or AndroidErrorLockoutPermanent => DeviceUnlockResult.LockedOut,
         AndroidErrorHwUnavailable or AndroidErrorNoBiometrics or AndroidErrorHwNotPresent or AndroidErrorNoDeviceCredential => DeviceUnlockResult.NotAvailable,
         _ => DeviceUnlockResult.Error,
@@ -152,12 +157,13 @@ public static class DeviceUnlockRules
     private const int AppleBiometryLockout = -8;
     private const int AppleAppCancel = -9;
     private const int AppleInvalidContext = -10;
+    private const int AppleBoxLeftAlone = -1003; // probe (A1): the box left alone, after about 5 minutes
     private const int AppleNotInteractive = -1004;
 
     /// <summary>An Apple <c>LAError</c> code as a result. Probe (A1): a non-matching face gives no answer at all (the box offers "Try Face ID Again" and Cancel), so <c>NotMatched</c> comes only from the code's own failure.</summary>
     public static DeviceUnlockResult FromAppleError(int code) => code switch
     {
-        AppleUserCancel or AppleSystemCancel or AppleAppCancel => DeviceUnlockResult.Cancelled,
+        AppleUserCancel or AppleSystemCancel or AppleAppCancel or AppleBoxLeftAlone => DeviceUnlockResult.Cancelled,
         AppleAuthenticationFailed => DeviceUnlockResult.NotMatched,
         AppleBiometryLockout => DeviceUnlockResult.LockedOut,
         ApplePasscodeNotSet or AppleBiometryNotAvailable or AppleBiometryNotEnrolled or AppleNotInteractive => DeviceUnlockResult.NotAvailable,

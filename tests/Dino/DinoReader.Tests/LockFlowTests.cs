@@ -12,7 +12,7 @@ public sealed class LockFlowTests
         new(Enum.GetValues<DeviceUnlockResult>().Where(result => result != DeviceUnlockResult.Matched).ToArray());
 
     public static TheoryData<DeviceUnlockResult> EveryBrokenBox() =>
-        new(DeviceUnlockResult.LockedOut, DeviceUnlockResult.NotAvailable, DeviceUnlockResult.Error);
+        new(DeviceUnlockResult.NotAvailable, DeviceUnlockResult.Error);
 
     [Fact]
     public void Nothing_saved_is_the_hold_and_the_sum_with_no_other_way()
@@ -224,6 +224,46 @@ public sealed class LockFlowTests
         Assert.Equal(LockDoor.Sum, onlyFace.Door);
     }
 
+    [Theory]
+    [InlineData(DeviceUnlockPlatform.Android, 3)] // timed out
+    [InlineData(DeviceUnlockPlatform.Android, 5)] // the screen locked, or another ask was pending
+    [InlineData(DeviceUnlockPlatform.Ios, -1003)] // the box left alone
+    public void An_interrupted_code_box_keeps_the_passcode_screen(DeviceUnlockPlatform platform, int code)
+    {
+        DeviceUnlockResult result = platform == DeviceUnlockPlatform.Android ? DeviceUnlockRules.FromAndroidError(code) : DeviceUnlockRules.FromAppleError(code);
+        var flow = new LockFlow(OnlyPasscode, Phone());
+        flow.ForgotPasscode();
+
+        Assert.False(flow.PhoneCodeAnswered(result));
+        Assert.Equal(LockDoor.Passcode, flow.Door);
+        Assert.False(flow.Forgot);
+    }
+
+    [Fact]
+    public void A_locked_out_code_box_does_not_offer_the_sum_while_the_phone_has_a_code()
+    {
+        var forgotten = new LockFlow(OnlyPasscode, Phone());
+        forgotten.ForgotPasscode();
+        var onlyFace = new LockFlow(OnlyFace, Phone(saved: false));
+
+        Assert.False(forgotten.PhoneCodeAnswered(DeviceUnlockResult.LockedOut));
+        Assert.False(onlyFace.PhoneCodeAnswered(DeviceUnlockResult.LockedOut));
+
+        Assert.Equal(LockDoor.Passcode, forgotten.Door);
+        Assert.False(forgotten.Forgot); // a right sum must not lead to a new passcode
+        Assert.Equal(LockDoor.PhoneCode, onlyFace.Door);
+    }
+
+    [Fact]
+    public void A_lockout_with_no_phone_code_offers_the_sum()
+    {
+        var flow = new LockFlow(OnlyPasscode, Phone(hasCode: false));
+
+        flow.PhoneCodeAnswered(DeviceUnlockResult.LockedOut);
+
+        Assert.Equal(LockDoor.Sum, flow.Door);
+    }
+
     [Fact]
     public void Giving_up_the_phones_code_as_the_last_way_can_be_asked_again()
     {
@@ -248,7 +288,7 @@ public sealed class LockFlowTests
     [Theory]
     [InlineData(DeviceUnlockResult.Cancelled, false)]
     [InlineData(DeviceUnlockResult.NotMatched, false)]
-    [InlineData(DeviceUnlockResult.LockedOut, true)]
+    [InlineData(DeviceUnlockResult.LockedOut, false)] // the box takes the PIN, and a lockout ends by itself
     [InlineData(DeviceUnlockResult.NotAvailable, true)]
     [InlineData(DeviceUnlockResult.Error, true)]
     public void Windows_hello_takes_the_pin_in_its_own_box_so_only_a_broken_box_offers_the_sum(DeviceUnlockResult result, bool sum)
@@ -346,7 +386,7 @@ public sealed class LockFlowTests
                     return false;
                 case LockDoor.Passcode:
                     LockDoor proof = flow.ForgotPasscode(); // the hardest case: the grown-up does not know it
-                    if (proof == LockDoor.PhoneCode && (flow.PhoneCodeAnswered(result) || IsGivenUp(result)))
+                    if (proof == LockDoor.PhoneCode && (flow.PhoneCodeAnswered(result) || IsAskedAgain(result, phone)))
                     {
                         return true; // right, or asked again
                     }
@@ -357,13 +397,13 @@ public sealed class LockFlowTests
                 case LockDoor.Face:
                     if (flow.Others.Count == 0)
                     {
-                        return phone.State.Name == BiometricName.WindowsHello && IsGivenUp(result); // its box takes the PIN and can be asked again
+                        return phone.State.Name == BiometricName.WindowsHello && IsAskedAgain(result, phone); // its box takes the PIN and can be asked again
                     }
 
                     flow.Open(flow.Others[0]);
                     break;
                 default:
-                    if (flow.PhoneCodeAnswered(result) || IsGivenUp(result))
+                    if (flow.PhoneCodeAnswered(result) || IsAskedAgain(result, phone))
                     {
                         return phone.State.PhoneHasCode;
                     }
@@ -375,7 +415,9 @@ public sealed class LockFlowTests
         return false;
     }
 
-    private static bool IsGivenUp(DeviceUnlockResult result) => result is DeviceUnlockResult.Cancelled or DeviceUnlockResult.NotMatched;
+    // Given up, or locked out for a while on a phone with a code: the same box is asked again.
+    private static bool IsAskedAgain(DeviceUnlockResult result, LockPhone phone) =>
+        result is DeviceUnlockResult.Cancelled or DeviceUnlockResult.NotMatched || (result == DeviceUnlockResult.LockedOut && phone.State.PhoneHasCode);
 
     private static IEnumerable<LockWays?> EveryWays()
     {
