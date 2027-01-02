@@ -8,6 +8,7 @@
 # Env: DRIVER_READY_ATTEMPTS (default 3), DRIVER_READY_TIME_LIMIT_SECONDS (per attempt, default 360, keep it above MAESTRO_DRIVER_STARTUP_TIMEOUT / 1000 so the script's watchdog never kills a driver that Maestro would still wait for), MAESTRO_DRIVER_STARTUP_TIMEOUT (ms, default 300000; Maestro's own
 # default for iOS is 120 s, docs: maestro-cli/environment-variables.md), DRIVER_READY_PAUSE_SECONDS (between attempts, default 10).
 # Slice 442: DRIVER_READY_BUDGET_SECONDS (default 0 = no cap) bounds the whole script: no attempt starts with under 60 s left and the last one is limited to what is left.
+# Slice 840 E: DRIVER_READY_APP_ID (optional, an app's bundle id): after the driver answered, the app is launched, read once with `maestro hierarchy` under the same time limit and stopped; a failure only warns.
 # Exit 0 when the driver answered (the line `driver ready on <udid> after attempt <n>` is printed), 1 when no attempt did. Never needed to be fatal for a caller:
 # ios-sim-store-shots.sh goes on after a warning, since the flow's own retry is the next line of defence.
 set -uo pipefail
@@ -21,6 +22,7 @@ PAUSE="${DRIVER_READY_PAUSE_SECONDS:-10}"
 BUDGET="${DRIVER_READY_BUDGET_SECONDS:-0}"
 MIN_ATTEMPT_SECONDS=60
 POLL_SECONDS=2
+APP_ID="${DRIVER_READY_APP_ID:-}"
 SCRIPT_STARTED=$SECONDS
 export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-300000}"
 
@@ -49,10 +51,11 @@ kill_driver() {
   pkill -9 -f "maestro.*$UDID" 2>/dev/null || true
 }
 
-# One `maestro hierarchy` under the time limit. Returns its status, 124 when the limit killed it.
-try_driver() {
+# One command under the time limit (output dropped). Returns its status, 124 when the limit killed it.
+run_limited() {
   local limit="$1" pid started rc=0
-  maestro --device "$UDID" hierarchy > /dev/null 2>&1 &
+  shift
+  "$@" > /dev/null 2>&1 &
   pid=$!
   started=$SECONDS
   while kill -0 "$pid" 2>/dev/null; do
@@ -66,6 +69,33 @@ try_driver() {
   done
   wait "$pid" || rc=$?
   return "$rc"
+}
+
+# One `maestro hierarchy` under the time limit. Returns its status, 124 when the limit killed it.
+try_driver() {
+  run_limited "$1" maestro --device "$UDID" hierarchy
+}
+
+# Slice 840 E: with DRIVER_READY_APP_ID set, the app is started once and read once before the first flow, because the first read of a running app on a fresh simulator can take minutes
+# (it then ran inside the first flow's own time). Counts inside the budget; any failure only warns and the exit code stays 0.
+warm_app() {
+  local left limit rc=0
+  left="$(time_left)"
+  if [ "$left" -lt "$MIN_ATTEMPT_SECONDS" ]; then
+    echo "::warning::app warm-up of $APP_ID on $UDID skipped: $left s left of the $BUDGET s budget"
+    return 0
+  fi
+  limit="$LIMIT"
+  [ "$left" -lt "$limit" ] && limit="$left"
+  echo "app warm-up: starting $APP_ID on $UDID (limit $limit s)"
+  if ! xcrun simctl launch "$UDID" "$APP_ID" > /dev/null 2>&1; then
+    echo "::warning::app warm-up: $APP_ID did not start on $UDID"
+    return 0
+  fi
+  try_driver "$limit" || rc=$?
+  [ "$rc" = "0" ] && echo "app warm-up: the running app was read on $UDID" || echo "::warning::app warm-up: the first read of $APP_ID on $UDID ended with status $rc"
+  xcrun simctl terminate "$UDID" "$APP_ID" > /dev/null 2>&1 || echo "::warning::app warm-up: $APP_ID was not stopped on $UDID"
+  return 0
 }
 
 attempt=1
@@ -82,6 +112,7 @@ while [ "$attempt" -le "$ATTEMPTS" ]; do
   try_driver "$attempt_limit" || rc=$?
   if [ "$rc" = "0" ]; then
     echo "driver ready on $UDID after attempt $attempt"
+    [ -z "$APP_ID" ] || warm_app
     exit 0
   fi
   echo "::warning::driver not ready on $UDID after attempt $attempt (status $rc)"

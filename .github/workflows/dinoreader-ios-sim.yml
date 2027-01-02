@@ -533,7 +533,7 @@ jobs:
             DRIVER_READY_BUDGET_SECONDS=1080 STEADY_BUDGET_SECONDS=1380 bash .github/scripts/ios-sim-steady.sh run "$SIM_UDID" -- bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
             exit 0
           fi
-          DRIVER_READY_BUDGET_SECONDS=1080 bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
+          DRIVER_READY_APP_ID="$BUNDLE_ID" DRIVER_READY_BUDGET_SECONDS=1080 bash .github/scripts/ios-sim-driver-ready.sh "$SIM_UDID" || echo "::warning::the Maestro driver did not answer the warm-up; the flow starts it itself"
 
       # The flow's appId is the Android dev package; the iOS app's bundle id has no .dbg suffix.
       # MAESTRO_DRIVER_STARTUP_TIMEOUT (milliseconds): run 43935624690 on iOS 27.2 died with "iOS driver not ready in time"

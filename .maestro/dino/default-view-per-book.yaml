@@ -2,6 +2,7 @@
 # The segment labels come from ModeSwitch (SemanticProperties description = label, hint "Selected" on the active one); the device stage confirms how Maestro sees the pair
 # on Android. Good Enough has opened in Picture + text since Slice 350, so that is the asserted default here.
 # expect-log: HOOK skip-first-run ok
+# expect-log: HOOK import-test-book ok good-enough,three-little-pigs
 # expect-log: HOOK open-book opened page=1
 appId: uk.sirous.dinoreader.dbg
 name: Default view per book
@@ -12,6 +13,17 @@ name: Default view per book
     arguments:
       cmd: skip-first-run
       lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 60000
+# Slice 840 D: since Slice 805 the shelf holds only the family's books, so both books are put on it with import-test-book (the shelf import keeps test books free, so neither is locked; the pretend store,
+# which sells them in other flows, stays off). The import is a saved library change, so it survives the launchApp restarts below.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: import-test-book
+      id: good-enough,three-little-pigs
 - extendedWaitUntil:
     visible:
       id: StoryTile
