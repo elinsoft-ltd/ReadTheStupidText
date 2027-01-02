@@ -134,7 +134,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
 - [session] Part B: that the Worker log has no `free_files fallback` line for a free download through `dinoreader.sirous.uk` (the download gave 200 on 2027-01-02 05:38 UTC; the log was not read then).
 - [session] Part B, after the first publish run that withdraws a book: it is gone from `/api/stories?schema=latest`, and its cover and package give 404 (slice file, Not yet verified).
-- [owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031
+- [x] ~~[owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031~~ Done: the owner, 2027-01-02: "806 ok"; filled the same day.
 
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
 - [cloud] iPhone simulator: the shelf rule after a restart and offline.
@@ -209,7 +209,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] S21 `dino-plus-languages` (not run on part B's code).
 
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part A) ([slice](slices/776-dino-store-search-authors-filters.md))
-- [owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.
+- [x] ~~[owner] **You:** read the five Farsi author names once. | The names are live (read 2027-01-01): open https://dinoreader.sirous.uk/api/stories, read the `fa` name of each of the five writers under `authorNames` / `writerNames` (or read them in the chat report) and say which one is wrong; a session then changes it with the skill `author-names`.~~ Done: the owner, 2027-01-02: "776 they are right".
 - [phone] Store search on the live store: a typed writer name shows an author row that opens that writer's books, and a Farsi word finds a Farsi title (no device run covered either).
 - [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
 
@@ -227,7 +227,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 795: Dino: the Russian and Ukrainian "the story of" lines ([slice](slices/795-dino-ru-uk-story-of-line.md))
 - [session] The 203 new clips were matched by text, not heard.
-- [session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.
+- [x] ~~[session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.~~ Done: read 2027-01-02, every book's `ru`, `uk`, `ro` and `fi` packs are live at reader 4.
 
 ### Slice 794: Dino: leftovers of night 2026-12-30-0443 ([slice](slices/794-dino-leftovers-of-night-1230.md))
 - [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
@@ -265,8 +265,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part B (B1, B2): no test hook can make a paid book with no product id on a locked shelf (`fake-purchases` gives every paid book a product), so only unit tests cover them; to check it, add a Debug hook word that lists a sold test book with no product id, download it under an active fake subscription, end the subscription, then look at the shelf tile and banner and read the log for no `store:prices_missing`.
 - [session] Part B (B4): the Debug log line shows `dino_plus_opened detail=book_page` but not the book; only unit and Worker tests cover the book.
 - [session] Part B: after the release carrying this, read the live analytics once for `dino_plus_opened` and subscription `purchase` rows that name a book, production rows only.
-- [session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.
-- [session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.
+- [x] ~~[session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.~~ Done 2027-01-02: run 53252015537 succeeded; the live list holds 33 books, 23 with `productId`, 10 without.
+- [x] ~~[session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.~~ Done 2027-01-02: all five are on the live list.
 - [chrome] Part C: after the merge and the Workers Builds deploy, https://dino.elinsoft.co.uk/ and https://dino.elinsoft.co.uk/privacy show the "some books" wording.
 - [chrome] Part C: once the five books are listed with no `productId`, https://dino.elinsoft.co.uk/books shows Dino Plus for them and a price for the books that keep their product.
 
