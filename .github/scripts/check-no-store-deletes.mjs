@@ -4,7 +4,7 @@
 // Run: node .github/scripts/check-no-store-deletes.mjs   (exit 1 lists each `path:line rule`)
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../../tools/dino/music/music-lib.mjs';
 
 /** Words that say a file works with a store bucket. */
 export const STORE_BUCKET_MARKERS = [
@@ -22,7 +22,7 @@ export const DELETE_RULES = [
     { name: 'wrangler r2 object delete', pattern: /r2\s+object\s+delete|['"]r2['"]\s*,\s*['"]object['"]\s*,\s*['"]delete['"]/i },
     { name: 'wranglerDeleteArgs', pattern: /wranglerDeleteArgs/ },
     { name: 'wrangler r2 bucket delete', pattern: /r2\s+bucket\s+delete|['"]r2['"]\s*,\s*['"]bucket['"]\s*,\s*['"]delete['"]/i },
-    { name: 'REST DELETE (fetch)', pattern: /method\s*:\s*['"]DELETE['"]/i },
+    { name: 'REST DELETE (fetch)', pattern: /method\s*[:=]\s*['"`]delete['"`]|['"`]DELETE['"`]/ }, // the word alone too: a helper takes the method as an argument (`call('DELETE', path)`)
     { name: 'REST DELETE (curl)', pattern: /(?:-X|--request)\s*['"]?DELETE\b/i },
     { name: 'REST DELETE (PowerShell)', pattern: /-Method\s+['"]?Delete\b/i },
     { name: 'S3 delete', pattern: /DeleteObjects?(?:Command)?\b|\bdelete-objects?\b|\baws\s+s3\s+(?:rm|rb)\b|\bs3api\s+delete/ },
@@ -30,8 +30,9 @@ export const DELETE_RULES = [
     { name: 'R2 binding delete', pattern: /\b(?:DOWNLOADS|bucket|r2|R2)\.delete\(/ },
 ];
 
-const SKIPPED_PATH = /(?:^|\/)(?:docs|content|node_modules)\/|\.md$|\.test\.mjs$|check-no-store-deletes\.mjs$|worker-configuration\.d\.ts$/;
-const CHECKED_EXTENSION = /\.(?:mjs|js|ts|ps1|sh|yml|yaml|json|jsonc)$/;
+/** Not judged: the docs, the books (only the two folders at the root: tools/dino/content/ holds real bucket scripts), installed packages, tests, this check and generated types. */
+const SKIPPED_PATH = /^(?:docs|content)\/|(?:^|\/)node_modules\/|\.test\.(?:mjs|py)$|(?:^|\/)test_[^/]+\.py$|^\.github\/scripts\/check-no-store-deletes\.mjs$|^worker-configuration\.d\.ts$/;
+const CHECKED_EXTENSION = /\.(?:[cm]?js|[cm]?ts|tsx|py|ps1|psm1|sh|ya?ml|jsonc?)$/;
 
 /** Pure: whether a repo path is judged at all. */
 export function isJudged(path) {
@@ -66,4 +67,4 @@ function main() {
     return 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(main());
+if (isEntryPoint(import.meta.url)) process.exit(main());
