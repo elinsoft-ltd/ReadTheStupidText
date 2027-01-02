@@ -1101,21 +1101,30 @@ export function delistKey(id) {
     return `${KEY_PREFIX}/${id}/${META_FILE}`;
 }
 
-/** Logs the plan first (the dry-run line of each id), then delists each with `remove(key)`. A failure is reported after the others ran. Returns the ids delisted. */
-export function runDeletions(deletions, { remove }) {
-    deletions.forEach((story) => console.log(`delist: ${story.id} (${story.title ?? 'untitled'}, live v${story.version}) has no content folder; removing its meta.json, keeping its packages`));
+/**
+ * Pure (Slice 806 B2): the live meta.json text with `withdrawn` set (and the UTC time it was set). A withdrawn book is not offered anywhere: the Worker answers 404 for it and the public files host
+ * closes it (worker/stories.ts `isWithdrawnMeta`, worker/files-gate.ts), while every file stays in the store. Throws on a text that is not a JSON object, so nothing is ever written blind.
+ */
+export function withdrawnMetaText(metaText, now = new Date()) {
+    const meta = JSON.parse(metaText);
+    if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('the live meta.json is not a JSON object, so the book was not withdrawn');
+    return `${JSON.stringify({ ...meta, withdrawn: true, withdrawnAt: now.toISOString() }, null, 2)}\n`;
+}
+
+/** Logs the plan first (the dry-run line of each id), then withdraws each with `withdraw(id)` (its meta.json is rewritten with `withdrawn`; nothing is deleted). A failure is reported after the others ran. Returns the ids withdrawn. */
+export function runDeletions(deletions, { withdraw }) {
+    deletions.forEach((story) => console.log(`withdraw: ${story.id} (${story.title ?? 'untitled'}, live v${story.version}) has no content folder; marking its meta.json withdrawn, keeping every file`));
     const done = [];
     const failures = [];
     for (const story of deletions) {
         try {
-            previewKeysOf(story).forEach((key) => remove(key)); // Slice 648 E2: the preview files go BEFORE meta.json, so a failure leaves the book listed and the next run plans the delisting again (never orphaned files)
-            remove(delistKey(story.id));
+            withdraw(story.id); // a failure leaves the book listed and the next run plans the withdrawal again
             done.push(story.id);
         } catch (error) {
             failures.push(`${story.id}: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
-    if (failures.length > 0) throw Object.assign(new Error(`${failures.length} delisting(s) failed: ${failures.join('; ')}`), { done });
+    if (failures.length > 0) throw Object.assign(new Error(`${failures.length} withdrawal(s) failed: ${failures.join('; ')}`), { done });
     return done;
 }
 
@@ -1604,6 +1613,21 @@ function removeFromBucket(key) {
     if (result.status !== 0) throw new Error(`wrangler delete of ${key} exited with status ${result.status}.`);
 }
 
+/** Slice 806 B2: a book with no content folder is withdrawn: its live meta.json is read and written back with `withdrawn` (private bucket only, no public copy); no object is deleted. Throws when the live meta.json cannot be read. */
+function withdrawInBucket(id) {
+    const key = delistKey(id);
+    const live = metaInBucket({ key });
+    if (live === null) throw new Error(`${id}: no live meta.json to mark withdrawn`);
+    const folder = mkdtempSync(join(tmpdir(), 'store-withdraw-'));
+    try {
+        const path = join(folder, META_FILE);
+        writeFileSync(path, withdrawnMetaText(live));
+        putToBucket({ name: META_FILE, key, path, contentType: 'application/json' });
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+}
+
 function metaInBucket(upload) {
     const folder = mkdtempSync(join(tmpdir(), 'store-meta-'));
     try {
@@ -1829,6 +1853,7 @@ function bucketIo(root) {
         api: lazyFreeBucketApi(process.env),
         put: withPublicCopy(putToBucket, { putFree: putToFreeBucket, readMeta: builtMetaOf }),
         remove: removeFromBucket,
+        withdraw: withdrawInBucket, // Slice 806 B2
         packageExists: packageInBucket,
         packageSize: packageSizeInBucket,
         liveMeta: metaInBucket,
@@ -1880,7 +1905,7 @@ function runStep(step, errors) {
 /** Slice 570: a delisted book's public files go BEFORE its meta.json is removed, so a failure leaves the book live and the next run retries it. */
 async function delistGone(deletions, io) {
     const { removable, errors } = await deleteBeforeDelisting(deletions, io.api);
-    const delisted = runStep(() => runDeletions(removable, { remove: io.remove }), errors);
+    const delisted = runStep(() => runDeletions(removable, { withdraw: io.withdraw }), errors);
     return { delisted, errors };
 }
 
