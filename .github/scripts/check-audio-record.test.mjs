@@ -7,7 +7,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LockUnreadableError, describe, diffArgs, missingRecords, readMovedPaths, withLockPaths } from './check-audio-record.mjs';
+import { LockUnreadableError, describe, diffArgs, missingRecords, readMovedPaths, soundBooks, withLockPaths } from './check-audio-record.mjs';
+
+// Slice 840 C: the exact-record check runs only on books whose sound or record moved.
+test('soundBooks names each book whose clips or record moved, once, and no other', () => {
+    const changed = ['content/dino/b2/audio-cast.json', 'content/dino/b1/audio/fa/c1.m4a', 'content/dino/b1/audio-cast.json', 'content/dino/b3/book.json', 'src/a.cs'];
+    assert.deepEqual(soundBooks(changed), ['b1', 'b2']);
+});
 
 // Slice 675 part C3: a content.lock change stands for the paths it moved.
 test('content.lock is replaced by the clip paths it moved, so a missing track and record are found', () => {

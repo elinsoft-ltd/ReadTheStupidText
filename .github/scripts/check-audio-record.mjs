@@ -33,7 +33,12 @@ export function missingRecords(changedFiles) {
     });
 }
 
-/** The message naming the book, the language and the command that fixes it. */
+/** Slice 840 C (`--books`): the books whose sound or pack record this change moves; only their packs are built after the merge, so only their records must be exact. */
+export function soundBooks(changedFiles) {
+    return [...new Set(changedFiles.flatMap((file) => /^content\/dino\/([^/]+)\/(?:audio\/|audio-cast\.json$)/.exec(file)?.[1] ?? []))].sort();
+}
+
+/** The message naming the book,the language and the command that fixes it. */
 export function describe({ book, language, missing }) {
     return `${book} [${language}]: clips changed but this pull request does not change ${missing.join(' and ')}; run on the PC: dotnet run --project tools/dino/DinoReader.BookBuilder -- build-listen-all ${book} (needs ffmpeg and the book's clips pulled), then commit the result.`;
 }
@@ -76,7 +81,7 @@ export function readMovedPaths(base, run = spawnSync) {
     return changes;
 }
 
-function main(base, head = 'HEAD') {
+function main(base, head = 'HEAD', books = false) {
     let changed;
     try {
         changed = withLockPaths(execFileSync('git', diffArgs(base, head), { encoding: 'utf8', maxBuffer: CHILD_MAX_BUFFER_BYTES }).split('\n').filter(Boolean), () => readMovedPaths(base));
@@ -85,15 +90,21 @@ function main(base, head = 'HEAD') {
         console.error(`::error::${error.message}`);
         return 1;
     }
+    if (books) {
+        console.log(soundBooks(changed).join(' '));
+        return 0;
+    }
     const problems = missingRecords(changed);
     for (const problem of problems) console.error(`::error::${describe(problem)}`);
     return problems.length === 0 ? 0 : 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    if (!process.argv[2]) {
-        console.error('usage: check-audio-record.mjs <base-sha> [<head>]');
+    const books = process.argv[2] === '--books';
+    const [base, head] = process.argv.slice(books ? 3 : 2);
+    if (!base) {
+        console.error('usage: check-audio-record.mjs [--books] <base-sha> [<head>]');
         process.exit(2);
     }
-    process.exit(main(process.argv[2], process.argv[3]));
+    process.exit(main(base, head, books));
 }
