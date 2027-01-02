@@ -56,6 +56,12 @@ public static class GateLayout
     /// </summary>
     public static bool Overflows(double contentHeight, double roomHeight) => roomHeight > 0 && contentHeight > roomHeight + 1;
 
+    /// <summary>
+    /// Slice 830 part B batch 4 (H1): the height request of the card's scroll view: its content's own height (rounded up) while it does not scroll, so the card is only as tall as its content on every step;
+    /// -1 (no request) when it scrolls or the content is not measured yet.
+    /// </summary>
+    public static double ScrollPin(bool scrolls, double contentHeight) => scrolls || !(contentHeight > 0) ? -1 : Math.Ceiling(contentHeight);
+
     /// <summary>The share of <see cref="LetterWidth"/> a word really takes in the app's fonts on average: the estimate for where a word would break, not for a size that must surely fit.</summary>
     private const double NaturalShare = 0.7;
 

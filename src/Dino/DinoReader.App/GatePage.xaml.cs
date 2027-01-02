@@ -235,9 +235,26 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			if (key.AutomationId is DeleteKeyId or OkKeyId)
 			{
-				key.FontSize = GateLayout.LineSize(key.Text, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
+				FitWordKey(key, key.AutomationId == OkKeyId ? GateLayout.OkSize : GateLayout.DeleteSize, room, scale);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Slice 830 part B batch 4 (H2): a key's word (Delete, OK) is fitted from its measured width on the attached key, at the size in question and without the system's scale when it must shrink
+	/// (<see cref="LabelFit.LineFit"/>), so Windows at 225% no longer cuts its last letter. Not measurable yet (not attached): the letter-share estimate (<see cref="GateLayout.LineSize"/>) stands in, and the next size change fits again.
+	/// </summary>
+	internal static void FitWordKey(Button key, double full, double room, double scale)
+	{
+		string text = key.Text ?? string.Empty;
+		var fit = LabelFit.LineFit(full, text, room, (line, size, followSystem) =>
+		{
+			key.FontSize = size;
+			key.FontAutoScalingEnabled = followSystem;
+			return key.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		});
+		key.FontAutoScalingEnabled = !fit.Known || fit.FollowSystem;
+		key.FontSize = fit.Known ? fit.FontSize : GateLayout.LineSize(text, full, room, scale);
 	}
 
 	// Slice 363: only the mode (sheet, card, short card) and the card's width come from the size. The size comes through WindowShapeSeam.Effective first, which can shrink the height on Windows (900 wide gives 599), so the rule sees that height.
@@ -394,17 +411,30 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	private void FitScrolls()
 	{
 		bool always = _questionStep || _wayScreen;
-		SetScroll(CardScroll, CardGrid, always);
-		SetScroll(SheetScroll, SheetStack, always);
+		SetScroll(CardScroll, CardGrid, always, CardScrollRoom(), true);
+		SetScroll(SheetScroll, SheetStack, always, SheetScroll.Height, false);
 	}
 
-	private static void SetScroll(ScrollView scroll, View content, bool always)
+	// The room the card's scroll view has: the card's tallest (the window less its margins) less the card's own padding. Read from the window, never from the scroll view, which may already be as tall as its content.
+	private double CardScrollRoom() => Math.Max(0, Card.MaximumHeightRequest - Card.Padding.VerticalThickness);
+
+	// Slice 830 part B batch 4 (H1): a scroll view with Orientation Neither is not sized to its content on Windows (the hold card took the whole cap, half empty), so while the card does not scroll its height is pinned to the
+	// content's own (GateLayout.ScrollPin) and freed again when the content is taller than the room. Only properties change here, no view is added or removed, so it is safe after a layout pass.
+	private static void SetScroll(ScrollView scroll, View content, bool always, double room, bool pin)
 	{
-		bool needed = always || (scroll.IsVisible && scroll.Width > 0 && scroll.Height > 0 && GateLayout.Overflows(content.Measure(scroll.Width, double.PositiveInfinity).Height, scroll.Height));
+		bool shown = scroll.IsVisible && scroll.Width > 0 && room > 0;
+		double contentHeight = shown ? content.Measure(scroll.Width, double.PositiveInfinity).Height : 0;
+		bool needed = always || (shown && GateLayout.Overflows(contentHeight, room));
 		ScrollOrientation want = needed ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
 		if (scroll.Orientation != want)
 		{
 			scroll.Orientation = want;
+		}
+
+		double height = pin ? GateLayout.ScrollPin(needed, contentHeight) : -1;
+		if (Math.Abs(scroll.HeightRequest - height) > 0.5)
+		{
+			scroll.HeightRequest = height;
 		}
 	}
 

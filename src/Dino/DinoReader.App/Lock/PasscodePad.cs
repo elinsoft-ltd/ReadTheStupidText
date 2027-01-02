@@ -132,11 +132,7 @@ internal sealed class PasscodePad : Grid
 
 		int columns = Math.Max(1, ColumnDefinitions.Count);
 		double room = ((Width - ((columns - 1) * ColumnSpacing)) / columns) - DeleteSpare;
-		double size = GateLayout.LineSize(_delete.Text, DeleteSize, room, GatePage.TextScale());
-		if (Math.Abs(_delete.FontSize - size) > 0.05)
-		{
-			_delete.FontSize = size;
-		}
+		GatePage.FitWordKey(_delete, DeleteSize, room, GatePage.TextScale()); // measured on the attached key (Slice 830 part B batch 4, H2)
 	}
 
 	private static Button Face(string text, double fontSize, bool white)

@@ -41,7 +41,8 @@ public sealed class GateSidewaysSourceTests
     public void The_ways_stack_when_a_word_would_break_and_the_delete_key_fits_its_word()
     {
         Assert.Contains("GateLayout.WordBreaks(", Read("Lock", "LockWayViews.cs"));
-        Assert.Contains("GateLayout.LineSize(", Read("Lock", "PasscodePad.cs"));
+        Assert.Contains("GatePage.FitWordKey(", Read("Lock", "PasscodePad.cs")); // Slice 830 part B batch 4 (H2): fitted from the measured word; GatePage.FitWordKey keeps GateLayout.LineSize as the fallback
+        Assert.Contains("GateLayout.LineSize(", Read("GatePage.xaml.cs"));
     }
 
     [Fact]

@@ -68,13 +68,35 @@ public static class LabelFit
     }
 
     // The largest size (in tenths) at which the name, drawn without the system's scale, measures no wider than the room. The share is only the first guess; each guess is measured and a too wide one goes at least a tenth down.
-    private static double WholeWordSize(double full, string text, double room, LineWidth measure)
-    {
-        double NeedAt(double size) => RailNeed(text, line => measure(line, size, false));
+    private static double WholeWordSize(double full, string text, double room, LineWidth measure) =>
+        SizeForNeed(full, size => RailNeed(text, line => measure(line, size, false)), room);
 
-        double plain = NeedAt(full);
+    /// <summary>
+    /// Slice 830 part B batch 4 (H2): the fit of one key word (Delete, OK) that must stay on one line: full size and the system's scale when it measures no wider than <paramref name="room"/>, else the largest size at which it does,
+    /// drawn without the system's scale. Measured on the attached key at the size in question, never estimated from letter shares. A width of 0 (not attached yet) is "not known": the result is then not <see cref="RailFitResult.Known"/>.
+    /// </summary>
+    public static RailFitResult LineFit(double full, string? text, double room, LineWidth measure)
+    {
+        var unknown = new RailFitResult(false, false, full, true);
+        if (!(full > 0) || !(room > 0) || string.IsNullOrWhiteSpace(text))
+        {
+            return unknown;
+        }
+
+        double need = measure(text, full, true);
+        if (!(need > 0))
+        {
+            return unknown;
+        }
+
+        return need <= room ? new RailFitResult(true, false, full, true) : new RailFitResult(true, false, SizeForNeed(full, size => measure(text, size, false), room), false);
+    }
+
+    private static double SizeForNeed(double full, Func<double, double> needAt, double room)
+    {
+        double plain = needAt(full);
         double size = plain > 0 ? Tenths(full * room / plain) : full;
-        for (double need = NeedAt(size); need > room && size > SmallestSize; need = NeedAt(size))
+        for (double need = needAt(size); need > room && size > SmallestSize; need = needAt(size))
         {
             size = Math.Max(SmallestSize, Math.Min(Tenths(size * room / need), Tenths(size - SizeStep / 2)));
         }
