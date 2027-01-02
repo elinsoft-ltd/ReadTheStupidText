@@ -38,6 +38,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover ([slice](slices/832-dino-covers-voiceover-and-cut-pictures.md))
+
+- [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
+- [session] The back cover in Farsi and Japanese on iOS: the ios-back-cover flow's Farsi step fails because the covers are closed with no sound in that language; whether main does the same is open (no main run since that door exists was found).
+- [phone] The back cover on Android: the emulator showed the live page, no drawn picture.
+
 ### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
 
 - [phone] Item 2: a long scrolling author list, and the list updating while the page is open (the tablet emulator run had 9 books).
@@ -171,7 +177,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
 
 ### Slice 801: Dino keeps a book closed until its sound in the reading language is on the phone ([slice](slices/801-dino-books-silent-wrong-audio-language.md))
-- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (it is in dino-v1.152.10): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
+- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (it is in dino-v1.152.10) and also Slice 832's fix for "Try again" (#3089, in no dino release tag on 2027-01-02): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
 - [phone] `read-long-lock` on Android was not run (it needs over 10 minutes).
 - [session] iOS simulator: `reading-sound-retry-on-open` failed twice the same way (runs 53188772636 and 53195577978; opening the test link timed out just after the first launch; probably the simulator, not proven). It passed on Android.
 - [session] iOS simulator: `reading-sound-getting` and `read-long-lock` failed in run 53143577285 for the script reason and were not rerun.

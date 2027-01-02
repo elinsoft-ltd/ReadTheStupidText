@@ -1,7 +1,7 @@
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
 **Product:** Dino
 
-*Built 2027-01-02 (PR #3089), items 1-4 done on the iOS simulator; not yet verified: see below. Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
+*Built 2027-01-02, merged as PR #3089 (1e4c02059), items 1-4 done on the iOS simulator; not yet verified: see below. Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
 
 **Untried:** how iOS exposes a button that sits inside a view with its own spoken description (Apple's rule is that VoiceOver then does not reach it; not run here)
 
@@ -36,21 +36,9 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 - review read: `reviews/s832-high.md` findings 5/5 "the new test only scans source text"
 
 #### Small review findings (not fixed)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:154` the height-0 `MeasureOverride` was a guess at review time, its comment states a cause as fact (reviews/s832-medium.md #2)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:133` with the description on an input-transparent face, a double tap on a downloading cover may not reach the shake; not checked with VoiceOver or TalkBack (reviews/s832-medium.md #3)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:135` each percent tick queues two delayed Debug log lines and `failed` is captured at queue time (reviews/s832-medium.md #4)
-- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:12` Touches and item 4 wording as of batch 1: "wider than the screen" does not match the portrait covers found (reviews/s832-medium.md #5)
-- `src/Dino/DinoReader.App/BackCoverPages.cs:155` comment still says the picture fills the stage at every size (reviews/s832-medium-3.md #1)
-- `src/Dino/DinoReader.Core/BackCoverCard.cs:143` the card is fitted to the stage height, not the picture's, so a tall card could reach onto the sand (reviews/s832-medium-3.md #2)
-- `tests/Dino/DinoReader.Tests/BackCoverCardTests.cs:67` no named test for the boundary or a 0x0 stage of `Frame` (reviews/s832-medium-3.md #3)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:326` the `FaceView` comment stated the iOS cause before the simulator showed equal heights (reviews/s832-high.md #1)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:153` the `ArrivingCover.MeasureOverride` is probably redundant beside `FaceView` (reviews/s832-high.md #2)
-- `tests/Dino/DinoReader.Tests/ShelfArrivalWiringTests.cs:74` the new test only scans source text and does not assert the kept `base.MeasureOverride` call (reviews/s832-high.md #3)
-- `src/Dino/DinoReader.App/ArrivingCover.cs:218` the zero-size face applies on Android and Windows too, with no screenshot of a dark cover after batch 3 (reviews/s832-high.md #4)
-- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:14` the Evidence paragraph's "no cause visible in code" was stale; reworded in this docs pass (reviews/s832-high.md #5)
-- Not from a review: pink slivers at the back cover stage corners, seen on the iOS simulator and not compared with main.
+- 13 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 - In `src/Dino/DinoReader.App`, never put a spoken description on a view that holds a button (VoiceOver then does not reach the button); put it on a child layer, as `ArrivingCover` does on its dark face. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
 - A layer that only covers a sibling asks for no size (`ArrivingCover.FaceView`, `SentenceMarkerView`): an iOS `GraphicsView` reports its frame as its desired size and the grid row keeps it. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
 

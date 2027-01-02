@@ -610,6 +610,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 835 | Dino: books still fall back from pre-made audio with no pack | closed 2027-01-02 without a build: Slice 801 covers the 1.150.18 no_pack rows (all German; 801 A changed the live store list, 801 B is in dino-v1.152.10); the 7-day read of the rows is a Watch line | | | [835](../slices/835-dino-premade-audio-no-pack-rows.md) |
 | 794 | Dino: leftovers of night 2026-12-30-0443 | built, all merged: #2919, #2931 (released, first in dino-v1.152.5 and .6), #3102 (04cb2036f, 2027-01-02; Korean lines not uploaded to the store yet); checks in unverified.md, small review findings in small-findings.md | #2919, #2931, #3102 | | [794](../slices/794-dino-leftovers-of-night-1230.md) |
 | 816 | Dino: the server-error alarm ignores Sonos's expected answers | built, merged #3027 (9a9436e75), Worker deployed and the alert saved 2027-01-02; its open episode is a Watch line; check in unverified.md | #3027 | | [816](../slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md) |
+| 832 | Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover | built, merged #3089 (1e4c02059, 2027-01-02, `[skip ci]`), not released yet; checks in unverified.md (the real iPhone VoiceOver check is Slice 801's line), small review findings in small-findings.md | #3089 | | [832](../slices/832-dino-covers-voiceover-and-cut-pictures.md) |
 
 ## Shared
 

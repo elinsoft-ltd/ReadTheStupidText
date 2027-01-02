@@ -6,6 +6,21 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
+- `src/Dino/DinoReader.App/ArrivingCover.cs:154` the height-0 `MeasureOverride` was a guess at review time, its comment states a cause as fact (reviews/s832-medium.md #2)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:133` with the description on an input-transparent face, a double tap on a downloading cover may not reach the shake; not checked with VoiceOver or TalkBack (reviews/s832-medium.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:135` each percent tick queues two delayed Debug log lines and `failed` is captured at queue time (reviews/s832-medium.md #4)
+- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:12` Touches and item 4 wording as of batch 1: "wider than the screen" does not match the portrait covers found (reviews/s832-medium.md #5)
+- `src/Dino/DinoReader.App/BackCoverPages.cs:155` comment still says the picture fills the stage at every size (reviews/s832-medium-3.md #1)
+- `src/Dino/DinoReader.Core/BackCoverCard.cs:143` the card is fitted to the stage height, not the picture's, so a tall card could reach onto the sand (reviews/s832-medium-3.md #2)
+- `tests/Dino/DinoReader.Tests/BackCoverCardTests.cs:67` no named test for the boundary or a 0x0 stage of `Frame` (reviews/s832-medium-3.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:326` the `FaceView` comment stated the iOS cause before the simulator showed equal heights (reviews/s832-high.md #1)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:153` the `ArrivingCover.MeasureOverride` is probably redundant beside `FaceView` (reviews/s832-high.md #2)
+- `tests/Dino/DinoReader.Tests/ShelfArrivalWiringTests.cs:74` the new test only scans source text and does not assert the kept `base.MeasureOverride` call (reviews/s832-high.md #3)
+- `src/Dino/DinoReader.App/ArrivingCover.cs:218` the zero-size face applies on Android and Windows too, with no screenshot of a dark cover after batch 3 (reviews/s832-high.md #4)
+- `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:14` the Evidence paragraph's "no cause visible in code" was stale; reworded in the docs pass (reviews/s832-high.md #5)
+- Not from a review: pink slivers at the back cover stage corners, seen on the iOS simulator and not compared with main.
+
 ### Slice 831: Dino: the Store price notice and the author and book pages behave
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:50` `Ring` puts back a hard-coded resting look (reviews/s831-high.md #4)
