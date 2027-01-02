@@ -41,6 +41,18 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 789: Dino: the book list lives in a database on the phone (part D) ([slice](slices/789-dino-book-database-on-the-phone.md))
+- [phone] **An earlier date (Android, iPhone, Windows; D3):** with a book and its English sound on the phone, move the server's book file of one book to an EARLIER date (`files.book.date` in `/api/books/<id>`) and the sound's the same way; on each head start the app, wait for the list read and the background update: the server's `api_requests` must show one `books_file` request and the story route's 200 for that book and one `books_sound` for the sound, the book shows its new text and plays its new sound; a second start shows none. Then put the server's dates back to the ones the phone holds before it has fetched anything: no request. A book that is not on the phone and a language the family does not use: no request.
+- [phone] **A paid book arrives whole (Android, iPhone, Windows):** on each head, with an account that holds a real purchase or subscription, download a paid book in the app and open it: the server's `api_requests` shows `books_file` 307, then the story route's `download` 200 (the proof went to that address), and the book opens whole. The refusal without proof is verified on the server (402).
+- [phone] **A download that resumes (Android, iPhone, Windows):** start a book download in the app, stop the app part-way (not with Cancel, and never by cutting the device's network), start it again and let it finish: `api_requests` shows `download` 206 and the book opens. In the app only the server's side was read so far.
+- [phone] **A file that changed during a stopped download (Android, iPhone, Windows):** stop a book download part-way the same way, change that book's file on the server, start the app again: the download starts from byte 0 (200, not 206), one `.src` file is beside the part, and the book opens with the new text.
+- [phone] **Update from the last released build (iPhone, Windows):** install the last released build, download books and sounds, install this build over it and start it: no file downloads again (sizes and times unchanged), `book_list_sync` is `first:ok`, `dino.books.legacy.done` is true, and `api_requests` shows one `books` read, one `stories` read and no `download` or `audio` request. Passed on the S21, from the build before part D.
+- [phone] **The update when the first read fails (Android, iPhone, Windows):** needs a test hook or a fake server that fails the first `/api/books` read after the update, never a cut network on a device. Expected: the shelf and shop are as before and nothing downloads; with the read working again the step completes and nothing downloads again.
+- [phone] **A new install (iPhone, Windows):** install fresh, start it and wait for the shelf: `api_requests` shows no `stories` request from that device. Android is verified.
+- [phone] **Start time on the S21:** run the script of Slice 775 C1e under the PC lock, 23 and 200 books (part C: `reviews/s789c-probe/probe-db.mjs`): the shelf is drawn no later than 2311 and 2322 ms. Not run for part D.
+- [session] **Start time on Windows, like for like:** run `dino-start-time` in the same VM on the build before part D and on this build, with the same processor count (2, then 4) and a similar PC load, and compare the cold start and the warm median: this build is not slower.
+- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds.
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
 - [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
@@ -87,7 +99,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The preview chip in landscape and in the two-pane layouts was not looked at on a device.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part B) ([slice](slices/789-dino-book-database-on-the-phone.md))
-- [session] The live server: `/api/books?schema=4&language=en` answers, under 30 KB for today's books before compression, and the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`).
+- [session] The live server: the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`). The answer and its size were read 2027-01-02 (200; 50,336 bytes uncompressed, above the 30 KB aim).
 - [session] One real Workers D1 run of the date statements (`json_each` with `ON CONFLICT` in `worker/book-dates.ts`): tested on SQLite only. After the first hourly update the log line `book sync: ... file dates written` shows a number and `book_file_dates` holds rows for schemas 1 to 4.
 - [phone] A paid book's download keeps the `X-Purchase-Proof` header across the 307 on each platform's HTTP stack (Android, iPhone, Windows): proven on the server side only. It is checked in part D, which is the first code to call the addresses.
 - [session] `wrangler d1 execute --command "a; b"` with two statements (`tools/dino/authors/author-names.mjs`, `tools/dino/paperbacks/paperbacks.mjs`): each tool's SQL is now two statements in one call, tested on SQLite only.
@@ -884,7 +896,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare. (live check 2026-12-29: release not live)
 
 ### Slice 692: Dino: no phone notification pop-up when a story starts ([slice](slices/692-dino-no-notification-popup-during-story.md))
-- [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook). Since Slice 826 part C one of our pages shows per unlock; once its part G is built, the choose-your-ways page comes first and the notification page waits for the next unlock.
+- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order (PR #3057; the counts that show the gate leading to the notification page are from before it). Once its part G is built, the choose-your-ways page comes first and the notification page waits for the next unlock.
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
 
 ### Slice 671: Dino: fast feature reels with music ([slice](slices/671-dino-feature-reels-with-music.md))
