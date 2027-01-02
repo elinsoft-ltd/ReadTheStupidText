@@ -157,6 +157,25 @@ public static class BookListPlan
     private const int NewestCount = 3;
     private const int NewForDays = 30;
 
+    /// <summary>
+    /// The items with the marks of part D4 on them, for a list that is held in memory because the database could not be written: a book the phone holds at the old list's version keeps that version, and so does
+    /// each of its sounds, so the updaters do not take it for behind (review s789d-medium #1).
+    /// </summary>
+    public static IReadOnlyList<StoreItem> WithMarks(IReadOnlyList<StoreItem> items, IReadOnlyList<LegacyMark> marks) =>
+        [.. items.Select(item => MarkedItem(item, marks.Where(m => string.Equals(m.BookId, item.Id, StringComparison.OrdinalIgnoreCase)).ToList()))];
+
+    private static StoreItem MarkedItem(StoreItem item, List<LegacyMark> own)
+    {
+        if (own.Count == 0)
+        {
+            return item;
+        }
+
+        LegacyMark? book = own.FirstOrDefault(m => m.Kind == BookFileKind.Book);
+        Dictionary<string, AudioPackInfo>? audio = item.Audio?.ToDictionary(p => p.Key, p => own.FirstOrDefault(m => m.Kind == BookFileKind.Sound && m.Language == p.Key) is { } mark ? p.Value with { Version = mark.Version } : p.Value, StringComparer.Ordinal);
+        return item with { Version = book?.Version ?? item.Version, Audio = audio ?? item.Audio };
+    }
+
     /// <summary>The ids that are New by the server's rule (<c>worker/store-tags.ts</c>): among the three most recently added, or added within 30 days. A book with no date is never New. <paramref name="now"/> is only the phone's clock for this rule, never for a read.</summary>
     public static ISet<string> NewIds(IEnumerable<StoreItem> items, DateTimeOffset now)
     {

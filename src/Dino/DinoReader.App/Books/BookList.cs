@@ -171,19 +171,19 @@ public sealed class BookList
     }
 
     // A whole read whose database failed is held in memory only (the shop still works, as for the list of /api/stories before); a changes-only read cannot be held, so it fails and the next read tries again.
-    // A read that carries marks of copies the phone holds (part D4) is never held: a list in memory has no marks, so it would show every installed file as behind; that read fails and the old list stays.
+    // A list held in memory carries the marks of copies the phone holds (part D4) on its items, so no installed file looks behind; the step stays due (Stored is false) until a read reaches the database.
     private (ListChange Change, bool Stored) WriteReadOrHold(BookListWrite write)
     {
         try
         {
             return (WriteRead(write), true);
         }
-        catch (Exception ex) when (write.ReplaceAll && write.Marks is not { Count: > 0 })
+        catch (Exception ex) when (write.ReplaceAll)
         {
             // no-fallback: the owner's DatabaseFailed hook reports it; the whole list the server gave is held in memory and the next read from the server tries the database again
             _hooks.DatabaseFailed(ex);
             IReadOnlyList<StoreItem> before = (_current ?? Empty).Items;
-            IReadOnlyList<StoreItem> items = [.. write.Books.Select(BookItemMap.ToItem)];
+            IReadOnlyList<StoreItem> items = BookListPlan.WithMarks([.. write.Books.Select(BookItemMap.ToItem)], write.Marks ?? []);
             _current = Of(items, SourceKind.Held);
             _hooks.Log($"[StoreList] source=live held books={items.Count}");
             return (BookItemMap.DiffItems(before, items), false);

@@ -513,15 +513,15 @@ public sealed class BookListSyncTests : IDisposable
         Assert.Equal(2, list.Items.Count);
         Assert.True(_failed > 0);
 
-        // books held: the marks could not be written, so the read fails and the list in view is not replaced by one with no marks
+        // books held: the marks could not be written either; the list is held in memory WITH the marks on its items (review s789d-medium #1), so no installed book looks behind, and the step stays due
         var held = new LegacyStep(() => done, () => Task.FromResult<IReadOnlyList<LegacyHeld>>([new LegacyHeld(IdOf(1), 7, new Dictionary<string, int>())]),
             _ => Task.FromResult<IReadOnlyList<StoreItem>>([new StoreItem(IdOf(1), "B", "en", 1, 7, 1, 1, null, string.Empty)]), () => done = true);
-        IReadOnlyList<StoreItem> before = list.Items;
         _server.Clock = T0.AddHours(1);
-        var family = new[] { "en", "fa" }; // a language added: a whole read, which would be held if it carried no marks
-        await Assert.ThrowsAnyAsync<Exception>(() => new BookListSync(database, list, _server.Fetch, () => family, Schema, _ => { }, held).ReadAsync(CancellationToken.None));
+        await new BookListSync(database, list, _server.Fetch, () => ["en"], Schema, _ => { }, held).ReadAsync(CancellationToken.None);
         Assert.False(done);
-        Assert.Same(before, list.Items);
+        Assert.Equal(7, list.Find(IdOf(1))!.Version);
+        Assert.Equal(2, list.Items.Count);
+        Assert.Equal(0, database.Count());
     }
 
     [Fact]
@@ -572,6 +572,21 @@ public sealed class BookListSyncTests : IDisposable
         await sync.ReadAsync(CancellationToken.None);
         Assert.DoesNotContain("modified-after", Assert.Single(_server.Asked), StringComparison.Ordinal);
         Assert.Contains(database.ReadBook(IdOf(1))!.Files, f => f.Kind == BookFileKind.Sound && f.Language == "fa");
+    }
+
+    [Fact]
+    public void AListHeldInMemory_CarriesTheMarksOnItsItems() // review s789d-medium #1
+    {
+        var pack = new AudioPackInfo(900, 5, "/x");
+        StoreItem item = new(IdOf(1), "B", "en", 1, 800, 1, 1, null, string.Empty, Audio: new Dictionary<string, AudioPackInfo> { ["en"] = pack, ["fa"] = pack });
+        StoreItem other = new(IdOf(2), "C", "en", 1, 800, 1, 1, null, string.Empty);
+
+        IReadOnlyList<StoreItem> marked = BookListPlan.WithMarks([item, other], [new LegacyMark(IdOf(1), BookFileKind.Book, string.Empty, 7), new LegacyMark(IdOf(1), BookFileKind.Sound, "en", 4)]);
+
+        Assert.Equal(7, marked[0].Version);
+        Assert.Equal(4, marked[0].Audio!["en"].Version);
+        Assert.Equal(900, marked[0].Audio!["fa"].Version);
+        Assert.Equal(800, marked[1].Version);
     }
 
     [Fact]
