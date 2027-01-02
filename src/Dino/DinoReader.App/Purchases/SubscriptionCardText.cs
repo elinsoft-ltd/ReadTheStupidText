@@ -99,6 +99,7 @@ public static class SubscriptionCardText
         return plan.StateLine switch
         {
             SubscriptionStateLine.Trial when recurringPrice is not null => AppResources.Format(TrialTemplate(planProduct), Date(ends, DayMonth), recurringPrice),
+            SubscriptionStateLine.Ends => AppResources.Format(AppResources.DinoPlus_StateEnds, Date(ends, DayMonthYear)),
             SubscriptionStateLine.RenewsYearly => AppResources.Format(AppResources.Sub_StateRenewsYearly, Date(ends, DayMonthYear)),
             SubscriptionStateLine.RenewsMonthly => AppResources.Format(AppResources.Sub_StateRenewsMonthly, Date(ends, DayMonthYear)),
             _ => string.Empty,

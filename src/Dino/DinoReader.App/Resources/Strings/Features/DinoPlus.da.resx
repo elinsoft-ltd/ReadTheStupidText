@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>Tilbage</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Abonnement</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Fornyes den</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Udløber den</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Din plan udløber den {0}. Du bliver ikke trukket igen.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Bøger inkluderet</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Alle, og hver ny bog</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Administrer i App Store</value></data>

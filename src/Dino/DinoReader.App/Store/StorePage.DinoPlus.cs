@@ -128,6 +128,13 @@ public partial class StorePage
 		CloseMemberSheet();
 	}
 
+	/// <summary>Slice 829 B1: the request of <see cref="RequestPlans"/> when the Store tab may already be showing: a switch to the open tab raises no Appearing, so the request would sit unread. Opens now, or at the next Appearing.</summary>
+	public static void RequestPlansNow()
+	{
+		RequestPlans();
+		_onScreenStore?.ShowPlansIfRequested();
+	}
+
 	/// <summary>Opens the Plus page (the book page's button, the end of a preview, and "See plans" through <see cref="RequestPlans"/>); <paramref name="from"/> is the count's place (one of <see cref="StoreUsage.PlusOpenedFrom"/>). A member has no plans to pick: the member sheet opens instead.</summary>
 	private void OpenPlusPage(string from)
 	{
@@ -479,7 +486,8 @@ public partial class StorePage
 		MemberPlanRow.IsVisible = sheet.Plan is not null;
 		MemberPlanValue.Text = sheet.Plan is { } p ? SubscriptionCardText.PlanName(p) : string.Empty;
 		MemberRenewsRow.IsVisible = sheet.RenewsOn is not null; // no date, no row
-		MemberRenewsValue.Text = sheet.RenewsOn is { } date ? SubscriptionCardText.RenewsOn(date) : string.Empty;
+		MemberRenewsRow.Children.OfType<Label>().First().Text = sheet.EndsNotRenews ? AppResources.DinoPlus_MemberEndsOn : AppResources.DinoPlus_MemberRenewsOn; // Slice 829 A2: the row's first label is the caption, the second (MemberRenewsValue) the date
+		MemberRenewsValue.Text =sheet.RenewsOn is { } date ? SubscriptionCardText.RenewsOn(date) : string.Empty;
 		MemberProblemTitle.Text = SubscriptionCardText.MemberProblemTitle(plan);
 		MemberProblemTitle.IsVisible = MemberProblemTitle.Text.Length > 0;
 		MemberStatusLine.Text = SubscriptionCardText.MemberLine(plan, store, prices.GetValueOrDefault(SubscriptionProducts.Monthly), prices.GetValueOrDefault(SubscriptionProducts.Yearly), product);

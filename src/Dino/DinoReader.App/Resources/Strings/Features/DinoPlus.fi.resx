@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>Takaisin</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Tilaus</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Uusiutuu</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Päättyy</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Tilauksesi päättyy {0}. Sinua ei veloiteta enää.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Mukana olevat kirjat</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Kaikki ja jokainen uusi</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Hallitse App Storessa</value></data>

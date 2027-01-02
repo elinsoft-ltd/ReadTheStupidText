@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>뒤로</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>요금제</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>갱신일</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>종료일</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>요금제가 {0}에 종료됩니다. 더 이상 결제되지 않습니다.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>포함된 책</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>전부, 새 책까지</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store에서 관리</value></data>

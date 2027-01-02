@@ -22,6 +22,8 @@
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Mağazadaki her kitap dahildir.</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Yenilenme tarihi</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Bitiş tarihi</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Planınız {0} tarihinde sona eriyor. Tekrar ücret alınmayacak.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Dahil olan kitaplar</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Hepsi ve her yeni kitap</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>App Store’da yönet</value></data>
