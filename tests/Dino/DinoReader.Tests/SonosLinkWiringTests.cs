@@ -355,6 +355,52 @@ public sealed class SonosLinkWiringTests
         AssertInOrder(body, "host.Finish();", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultReturned);");
     }
 
+    // Slice 823: Back with a Sonos app waiting answers "cancelled" (result first, then leave, then finish, then the count) and a finished or plain Back is untouched.
+    [Fact]
+    public void Back_with_a_waiting_sonos_app_sets_the_cancelled_result_before_the_finish_and_counts_it()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task CancelToSonosAsync");
+
+        AssertInOrder(body, "SonosResult.SetCancelled(host);", "await LeaveBeforeFinishAsync();");
+        AssertInOrder(body, "await LeaveBeforeFinishAsync();", "host.Finish();");
+        AssertInOrder(body, "host.Finish();", "UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultCancelled);");
+        Assert.Equal(1, body.Split("UiScreenActions.ResultCancelled").Length - 1);
+        Assert.Contains("Result.Canceled", App("Platforms", "Android", "SonosResult.android.cs"));
+    }
+
+    [Fact]
+    public void Back_keeps_the_base_behaviour_without_a_waiting_sonos_app_while_connecting_and_after_a_finished_link()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+        string back = Body(source, "protected override bool OnBackButtonPressed");
+        string take = Body(source, "bool TryCancelToSonos");
+
+        AssertInOrder(back, "TryCancelToSonos()", "return base.OnBackButtonPressed();");
+        AssertInOrder(take, "if (_cancelling)", "if (_connecting || _done || WaitingSonosHost() is not { } host)");
+        Assert.Contains("return false;", take);
+        Assert.Contains("SonosResult.WaitingHostOf(this) ?? _tripHost", Body(source, "Activity? WaitingSonosHost"));
+    }
+
+    [Fact]
+    public void The_plus_trip_and_the_pops_after_a_finished_link_do_not_cancel()
+    {
+        string source = App("SonosLinkPage.xaml.cs");
+
+        Assert.DoesNotContain("ResultCancelled", Body(source, "async Task GoToPlusAsync"));
+        Assert.DoesNotContain("ResultCancelled", Body(source, "async Task LeavePageAsync"));
+        Assert.DoesNotContain("ResultCancelled", Body(source, "async Task<bool> ReturnResultAsync"));
+        Assert.DoesNotContain("OnDisappearing", source);
+    }
+
+    [Fact]
+    public void A_cancel_that_fails_still_leaves_the_page()
+    {
+        string body = Body(App("SonosLinkPage.xaml.cs"), "async Task CancelToSonosAsync");
+
+        AssertInOrder(body, "catch (Exception ex)", "// no-fallback:");
+        AssertInOrder(body, "// no-fallback:", "await LeaveBeforeFinishAsync();");
+    }
+
     [Fact]
     public void A_result_that_could_not_be_returned_is_counted()
     {
