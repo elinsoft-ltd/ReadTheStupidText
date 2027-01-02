@@ -21,7 +21,7 @@ Still true from the earlier cleanup checks:
 - The release tool pushes 13 Dino languages, not `en` or `de` (`LANGUAGES` in `.github/scripts/store-listings.mjs`), so those two Microsoft texts are changed by hand.
 - [Slice 444](444-dino-iphone-duo-store-screenshots-and-preview.md) B7c waited for the 1.150.6 App Store review, over on 2026-12-29 (public 05:52Z); use one new version for both its Duo pictures and item 4 if they meet.
 
-*In progress, 2026-12-31: the App Store send tool is merged as PR #2890 (0f78a870f), and nothing has been sent to the App Store. Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (the sends, items 4 to 7); items 2 and 3 are also still unticked.* (Cleanup 2026-12-31: item 2 is now ticked; item 3 has only the what's new left.)
+*In progress, 2027-01-02: the App Store send tool is merged as PR #2890 (0f78a870f); a real send wrote 16 App Store locales and stopped at `it`, and the fix's rerun is not done (item 4). Google Play was sent (02:26Z); the Microsoft Store has the existing languages only. Work left: the two owner steps under Not yet verified and what follows from them (the sends, items 4 to 7); items 2 and 3 are also still unticked.* (Cleanup 2026-12-31: item 2 is now ticked; item 3 has only the what's new left.)
 
 *2026-12-31: the date condition of this slice (29 December or later) is met, so the line that held it back is removed.*
 
@@ -106,6 +106,8 @@ Screenshots: the pictures that say 22 languages, the Hindi set among them, come 
     - Not proven: a real `--apply` run. Nothing has been sent to the App Store; item 4 stays unticked, the send needs the owner's go in their own message.
     - The tool attaches no build to the version it creates (`createVersion`, `.github/scripts/asc-listing.mjs:342`); the number 1.152.3 is not the 1.150.11 pick of item 2.
     - Cleanup 2026-12-31: version 1.152.3 exists now (created by Slice 444 B7c for the Duo pictures, release type `AFTER_APPROVAL`), so "there is no editable version" above is out of date. A new dry run (reads only) lists versions `1.152.3 PREPARE_FOR_SUBMISSION` and `1.150.6 READY_FOR_DISTRIBUTION`, no review submission open, texts to update and 7 iPhone + 7 iPad pictures to replace in 16 locales, 7 locales to create, "ready to apply". Whether a build is attached to 1.152.3 was not read.
+  - 2027-01-02, live, on the owner's ask: `asc-listing.mjs --apply` wrote 16 locales, then stopped at `it` at 08:11 UTC: `POST /v1/appStoreVersionLocalizations` 409 "Entity with locale: it already exists. Try updating." Read right after: creating the app-info localization makes Apple create the version localization by itself, empty (`it`: description 0, whatsNew 0). Still to send: `it` (half made), pl, uk, ko, tr, ro and hi (the tool writes in the order of `asc-listing.json`, where `it` comes right after the 16 older locales).
+  - 2027-01-02, fix: one helper reads before creating (app info, version texts, screenshot sets), PATCHes what Apple made, and after a 409 reads again (up to 4 times, 15 s apart) instead of failing; a version row with no description also gets support and marketing URLs; a rerun sends only what is missing. Tests 36 of 36 (the fake now behaves like Apple; without the fix 20 fail with the live 409). Only the version-text 409 was seen live; the real rerun is not done yet.
 - [ ] 5. Microsoft Store: listing texts only, once the published package has Hindi. Move the "Description, 22 languages" sections into `## Description` and add the seven languages to `LANGUAGES` in `.github/scripts/store-listings.mjs`, as `docs/store-listings/dino/microsoft.md` and Slice 664 part H say. That change makes the next release send them, so it merges only on the owner's ask for Microsoft. [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/overview)
   - 2026-12-31: release run 52880327249 committed submission 1152921505702898917 (PreProcessing at about 02:10Z) with the existing languages' texts; it, pl, uk, ko, tr, ro and hi were left out because their titles are not reserved names; the English and German texts still say 15 languages. Next: find out whether names can be reserved by API, else hand the owner the Partner Center link, and send once no submission is pending.
   - 2026-12-31: Microsoft's documentation shows no API or command line for reserving a name, so it is a hand step (under Not yet verified). The docs describe it for a new product; its exact place for an existing app was not seen. Unused reservations are removed after three months.
@@ -131,7 +133,7 @@ The store read APIs show the new public version with Hindi on Play and the App S
 
 #### From review
 
-*From review:* no important findings in any of the four passes.
+*From review:* no important findings in any of the five passes.
 
 - review read: reviews/s732-2-b1-high.md findings 9/9 "No progress line while a locale uploads 14 pictures"
 - review read: reviews/s732-2-check.md findings 1/1 "the line that reads run-flows.ps1 is :144"
@@ -152,11 +154,15 @@ The store read APIs show the new public version with Hindi on Play and the App S
   Dino: Povești pentru copii
   Dino: बच्चों की कहानियाँ
   ```
-- [session] A real `--apply` run of `asc-listing.mjs` and its read-back: after the owner's go (first line above).
+- [session] The real `--apply` rerun of `asc-listing.mjs` with the 409 fix, and its read-back (the 2027-01-02 run stopped at `it`, item 4).
 
 #### Small review findings (not fixed)
 
 - 12 lines, moved to docs/plan/small-findings.md
+- .github/scripts/asc-listing.mjs:401 after a 409, up to 45 s wait with no log line (reviews/s732-locale-high.md #1)
+- .github/scripts/asc-listing.mjs:532 the log shows the old plan's delete and upload counts for an adopted set (reviews/s732-locale-high.md #2)
+- .github/scripts/asc-listing.mjs:454 an adopted version row gets existing URLs overwritten; no shipped path reaches it (reviews/s732-locale-high.md #3)
+- .github/scripts/asc-listing.mjs:522 missing space after ")", and a joined "});" at asc-listing.test.mjs:637 (reviews/s732-locale-high.md #4)
 
 ## Review
 
@@ -166,3 +172,5 @@ Findings files in `D:\ReadTheStupidText-worktrees\reviews\`:
 - `reviews/s732-2-check.md`: 0 important, 1 small, fixed.
 - `reviews/s732-2-check2-medium.md`: 0 important, 3 small.
 - `reviews/s732-hindi-duo-medium.md`: 0 findings.
+- `reviews/s732-locale-high.md`: 0 important, 4 small.
+- review read: reviews/s732-locale-high.md findings 4/4 "findAfterConflict can wait up to 45 s with no log line"

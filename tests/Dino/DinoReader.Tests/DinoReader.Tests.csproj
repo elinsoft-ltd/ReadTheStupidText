@@ -32,6 +32,8 @@
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Books\BookDatabase.cs" Link="Linked\BookDatabase.cs" />
     <!-- Slice 789 part C: the one owner of the store list on the phone (database, one-time move of the old file), plain .NET, tested on real files. -->
     <Compile Include="..\..\..\src\Dino\DinoReader.App\Books\BookList.cs" Link="Linked\BookList.cs" />
+    <!-- Slice 789 part D: the one read of the list from the books API, plain .NET, tested against a fake server on real SQLite. -->
+    <Compile Include="..\..\..\src\Dino\DinoReader.App\Books\BookListSync.cs" Link="Linked\BookListSync.cs" />
   </ItemGroup>
 
   <ItemGroup>
