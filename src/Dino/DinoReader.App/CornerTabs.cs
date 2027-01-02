@@ -193,9 +193,15 @@ internal sealed partial class CornerTabs : Grid
 			return room;
 		}
 
-		double hintRoom = hint.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + _sizes.TabIconGap;
+		var probe = new Label { Text = hint.Text, FontSize = hint.FontSize }; // a hidden view measures 0: the hint's width comes from a copy that is never hidden (review 1 #1)
+		double hintRoom = probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + _sizes.TabIconGap;
 		double withHint = hint.IsVisible ? room : room - hintRoom;
 		hint.IsVisible = LabelFit.RailShowsHint(full, word, withHint);
+		if (!hint.IsVisible && DesktopTips.IsWindows)
+		{
+			DesktopTips.Set(_hits[i], $"{label.Text} ({hint.Text})"); // the key stays findable in the tooltip (review 1 #2)
+		}
+
 		return hint.IsVisible ? withHint : withHint + hintRoom;
 	}
 
