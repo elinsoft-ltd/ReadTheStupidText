@@ -268,7 +268,8 @@ public sealed class LaunchUseTests : IDisposable
 
         Assert.Contains("window.Activated += (_, _) => SetRunning(true);", reporter);
         Assert.Contains("window.Stopped += (_, _) => SetRunning(false);", reporter);
-        Assert.Contains("window.Destroying += (_, _) => SetRunning(false);\n        CrashPlatform.HookSessionEnd(EndSession);", reporter);
+        Assert.Contains("#if WINDOWS || IOS\n", reporter); // Slice 840 A: iOS clears the marker on Destroying too (an app swiped away in front); never Android
+        Assert.Contains("window.Destroying += (_, _) => SetRunning(false);\n#endif\n#if WINDOWS\n        CrashPlatform.HookSessionEnd(EndSession);", reporter);
         Assert.Contains("run marker cleared\");\n        SetRunning(false);", reporter);
         Assert.Contains("            CountUse(running);", reporter);
         Assert.Contains("#elif WINDOWS\n        return WindowsMemorySignal.IsLow();", platform);
