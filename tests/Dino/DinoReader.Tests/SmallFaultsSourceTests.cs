@@ -25,7 +25,7 @@ public sealed partial class SonosLinkWiringTests
         Assert.Contains("DesktopTips.Set(button, text, key);", row);
         string clear = Body(App("DinoKeyTarget.cs"), "public static void Clear(BindableObject element)");
         Assert.Contains("if (!IsWindows)", clear); // off Windows nothing changes
-        Assert.Contains("ToolTipProperties.SetText(element, null);", clear);
+        Assert.Contains("ToolTipProperties.SetText(element, null!);", clear);
     }
 
     // Part C (1): the shell asks for one new measure after the pass that set its columns and rows, dispatched and never synchronous.

@@ -143,7 +143,7 @@ internal static class DesktopTips
 			return;
 		}
 
-		ToolTipProperties.SetText(element, null);
+		ToolTipProperties.SetText(element, null!);
 	}
 
 	// Mock Batch 46 frame 159: an icon button darkens one step under the pointer (#ECE7FF to #DCD5FF; from no fill it takes the first step).
