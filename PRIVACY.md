@@ -15,7 +15,7 @@ never leaves your device: everything the app does with it happens **locally**.
 The Windows, Android and iPhone apps send only small **anonymous counts** (no
 names, no identifiers, nothing you read) that you can switch off (in the control
 panel on Windows, in Settings on the phones); see *Anonymous usage counts* below. The
-Android and iPhone apps can also send a **crash report** if the app crashes, on the same
+Android and iPhone apps (and Dino on Windows) can also send a **crash report** if the app crashes, on the same
 switch; see *Crash reports* below. Like most web servers, this project's server
 keeps a short technical log of requests, which can include the IP address, for at
 most seven days; see *Server request log* below.
@@ -237,11 +237,12 @@ included, and the server gives each report a random name. The IP address is not 
 country it maps to, and its rate limiter uses the address briefly to stop one connection sending too many reports
 (the upload request itself appears in the short server request log described below).
 
-For Dino: Kids Books & Stories only: besides Cloudflare's log, its server itself records, for requests from the app, Sonos, Alexa and anything else that uses the same addresses (not web page visits): the time, how long the answer took, the kind of request, the result (including that the phone hung up), where the book list came from (when a list of books was asked for), the country, the Cloudflare data centre that answered, the kind of device (iPhone, Android, Windows, speaker or other) and whether the app is a store build, a test build or not known. A request for the book list or for a book's files can also hold the reader version number the app sent; a request for a book's files also holds the book's code, the language asked for and whether the newest or an older copy was sent; a Sonos request answered with an error also holds the error's code. These records hold no IP address, no device or install identifier, no session number and no text. They are sent to Ninjalog (our processor, in the European Union) and kept 90 days. They are about the server's own answers, so they are made whether or not the usage switch is on.
 Reports are kept in Cloudflare's R2 storage (Cloudflare is the processor), read only by the project to find and fix
 bugs, kept only as long as that needs, and not shared with anyone else or used for advertising or tracking. Test and
 development builds, emulators and the test devices store review tools use send no reports; builds installed through
 TestFlight do. The project can switch crash reports off for everyone from the server.
+
+For Dino: Kids Books & Stories only: besides Cloudflare's log, its server itself records, for requests from the app, Sonos, Alexa and anything else that uses the same addresses (not web page visits): the time, how long the answer took, the kind of request, the result (including that the phone hung up), where the book list came from (when a list of books was asked for), the country, the Cloudflare data centre that answered, the kind of device (iPhone, Android, Windows, speaker or other) and whether the app is a store build, a test build or not known. A request for the book list or for a book's files can also hold the book-reading format number the app sent; a request for a book's files also holds the book's code and, for some requests, the language asked for, and whether the newest or an older copy was sent; a Sonos request answered with an error also holds the error's code. These records hold no IP address, no device or install identifier, no session number and no text. They are sent to Ninjalog (our processor, in the European Union) and kept 90 days. They are about the server's own answers, so they are made whether or not the usage switch is on.
 
 **Reports you send yourself.** Dino: Kids Books & Stories, this project's children's reading app, has a **Report a problem** button
 in its grown-ups' corner (Android and iPhone). Read The Stupid Text has no such button. Nothing is sent until a grown-up
@@ -363,7 +364,7 @@ The app keeps no account, so there is nothing to sign in to or delete in the app
 To ask for your data to be deleted sooner, or with any question about it, email
 [info@elinsoft.co.uk](mailto:info@elinsoft.co.uk). Say what you want deleted and include what lets it be found: the
 8-character code that **Report a problem** showed after sending, or, for Sonos, roughly when you linked it and the story
-language; for Alexa, the books in your favourites and roughly when you saved them. The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to
+language; for Alexa, the books in your favourites. The anonymous counts and the request log hold no name, identifier or device id, so there is nothing to
 match a request to; they leave on the schedule above.
 
 ## Changes to this policy
