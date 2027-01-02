@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>Tillbaka</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Prenumeration</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Förnyas den</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Slutar den</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Din plan slutar den {0}. Du debiteras inte igen.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Böcker som ingår</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Alla, och varje ny bok</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Hantera i App Store</value></data>

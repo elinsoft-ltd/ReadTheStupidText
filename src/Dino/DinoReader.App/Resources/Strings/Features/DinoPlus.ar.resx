@@ -21,6 +21,8 @@
   <data name="DinoPlus_Back" xml:space="preserve"><value>رجوع</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>الخطة</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>يتجدد في</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>ينتهي في</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>تنتهي خطتك في {0}. لن يتم تحصيل أي مبلغ مرة أخرى.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>الكتب المشمولة</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>الكل، وكل كتاب جديد</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>الإدارة في App Store</value></data>
