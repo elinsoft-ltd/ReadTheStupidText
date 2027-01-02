@@ -20,6 +20,10 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 
 **Verification:** iOS simulator screenshots and the item 1 log line; Android emulator with TalkBack's element dump. Hearing it on a real iPhone is the owner's check already listed under Slice 801 in `docs/plan/unverified.md`.
 
+**Back cover checked after the merge:**
+- iOS, Farsi and Japanese: `ios-back-cover` PASS, run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53317562797 (the card and the drawn picture in fa and ja). The old Farsi failure was a test step, not the app: the flow never read the store list again after switching language.
+- Android emulator: `back-cover.yaml` and `back-cover-fa.yaml` PASS with the drawn picture (there is no Japanese flow on Android).
+
 **Changed while building:**
 - The cover's spoken description moved from the cover grid to its dark face, so the cover is no longer one element and "Try again" is its own.
 - Item 3 took two tries: the batch-2 height-0 override on `ArrivingCover` changed only the cell; batch 3 added `FaceView`. Both overrides are in the code.
@@ -36,7 +40,7 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 - review read: `reviews/s832-high.md` findings 5/5 "the new test only scans source text"
 
 #### Small review findings (not fixed)
-- 13 lines, moved to docs/plan/small-findings.md
+- 16 lines, moved to docs/plan/small-findings.md
 
 #### For CLAUDE.md (lifted 2027-01-02)
 - In `src/Dino/DinoReader.App`, never put a spoken description on a view that holds a button (VoiceOver then does not reach the button); put it on a child layer, as `ArrivingCover` does on its dark face. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
@@ -45,5 +49,3 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 #### Not yet verified
 - [owner] Hearing VoiceOver activate "Try again" on a real iPhone (already listed under Slice 801).
 - [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
-- [session] The back cover in Farsi and Japanese on iOS: the ios-back-cover flow's Farsi step fails because the covers are closed with no sound in that language; whether main does the same is open (no main run since that door exists was found).
-- [phone] The back cover on Android: the emulator showed the live page, no drawn picture.
