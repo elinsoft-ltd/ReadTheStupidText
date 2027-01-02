@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
     coverAddressOf, cutArguments, imageMagickCommands, imageMagickCutter, looksLikeJpeg, publishSquareCovers, sameBytes, squareAddressOf, squareOneBook, squareSideOf, summaryOf, wranglerUploader,
 } from './publish-square-covers.mjs';
+import { wranglerCommand } from './r2-wrangler.mjs';
 
 const LIST = 'https://dinoreader.sirous.uk/api/stories';
 const A = 'a'.repeat(32);
@@ -143,11 +144,12 @@ test('magick is preferred, convert and identify are the fallback, none is an err
 test('the uploader puts the bytes with wrangler, tries three times, and never prints wrangler output', async () => {
     const calls = [];
     const spawn = (command, args) => { calls.push(args); return { status: calls.length < 3 ? 1 : 0, stdout: 'secret account', stderr: 'secret' }; };
-    await wranglerUploader(process.env.TMPDIR || '/tmp', spawn)(`dinoreader/stories/${A}/cover-square.jpg`, SQUARE);
+    const commandOf = (args) => wranglerCommand(args, 'node', 'wrangler.js'); // the test job installs no wrangler
+    await wranglerUploader(process.env.TMPDIR || '/tmp', spawn, commandOf)(`dinoreader/stories/${A}/cover-square.jpg`, SQUARE);
     assert.equal(calls.length, 3);
     assert.ok(calls[0].includes(`readthestupidtext-downloads/dinoreader/stories/${A}/cover-square.jpg`));
     assert.ok(calls[0].includes('--remote') && calls[0].includes('image/jpeg'));
-    await assert.rejects(wranglerUploader('/tmp', () => ({ status: 7 }))('k', SQUARE), (error) => /failed after 3 tries/.test(error.message) && !/secret/.test(error.message));
+    await assert.rejects(wranglerUploader(process.env.TMPDIR || '/tmp', () => ({ status: 7 }), commandOf)('k', SQUARE),(error) => /failed after 3 tries/.test(error.message) && !/secret/.test(error.message));
 });
 
 test('the script itself removes nothing and writes only the one key it is given', () => {

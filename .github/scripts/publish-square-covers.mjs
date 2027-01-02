@@ -148,11 +148,11 @@ export function imageMagickCutter(commands = imageMagickCommands(), folder = mkd
 }
 
 /** The uploader: one `wrangler r2 object put` of the bytes under the key, tried UPLOAD_TRIES times. Wrangler's output stays out of the log (it may name the account). */
-export function wranglerUploader(folder, spawn = spawnSync) {
+export function wranglerUploader(folder, spawn = spawnSync, commandOf = wranglerCommand) {
     const path = join(folder, 'upload.jpg');
     return async (key, bytes) => {
         writeFileSync(path, bytes);
-        const { command, args } = wranglerCommand(wranglerArgs({ key, path, contentType: SQUARE_CONTENT_TYPE }));
+        const { command, args } = commandOf(wranglerArgs({ key, path, contentType: SQUARE_CONTENT_TYPE }));
         let status = null;
         for (let attempt = 1; attempt <= UPLOAD_TRIES; attempt++) {
             status = spawn(command, args, { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024, timeout: TOOL_TIMEOUT_MS, killSignal: 'SIGKILL' }).status;
