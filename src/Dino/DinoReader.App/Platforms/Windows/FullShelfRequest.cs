@@ -39,6 +39,9 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the passcode hooks (Slice 826 part B): its text is <c>passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]</c>, <c>passcode-state</c> or <c>passcode-clear</c>.</summary>
 	internal const string PasscodeFileName = "passcode.request";
 
+	/// <summary>The request file of the device-unlock hook's real modes (Slice 826 part A): <c>state</c>, <c>ask-face</c>, <c>ask-code</c>, <c>ask-changed</c> or <c>trust</c>, read in Debug and test packages alike (the Windows head has no hook dispatcher).</summary>
+	internal const string DeviceUnlockFileName = "device-unlock.request";
+
 	private const string FullScreenHookName = "fullscreen";
 	private const string TrialReminderHookName = "trial-reminder";
 
@@ -114,6 +117,13 @@ internal static class FullShelfRequest
 			if (TakeRequest(PasscodeFileName) is { } passcode)
 			{
 				WindowTrace.Write($"HOOK {await PasscodeAsync(passcode)}");
+			}
+
+			if (TakeRequest(DeviceUnlockFileName) is { } unlockMode)
+			{
+				string word = unlockMode.Trim();
+				bool started = DinoTestCommands.TryRunRealUnlock(word, WindowTrace.Write); // runs on the UI thread and writes its answer when the box closes
+				WindowTrace.Write($"HOOK {DinoTestCommands.DeviceUnlockName} {(started ? "ok" : "failed bad mode")} {word}");
 			}
 
 			if (TakeRequest(OpenBookFileName) is { } bookId)

@@ -1,1 +1,2 @@
+"NSFaceIDUsageDescription" = "Face IDでDinoのロックを解除します。Dinoがお顔を見たり保存したりすることはありません。端末は「はい」か「いいえ」を答えるだけです。";
 "NSMicrophoneUsageDescription" = "保護者は、物語の1ページを読む自分の声を録音できます。録音はこのデバイスに保存され、アップロードされることはありません。";

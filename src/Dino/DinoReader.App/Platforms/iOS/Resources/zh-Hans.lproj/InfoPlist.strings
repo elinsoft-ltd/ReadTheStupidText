@@ -1,1 +1,2 @@
+"NSFaceIDUsageDescription" = "使用面容 ID 解锁 Dino。Dino 不会看到或保存您的面容，手机只会回答“是”或“否”。";
 "NSMicrophoneUsageDescription" = "家长可以录下自己朗读故事某一页的声音。录音只保存在此设备上，绝不会上传。";
