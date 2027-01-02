@@ -1,7 +1,7 @@
 ### Slice 828 — Dino: a one-time message for people who already have the app (your books stay yours)
 **Product:** Dino
 
-*Built 2027-01-02 in PR #3066, not merged; device runs passed on Android, the iPhone simulator and the Windows VM, some checks not yet verified (below). The message stays silent until the live store list sells one of the 4 old free books.*
+*Built 2027-01-02, merged as PR #3066 (faaa2aeb8); device runs passed on Android, the iPhone simulator and the Windows VM, some checks not yet verified (below). The message stays silent until the live store list sells one of the 4 old free books.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the message is useful without the new lock ways and needs only the one-page-per-unlock queue of Slice 826 part C.
 
@@ -84,7 +84,7 @@ Notes: the message also waits while a tour is saved part way; on the Windows VM 
 - Changing the free list itself: the owner's step (Slice 773, C3, in *Outstanding work*). Until then this message is built and silent.
 - Any store listing or price.
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 - (`src/Dino/DinoReader.App/CLAUDE.md`) An after-unlock page that can move the tab (the one-time message's "Make a backup", `ChangesMessage/ChangesMessageHost.cs`) waits while `TourSession.IsPending`, or the tour's next poll pulls the person off the page it led them to. (Slice 828: docs/plan/slices/828-dino-changes-message.md)
 - (`src/Dino/DinoReader.App/CLAUDE.md`) `ChangesMessageHost.WriteInstallMark` runs at app start before anything can store a language, and the mark is never rewritten; else a new install counts as "had the app before". (Slice 828: docs/plan/slices/828-dino-changes-message.md)
@@ -101,15 +101,7 @@ Notes: the message also waits while a tour is saved part way; on the Windows VM 
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:77 OtherBooks drops the 4 old free ids even when they are not kept, so such a shelf counts as "no books" (reviews/828-high.md #2)
-- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:70 The message needs a store list read in this run but never asks for one (reviews/828-high.md #3)
-- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:196 `ShowChangesMessageAsync` is 50 lines and does several things (reviews/828-high.md #4)
-- src/Dino/DinoReader.App/UiUsage.cs:81 `ChangesMessagePage` has no screen name in `ScreenOf`, so counts recorded while it is up are stamped as the shelf (reviews/828-high.md #5)
-- src/Dino/DinoReader.App/SettingsPage.cs:465 "Make a backup" does nothing, but counts `backup`, when a Settings sub-page is already open (reviews/828-high.md #6)
-- src/Dino/DinoReader.Core/ChangesMessage.cs:55 Missing space after a comma (`bool FreeListLive,bool IsPlus`) (reviews/828-medium.md #1)
-- src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:142 The setup pages set the `Heading` size later without mapping the line height again (reviews/828-medium-2.md #2)
-- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:327 At 225% Windows text size the line spacing is much looser than at 100% (`DesktopTips.LineHeight` grows faster than Windows grows large letters); cosmetic, seen on the VM
-- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:292 In Persian the price reads with the pound sign after the digits ("1.99£"), seen on the Android emulator; cause not checked
+- 9 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
