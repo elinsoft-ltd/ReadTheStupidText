@@ -29,6 +29,8 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 
 **Dino's phone apps never reference `Sirous.Reading.Documents`:** it pulls PdfPig and OpenXml (about 8 MB of IL, plus their precompiled iOS code) that Dino does not use. (Slice 432: docs/plan/slices/432-dino-drop-pdf-word-libraries.md)
 
+**A Debug-only method that uses the `Testing` namespace keeps its body under `#if DEBUG`:** `[Conditional("DEBUG")]` drops only the calls, the body still compiles, and Release removes that namespace. (Slice 830: docs/plan/slices/830-dino-large-text-and-tall-windows.md)
+
 ## Data, store, books
 
 - Stories are `AppDataDirectory/stories/<guid>/story.json` via `FileStoryLibrary`, images only through `TryResolveFile`; grown-up pages implement `IGrownUpPage`, app-launched activities are wrapped in `ExternalActivityGuard`; tokens come from `DinoTokens`. (Slice 61: docs/plan/slices/61-gallery-grownup-gate.md)
