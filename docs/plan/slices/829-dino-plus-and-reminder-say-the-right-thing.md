@@ -1,7 +1,7 @@
 ### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing
 **Product:** Dino
 
-*Built 2027-01-02, merged as PR #3091 (ab66edff0). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed and the iOS checks are open (see Not yet verified).*
+*In progress: parts A, B and C built 2027-01-02, merged as PR #3091 (ab66edff0); part D built 2027-01-02 (PR #3110, not yet merged). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed then and passes with part D (see part D); other iOS checks are open (see Not yet verified).*
 
 **Untried:** none
 
@@ -44,6 +44,14 @@ Run 53314509400 (2027-01-02): the simulator's real store had already answered "a
 
 - [x] **D1.** Switching the pretend store on or off forgets the trial answer the earlier store gave, so `trial=unknown` means unknown on iPhone too.
 
+*Part D, built in the cloud (s829d-batch1, PR #3110):*
+
+- `BookPurchases.ForgetTrialAnswerForTest` (Debug only), called by the fake-purchases hook; a source test, `PurchasesHookPlanTrialAnswerTests`; a comment in `dino-plus-page.yaml`.
+- Checks (2027-01-02): `dino-plus-page` passed in the iPhone simulator (queue #189, run 53320401485, 350 s) and on the Android emulator (97.4 s); the page said no trial word and "Start Dino Plus". GitHub checks on f86dcbef2: 24 passed, 10 skipped.
+- The queued iOS run #174 of the flow ran before this fix and failed with the trial shown; #189 passes on the fix.
+- Released 1.150.6 and 1.152.13 are unchanged by this part.
+- On 1.150.6 (released), with no trial answer and a saved price, the page's terms still say "7 days free for new subscribers" (old rule, fixed since by Slice 777 part A). Read from code at tag `dino-v1.150.6`, not seen on a phone.
+
 **Verification:** unit tests for A1, A2, B4; the Dino Plus page in the Android emulator and the iOS simulator with a pretend Ended and a pretend cancelled plan; B1 to B3 on the emulator; C1 on the S21.
 
 *Changed while building:*
@@ -66,10 +74,17 @@ Run 53314509400 (2027-01-02): the simulator's real store had already answered "a
 - Skipped #3 (`reviews/s829-high.md`): "depends on the XAML child order" - small, and this slice fixed only the important finding.
 - Skipped #4 (`reviews/s829-high.md`): "match source text and regexes, not behaviour" - small, and this slice fixed only the important finding.
 - Skipped #5 (`reviews/s829-high.md`): "also for a first-time Set or a reminder that already fired" - small, and this slice fixed only the important finding.
+- review read: reviews/s829d-medium.md findings 3/3 "the test checks source text (IndexOf and a regex), not the behaviour"
+- Skipped #1 (`reviews/s829d-medium.md`): "the test checks source text (IndexOf and a regex), not the behaviour" - small, and part D's review had no important finding.
+- Skipped #2 (`reviews/s829d-medium.md`): "writes _snapshot outside the read gate" - small, and part D's review had no important finding.
+- Skipped #3 (`reviews/s829d-medium.md`): "so the real store's answer is gone until its next read" - small, and part D's review had no important finding.
 
 #### Small review findings (not fixed)
 
 - 6 lines, moved to docs/plan/small-findings.md
+- tests/Dino/DinoReader.Tests/PurchasesHookPlanTrialAnswerTests.cs:13 The test checks source text, not behaviour: it would pass if the method set `TrialAvailable` to true (reviews/s829d-medium.md #1)
+- src/Dino/DinoReader.App/Purchases/BookPurchases.cs:78 `ForgetTrialAnswerForTest` writes `_snapshot` outside the read gate, so a read still running from the earlier store could re-apply the old answer; Debug test hook only (reviews/s829d-medium.md #2)
+- src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs:92 The trial answer is also cleared when the hook switches the pretend store off, so the real store's answer is gone until its next read; Debug flows only (reviews/s829d-medium.md #3)
 
 #### Not yet verified
 
@@ -77,4 +92,3 @@ Run 53314509400 (2027-01-02): the simulator's real store had already answered "a
 - [phone] The exact count of `dino_plus_opened` after one reminder tap.
 - [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
 - [session] B4 on iOS: only a source-level unit test covers it.
-- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
