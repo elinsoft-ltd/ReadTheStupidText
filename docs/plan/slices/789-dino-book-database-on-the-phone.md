@@ -256,6 +256,23 @@ review read: `reviews/s789a-comment-medium.md` findings 0/0 "the YAML parses and
 - **Not built here** (the MAUI app, Windows, Android and iOS heads cannot be built in this session): `StoreClient.cs` and `StoreClient.ListStart.cs` (read line by line; everything else they use is unchanged), the phone check script. The pure parts (`BookList`, `BookDatabase`, `BookItemMap`) are built and tested.
 - **Not built:** C2's per-screen column queries (see C2). C5 is a phone measurement and stays open.
 
+#### From review (part C)
+
+One high review (`reviews/s789c-high.md`): 1 important finding, fixed (`_liveListingRead` was set before the live list was in view: now after `ReplaceAsync`, with a source-order test). One medium check (`reviews/s789c-medium.md`): 0 important findings. Checks on Linux: all Dino and shared C# groups pass; the pwsh self-tests and `shared-windows-tests` fail here for host reasons (`Start-Process -WindowStyle`, no `ANDROID_HOME`, `EnableWindowsTargeting`), the same kind as the known Linux failures, not compared with the start head.
+
+review read: `reviews/s789c-high.md` findings 6/6 "set before the live list was in view"
+review read: `reviews/s789c-medium.md` findings 2/2 "overstates"
+
+#### Small review findings (not fixed)
+
+- `BookList.cs` when the database fails at the first load the old `store-listing.json` is not held in memory, so an offline phone with a failing database shows an empty shop (`reviews/s789c-high.md` #2)
+- `BookList.cs` a failed first load is not remembered: every ask repeats it and counts `StoreFailed` again (#3)
+- `BookList.cs` `ReplaceAsync` rewrites every row on each ask even when nothing changed, and the returned `ListChange` is not used by a screen yet (#4)
+- `tools/phone/checks/paid-shelf-kept-owned.ps1` the byte search for a book id is fragile and the check was not run (#5)
+- `BookList.cs` `WriteAndReadBack` is 34 lines, over the 3 to 30 rule (#6)
+- `StoreClient.cs:508` the comment on the flag overstates: it is also set when the answer is refused as empty (`reviews/s789c-medium.md` #1)
+- `BookListTests.cs` the order test matches the comment text and a variable name (`reviews/s789c-medium.md` #2)
+
 ## Verification
 
 - The picked checks of each part, and device checks on the S21, the Android emulator, the iPhone simulator and the Windows VM.
