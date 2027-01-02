@@ -114,7 +114,7 @@ function Open-UpdatePage {
 
 function Test-PageLook {
     if (-not (Wait-Until { Find-UiaExact (Get-DinoWindow) $PageTitle } 10 "FAIL the page has no '$PageTitle' title")) { throw 'FAIL no title' }
-    foreach ($id in 'LockWaysCard_face', 'LockWaysCard_passcode', 'LockWaysCard_sum') { Wait-VisibleId $id 5 "FAIL $id is not on the page" | Out-Null }
+    foreach ($id in 'LockWaysSwitch_face', 'LockWaysSwitch_passcode', 'LockWaysSwitch_sum') { Wait-VisibleId $id 5 "FAIL $id is not on the page" | Out-Null }   # a card is a Border, which UI Automation does not see: its switch stands for it
     Save-Shot 'update'
 }
 
@@ -152,6 +152,7 @@ function Test-UpdatePage {
     Send-Request 'device-unlock.request' 'waits' 'HOOK device-unlock ok waits'
     Click-Id 'GalleryLock' 'FAIL the lock is not on the shelf'
     Wait-VisibleId 'GateWayAsk' 15 'FAIL the lock did not open on Windows Hello after Continue saved the ways' | Out-Null
+    Click-Id 'GateCardBack' 'FAIL no Back on the gate'
 }
 
 $script:ResultPath = $ResultFile

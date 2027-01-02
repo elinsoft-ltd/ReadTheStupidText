@@ -12,7 +12,7 @@ namespace DinoReader;
 /// or the lock closed: <see cref="Leave"/>), which saves nothing, so the page comes back at the next unlock. It counts <c>lock_ways_page</c> update: shown once, then continue or left once.
 /// The views are made once in the constructor; nothing is added or removed while a layout pass runs.
 /// </summary>
-internal sealed class LockWaysUpdatePage : ContentPage
+internal sealed class LockWaysUpdatePage : ContentPage, IDinoKeyTarget
 {
 	public const string PageId = "LockWaysUpdatePage";
 	public const string TitleId = "LockWaysUpdateTitle";
@@ -68,6 +68,20 @@ internal sealed class LockWaysUpdatePage : ContentPage
 
 	protected override bool OnBackButtonPressed()
 	{
+		Leave();
+		return true;
+	}
+
+	// Windows sends Esc to the top page, which is this modal: a page that is no key target gets no Back there.
+	DinoScreen IDinoKeyTarget.Screen => DinoScreen.Other;
+
+	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
+	{
+		if (action != DinoKeyAction.Back)
+		{
+			return false;
+		}
+
 		Leave();
 		return true;
 	}

@@ -192,6 +192,16 @@ public sealed class LockWaysUpdateTests
         Assert.Contains("FlowDirection = UiFlow.ForText(title)", page); // the words read right to left, the layout never mirrors
     }
 
+    [Fact]
+    public void Esc_on_Windows_leaves_the_page_since_it_answers_the_keyboard_itself()
+    {
+        string page = App("Lock", "LockWaysUpdatePage.cs");
+        Assert.Contains("ContentPage, IDinoKeyTarget", page); // a modal page that is no key target gets no Back from Esc
+        Assert.Contains("DinoScreen IDinoKeyTarget.Screen => DinoScreen.Other", page);
+        Assert.Contains("if (action != DinoKeyAction.Back)", page);
+        Assert.Equal(DinoKeyAction.Back, DinoKeyMap.Resolve(DinoKey.Escape, DinoScreen.Other, textFieldFocused: false, keyDown: true));
+    }
+
     // ---- The test hooks -------------------------------------------------------------------------------------------------------------
 
     [Fact]
