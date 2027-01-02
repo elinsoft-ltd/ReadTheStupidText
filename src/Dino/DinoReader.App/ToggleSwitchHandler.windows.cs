@@ -43,6 +43,8 @@ internal sealed class TogglePanelPeer(TogglePanel panel) : FrameworkElementAutom
 {
 	private ToggleState _raised = panel.Owner.IsOn ? ToggleState.On : ToggleState.Off;
 
+	private bool _raisedEnabled = panel.Owner.IsEnabled;
+
 	public ToggleState ToggleState => panel.Owner.IsOn ? ToggleState.On : ToggleState.Off;
 
 	public void Toggle()
@@ -53,6 +55,7 @@ internal sealed class TogglePanelPeer(TogglePanel panel) : FrameworkElementAutom
 		}
 	}
 
+	/// <summary>Tells a screen reader what changed since the last time: on or off, and enabled or disabled.</summary>
 	public void RaiseState()
 	{
 		ToggleState now = ToggleState;
@@ -60,6 +63,13 @@ internal sealed class TogglePanelPeer(TogglePanel panel) : FrameworkElementAutom
 		{
 			RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, _raised, now);
 			_raised = now;
+		}
+
+		bool enabled = panel.Owner.IsEnabled;
+		if (enabled != _raisedEnabled)
+		{
+			RaisePropertyChangedEvent(AutomationElementIdentifiers.IsEnabledProperty, _raisedEnabled, enabled);
+			_raisedEnabled = enabled;
 		}
 	}
 

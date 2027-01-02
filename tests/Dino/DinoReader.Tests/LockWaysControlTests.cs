@@ -546,6 +546,7 @@ public sealed class LockWaysControlTests
         Assert.Contains("IsEnabledCore() => panel.Owner.IsEnabled", peer);
         Assert.Matches(@"public void Toggle\(\)\s*\{\s*if \(panel\.Owner\.IsEnabled\)", peer); // a screen reader never turns a disabled switch
         Assert.Contains("AutomationControlType.Button", peer);
+        Assert.Contains("RaisePropertyChangedEvent(AutomationElementIdentifiers.IsEnabledProperty", peer); // a switch turned disabled or enabled is told to the screen reader, not only on or off (review s826e2-1 #1)
         string program = File.ReadAllText(Path.Combine(App, "MauiProgram.cs"));
         Assert.Contains("AddHandler<ToggleSwitch, ToggleSwitchHandler>()", program);
         string toggle = File.ReadAllText(Path.Combine(App, "ToggleSwitch.cs"));
