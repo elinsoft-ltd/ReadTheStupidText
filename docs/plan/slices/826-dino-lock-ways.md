@@ -402,7 +402,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 *Checked 2027-01-02:*
 - Android emulator: `lock-settings`, `lock-settings-fa`, `lock-ways`, `report-problem-reaches-stub`, `user-report-not-kept-usage-off` and `dino-wait-overlay` passed.
 - Windows VM: `dino-lock-settings` (English and Persian) and `dino-lock-ways` passed, on a build that held commit 6adec3768, before `main` was merged in.
-- iPhone simulator: the first run (53324415260) failed on the flows' `enter-grown-up` step; the flows are fixed and the rerun is pending (queued as #205 and #206).
+- iPhone simulator: the first run (53324415260) failed on the flows' `enter-grown-up` step; the flows were fixed and both passed in run 53340015911 (2027-01-02).
 
 #### From review
 - review read: reviews/s826e-high.md findings 7/7 "The Settings row can show the wrong default after Make a passcode or after a passcode erase"
@@ -426,7 +426,6 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 
 #### Not yet verified
 - [phone] Part E: `lock-settings` and `lock-settings-fa` on the S21 (passed on an Android emulator only).
-- [session] Part E: `lock-settings` and `lock-settings-fa` on the iPhone simulator: rerun pending (#205 and #206).
 - [session] Part E: the contact sheet of every platform against the boards LockSettings, Settings and PassMake is not recorded as done.
 - [phone] Part E: the face or fingerprint card left out when no face or finger is saved, on Android.
 - [session] Part E: the same card left out on Windows with no Windows Hello set up.
