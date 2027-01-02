@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Dina böcker är fortfarande dina</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Alla böcker du har köpt eller fått gratis är fortfarande dina och öppnas som förut.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Nya böcker</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Varje bok har ett gratis smakprov. Köp en för {0}, eller läs alla med Dino Plus. Vissa nya böcker finns bara med Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Varje bok har ett gratis smakprov. Köp en, eller läs alla med Dino Plus. Vissa nya böcker finns bara med Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Gör en säkerhetskopia</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Dina gratisböcker är sparade på den här telefonen. En säkerhetskopia bevarar dem om du byter telefon eller tar bort Dino.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Dina gratisböcker är sparade på den här datorn. En säkerhetskopia bevarar dem om du byter dator eller tar bort Dino.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Du kan läsa alla nya böcker</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Du har Dino Plus, så alla böcker öppnas, även de nya.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Du behöver inte göra något</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>De nya böckerna finns i butiken. Ställ dem du gillar på hyllan.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Dina första gratisböcker är sparade på den här telefonen. En säkerhetskopia bevarar dem om du byter telefon eller tar bort Dino.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Dina första gratisböcker är sparade på den här datorn. En säkerhetskopia bevarar dem om du byter dator eller tar bort Dino.</value></data>
+</root>

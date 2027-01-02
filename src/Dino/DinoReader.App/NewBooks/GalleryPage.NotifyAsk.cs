@@ -19,12 +19,16 @@ public partial class GalleryPage
 	private void AfterFirstUnlock()
 	{
 		var steps = NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted);
-		if (steps.Count == 0 || !UnlockQueueHost.TryTake(UnlockQueueStep.NotifyAsk))
+		if (steps.Count > 0 && UnlockQueueHost.TryTake(UnlockQueueStep.NotifyAsk))
 		{
-			return; // nothing due, or an earlier step of the queue has this unlock: one of our pages per unlock (Slice 826 part C)
+			_ = BackgroundWork.Run(FallbackArea.Store, () => RunUnlockStepsAsync(steps), FallbackReason.StoreFailed);
+			return; // one of our pages per unlock (Slice 826 part C)
 		}
 
-		_ = BackgroundWork.Run(FallbackArea.Store, () => RunUnlockStepsAsync(steps), FallbackReason.StoreFailed);
+		if (UnlockQueueHost.TryTake(UnlockQueueStep.Message))
+		{
+			_ = BackgroundWork.Run(FallbackArea.Ui, RunChangesMessageAsync, FallbackReason.BackgroundFailed); // Slice 828
+		}
 	}
 
 	// Slice 701 part F: an install that never ran the new setup gets, at its first grown-up unlock, the question (only if never answered) and then the tour. A lock that closes the question decides nothing: neither follows.

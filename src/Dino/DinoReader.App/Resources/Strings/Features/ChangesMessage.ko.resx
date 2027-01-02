@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>내 책은 그대로 내 책이에요</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>구매했거나 무료로 받은 책은 모두 그대로 내 책이고 예전처럼 열려요.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>새로운 책</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>책마다 무료 미리보기가 있어요. 한 권을 {0}에 구매하거나 Dino Plus로 모두 읽어 보세요. 어떤 새 책은 Dino Plus에만 있어요.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>책마다 무료 미리보기가 있어요. 한 권을 구매하거나 Dino Plus로 모두 읽어 보세요. 어떤 새 책은 Dino Plus에만 있어요.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>백업 만들기</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>무료 책은 이 휴대폰에 저장되어 있어요. 백업해 두면 휴대폰을 바꾸거나 Dino를 삭제해도 책이 남아요.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>무료 책은 이 컴퓨터에 저장되어 있어요. 백업해 두면 컴퓨터를 바꾸거나 Dino를 삭제해도 책이 남아요.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>새로운 책도 모두 읽을 수 있어요</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Dino Plus 회원이라 새 책까지 모든 책이 열려요.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>따로 할 일은 없어요</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>새로운 책은 스토어에 있어요. 마음에 드는 책을 책장에 놓아 보세요.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>처음 받은 무료 책은 이 휴대폰에 저장되어 있어요. 백업해 두면 휴대폰을 바꾸거나 Dino를 삭제해도 책이 남아요.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>처음 받은 무료 책은 이 컴퓨터에 저장되어 있어요. 백업해 두면 컴퓨터를 바꾸거나 Dino를 삭제해도 책이 남아요.</value></data>
+</root>

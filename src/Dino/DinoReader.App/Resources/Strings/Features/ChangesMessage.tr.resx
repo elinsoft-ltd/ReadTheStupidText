@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Kitaplarınız sizin kalıyor</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Satın aldığınız veya ücretsiz edindiğiniz her kitap hâlâ sizin ve eskisi gibi açılıyor.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Yeni kitaplar</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Her birinin ücretsiz ön izlemesi var. Birini {0} karşılığında satın alın ya da Dino Plus ile hepsini okuyun. Bazı yeni kitaplar yalnızca Dino Plus ile geliyor.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Her birinin ücretsiz ön izlemesi var. Birini satın alın ya da Dino Plus ile hepsini okuyun. Bazı yeni kitaplar yalnızca Dino Plus ile geliyor.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Yedek oluşturun</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Ücretsiz kitaplarınız bu telefonda kayıtlı. Telefon değiştirirseniz veya Dino’yu silerseniz yedek onları korur.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Ücretsiz kitaplarınız bu bilgisayarda kayıtlı. Bilgisayar değiştirirseniz veya Dino’yu silerseniz yedek onları korur.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Her yeni kitabı okuyabilirsiniz</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Dino Plus üyesisiniz, bu yüzden her kitap açılır, yeniler de.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Yapmanız gereken bir şey yok</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>Yeni kitaplar mağazada. Beğendiklerinizi rafa koyun.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>İlk ücretsiz kitaplarınız bu telefonda kayıtlı. Telefon değiştirirseniz veya Dino’yu silerseniz yedek onları korur.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>İlk ücretsiz kitaplarınız bu bilgisayarda kayıtlı. Bilgisayar değiştirirseniz veya Dino’yu silerseniz yedek onları korur.</value></data>
+</root>

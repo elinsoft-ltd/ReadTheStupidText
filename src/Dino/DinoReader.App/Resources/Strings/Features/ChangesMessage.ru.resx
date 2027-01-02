@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Ваши книги остаются вашими</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Все книги, которые вы купили или получили бесплатно, по-прежнему ваши и открываются как раньше.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Новые книги</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>У каждой есть бесплатный отрывок. Купите одну за {0} или читайте все с Dino Plus. Некоторые новые книги есть только в Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>У каждой есть бесплатный отрывок. Купите одну или читайте все с Dino Plus. Некоторые новые книги есть только в Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Сделать резервную копию</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Ваши бесплатные книги сохранены на этом телефоне. Резервная копия сбережёт их, если вы смените телефон или удалите Dino.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Ваши бесплатные книги сохранены на этом компьютере. Резервная копия сбережёт их, если вы смените компьютер или удалите Dino.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Вам открыты все новые книги</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>У вас есть Dino Plus, поэтому открывается любая книга, и новые тоже.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Вам ничего не нужно делать</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>Новые книги в магазине. Поставьте на полку те, что вам нравятся.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Ваши первые бесплатные книги сохранены на этом телефоне. Резервная копия сбережёт их, если вы смените телефон или удалите Dino.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Ваши первые бесплатные книги сохранены на этом компьютере. Резервная копия сбережёт их, если вы смените компьютер или удалите Dino.</value></data>
+</root>

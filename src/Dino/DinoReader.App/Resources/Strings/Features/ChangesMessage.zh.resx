@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>你的书仍然是你的</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>你买过或免费得到的每本书都还是你的，和以前一样能打开。</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>新书</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>每本都有免费试读。花 {0} 买一本，或用 Dino Plus 读所有书。有些新书只在 Dino Plus 里。</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>每本都有免费试读。可以买一本，或用 Dino Plus 读所有书。有些新书只在 Dino Plus 里。</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>做一个备份</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>你的免费书保存在这部手机上。换手机或删除 Dino 时，备份能留住它们。</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>你的免费书保存在这台电脑上。换电脑或删除 Dino 时，备份能留住它们。</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>每本新书你都能读</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>你有 Dino Plus，所以每本书都能打开，新书也一样。</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>你什么都不用做</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>新书在商店里。把喜欢的放到书架上吧。</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>你最早的免费书保存在这部手机上。换手机或删除 Dino 时，备份能留住它们。</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>你最早的免费书保存在这台电脑上。换电脑或删除 Dino 时，备份能留住它们。</value></data>
+</root>

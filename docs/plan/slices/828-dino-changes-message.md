@@ -13,7 +13,7 @@ split-ok: the owner listed three things on 2027-01-01 and asked to "split the wo
 
 **Analytics:** `changes_message` when the message is on screen (`end` = shown; `version` = free_books, other_books or plus; `covers` 1 to 3; `price` shown or left out) and when it closes (`end` = ok, backup or left): how many people saw it, in which version, and how many went to make a backup.
 
-**Touches:** `src/Dino/DinoReader.Core/ChangesMessage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/ChangesMessage*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ChangesMessage.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ChangesMessageTests.cs` (new), `.claude/test-map.json` (generated)
+**Touches:** `src/Dino/DinoReader.Core/ChangesMessage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/ChangesMessage*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ChangesMessage.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ChangesMessageTests.cs` (new), `.claude/test-map.json` (generated), `src/Dino/DinoReader.App/UnlockQueueHost.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.ChangesMessage.cs` (new) (under 20 lines), `worker/events-828.test.mjs` (new) (over 20 lines), `.maestro/dino/changes-message*.yaml` (new) (over 20 lines), `.maestro/dino/ios-changes-message.yaml` (new) (over 20 lines), `tools/desktop-vm/checks/dino-changes-message.ps1` (new) (over 20 lines)
 
 ## Decisions (the owner's order, 2027-01-01, word for word)
 
@@ -59,11 +59,11 @@ Not drawn (reuse today's page layouts and colours): tablet, foldable, Windows, b
 
 ## Work
 
-- [ ] **1.** Tests first, on the rules in Core: old free books (their covers, up to 3, with the backup part); no old free books (up to 3 of their own books, no backup part); no books at all (no message); Dino Plus (second version, no price); new install (never); price unknown (the sentence without it, the message still shows); the free list not live or not read (waits, and the rating card is not held back); shown once; never on the same unlock as another of our pages.
-- [ ] **2.** The "had the app before" mark, and the live-list check.
-- [ ] **3.** The two versions of the page, words from the boards, in every app language (Persian and Arabic included), usable with a screen reader; "OK" and "Make a backup".
-- [ ] **4.** Its place in the unlock queue (after notifications, before the rating card).
-- [ ] **5.** `changes_message` (the Worker's closed list gains it) with its tests, and a Debug hook that seeds each case (old install, kept free books, Plus, the list live or not, price known or not).
+- [x] **1.** Tests first, on the rules in Core: old free books (their covers, up to 3, with the backup part); no old free books (up to 3 of their own books, no backup part); no books at all (no message); Dino Plus (second version, no price); new install (never); price unknown (the sentence without it, the message still shows); the free list not live or not read (waits, and the rating card is not held back); shown once; never on the same unlock as another of our pages.
+- [x] **2.** The "had the app before" mark, and the live-list check.
+- [x] **3.** The two versions of the page, words from the boards, in every app language (Persian and Arabic included), usable with a screen reader; "OK" and "Make a backup".
+- [x] **4.** Its place in the unlock queue (after notifications, before the rating card).
+- [x] **5.** `changes_message` (the Worker's closed list gains it) with its tests, and a Debug hook that seeds each case (old install, kept free books, Plus, the list live or not, price known or not).
 
 ## Verification
 

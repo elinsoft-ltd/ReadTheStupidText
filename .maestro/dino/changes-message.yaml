@@ -1,0 +1,136 @@
+# Slice 828: the one-time message for people who already have the app ("Your books stay yours"), through the real grown-up gate. First the new free list is not live: the message waits and does not hold back the rating card.
+# Then the list is live: the message shows at the next unlock with the family's own free books and the store's price, OK closes it, and a later unlock never shows it again. Last a new install: never.
+# The changes-message hook seeds each case (pretend store, kept books, the two marks); which page shows is the app's own unlock queue. Against a build without the message the ChangesMessagePage id never shows, so this flow fails there.
+# expect-log: HOOK changes-message ok not-live state=ListNotLive
+# expect-log: [ChangesMessage] waits ListNotLive
+# expect-log: [RateReminder] shown
+# expect-log: HOOK changes-message ok free state=Ready
+# expect-log: [ChangesMessage] shown version=free_books
+# expect-log: [ChangesMessage] closed end=ok
+# expect-log: HOOK changes-message ok new state=NewInstall
+appId: uk.sirous.dinoreader.dbg
+name: The message for people who have the app waits for the new free list, shows once, OK closes it
+---
+- launchApp:
+    # clearState: wipes the dev app's data (settings, own books, the message's marks); fine here: the flow uses the starter shelf only and the hook writes the marks it needs.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# 1. The list still gives the old free books away: the rating card takes the unlock.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: not-live
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: reset
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: rate-reminder
+      mode: force
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible: Help other parents find Dino
+    timeout: 15000
+- assertNotVisible:
+    id: ChangesMessagePage
+- tapOn: Not now
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# 2. The list is live: the message.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: free
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Your books stay yours"
+- assertVisible: "Every book you bought or got free is still yours and opens as before."
+- assertVisible:
+    id: ChangesMessageCover1
+- assertVisible: ".*Buy one for £1.99, or read them all with Dino Plus.*"
+- assertVisible: ".*A backup keeps them if you change phones or delete Dino."
+- assertVisible:
+    id: ChangesMessageBackup
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    notVisible:
+      id: ChangesMessageTitle
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+# 3. Shown once: the next unlock has no message.
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# 4. A new install, with everything else ready: never.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: new
+- runFlow:
+    file: helpers/pass-grown-up-gate.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle

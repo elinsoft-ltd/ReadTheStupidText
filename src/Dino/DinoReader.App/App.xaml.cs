@@ -45,6 +45,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		ApplyScriptFonts();
 		_services = services;
 		_config = config;
+		ChangesMessageHost.WriteInstallMark(services.GetRequiredService<ISettingsStore>().Language is not null); // Slice 828: before anything here can store a language
+#if DINO_TEST_BOOKS
+		DinoReader.Testing.ChangesMessageHook.Install();
+#endif
 		NewBooksFlow.Usage = services.GetRequiredService<UsageCounter>(); // Slice 712: the pop-up's count
 		NewBooksPushRouter.AttachUsage(services.GetRequiredService<UsageCounter>()); // Slice 712: a tap that started the app is counted now
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later

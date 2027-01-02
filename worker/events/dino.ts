@@ -202,6 +202,14 @@ const pairDetail = (left: readonly string[], right: readonly string[]) => (value
   return parts.length === 2 && oneOf(left, parts[0]) && oneOf(right, parts[1]);
 };
 
+// Slice 828: "<end>:<version>:<covers>:<price>", like "shown:free_books:3:price" (ChangesMessage in DinoReader.Core holds the same words; ChangesMessageTests compares them). No amount, no book.
+const CHANGES_MESSAGE_ENDS = ["shown", "ok", "backup", "left"] as const;
+const CHANGES_MESSAGE_VERSIONS = ["free_books", "other_books", "plus"] as const;
+const changesMessageDetail = (value: unknown): boolean => {
+  const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
+  return parts.length === 4 && oneOf(CHANGES_MESSAGE_ENDS, parts[0]) && oneOf(CHANGES_MESSAGE_VERSIONS, parts[1]) && oneOf(["1", "2", "3"], parts[2]) && oneOf(["price", "no_price"], parts[3]);
+};
+
 // Slice 596: "<from>:<to>:<result>", like "quick:standard:done", every part on its closed list; a copy is never "upgraded" to the quality it already has.
 const qualityUpgradeDetail = (value: unknown): boolean => {
   const parts = typeof value === "string" ? value.split(WAIT_DETAIL_SEPARATOR) : [];
@@ -343,6 +351,7 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   author_pick_shown: { sources: [NO_BOOK], detail: detailIn(AUTHOR_PICK_FROM) },
   author_pick_left: { sources: [NO_BOOK], detail: detailIn(AUTHOR_PICK_LEFT) },
   trial_reminder: { sources: [NO_BOOK], detail: detailIn(TRIAL_REMINDER_DETAILS) }, // Slice 777 part B
+  changes_message: { sources: [NO_BOOK], detail: changesMessageDetail }, // Slice 828
   filter_applied: { sources: [NO_BOOK], detail: (value) => oneOf(FILTER_IDS, value) || matches(FILTER_AGE_PATTERN, value) },
 };
 export const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
