@@ -6,6 +6,32 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers
+
+- `worker/api-timing.test.mjs:381` the `index.ts` wiring is also pinned by two source-text regexes, so a reformat of `serveSonos` fails the test with no behaviour change (`reviews/s816-medium.md` #1)
+
+### Slice 813: Dino: an alarm when people get no sound, a fallback or a crash
+
+- `worker/crashes.test.mjs:404` no test for `unclean_followup`, a throwing `waitUntil`, or a send that never answers (`reviews/s813-high.md` #6)
+
+### Slice 810: Dino: sideways, the free preview's buttons never cover the first line
+
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:260` the chip's position used for the overlap test is approximate (padding counted on the right, header top padding and playlist row left out at the bottom) (`reviews/s810-high.md` #4)
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:249` each rotation or first layout lays the pages out twice, which may flash (`reviews/s810-high.md` #5)
+- `tests/Dino/DinoReader.Tests/ReadingLayoutCardRoomTests.cs:109` three tests assert nothing about the rule, and `ButtonRoom`'s own logic is untested (`reviews/s810-high.md` #6)
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:162` the "Text only" inset uses the fixed 44 dp height, never the control's measured one (`reviews/s810-medium.md` #1)
+- `src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs:254` in "Text only" the chip's real bottom is not measured; only the fixed 40 dp top inset clears it (`reviews/s810-medium.md` #2)
+- `.maestro/dino/ios-preview-sideways.yaml:74` the Farsi screenshot does not wait for the language switch to finish (`reviews/s810-flow.md` #1)
+- `.maestro/dino/ios-preview-sideways.yaml:10` leaves Farsi state on the simulator for later flows in the same batch, with no run-alone mark (`reviews/s810-flow.md` #2)
+
+### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read
+
+- `worker/stories.ts:1394` `serveAudio` answers 404 for a language the newest `meta.json` dropped, even if an older edition holds it (`reviews/s806a-high.md` #4)
+- `worker/stories.ts:1206` `sameFiles` compares versions only (`reviews/s806a-high.md` #7)
+- `worker/stories.ts:852` every book update re-reads all edition files (`reviews/s806a-high.md` #8)
+- `worker/api-timing.ts:162` `api_requests` rows now carry the book id, while `docs/analytics/ninjalog-queries.md` and the header comment of `worker/api-timing.ts` still say no book id; `worker/CLAUDE.md` already names the `book` field (`reviews/s806a-high.md` #9)
+- `.github/scripts/compare-live-store.mjs:60` the slice comment is placed before the statement's `;` (`reviews/s806a-medium-2.md` #1)
+
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store
 
 - src/Dino/DinoReader.App/StoreClient.ShelfIndex.cs:28 dead code `ListIsHiddenOrTest`, also `ShelfTileSync.Append`/`ReplaceAt` and `SavedListMemory.RunIfCurrent` (PR #2977 cloud review #4)
