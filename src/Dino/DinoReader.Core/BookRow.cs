@@ -83,7 +83,7 @@ public sealed record BookListState(DateTimeOffset AsOf, IReadOnlyList<string> La
 /// What one write holds: the books to put in (each replaces its earlier rows), the ids to remove, and the new state. <see cref="ReplaceAll"/> first empties the list (a whole read).
 /// <see cref="Moved"/> (Slice 789 C2): books with no other change whose place in the list is now another, so only their place is written.
 /// </summary>
-public sealed record BookListWrite(IReadOnlyList<BookRow> Books, IReadOnlyList<string> RemovedIds, BookListState? State, bool ReplaceAll, IReadOnlyList<BookPlace>? Moved = null);
+public sealed record BookListWrite(IReadOnlyList<BookRow> Books, IReadOnlyList<string> RemovedIds, BookListState? State, bool ReplaceAll, IReadOnlyList<BookPlace>? Moved = null, IReadOnlyList<LegacyMark>? Marks = null);
 
 /// <summary>Slice 789 C2: a book's place in the list's own order.</summary>
 public sealed record BookPlace(string Id, int Position);
