@@ -10,8 +10,8 @@ public class ChangesMessageTests
     private static readonly string[] Others = ["own-1", "own-2", "own-3", "own-4"];
 
     private static ChangesMessageFacts Facts(
-        InstallAge? install = InstallAge.HadTheApp, bool shown = false, bool live = true, bool plus = false, string[]? kept = null, string[]? others = null) =>
-        new(install, shown, live, plus, kept ?? Kept, others ?? Others);
+        InstallAge? install = InstallAge.HadTheApp, bool shown = false, bool live = true, bool plus = false, string[]? kept = null, string[]? others = null, bool tour = false) =>
+        new(install, shown, tour, live, plus, kept ?? Kept, others ?? Others);
 
     private static ChangesMessagePlan Ready(ChangesMessageFacts facts)
     {
@@ -123,6 +123,25 @@ public class ChangesMessageTests
         };
         Assert.False(queue.TryTake(UnlockQueueStep.Message, ready));
         Assert.True(queue.TryTake(UnlockQueueStep.RateCard, ready));
+    }
+
+    [Fact]
+    public void A_tour_saved_part_way_holds_the_message_back_but_not_the_rating_card()
+    {
+        ChangesMessageFacts waiting = Facts(tour: true);
+        Waits(ChangesMessageState.TourPending, waiting); // "Make a backup" would be undone: the tour brings its own tab to the front
+
+        var queue = new UnlockQueue();
+        bool ready(UnlockQueueStep step) => step switch
+        {
+            UnlockQueueStep.Message => ChangesMessage.Plan(waiting) is not null,
+            UnlockQueueStep.RateCard => true,
+            _ => false,
+        };
+        Assert.False(queue.TryTake(UnlockQueueStep.Message, ready));
+        Assert.True(queue.TryTake(UnlockQueueStep.RateCard, ready));
+
+        Assert.Contains("TourSession.IsPending", App("ChangesMessage/ChangesMessageHost.cs"));
     }
 
     [Fact]

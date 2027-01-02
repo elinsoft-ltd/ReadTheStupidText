@@ -1,12 +1,14 @@
 #if DINO_TEST_BOOKS
 using DinoReader.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Sirous.Reading.Application;
 #if WINDOWS
 using Sirous.Reading.Application.Settings;
 #endif
 #if DEBUG
 using Sirous.Reading.Mobile.Shared.Testing;
 #endif
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 
 namespace DinoReader.Testing;
 
@@ -15,7 +17,7 @@ namespace DinoReader.Testing;
 /// <see cref="Price"/> and reads its list, so the app's own rules decide. Every mode clears the "already shown" mark. Cases:
 /// <c>free</c> (kept old free books), <c>other</c> (none of them, other books on the shelf), <c>none</c> (no books at all), <c>plus</c> and <c>plus-other</c> (a member, with and without kept ones), <c>new</c> (a new install),
 /// <c>not-live</c> (the list still gives the old free books away), <c>no-price</c> (<c>free</c> with no price known), and <c>state</c>, which changes nothing and says what the message would do now. Outcome:
-/// <c>HOOK changes-message ok &lt;mode&gt; state=&lt;Ready|NewInstall|AlreadyShown|ListNotLive|NoBooks&gt;</c> (the state counts the shelf only while the gallery is on screen) or <c>failed ...</c>. Reached by an Android launch argument or
+/// <c>HOOK changes-message ok &lt;mode&gt; state=&lt;Ready|NewInstall|AlreadyShown|TourPending|ListNotLive|NoBooks&gt;</c> (the state counts the shelf only while the gallery is on screen) or <c>failed ...</c>. Reached by an Android launch argument or
 /// broadcast, an iOS <c>dino-test://changes-message?mode=free</c>, and on Windows (also the Release test package) by writing the mode into <c>changes-message.request</c> in the app's data folder, which also takes <c>lang-fa</c>, <c>lang-en</c> and <c>unlock</c>.
 /// </summary>
 internal static class ChangesMessageHook
@@ -42,14 +44,14 @@ internal static class ChangesMessageHook
 		TestHookDispatcher.AppCommands = command => command.Name == Name ? Begin(command.Get("mode", string.Empty)) : previous?.Invoke(command);
 #endif
 #if WINDOWS
-		_ = Task.Run(WatchAsync);
+		_ = BackgroundWork.Run(FallbackArea.Ui, () => Task.Run(WatchAsync)); // off the UI thread for as long as the app runs
 #endif
 	}
 
 #if DEBUG
 	private static string Begin(string mode)
 	{
-		_ = RunAsync(mode, text => TestHookLog.Write($"HOOK {text}"));
+		_ = BackgroundWork.Run(FallbackArea.Ui, () => RunAsync(mode, text => TestHookLog.Write($"HOOK {text}"))); // RunAsync catches everything itself and logs it
 		return "started";
 	}
 #endif

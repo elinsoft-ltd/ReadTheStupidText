@@ -71,6 +71,7 @@ internal static class ChangesMessageHost
 		return new ChangesMessageFacts(
 			ChangesMessage.AgeOf(Preferences.Default.Get(InstallKey, (string?)null)),
 			Preferences.Default.Get(ShownKey, false),
+			TourSession.IsPending,
 			live,
 			sales.SubscriptionActive,
 			HasNoBooks() ? [] : KeptBooks(store, shelf),

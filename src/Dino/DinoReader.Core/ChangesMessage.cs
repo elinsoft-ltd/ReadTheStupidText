@@ -41,6 +41,9 @@ public enum ChangesMessageState
     NewInstall,
     AlreadyShown,
 
+    /// <summary>The tour is saved part way (<see cref="TourProgress.IsPending"/>): it waits, so the tour never pulls a person off the page the message led them to.</summary>
+    TourPending,
+
     /// <summary>The store list of this run does not sell any old free book yet, or no list was read in this run: it waits.</summary>
     ListNotLive,
 
@@ -49,7 +52,7 @@ public enum ChangesMessageState
 }
 
 /// <summary>What is known at an unlock. <paramref name="KeptBooks"/> are the store ids of the family's own old free books (<see cref="KeptFreeBooks"/>), <paramref name="OtherBooks"/> the other books on the shelf they can open.</summary>
-public sealed record ChangesMessageFacts(InstallAge? Install, bool AlreadyShown, bool FreeListLive, bool IsPlus, IReadOnlyList<string> KeptBooks, IReadOnlyList<string> OtherBooks);
+public sealed record ChangesMessageFacts(InstallAge? Install, bool AlreadyShown, bool TourPending, bool FreeListLive,bool IsPlus, IReadOnlyList<string> KeptBooks, IReadOnlyList<string> OtherBooks);
 
 /// <summary>What to show. <paramref name="Covers"/> are the books whose covers may show, best first: the page takes the first <see cref="ChangesMessage.MaxCovers"/> it can draw.</summary>
 public sealed record ChangesMessagePlan(ChangesMessageVersion Version, IReadOnlyList<string> Covers, bool HasBackup);
@@ -89,6 +92,7 @@ public static class ChangesMessage
     {
         { Install: not InstallAge.HadTheApp } => ChangesMessageState.NewInstall,
         { AlreadyShown: true } => ChangesMessageState.AlreadyShown,
+        { TourPending: true } => ChangesMessageState.TourPending,
         { FreeListLive: false } => ChangesMessageState.ListNotLive,
         { KeptBooks.Count: 0, OtherBooks.Count: 0 } => ChangesMessageState.NoBooks,
         _ => ChangesMessageState.Ready,

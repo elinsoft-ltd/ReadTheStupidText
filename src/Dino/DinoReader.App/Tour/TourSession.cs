@@ -46,6 +46,9 @@ internal static class TourSession
 	/// <summary>True when the tour never began on this install (Slice 701 part F): an install from before the new setup, or a test reset.</summary>
 	public static bool NeverStarted => Progress.NeverStarted;
 
+	/// <summary>Slice 828: true when a tour is saved part way; the one-time message waits for it.</summary>
+	public static bool IsPending => Progress.IsPending;
+
 	/// <summary>
 	/// Slice 701 part F: the first grown-up unlock of an install that never ran the new setup begins the tour at T1 (once; the saved step then resumes as after a setup). True when it began now. The page's pass
 	/// that follows looks for the Store's "Free books" row and brings the Store to the front.
