@@ -23,7 +23,7 @@ public sealed class GrownUpGate(GrownUpMode mode)
 
 		var page = new GatePage(ScreenReader.IsOn(), origin);
 		page.UseWays(LockWaysStore.Read()); // Slice 826: opens on the family's default way for every caller; nothing saved keeps the hold and the sum
-		await navigation.PushModalAsync(page, animated: false);
+		await page.Pushed.PushAsync(() => navigation.PushModalAsync(page, animated: false)); // an instant face match closes the page during this push
 		bool passed = await page.Result;
 		if (passed)
 		{

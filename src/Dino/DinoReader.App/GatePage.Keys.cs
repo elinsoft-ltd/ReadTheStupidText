@@ -83,7 +83,7 @@ public partial class GatePage
 
 		if (pressed.KeyCode is Keycode.Tab or Keycode.DpadUp or Keycode.DpadDown or Keycode.DpadLeft or Keycode.DpadRight)
 		{
-			_focusMovedByUser = true; // Enter now belongs to the button the user went to
+			_focusMovedByUser = _focusWalked = true; // Enter now belongs to the button the user went to
 			return false;
 		}
 

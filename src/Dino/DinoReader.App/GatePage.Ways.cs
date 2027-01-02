@@ -96,6 +96,7 @@ public partial class GatePage
 		LockDoor door = _flow!.Door;
 		_wayScreen = door != LockDoor.Sum;
 		_typing.Clear();
+		_focusWalked = false; // another screen: what holds the focus now is the window's choice
 		ReleaseKeyboard();
 		ResetHold();
 		ShowHoldStep();

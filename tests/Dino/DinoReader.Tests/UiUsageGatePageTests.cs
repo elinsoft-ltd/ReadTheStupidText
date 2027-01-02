@@ -124,6 +124,42 @@ public sealed class UiUsageGatePageTests
         Assert.Contains("KeepOffTheTabOrder(key);", SourceText.BodyOf(Ways, "PasscodeScreen"));
     }
 
+    // Slice 826: an instant face match closes the gate while it is still being pushed, and a pop then leaves the sheet on the screen.
+    [Fact]
+    public void The_gate_is_popped_only_after_its_push_has_ended()
+    {
+        string request = SourceText.BodyOf(SourceText.Read(App + "GrownUpGate.cs"), "RequestAsync");
+
+        Assert.Contains("await page.Pushed.PushAsync(() => navigation.PushModalAsync(page, animated: false));", request);
+        Assert.Contains("await Pushed.PopAsync(() => Navigation.PopModalAsync());", SourceText.BodyOf(Page, "CloseAsync"));
+        Assert.Single(Regex.Matches(Page + Ways, @"Navigation\.PopModalAsync\("));
+    }
+
+    // Slice 826: the window moves the focus to a button of a rebuilt screen by itself; only the keyboard's own move gives a button the Enter of the passcode screen.
+    [Fact]
+    public void The_passcode_screens_keys_ask_the_focus_rule_and_each_screen_starts_anew()
+    {
+        Assert.Contains("AnswerKeyApplies(erase: true) && PressAnswerKey(BackspaceKey)", Page);
+        Assert.Contains("AnswerKeyApplies(erase: false) && PressAnswerKey(OkKey)", Page);
+        Assert.Contains("GateKeypad.KeyIsForTyping(erase, PasscodeShown, AnyButtonFocused(), DesktopTips.IsWindows || _focusMovedByUser, _focusWalked)", Page);
+        Assert.Contains("_focusWalked |= e.FocusState == Microsoft.UI.Xaml.FocusState.Keyboard;", SourceText.BodyOf(Page, "OnGettingFocus"));
+        Assert.Contains("_focusMovedByUser = _focusWalked = true;", SourceText.BodyOf(Keys, "OnNativeKey"));
+        Assert.Contains("_focusWalked = false;", SourceText.BodyOf(Page, "OnAppearing"));
+        Assert.Contains("_focusWalked = false;", SourceText.BodyOf(Ways, "ShowDoor"));
+    }
+
+    // The boards LockFace, LockFaceNo and PassEnter: the icon and the words stand together in the button's middle, on every width.
+    [Fact]
+    public void A_ways_icon_and_words_stand_together_in_the_buttons_middle()
+    {
+        string face = SourceText.BodyOf(SourceText.Read(App + "Lock/LockWayViews.cs"), "Face");
+
+        Assert.Contains("MaximumWidthRequest = room", face);
+        Assert.Contains("HorizontalOptions = LayoutOptions.Center, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)]", face);
+        Assert.DoesNotContain("GridLength.Star", face);
+        Assert.DoesNotContain("LayoutOptions.Fill", face);
+    }
+
     [Fact]
     public void The_three_ways_out_count_as_left_and_a_gate_the_app_closes_does_not()
     {

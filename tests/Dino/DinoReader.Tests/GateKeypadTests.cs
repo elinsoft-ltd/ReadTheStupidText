@@ -177,6 +177,35 @@ public class GateKeypadTests
         Assert.Equal((0, 0), (CaptionLines.Pack([], 100, false).Width, CaptionLines.Pack([], 100, false).Height));
     }
 
+    // Slice 826 part D: the window gives a button of the passcode screen the focus by itself; Delete must still take a number back, and that Enter must not press the button.
+    [Theory]
+    [InlineData(true, false, true)] // the window gave the focus: Delete
+    [InlineData(false, false, true)] // the window gave the focus: Enter is swallowed
+    [InlineData(true, true, true)] // Tab took the person to a button: Delete still deletes
+    [InlineData(false, true, false)] // Tab took the person to a button: Enter presses it
+    public void On_the_passcode_screen_only_an_Enter_on_a_button_walked_to_is_the_buttons(bool erase, bool walkedThere, bool typing)
+    {
+        // focusIsTheUsers is always true on Windows, whoever moved the focus
+        Assert.Equal(typing, GateKeypad.KeyIsForTyping(erase, passcode: true, buttonFocused: true, focusIsTheUsers: true, walkedThere));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void On_the_sum_both_keys_go_to_a_button_whose_focus_is_the_persons(bool erase)
+    {
+        Assert.False(GateKeypad.KeyIsForTyping(erase, passcode: false, buttonFocused: true, focusIsTheUsers: true, walkedThere: false));
+        Assert.True(GateKeypad.KeyIsForTyping(erase, passcode: false, buttonFocused: true, focusIsTheUsers: false, walkedThere: false));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void With_no_button_focused_the_keys_are_for_typing(bool erase, bool passcode)
+    {
+        Assert.True(GateKeypad.KeyIsForTyping(erase, passcode, buttonFocused: false, focusIsTheUsers: true, walkedThere: true));
+    }
+
     [Theory]
     [InlineData("Tippe die Zahl", "Enter")]
     [InlineData("Anything", "")]

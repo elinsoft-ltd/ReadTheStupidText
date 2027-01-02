@@ -348,6 +348,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	public Task<bool> Result => _result.Task;
 
+	/// <summary>The push that shows this page: a close that comes while it runs pops afterwards.</summary>
+	public PushedPage Pushed { get; } = new();
+
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
@@ -359,6 +362,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		Dispatcher.Dispatch(() => { if (_showing && shown == _showCount) { ClearStaleFocus(); } }); // after the window has given the new page its first focus
 		_keyHandled = false;
 		_focusMovedByUser = false;
+		_focusWalked = false;
 		WatchUserFocus();
 		if (_questionStep)
 		{
@@ -376,6 +380,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 
 	private bool _keyHandled; // a key reached the gate since it appeared: any focus on a button may then be the user's own choice
 	private bool _focusMovedByUser; // the user pressed the mouse or touch on the gate, or moved the focus with the keyboard (Tab): the focus is theirs
+	private bool _focusWalked; // the keyboard (Tab, arrows) moved the focus on the screen shown now; a press of the mouse is not that
 
 	// The late recheck only repairs a focus the window handed over; once the user has pressed a key, clicked or tabbed the focus is theirs and is left alone.
 	private void ClearStaleFocusUnlessKeyed()
@@ -444,6 +449,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		if (e.FocusState is Microsoft.UI.Xaml.FocusState.Keyboard or Microsoft.UI.Xaml.FocusState.Pointer)
 		{
 			_focusMovedByUser = true;
+			_focusWalked |= e.FocusState == Microsoft.UI.Xaml.FocusState.Keyboard;
 		}
 	}
 #else
@@ -527,9 +533,9 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 			case DinoKeyAction.GateDigit:
 				return DinoKeyMap.DigitOf(key) is { } digit && PressAnswerKey(digit.ToString(CultureInfo.InvariantCulture));
 			case DinoKeyAction.GateErase:
-				return AnswerKeyApplies() && PressAnswerKey(BackspaceKey);
+				return AnswerKeyApplies(erase: true) && PressAnswerKey(BackspaceKey);
 			case DinoKeyAction.GateSubmit:
-				return AnswerKeyApplies() && PressAnswerKey(OkKey);
+				return AnswerKeyApplies(erase: false) && PressAnswerKey(OkKey);
 			case DinoKeyAction.Back:
 				Leave();
 				return true;
@@ -538,9 +544,10 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		}
 	}
 
-	// Enter and Backspace belong to the answer, except while the focus sits on Back to my books or Continue (Tab got there): they then activate that button, so a keyboard user can always press it.
+	// On the sum, Enter and Backspace belong to the answer, except while the focus sits on Back to my books or Continue (Tab got there): they then activate that button, so a keyboard user can always press it.
 	// The window may hand the focus to one of those two when the gate opens, before anyone pressed Tab. On Windows ClearStaleFocus takes it away then; Android gives it to Back at the first key press, so there only a focus the user moved counts.
-	private bool AnswerKeyApplies() => !AnyButtonFocused() || (!DesktopTips.IsWindows && !_focusMovedByUser);
+	// The passcode screen is rebuilt under a focus the window moves on by itself, so it has its own rule (GateKeypad.KeyIsForTyping).
+	private bool AnswerKeyApplies(bool erase) => GateKeypad.KeyIsForTyping(erase, PasscodeShown, AnyButtonFocused(), DesktopTips.IsWindows || _focusMovedByUser, _focusWalked);
 
 	private void ClearStaleFocus()
 	{
@@ -893,7 +900,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		try
 		{
 			await CloseMakingAsync();
-			await Navigation.PopModalAsync();
+			await Pushed.PopAsync(() => Navigation.PopModalAsync());
 		}
 		finally
 		{

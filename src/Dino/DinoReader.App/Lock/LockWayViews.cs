@@ -182,15 +182,15 @@ internal static class LockWayViews
 
 	private readonly record struct WordLook(IconKind Icon, Color Colour, double Stroke, double TextSize, double Gap, double Side);
 
-	// The icon and the words in the button's middle. Words too long for one line wrap beside the icon instead of getting tiny.
+	// The icon and the words, together in the button's middle. The words are as wide as they are drawn, up to the button's room, and then wrap beside the icon instead of getting tiny.
+	// The platform measures them: a guess from the letters' count was too wide and pushed the icon to the button's left edge.
 	private static View Face(Button button, string text, WordLook look, double width)
 	{
 		SemanticProperties.SetDescription(button, text);
 		double room = width - (2 * look.Side) - WayIcon - look.Gap;
-		bool oneLine = GateLayout.LineSize(text, look.TextSize, room, GatePage.TextScale()) >= look.TextSize;
 		var icon = new IconView { Kind = look.Icon, Color = look.Colour, Size = WayIcon, StrokeWidth = look.Stroke, VerticalOptions = LayoutOptions.Center };
-		var words = new Label { Text = text, FontSize = look.TextSize, FontAttributes = FontAttributes.Bold, TextColor = look.Colour, VerticalOptions = LayoutOptions.Center, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = oneLine ? LineBreakMode.NoWrap : LineBreakMode.WordWrap, FlowDirection = UiFlow.ForText(text) };
-		var row = new Grid { ColumnSpacing = look.Gap, Padding = new Thickness(look.Side, 6), VerticalOptions = LayoutOptions.Center, HorizontalOptions = oneLine ? LayoutOptions.Center : LayoutOptions.Fill, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(oneLine ? GridLength.Auto : GridLength.Star)] };
+		var words = new Label { Text = text, MaximumWidthRequest = room, FontSize = look.TextSize, FontAttributes = FontAttributes.Bold, TextColor = look.Colour, VerticalOptions = LayoutOptions.Center, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap, FlowDirection = UiFlow.ForText(text) };
+		var row = new Grid { ColumnSpacing = look.Gap, Padding = new Thickness(look.Side, 6), VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto)] };
 		row.Add(Silent(icon), 0, 0);
 		row.Add(Silent(words), 1, 0);
 		row.InputTransparent = true;
