@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D built (D1 to D5) in PR #3071, what is left to check is under Not yet verified. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*Built 2027-01-02, not yet fully verified: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D done (D1 to D5), merged as PR #3071 (1381204e2). What is left to check is under Not yet verified, and one question is under Waiting on the user. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -108,7 +108,7 @@ The [phone] test-book break is still under *Not yet verified*.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
 
-*Built 2027-01-02 in PR #3071: D1 to D5 done; what is left to check is under Not yet verified.*
+*Built 2027-01-02, merged as PR #3071 (1381204e2): D1 to D5 done; what is left to check is under Not yet verified.*
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/books-api.ts` (under 20 lines), `worker/books-api.test.mjs` (over 20 lines), `src/Dino/DinoReader.Core/BookListPlan.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookListSyncTests.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.VisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StoreRow.Pill.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines)
 **Waits for:** none
 
@@ -178,16 +178,7 @@ Part A:
 
 Part D:
 
-- src/Dino/DinoReader.Core/BookPagePlan.cs:104 Buy is held still for a lapsed or unbought book already on the shelf (reviews/s806d-high.md #2)
-- src/Dino/DinoReader.Core/BookPagePlan.cs:133 The Dino Plus button stays live on a book only a newer app reads, asked under Waiting on the user (reviews/s806d-high.md #3)
-- src/Dino/DinoReader.App/Store/StorePage.Search.cs:317 A Store search result shows the cover with no update words (reviews/s806d-high.md #5)
-- src/Dino/DinoReader.App/Store/StoreCardView.cs:82 A card counts as shown when loaded, not when scrolled into view (reviews/s806d-high.md #6)
-- src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs:83 Only the first caller after an update drops what it planned from the old list (reviews/s806d-high.md #8)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:2049 Restore purchases can end with no message when the only book to fetch needs a newer app (reviews/s806d-high.md #9)
-- src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs:156 The tappable words are a Label with a gesture, not a button (reviews/s806d-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:152 A preview opened from the kept copy fetches no sound until it is closed (reviews/s806d-medium.md #1)
-- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:58 A kept preview can open silent offline although another language's sound is kept (reviews/s806d-medium.md #2)
-- site/dino/privacy.html:87 A space is lost: "from fixed lists);whether" (reviews/s806d-privacy-medium.md #1)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
