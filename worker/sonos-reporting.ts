@@ -12,9 +12,12 @@
 // logged per request (names only), and each reason a report was skipped is one `sonos_fault` row `report_skipped:<reason>`, at most once per request.
 // What a real player sent that day (Slice 771 G2): no `objectId`, `id` or `reportId`, only `mediaUrl`, `type`, `durationPlayedMillis` and the three
 // playhead and clock fields. So with no id the book is read from `mediaUrl`, when it is an address of ours (never logged, never stored).
+// Slice 771 G3: the real speaker's own queue shows the form for our sound files: `x-sonos-http:<our item id, percent-encoded>.mp4?sid=..&flags=..&sn=..`.
+// So with no id, that exact form gives the item id (decoded, `.mp4` dropped); any other x-sonos form stays skipped. Never logged, never stored.
 
 import { loadTracks, findTrack } from "./sonos.ts";
 import type { Track } from "./sonos.ts";
+import { TRACK_PREFIX } from "./sonos/catalogue.ts";
 import { mediaOf } from "./sonos/media.ts";
 import { DINO_PATH_PREFIX, isDinoHost } from "./download-keys.mjs";
 import { readBoundedText } from "./sonos-soap.ts";
@@ -51,8 +54,10 @@ const MILLIS = 1000;
 export const REPORT_MEMORY_SECONDS = 2 * 24 * 60 * 60;
 const REPORT_MEMORY_PATH = "/__sonos-report-id/";
 const WEB_SCHEMES: readonly string[] = ["https:", "http:"];
-/** Sonos's own addresses for a service's track. Its documentation shows one, for an HLS track (`x-sonosapi-hls-static:<item id>?sid=..`), and none for a plain sound file like ours, so none is read into a book, only named in the log. */
+/** Sonos's own addresses for a service's track. Only the plain sound file form below is read into a book; the HLS form (`x-sonosapi-hls-static:<item id>?sid=..`, never seen for our books) and any other is only named in the log. */
 const SONOS_MEDIA_SCHEME = "x-sonos";
+/** Slice 771 G3: what a real player holds for one of our books: the percent-encoded item id, `.mp4`, then a query (read from the speaker's queue). */
+const SONOS_HTTP_TRACK = /^x-sonos-http:([^/?#]+)\.mp4\?/;
 /** Slice 771 G2: what kind of address a `mediaUrl` is (logged; never the address, host or path). */
 export const MediaKind = { Ours: "ours", OurHostOtherPath: "our_host_other_path", ForeignHttp: "foreign_http", SonosScheme: "sonos_scheme", Other: "other", None: "none" } as const;
 export type MediaKindName = (typeof MediaKind)[keyof typeof MediaKind];
@@ -106,6 +111,20 @@ function itemId(item: Record<string, unknown>): string | null {
   return typeof id === "string" && id !== "" ? id : null;
 }
 
+/** Slice 771 G3: our item id from a `mediaUrl` of the exact form `x-sonos-http:<encoded id>.mp4?<query>`; null for any other form, a broken escape, or an id that is not one of our `track:` ids (another service's). */
+function sonosHttpItemId(item: Record<string, unknown>): string | null {
+  const address = item["mediaUrl"];
+  const encoded = typeof address === "string" ? SONOS_HTTP_TRACK.exec(address)?.[1] : undefined;
+  if (encoded === undefined) return null;
+  try {
+    const id = decodeURIComponent(encoded);
+    return id.startsWith(TRACK_PREFIX) ? id : null;
+  } catch {
+    // no-fallback: a broken escape is no id; the report is skipped as no_id
+    return null;
+  }
+}
+
 function playedSeconds(item: Record<string, unknown>): number | null {
   const millis = item["durationPlayedMillis"];
   return typeof millis === "number" && Number.isFinite(millis) && millis >= 0 ? millis / MILLIS : null;
@@ -150,7 +169,7 @@ function playMarks(item: Record<string, unknown>): string {
 function finalReport(item: unknown, ownHost: string): FinalReport | ReportSkipName {
   const type = isRecord(item) ? item["type"] : undefined;
   if (!isRecord(item) || type !== REPORT_FINAL) return type === REPORT_UPDATE ? ReportSkip.UpdateOnly : ReportSkip.OtherType;
-  const id = itemId(item);
+  const id = itemId(item) ?? sonosHttpItemId(item);
   const mediaPath = id === null ? ownMediaPath(item, ownHost) : null;
   if (id === null && mediaPath === null) return ReportSkip.NoId;
   const seconds = playedSeconds(item);
