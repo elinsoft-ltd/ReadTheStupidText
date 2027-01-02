@@ -1,7 +1,7 @@
 ### Slice 820 — Dino: the free preview label breaks into two lines on a phone
 **Product:** Dino
 
-*Built 2027-01-02, PR #3034 (not merged yet).*
+*Built 2027-01-02, merged as PR #3034 (750f437b4); not in a release yet.*
 
 **Type:** bug
 
@@ -61,12 +61,6 @@ Review 1 (high, 3 important, fixed) and review 2 (medium, 1 important, fixed). F
 
 Small findings, not fixed:
 
-- The phone flow can fail at random when its Pause tap misses and the silent preview ends just before the chip check: the end sheet then covers the chip (not seen happening).
-- The duo (two-pane) preview still subtracts the back button's width, which has moved out of the header: the chip may shrink a little early, never clipped.
-- The size floor (6) still clips if nothing fits; an exact fit has no margin beyond the 2% kept in `PreviewChipFit`.
-- The words are measured per page text, so the size can differ between pages; a change of only the system font scale is not re-measured until the text is rendered again.
-- Five anonymous size handlers are not removed when the page goes (they live as long as the page).
-- A change of only `Header.Margin` or `Transport.Margin` fires no SizeChanged, so the fit does not rerun (no path changes only a margin).
-- A fill header may read a stale `Header.Width` for one pass when the layout goes from floating to fill; it corrects itself.
+- 7 lines, moved to docs/plan/small-findings.md
 
 **Verification:** S21 upright, screenshots of a preview in English, Persian and the longest language: one line, the page and the count whole, nothing over the other buttons.

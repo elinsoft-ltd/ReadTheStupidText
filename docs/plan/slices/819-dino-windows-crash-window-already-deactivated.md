@@ -1,9 +1,9 @@
 ### Slice 819 — Dino: on Windows the app can crash with "Window was already deactivated"
 **Product:** Dino
 
-*Built (PR #3035).*
+*Built 2027-01-02, merged as PR #3035 (c4e09a872); not in a release yet.*
 
-**Built:** in PR #3035 (open when written; the index pass records the merge).
+**Built:** in PR #3035.
 
 **Type:** bug
 
@@ -70,20 +70,11 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s819-high.md findings 6/6 "t
 Small findings of review 1 (the first was fixed on the PC, the rest were not):
 
 - `dino-gate-focus.ps1:60`: the result of `SetForegroundWindow` is ignored, so the check could pass with no focus change if Windows refuses it. Fixed on the PC after the review: the check now proves each slow switch, counts the fast ones, and fails when Windows refused them; it also takes the focus away 0 to 80 ms after giving it, the only timing that can reach the race.
-- `App.xaml.cs:707`: a deferred Resumed subscriber could run after a Stopped that came in between (no path reaches it); `window.Handler is not null` stays true after Stopped.
-- `App.xaml.cs:150`: the subscribers of `CrashReporter`, `AppTrace`, `ScreenAwakeAndWindow`, `OnboardingListenPage` and `NewBooksPushCard` still run inside the activation; the reviewer read each and found no path to the network check, so the VM run (item 1) shows whether the crash is gone.
-- `App.xaml.cs:707`: the return value of `Dispatcher.Dispatch` is dropped (false only when the window is closing).
-- `AfterActivationTests.cs`: no test that every `window.Resumed +=` in `App.xaml.cs` goes through `ResumedWork`.
-- This file: item 2 is reworded and the VM run is done; the Touches line still lists `DinoKeyboard.cs`, `Platforms/Windows/App.xaml.cs` and `dino-gate.ps1`, none of which changed.
+- 5 lines, moved to docs/plan/small-findings.md
+
 Check pass, small findings, not fixed (the script found the crash on the old build and passes on the new one):
 
-- `dino-gate-focus.ps1:178`: no crash check after `Close-Gate`, and nothing at the end proves Dino still answers.
-- `dino-gate-focus.ps1:176`: nothing looks for the gate question after the rounds.
-- `dino-gate-focus.ps1:182`: Narrator is checked once at its start, not again.
-- `dino-gate-focus.ps1:147`: a fast round counts from what `SetForegroundWindow` returns; the window in front is not read.
-- `dino-gate-focus.ps1:179`: `Stop-Narrator` runs after `Close-Gate`, so a blocked app can leave Narrator on with `-KeepRunning`.
-- `dino-gate-focus.ps1:174`: `Save-Shot` can throw and hide the real failure message.
-- `dino-gate-focus.ps1:53` and `:151`: the fixed waits have no `# fixed-wait:` marker.
+- 7 lines, moved to docs/plan/small-findings.md
 
 review read: D:/ReadTheStupidText-worktrees/reviews/s819-medium.md findings 7/7 "nothing proves Dino still answers"
 

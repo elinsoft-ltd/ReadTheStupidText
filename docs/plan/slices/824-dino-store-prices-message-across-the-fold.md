@@ -1,7 +1,7 @@
 ### Slice 824 — Dino: on a two-screen phone the "prices did not load" message lies across the fold
 **Product:** Dino
 
-*Built 2027-01-02, PR #3047 (not merged yet).*
+*Built 2027-01-02, merged as PR #3047 (41024e4fc); not in a release yet.*
 
 **Type:** bug
 
@@ -49,7 +49,6 @@ review read: D:/ReadTheStupidText-worktrees/reviews/s824-medium.md findings 1/1 
 
 #### Small review findings (not fixed)
 
-- `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
-- The test writes its expected text as `"#" + "if DEBUG ..."` because `WindowsOnlyTestsGuardTests` treats a test file holding the literal marker as having a Debug-only case; this file has none.
+- 2 lines, moved to docs/plan/small-findings.md
 
 The Android Debug app was built on the PC and used for the emulator run; all 7 picked test groups, shared-windows-tests included, passed on GitHub for 2093bd6cb.
