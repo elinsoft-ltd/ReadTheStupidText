@@ -42,10 +42,23 @@ onFlowComplete:
       ON: none
       DEFAULT: sum
       CODE: clear
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: enter-grown-up
+# On iOS a running app reads no new launch arguments (helpers/ios-hook.yaml), so the hook goes as a link there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: enter-grown-up
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up"
 - extendedWaitUntil:
     visible:
       id: LockChip
