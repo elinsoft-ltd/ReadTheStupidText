@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>ストア、せってい、ろくおんをひらくほうほうです。</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>長おしとたし算</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>スマホのロックかいじょとおなじで、すばやくひらけます</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>このパソコンにサインインするときとおなじで、すばやくひらけます</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>おとなだけがしっている数字のコード</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>1びょう長おしして、かんたんなたし算にこたえます</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>標準</value></data>

@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>چطور فروشگاه، تنظیمات و ضبط صدا را باز می‌کنید.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>نگه‌داشتن و یک جمع</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>سریع، همان‌طور که گوشی‌تان را باز می‌کنید</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>سریع، همان‌طور که وارد این رایانه می‌شوید</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>رمزی از چند عدد که فقط بزرگسالان می‌دانند</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>یک ثانیه نگه دارید، بعد یک جمع ساده را جواب بدهید</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>پیش‌فرض</value></data>

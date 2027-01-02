@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Sådan åbner du butikken, indstillingerne og optagelsen.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Hold nede og et regnestykke</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Hurtigt, ligesom når du låser din telefon op</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Hurtigt, ligesom når du logger ind på denne computer</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>En kode af tal, som kun voksne kender</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Hold nede i 1 sekund, og svar så på et lille regnestykke</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Standard</value></data>

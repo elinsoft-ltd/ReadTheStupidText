@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>你打开商店、设置和录音的方式。</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>长按并做一道加法</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>快速，就像解锁手机一样</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>快速，就像登录这台电脑一样</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>只有大人知道的一串数字</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>长按 1 秒，再回答一道简单的加法</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>默认</value></data>

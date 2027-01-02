@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Mağazayı, ayarları ve kaydı nasıl açtığınız.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Basılı tutma ve bir toplama</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Telefonunuzun kilidini açtığınız gibi hızlı</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Bu bilgisayara giriş yaptığınız gibi hızlı</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Yalnızca yetişkinlerin bildiği rakamlardan oluşan bir kod</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>1 saniye basılı tutun, sonra küçük bir toplamayı yanıtlayın</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Varsayılan</value></data>

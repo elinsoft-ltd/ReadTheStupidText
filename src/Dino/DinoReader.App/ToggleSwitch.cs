@@ -102,6 +102,8 @@ public sealed class ToggleSwitch : Border
 		ToggleSwitchAccessibility.Announce(this);
 #elif IOS
 		ToggleSwitchAccessibility.Refresh(this); // the re-read is posted only for a tap (below), never for a programmatic change
+#elif WINDOWS
+		ToggleSwitchHandler.Announce(this); // Narrator hears on or off (the handler's toggle peer, ToggleSwitchHandler.windows.cs)
 #endif
 	}
 

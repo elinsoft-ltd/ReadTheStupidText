@@ -60,6 +60,9 @@ public static class MauiProgram
 #if IOS
 		builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<ContentPage, StatusBarPageHandler>()); // Slice 325 A4: per-page status-bar icon colour
 #endif
+#if WINDOWS
+		builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<ToggleSwitch, ToggleSwitchHandler>()); // Slice 826 part E: Windows reads the switch as a toggle (on or off, enabled or not)
+#endif
 		// Slice 278 part B: this registers the shared speech reader and voice services too, but nothing in Dino ever resolves them (ReadingSessionNeverAsksForASpeechEngineTests scans the sources for that).
 		builder.AddMobileSharedServices();
 		builder.Services.AddSingleton<ILanguageChangeNotifier, InertLanguageNotifier>(); // replaces the shared one (last registration wins): a language change must never start a voice pack download in Dino

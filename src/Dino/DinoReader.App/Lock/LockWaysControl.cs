@@ -117,22 +117,31 @@ internal sealed class LockWaysControl : VerticalStackLayout
 
 		bool working = _session.Working;
 		string title = AppResources.LockWayName(card.Way, name);
-		views.Name.Text = title;
-		views.Name.FlowDirection = UiFlow.ForText(title);
+		views.Name.Text = LockWaysPlan.NameShown(title, UiCulture.IsRightToLeft); // a Latin name reads left to right but sits where the card's other text does
+		views.Name.FlowDirection = UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+		ShowSub(views.Sub, card.Way, name);
 		views.Icon.Kind = LockWayViews.IconOf(DoorOf(card.Way), name);
 		ShowSwitch(views.Switch, card, title, working);
 		views.Switch.Opacity = card.On && !card.SwitchEnabled ? DisabledOpacity : 1; // the last way left on: dimmed, as on the board
 		ShowPill(views, card, title, working);
 	}
 
+	// The line under the name: the face card speaks of a computer under Windows Hello, of a phone otherwise; set again on every refresh, since the name is known only once the phone has been asked.
+	private static void ShowSub(Label line, LockWay way, BiometricName name)
+	{
+		string sub = AppResources.LockWaySub(way, name);
+		if (line.Text != sub)
+		{
+			line.Text = sub;
+			line.FlowDirection = UiFlow.ForText(sub);
+		}
+	}
+
 	// A property is set only when it differs: the switch's name, and each set of its state, end in an accessibility event on Android and iOS, and a refresh runs on every press (review s826e-1 #3).
-	// The Windows switch exposes only its name, so there the name also says on or off.
+	// Windows reads on or off and enabled or not from the switch's toggle peer (ToggleSwitchHandler.windows.cs), so the name says neither.
 	private static void ShowSwitch(ToggleSwitch toggle, LockWayCard card, string title, bool working)
 	{
 		string name = AppResources.Format(AppResources.LockWays_Allow, title);
-#if WINDOWS
-		name = $"{name}, {SettingsRows.OnOff(card.On)}";
-#endif
 		if (toggle.AccessibleName != name)
 		{
 			toggle.AccessibleName = name;
@@ -192,7 +201,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 		var icon = new IconView { Kind = IconKind.Passcode, Color = Color.FromArgb(PurpleStroke), Size = TileIcon, StrokeWidth = 2, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
 		var tile = new Border { StrokeThickness = 0, BackgroundColor = Color.FromArgb(TileFill), StrokeShape = new RoundRectangle { CornerRadius = TileRadius }, WidthRequest = TileSize, HeightRequest = TileSize, VerticalOptions = LayoutOptions.Center, Content = Silent(icon) };
 		var name = new Label { FontSize = NameSize, FontAttributes = FontAttributes.Bold, TextColor = DinoTokens.Get(DinoTokens.Ink), HorizontalTextAlignment = TextAlignment.Start };
-		string sub = AppResources.LockWaySub(way);
+		string sub = AppResources.LockWaySub(way, _session.Phone.Name);
 		var line = new Label { Text = sub, FontSize = SubSize, TextColor = Color.FromArgb(QuietInk), FlowDirection = UiFlow.ForText(sub), HorizontalTextAlignment = TextAlignment.Start };
 		var text = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { name, line } };
 		var toggle = new ToggleSwitch { AutomationId = SwitchIdPrefix + id, VerticalOptions = LayoutOptions.Center };
@@ -213,7 +222,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 			Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb(CardEdge)), Offset = new Point(0, 3), Radius = 0, Opacity = 1 },
 			Content = column,
 		};
-		return new Card(frame, icon, name, toggle, pill);
+		return new Card(frame, icon, name, line, toggle, pill);
 	}
 
 	// "Make default" / "Default" / "Turned off": a real button named by its words, with the dot and the words drawn over it.
@@ -276,5 +285,5 @@ internal sealed class LockWaysControl : VerticalStackLayout
 
 	private sealed record PillParts(Button Button, Border Fill, Border Dot, Label Words, Grid Host);
 
-	private sealed record Card(Border Frame, IconView Icon, Label Name, ToggleSwitch Switch, PillParts Pill);
+	private sealed record Card(Border Frame, IconView Icon, Label Name, Label Sub, ToggleSwitch Switch, PillParts Pill);
 }

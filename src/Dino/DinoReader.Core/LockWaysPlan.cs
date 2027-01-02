@@ -74,6 +74,19 @@ public static class LockWaysPlan
     /// <summary>Whether "Change passcode" shows: only when the passcode is on.</summary>
     public static bool ChangePasscodeShown(LockWays ways) => ways.IsOn(LockWay.Passcode);
 
+    /// <summary>Whether the face card's line speaks of signing in to a computer, not unlocking a phone: only for Windows Hello.</summary>
+    public static bool FaceLineIsComputer(BiometricName name) => name == BiometricName.WindowsHello;
+
+    /// <summary>
+    /// A card's name as drawn: on a right-to-left app language the name is wrapped in a right-to-left isolate, so a Latin name ("Windows Hello", "Face ID") still reads left to right
+    /// but sits at the start (right) edge like the card's other text; otherwise unchanged.
+    /// </summary>
+    public static string NameShown(string name, bool appRightToLeft) => appRightToLeft ? RightToLeftIsolate + name + PopIsolate : name;
+
+    public const string RightToLeftIsolate = "\u2067";
+
+    public const string PopIsolate = "\u2069";
+
     private static LockWayCard Card(LockWays ways, LockWay way)
     {
         bool on = ways.IsOn(way);

@@ -447,14 +447,18 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - `src/Dino/DinoReader.App/Lock/LockWaysSession.cs:176` `AskFaceAsync`: a failed or cancelled phone box gives no message and no count (reviews/s826e-high.md #5)
 - `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs:42` if the Make a passcode modal raises `OnAppearing`/`OnDisappearing` on the Settings tab, one visit counts `lock_ways_page` `left` then `shown` again (reviews/s826e-high.md #6)
 - `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs:394` the page, row and event wiring are tested by source text, not behaviour (reviews/s826e-high.md #7)
-- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs:131` the `#if WINDOWS` name with "on" or "off" is tested only as source text, and a check that finds the switch by its name sees the suffix (reviews/s826e-medium.md #1)
 - `src/Dino/DinoReader.App/Lock/LockWaysSession.cs:282` `Commit`: "the passcode way is on" stands for "a passcode exists"; it could drift if a later part lets the way be on with no stored code (reviews/s826e-medium.md #2)
-- `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays.resx:21` `LockWays_FaceSub` says "Quick, the way you unlock your phone" under Windows Hello too, in every language (device run 2027-01-02)
-- `src/Dino/DinoReader.App/ToggleSwitch.cs:96` on Windows a disabled switch reads as enabled to UI Automation and shows as a Pane with no toggle action (device run 2027-01-02)
-- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs:110` `Show`: in Persian the "Windows Hello" card title sits left while its other text is right; Persian Settings rows are also not mirrored on Windows (all rows, likely older) (device run 2027-01-02)
+- Persian Settings rows are not mirrored on Windows (all rows, likely older; the Windows Hello card title itself is fixed, see the follow-up below) (device run 2027-01-02)
 - `src/Dino/DinoReader.App/SettingsPage.cs:61` on Android the Settings page turns Sand after returning from the passcode screen; this is the page's existing design, while the board shows cream (device run 2027-01-02)
 
+#### Follow-up (feat/s826e2, PR #3127): three faults of the Windows check, fixed
+- [x] **F1.** The face card's line under Windows Hello says "Quick, the way you sign in to this computer" (`LockWays_FaceSubComputer`, all 22 language files; `LockWaysPlan.FaceLineIsComputer`); the line is set in `Show`, so it follows the name once the phone has been asked. No other `LockWays_*` string shown on Windows says "phone" (the warnings that do are used only for Face ID, Touch ID and Face or fingerprint).
+- [x] **F2.** A disabled switch on Windows: `ToggleSwitchHandler.windows.cs` gives the switch a panel whose UI Automation peer is a toggle button (on or off, enabled from the switch's own `IsEnabled`, Toggle turns it, never when disabled); registered for `ToggleSwitch` in `MauiProgram.cs`, so the Settings rows get it too. The "on or off" added to the switch's name on Windows is dropped. The MAUI source (`ContentPanel`, `BorderHandler`) was read from GitHub; context7 was not reachable in the cloud session, so the WinUI peer signatures are from memory and are the first thing the PC build proves.
+- [x] **F3.** The card name is wrapped in a right-to-left isolate and takes the app language's direction (`LockWaysPlan.NameShown`), so "Windows Hello", "Face ID" and "Touch ID" read left to right but sit on the reading side of a Persian or Arabic page. The sub line, the pill words and the warning are unchanged (the warning is part G's).
+- The Windows check `dino-lock-settings.ps1` asserts the last switch is disabled through UI Automation, that pressing it leaves it On (TogglePattern), the new Windows Hello line and the isolated title; `LastSwitchUiaEnabled` is gone. UI Automation gives both lines the same bounds, so the side of the title is a picture check. First run is the PC's.
+
 #### Not yet verified
+- [session] Follow-up F2/F3: the Windows Release build of `ToggleSwitchHandler.windows.cs` and `dino-lock-settings` on the VM (not compiled in the cloud session).
 - [phone] Part E: `lock-settings` and `lock-settings-fa` on the S21 (passed on an Android emulator only).
 - [session] Part E: `lock-settings` and `lock-settings-fa` on the iPhone simulator: rerun pending (#205 and #206).
 - [session] Part E: the contact sheet of every platform against the boards LockSettings, Settings and PassMake is not recorded as done.

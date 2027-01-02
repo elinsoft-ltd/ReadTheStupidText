@@ -23,6 +23,7 @@ public static partial class AppResources
 	public static string LockWays_Intro => GetFrom(LockWaysSet);
 	public static string LockWays_SumName => GetFrom(LockWaysSet);
 	public static string LockWays_FaceSub => GetFrom(LockWaysSet);
+	public static string LockWays_FaceSubComputer => GetFrom(LockWaysSet);
 	public static string LockWays_PasscodeSub => GetFrom(LockWaysSet);
 	public static string LockWays_SumSub => GetFrom(LockWaysSet);
 	public static string LockWays_Default => GetFrom(LockWaysSet);
@@ -60,9 +61,9 @@ public static partial class AppResources
 	};
 
 	/// <summary>The words under a way's name on its card.</summary>
-	public static string LockWaySub(LockWay way) => way switch
+	public static string LockWaySub(LockWay way, BiometricName name) => way switch
 	{
-		LockWay.Face => LockWays_FaceSub,
+		LockWay.Face => LockWaysPlan.FaceLineIsComputer(name) ? LockWays_FaceSubComputer : LockWays_FaceSub,
 		LockWay.Passcode => LockWays_PasscodeSub,
 		_ => LockWays_SumSub,
 	};

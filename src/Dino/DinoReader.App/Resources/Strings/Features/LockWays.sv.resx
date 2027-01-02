@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Så öppnar du butiken, inställningarna och inspelningen.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Håll nere och en summa</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Snabbt, så som du låser upp telefonen</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Snabbt, så som du loggar in på den här datorn</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>En kod av siffror som bara vuxna känner till</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Håll nere i 1 sekund och svara sedan på en liten summa</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Standard</value></data>

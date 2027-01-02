@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Come apri il negozio, le impostazioni e la registrazione.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Tieni premuto e una somma</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Veloce, come quando sblocchi il telefono</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Veloce, come quando accedi a questo computer</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un codice di numeri che solo gli adulti conoscono</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Tieni premuto per 1 secondo, poi rispondi a una piccola somma</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Predefinito</value></data>

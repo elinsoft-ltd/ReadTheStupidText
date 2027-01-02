@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>كيف تفتح المتجر والإعدادات والتسجيل.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>الضغط مطولًا ثم مسألة جمع</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>سريع، بالطريقة نفسها التي تفتح بها هاتفك</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>سريع، بالطريقة نفسها التي تسجّل بها الدخول إلى هذا الكمبيوتر</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>رمز من أرقام لا يعرفه إلا الكبار</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>اضغط مطولًا ثانية واحدة ثم أجب عن مسألة جمع بسيطة</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>الافتراضي</value></data>

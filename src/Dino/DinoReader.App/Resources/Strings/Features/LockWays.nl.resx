@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Zo open je de winkel, de instellingen en het opnemen.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Ingedrukt houden en een som</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Snel, zoals je je telefoon ontgrendelt</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Snel, zoals je op deze computer inlogt</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Een cijfercode die alleen volwassenen kennen</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Houd 1 seconde ingedrukt en beantwoord een kleine som</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Standaard</value></data>

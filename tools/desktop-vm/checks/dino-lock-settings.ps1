@@ -18,9 +18,11 @@ function ConvertFrom-Utf8Base64 {
 
 # Title = LockWays_Title; Language, Native, Locked, Unlocked as in dino-lock-ways.ps1.
 $Texts = @{
-    en = @{ Title = 'Grown-up lock'; Language = 'Language'; Native = 'English'; Locked = 'Locked. Tap to unlock.'; Unlocked = 'Unlocked. Tap to lock.'; On = 'On' }
+    en = @{ Title = 'Grown-up lock'; Language = 'Language'; Native = 'English'; Locked = 'Locked. Tap to unlock.'; Unlocked = 'Unlocked. Tap to lock.'; On = 'On'; HelloLine = 'Quick, the way you sign in to this computer'; HelloTitle = 'Windows Hello' }
     fa = @{
         On = ConvertFrom-Utf8Base64 '2LHZiNi02YY='
+        HelloLine = ConvertFrom-Utf8Base64 '2LPYsduM2LnYjCDZh9mF2KfZhuKAjNi32YjYsSDaqdmHINmI2KfYsdivINin24zZhiDYsdin24zYp9mG2Ycg2YXbjOKAjNi02YjbjNiv'
+        HelloTitle = ([string][char]0x2067 + 'Windows Hello' + [char]0x2069)   # the name in a right-to-left isolate (LockWaysPlan.NameShown)
         Title = ConvertFrom-Utf8Base64 '2YLZgdmEINio2LLYsdqv2LPYp9mE'
         Language = ConvertFrom-Utf8Base64 '2LLYqNin2YY='
         Native = ConvertFrom-Utf8Base64 '2YHYp9ix2LPbjA=='
@@ -52,6 +54,15 @@ function Wait-Enabled {
         $e = Find-UiaVisibleById (Get-DinoWindow) $Id
         $e -and ($e.Current.IsEnabled -eq $Enabled)
     } 15 $Failure | Out-Null
+}
+
+function Get-SwitchToggleState {
+    # The switch's on or off as Windows UI Automation reports it (TogglePattern): 'On', 'Off', or 'none' when the switch has no toggle.
+    param([string] $Id)
+    $e = Wait-VisibleId $Id 5 "FAIL no switch $Id"
+    $pattern = $null
+    if (-not $e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { return 'none' }
+    return [string]$pattern.Current.ToggleState
 }
 
 function Focus-DinoWindow {
@@ -171,18 +182,20 @@ function Test-LockPage {
     # A card is a Border, which Windows UI Automation does not expose: its switch stands for it.
     foreach ($id in 'LockWaysSwitch_face', 'LockWaysSwitch_passcode', 'LockWaysSwitch_sum') { Wait-VisibleId $id 5 "FAIL $id is not on the page" | Out-Null }
     Wait-VisibleId 'LockWaysChangePasscode' 5 'FAIL Change passcode is not shown while the passcode is on' | Out-Null
+    # Slice 826 part E follow-up: the face card speaks of this computer, never of a phone; its title is the name in a right-to-left isolate on a right-to-left page (a Latin name then sits on the reading side; UI Automation gives the same bounds to both lines, so the side itself is a picture check).
+    if (-not (Wait-Until { Find-UiaExact (Get-DinoWindow) $t.HelloLine } 5 "FAIL the Windows Hello card does not say '$($t.HelloLine)'")) { throw 'FAIL no Windows Hello line' }
+    if (-not (Wait-Until { Find-UiaExact (Get-DinoWindow) $t.HelloTitle } 5 'FAIL the Windows Hello card title is not drawn for this page direction')) { throw 'FAIL no Windows Hello title' }
     Save-Shot 'lock-ways'
     # The ways start as the passcode and the sum. Passcode off: its switch, then Change passcode goes and the hold and the sum is the last way on, so its switch is disabled.
     Click-Id 'LockWaysSwitch_passcode' 'FAIL no passcode switch'
     Wait-NoId 'LockWaysChangePasscode' 10 'FAIL Change passcode stayed after the passcode was turned off'
-    # The switch is a MAUI Border: Windows UI Automation reports it enabled even when the app disabled it, so the last one is pressed and must stay on.
+    # The switch reports its state to Windows UI Automation (a toggle peer): the last one left on is disabled, and pressing it (a screen reader's Toggle) leaves it on.
     Start-Sleep -Seconds 1
     Save-Shot 'lock-ways-last'
-    $script:LastSwitchUiaEnabled = (Wait-VisibleId 'LockWaysSwitch_sum' 5 'FAIL no sum switch').Current.IsEnabled
-    Click-Id 'LockWaysSwitch_sum' 'FAIL no sum switch'
+    Wait-Enabled 'LockWaysSwitch_sum' $false 'FAIL the last switch left on is not reported as disabled'
+    try { Invoke-Uia (Wait-VisibleId 'LockWaysSwitch_sum' 5 'FAIL no sum switch') } catch { }   # a disabled element may refuse the call
     Start-Sleep -Seconds 2
-    $last = (Wait-VisibleId 'LockWaysSwitch_sum' 5 'FAIL no sum switch').Current.Name
-    if ($last -notlike "*, $($t.On)") { throw "FAIL pressing the last switch left on turned it off: '$last'" }
+    if ((Get-SwitchToggleState 'LockWaysSwitch_sum') -ne 'On') { throw 'FAIL pressing the last switch left on turned it off' }
     # Passcode on again: Make a passcode opens, Skip leaves it off.
     Click-Id 'LockWaysSwitch_passcode' 'FAIL no passcode switch'
     Wait-VisibleId 'PasscodeTitle' 15 'FAIL Make a passcode did not open' | Out-Null

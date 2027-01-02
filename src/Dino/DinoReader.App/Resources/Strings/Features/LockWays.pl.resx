@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Jak otwierasz sklep, ustawienia i nagrywanie.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Przytrzymanie i dodawanie</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Szybko, tak jak odblokowujesz telefon</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Szybko, tak jak logujesz się na tym komputerze</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Kod z cyfr, który znają tylko dorośli</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Przytrzymaj przez 1 sekundę, a potem rozwiąż proste dodawanie</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Domyślny</value></data>

@@ -477,7 +477,7 @@ public sealed class LockWaysControlTests
     {
         string[] keys =
         [
-            "LockWays_Title", "LockWays_Intro", "LockWays_SumName", "LockWays_FaceSub", "LockWays_PasscodeSub", "LockWays_SumSub", "LockWays_Default", "LockWays_MakeDefault", "LockWays_TurnedOff", "LockWays_Change",
+            "LockWays_Title", "LockWays_Intro", "LockWays_SumName", "LockWays_FaceSub", "LockWays_FaceSubComputer", "LockWays_PasscodeSub", "LockWays_SumSub", "LockWays_Default", "LockWays_MakeDefault", "LockWays_TurnedOff", "LockWays_Change",
             "LockWays_WarnFace", "LockWays_WarnFinger", "LockWays_WarnEither", "LockWays_WarnHello", "LockWays_Allow", "LockWays_MakeDefaultFor", "LockWays_DefaultFor", "LockWays_Working",
         ];
         string folder = Path.Combine(App, "Resources", "Strings", "Features");
@@ -496,5 +496,81 @@ public sealed class LockWaysControlTests
         string control = File.ReadAllText(Path.Combine(App, "Lock", "LockWaysControl.cs"));
         Assert.Contains("FlowDirection = UiFlow.Screen;", control); // the layout never mirrors (Decision 100)
         Assert.Contains("UiFlow.ForText(", control); // each text takes its direction from itself
+    }
+
+    [Theory]
+    [InlineData(BiometricName.WindowsHello, true)]
+    [InlineData(BiometricName.FaceId, false)]
+    [InlineData(BiometricName.TouchId, false)]
+    [InlineData(BiometricName.OpticId, false)]
+    [InlineData(BiometricName.FaceOrFingerprint, false)]
+    [InlineData(BiometricName.None, false)]
+    public void The_face_line_speaks_of_a_computer_only_for_Windows_Hello(BiometricName name, bool computer)
+    {
+        Assert.Equal(computer, LockWaysPlan.FaceLineIsComputer(name));
+    }
+
+    [Fact]
+    public void The_face_line_is_chosen_by_name_and_set_again_on_every_refresh()
+    {
+        string words = Read("src", "Dino", "DinoReader.App", "Resources", "Strings", "AppResources.LockWays.cs");
+        Assert.Contains("LockWaysPlan.FaceLineIsComputer(name) ? LockWays_FaceSubComputer : LockWays_FaceSub", words);
+        string control = File.ReadAllText(Path.Combine(App, "Lock", "LockWaysControl.cs"));
+        Assert.Contains("ShowSub(views.Sub, card.Way, name);", control); // the name is known only after the phone was asked: Show runs on every Refresh
+    }
+
+    [Fact]
+    public void Every_language_words_the_computer_line_in_its_own_language()
+    {
+        string folder = Path.Combine(App, "Resources", "Strings", "Features");
+        string Value(string file, string key) => Regex.Match(File.ReadAllText(file), $"name=\"{key}\"[^>]*><value>(.*?)</value>", RegexOptions.Singleline).Groups[1].Value;
+        string english = Value(Path.Combine(folder, "LockWays.resx"), "LockWays_FaceSubComputer");
+        Assert.Equal("Quick, the way you sign in to this computer", english);
+        foreach (string code in UiLanguage.Supported.Where(code => code != "en"))
+        {
+            string file = Path.Combine(folder, $"LockWays.{code}.resx");
+            string line = Value(file, "LockWays_FaceSubComputer");
+            Assert.NotEmpty(line);
+            Assert.NotEqual(english, line);
+            Assert.NotEqual(Value(file, "LockWays_FaceSub"), line); // not the phone line
+        }
+    }
+
+    [Fact]
+    public void The_Windows_switch_reports_on_off_and_enabled_as_a_toggle()
+    {
+        string peer = File.ReadAllText(Path.Combine(App, "ToggleSwitchHandler.windows.cs"));
+        Assert.Contains("IToggleProvider", peer);
+        Assert.Contains("PatternInterface.Toggle", peer);
+        Assert.Contains("ToggleState => panel.Owner.IsOn ? ToggleState.On : ToggleState.Off", peer);
+        Assert.Contains("IsEnabledCore() => panel.Owner.IsEnabled", peer);
+        Assert.Matches(@"public void Toggle\(\)\s*\{\s*if \(panel\.Owner\.IsEnabled\)", peer); // a screen reader never turns a disabled switch
+        Assert.Contains("AutomationControlType.Button", peer);
+        string program = File.ReadAllText(Path.Combine(App, "MauiProgram.cs"));
+        Assert.Contains("AddHandler<ToggleSwitch, ToggleSwitchHandler>()", program);
+        string toggle = File.ReadAllText(Path.Combine(App, "ToggleSwitch.cs"));
+        Assert.Contains("ToggleSwitchHandler.Announce(this)", toggle);
+        Assert.Contains("SemanticProperties.SetDescription(this, _accessibleName)", toggle); // the name stays
+        string control = File.ReadAllText(Path.Combine(App, "Lock", "LockWaysControl.cs"));
+        Assert.DoesNotContain("SettingsRows.OnOff(card.On)", control); // the name no longer says on or off twice
+    }
+
+    [Theory]
+    [InlineData("Windows Hello", true, "\u2067Windows Hello\u2069")]
+    [InlineData("Face ID", true, "\u2067Face ID\u2069")]
+    [InlineData("Windows Hello", false, "Windows Hello")]
+    public void A_latin_card_name_sits_on_the_reading_side_of_a_right_to_left_page(string name, bool rightToLeft, string shown)
+    {
+        Assert.Equal(shown, LockWaysPlan.NameShown(name, rightToLeft));
+    }
+
+    [Fact]
+    public void The_card_name_takes_the_app_language_direction_not_its_own_first_letter()
+    {
+        string control = File.ReadAllText(Path.Combine(App, "Lock", "LockWaysControl.cs"));
+        Assert.Contains("views.Name.FlowDirection = UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;", control);
+        Assert.DoesNotContain("views.Name.FlowDirection = UiFlow.ForText(title)", control);
+        Assert.Contains("LockWaysPlan.NameShown(title, UiCulture.IsRightToLeft)", control);
+        Assert.True(UiLanguage.IsRightToLeft("fa") && UiLanguage.IsRightToLeft("ar")); // the right-to-left languages the app has
     }
 }

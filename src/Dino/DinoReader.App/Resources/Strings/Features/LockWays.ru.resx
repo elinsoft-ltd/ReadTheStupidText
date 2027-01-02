@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Как вы открываете магазин, настройки и запись.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Удержание и сумма</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Быстро, как при разблокировке телефона</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Быстро, как при входе на этот компьютер</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Код из цифр, который знают только взрослые</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Удерживайте 1 секунду, затем решите небольшой пример на сложение</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>По умолчанию</value></data>

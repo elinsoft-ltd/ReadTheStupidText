@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Як ви відкриваєте магазин, налаштування та запис.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Утримання і сума</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Швидко, як під час розблокування телефона</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Швидко, як під час входу на цей комп’ютер</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Код із цифр, який знають лише дорослі</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Утримуйте 1 секунду, а потім розв’яжіть невеликий приклад на додавання</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Типовий</value></data>

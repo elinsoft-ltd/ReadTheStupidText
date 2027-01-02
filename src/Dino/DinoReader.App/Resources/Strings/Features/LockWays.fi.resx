@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Näin avaat kaupan, asetukset ja äänityksen.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Pito ja laskutehtävä</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Nopea, samalla tavalla kuin avaat puhelimesi</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Nopea, samalla tavalla kuin kirjaudut tälle tietokoneelle</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Numerokoodi, jonka vain aikuiset tietävät</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Pidä pohjassa 1 sekunti ja ratkaise pieni laskutehtävä</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Oletus</value></data>

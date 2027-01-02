@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Como você abre a loja, os ajustes e a gravação.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Segurar e uma soma</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Rápido, do jeito que você desbloqueia o celular</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Rápido, do jeito que você entra neste computador</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Um código de números que só os adultos sabem</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Segure por 1 segundo e responda a uma soma simples</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Padrão</value></data>

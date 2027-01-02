@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>आप स्टोर, सेटिंग और रिकॉर्डिंग कैसे खोलते हैं।</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>दबाए रखें और एक जोड़</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>तेज़, वैसे ही जैसे आप अपना फ़ोन खोलते हैं</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>तेज़, वैसे ही जैसे आप इस कंप्यूटर में साइन इन करते हैं</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>अंकों का एक कोड, जो सिर्फ़ बड़े जानते हैं</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>1 सेकंड दबाए रखें, फिर एक छोटा जोड़ हल करें</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>डिफ़ॉल्ट</value></data>

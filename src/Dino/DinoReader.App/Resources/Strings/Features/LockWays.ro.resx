@@ -17,6 +17,7 @@
   <data name="LockWays_Intro" xml:space="preserve"><value>Cum deschizi magazinul, setările și înregistrarea.</value></data>
   <data name="LockWays_SumName" xml:space="preserve"><value>Ține apăsat și o adunare</value></data>
   <data name="LockWays_FaceSub" xml:space="preserve"><value>Rapid, ca atunci când îți deblochezi telefonul</value></data>
+  <data name="LockWays_FaceSubComputer" xml:space="preserve"><value>Rapid, ca atunci când te conectezi la acest computer</value></data>
   <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un cod din cifre pe care îl știu doar adulții</value></data>
   <data name="LockWays_SumSub" xml:space="preserve"><value>Ține apăsat 1 secundă, apoi rezolvă o adunare simplă</value></data>
   <data name="LockWays_Default" xml:space="preserve"><value>Implicit</value></data>
