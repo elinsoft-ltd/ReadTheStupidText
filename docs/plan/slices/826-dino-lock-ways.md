@@ -376,6 +376,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 *From review:* the three important findings of the first pass were fixed and the second pass found no important one; the small ones are listed under *Small review findings (not fixed)*.
 - review read: reviews/826d-high.md findings 5/5 "The 5-second silent-box fallback assumes the Hello box blocks presses (unconfirmed)."
 - review read: reviews/826d-medium.md findings 5/5 "A box that never answers keeps the visit guard (the known remainder)."
+- review read: reviews/826d-device.md findings 2/2 "Closing on leave now waits for the gate's push before popping grown-up pages."
+- third review: the fixes from the device checks and GitHub runs changed code after the check pass (reviews/826d-device.md: no important finding).
 - Applied #1, #2, #3 (`reviews/826d-high.md`, fixer report: its Outcome section; commit 13b0a60f4, checked by `reviews/826d-medium.md`): an interrupted or locked-out phone box no longer offers the sum, and the 5-second fallback is gone, which also ends the lost lock on leaving the app.
 
 #### Small review findings (not fixed)
@@ -386,6 +388,8 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - `src/Dino/DinoReader.App/GatePage.Ways.cs:390` a locked-out or interrupted "Forgot the passcode?" box is counted `passcode_forgot` `cancelled`; the catalogue row now says so (reviews/826d-medium.md #3)
 - `src/Dino/DinoReader.Core/DeviceUnlock.cs:180` Windows `DeviceBusy` counts as a box that cannot be shown, so the sum is offered (reviews/826d-medium.md #4)
 - `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:102` an ask that starts after the activity saved its state answers Error, which on the phone-code screen offers the sum (reviews/826d-medium.md #5)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:174` a rebuild of the way buttons (a window resize mid-entry) keeps `_focusWalked`, so Enter may press a button on Windows (reviews/826d-device.md #1)
+- `src/Dino/DinoReader.App/App.xaml.cs:758` closing on leave waits for the lock's push before popping the grown-up pages; kids' mode is already left (reviews/826d-device.md #2)
 
 #### Not yet verified
 - [owner] Part D: the passcode's Keychain write on a real iPhone (the simulator uses a simulator-only entitlement).
