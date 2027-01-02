@@ -11,7 +11,7 @@ public class LocalizedUiLatinStartTests
     private static readonly HashSet<string> Directed =
     [
         "Close_Question", "SonosLink_Body", "SonosPlus_Offer", "SonosPlus_DaysLeft", "SonosPlus_DayLeft", "SonosPlus_Reconnect",
-        "Language_Subtitle", // no code reads it (checked below); whoever shows it directs it
+        "Language_Subtitle", // no code reads it (checked by hand on 2027-01-02); whoever shows it directs it
     ];
 
     // A bare name or key label (a single run, no sentence) or a data map: nothing to reorder.
@@ -44,16 +44,6 @@ public class LocalizedUiLatinStartTests
             Assert.Matches($@"{key}\b", sonos + App("SonosLinkPage.xaml"));
     }
 
-    [Fact]
-    public void No_code_reads_the_unused_language_subtitle()
-    {
-        string folder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App");
-        var readers = Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories)
-            .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml")) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
-            .Where(f => !Path.GetFileName(f).Equals("AppResources.cs") && File.ReadAllText(f).Contains("Language_Subtitle"));
-        Assert.Empty(readers);
-    }
-
     private static string App(params string[] path) =>
         File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");
 
@@ -61,7 +51,7 @@ public class LocalizedUiLatinStartTests
     {
         string folder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings");
         var files = new List<string> { Path.Combine(folder, $"AppResources.{language}.resx") };
-        files.AddRange(Directory.GetFiles(Path.Combine(folder, "Features"), $"*.{language}.resx"));
+        files.AddRange(LocalizedUiCountWordsTests.FeatureSets.Select(set => Path.Combine(folder, "Features", $"{set}.{language}.resx")).Where(File.Exists));
         var all = new Dictionary<string, string>();
         foreach (string file in files)
             foreach (XElement data in XDocument.Load(file).Descendants("data"))

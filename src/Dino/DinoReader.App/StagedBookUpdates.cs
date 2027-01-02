@@ -77,6 +77,7 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 			StagedReaders.Write(target, audio); // before the package takes its name, so it is never there without them
 		}
 
+		ReportedFailures.Delete(target); // Slice 838 part E: a package staged afresh, even of the same version, counts a failure again
 		File.Move(part, target, overwrite: true);
 		if (highRes || standard)
 		{
@@ -87,6 +88,7 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 		{
 			File.Delete(older);
 			StagedReaders.Delete(older);
+			ReportedFailures.Delete(older);
 		}
 	}
 

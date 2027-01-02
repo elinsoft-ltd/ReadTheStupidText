@@ -38,3 +38,12 @@ Parts C and D rest on a cause read from code, not proven (likely). C is seen on 
 - Arabic, Farsi, Polish, Romanian and Japanese sentence of F are machine-written plain translations; a native read is not done.
 
 ## Review
+
+Review 1 (`/root/reviews/s838-1-high.md`, findings posted on PR #3121): important #1 (the `.failed` marker outlived a package staged afresh) fixed in `StagedBookUpdates.Stage` (marker deleted before the move, and for the older packages it replaces; that also closed small #2) with a source test. Small, not fixed:
+
+- The new Sonos sentence also shows above "See plans" and "Try again" (`SonosLinkPage.xaml.cs` around line 345), not only above Connect.
+- `OnboardingShell.AskForMeasureAfterPass` does nothing, and never asks again, when `Dispatcher` is null (not attached yet).
+- `SonosPlus.ro.resx` `SonosPlus_DaysLeft` now has two colons ("Dino Plus: zile rămase: {0}, până pe {1}").
+- The Polish and Japanese sentences of F are clumsy; a native read is not done.
+- A null tooltip text on Windows is unconfirmed (see *Not yet verified*); if it shows an empty box, use `ClearValue`.
+- The test that nothing reads the unused `Language_Subtitle` was dropped (a folder-listing test needs an entry in the test picker's `scan-tests-picked.test.mjs`, outside this slice's Touches); a hand check of 2027-01-02 found no reader.

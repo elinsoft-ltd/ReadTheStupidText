@@ -28,6 +28,13 @@ public class LocalizedUiCountWordsTests
     // A count followed by a word of three or more letters that does not end in a dot.
     private static readonly Regex NounAfter = new(@"\{(\d)\}\s+(?!\p{L}{1,2}(?!\p{L}))(?!din(?!\p{L}))(?!\p{L}+\.)\p{L}", RegexOptions.Compiled); // "din" is Romanian "of" ({0} din {1})
 
+    // The feature string sets (Features/<set>.<lang>.resx), named here and not listed from the folder.
+    internal static readonly string[] FeatureSets =
+    [
+        "BackgroundDownloads", "BookPage", "ChangesMessage", "DinoPlus", "Gate", "LockWays", "Music", "NewBooksPush", "OnboardingWide", "PaidShelf",
+        "Playlists", "Preview", "RateReminder", "RecordLines", "SonosPlus", "StoreHome", "StoreSearch", "Tour", "TourWide", "TrialReminder",
+    ];
+
     private static Dictionary<string, int> Keys(int placeholder, params string[] keys) => keys.ToDictionary(k => k, _ => placeholder);
 
     [Fact]
@@ -58,7 +65,7 @@ public class LocalizedUiCountWordsTests
     {
         string folder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings");
         var files = new List<string> { Path.Combine(folder, $"AppResources.{language}.resx") };
-        files.AddRange(Directory.GetFiles(Path.Combine(folder, "Features"), $"*.{language}.resx"));
+        files.AddRange(FeatureSets.Select(set => Path.Combine(folder, "Features", $"{set}.{language}.resx")).Where(File.Exists));
         var all = new Dictionary<string, string>();
         foreach (string file in files)
             foreach (XElement data in XDocument.Load(file).Descendants("data"))

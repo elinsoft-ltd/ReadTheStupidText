@@ -69,7 +69,13 @@ public sealed partial class SonosLinkWiringTests
         Assert.True(tail.IndexOf("ClaimFirst", StringComparison.Ordinal) < tail.IndexOf("ReportApply(entry, BookUpdateResult.Failed)", StringComparison.Ordinal));
         Assert.Contains("DinoFallbacks.Report(FallbackArea.Store, FallbackReason.UpdateCheckFailed);", tail); // the fallback line stays
 
-        string delete = Body(source, "private static void DeleteEntry(Entry entry)");
+        string stage = source[source.IndexOf("File.Copy(file, part, overwrite: true);", StringComparison.Ordinal)..];
+        stage = stage[..stage.IndexOf("/// <summary>Slice 641", StringComparison.Ordinal)];
+        Assert.True(stage.IndexOf("ReportedFailures.Delete(target);", StringComparison.Ordinal) is > 0 and var before
+            && before < stage.IndexOf("File.Move(part, target, overwrite: true);", StringComparison.Ordinal)); // review 1: a package staged afresh takes the old marker away
+        Assert.Contains("ReportedFailures.Delete(older);", stage);
+
+        string delete = Body(source,"private static void DeleteEntry(Entry entry)");
         Assert.True(delete.IndexOf("ReportedFailures.Delete(entry.Path);", StringComparison.Ordinal) is > 0 and var at
             && at < delete.IndexOf("Directory.EnumerateFileSystemEntries(folder)", StringComparison.Ordinal));
     }
@@ -95,11 +101,11 @@ public sealed partial class SonosLinkWiringTests
     public void Every_language_has_the_sonos_own_request_sentence_and_the_english_one_is_as_briefed()
     {
         string folder = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features");
-        string[] files = Directory.GetFiles(folder, "SonosPlus*.resx");
-        Assert.Equal(22, files.Length);
-        foreach (string file in files)
+        string[] languages = ["ar", "da", "de", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
+        Assert.Equal(21, languages.Length); // the 22 files are these and the neutral one
+        foreach (string file in languages.Select(code => $"SonosPlus.{code}.resx").Append("SonosPlus.resx"))
         {
-            Assert.Contains("name=\"SonosPlus_OwnSonos\"", File.ReadAllText(file));
+            Assert.Contains("name=\"SonosPlus_OwnSonos\"", File.ReadAllText(Path.Combine(folder, file)));
         }
 
         Assert.Contains("<value>Only connect if you asked for this yourself, just now, in your own Sonos app.</value>", File.ReadAllText(Path.Combine(folder, "SonosPlus.resx")));
