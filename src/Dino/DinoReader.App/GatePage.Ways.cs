@@ -177,7 +177,21 @@ public partial class GatePage
 		Fill(SheetWay, !shape.Card && _wayScreen ? WayScreen(look) : null);
 		Fill(CardOthers, shape.Card && !_questionStep ? Buttons(look) : null);
 		Fill(SheetOthers, !shape.Card && !_questionStep ? Buttons(look) : null);
+		MeasureAgain();
 	}
+
+	// Slice 826 part D (seen on the iPhone): the first way can be filled from OnSizeAllocated, in the middle of a layout pass that already measured the page without it. The sheet then kept that height and drew
+	// the new parts on top of each other. So every switch between the lock's screens measures again, once the current pass is over: each swapped part and everything above it up to the page.
+	private void MeasureAgain() => Dispatcher.Dispatch(() =>
+	{
+		foreach (View part in new View[] { HoldStep, QuestionStep, SheetWay, SheetOthers, CardBody, CardWay, CardOthers })
+		{
+			for (Element? element = part; element is View view; element = view.Parent)
+			{
+				((IView)view).InvalidateMeasure();
+			}
+		}
+	});
 
 	private void Fill(ContentView host, View? content)
 	{
@@ -578,6 +592,7 @@ public partial class GatePage
 	private void ShowPasscodeLine()
 	{
 		_passcode?.Refresh();
+		MeasureAgain(); // the wrong or wait line can take two lines
 		if (_typing.Line != PasscodeLine.Empty)
 		{
 			ReadOut(PasscodeEnterView.Words(_typing));

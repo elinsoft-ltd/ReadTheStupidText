@@ -122,6 +122,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		{
 			PlaceCardBody();
 		}
+
+		MeasureAgain(); // hold and sum swap here, and every door change passes here (GatePage.Ways.cs)
 	}
 
 	// Slice 235 part B (mock Batch 46 frames 158a and 158b): at a desktop window the hold step says the Space bar works too and the question step says to type the answer, then Enter.
