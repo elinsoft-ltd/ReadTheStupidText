@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*In progress: part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A, B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part B built on 2027-01-02 (PR #3056, not merged), not yet fully verified; part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
@@ -135,18 +135,84 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 
 **B. The Dino passcode: stored safely, made and typed**
 
-*In progress (claimed).*
+*Built 2027-01-02 on PR #3056, not merged; ready to merge, not yet fully verified (see below).*
+
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `src/Dino/DinoReader.Core/PasscodeUsage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeUsageCounter.cs` (new) (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.LockWays.cs` (new) (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/PasscodeUsageTests.cs` (new), `docs/analytics/events/slice-826b.md` (new), `worker/events/dino.ts` (under 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `src/Dino/DinoReader.App/Platforms/Windows/FullShelfRequest.cs` (under 20 lines), `.maestro/dino/passcode-make.yaml` (new), `tools/desktop-vm/checks/dino-passcode.ps1` (new), `tools/emulator/screenshot-frames.json` (under 20 lines), `.claude/test-map.json` (generated)
-**Not built by this part, claimed by other open pull requests (cloud batch 1):** `worker/events/dino.ts` (PR 3040) needs `passcode_set` and `passcode_wait` (see `docs/analytics/events/slice-826b.md`), `src/Dino/DinoReader.App/UiUsage.cs` (PR 3046) and `src/Dino/DinoReader.Core/UsageEvent.cs` (PR 3040) are not needed (the events go through `PasscodeUsageCounter`), `src/Dino/DinoReader.App/MauiProgram.cs` (PR 3058) is not needed (the Debug hook is chained from `App.xaml.cs`).
 **Waits for:** none
 
 - [x] **B1.** Tests first: 4 numbers typed twice, a mismatch starts again ("The two didn't match. Start again."); 5 wrong tries start a 30-second wait that is still running after a restart; the stored value is a salt and a slow hash, never the numbers; the passcode is in no backup file (the backup's allow-list), no log line and no usage event.
 - [x] **B2.** The store: salted and hashed (PBKDF2 from .NET, no new library) in SecureStorage; the wrong-try count and the wait's end time saved so a restart keeps them.
 - [x] **B3.** A reinstall starts clean: on the first run after an install, clear Dino's SecureStorage lock entries (the Keychain outlives an uninstall on iPhone); the first-run mark lives in Preferences, which an uninstall clears. Sonos's own entries keep their behaviour.
-- [x] **B4.** The "Make a passcode" page and the number pad of the boards (PassMake), with "Skip the passcode" and no step bar outside setup. A screen reader hears "1 of 4 numbers typed", never the digit; every app language; digits and direction as Slice 803. *Written, not built here (MAUI): the screenshots on Android, the iPhone simulator and Windows are not taken (Not yet verified); reached only through the Debug hook `passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]` (`Testing/DinoTestCommands.Passcode.cs`).*
+- [x] **B4.** The "Make a passcode" page and the number pad of the boards (PassMake), with "Skip the passcode" and no step bar outside setup. A screen reader hears "1 of 4 numbers typed", never the digit; every app language; digits and direction as Slice 803. *Reached only through the Debug hook `passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]` (`Testing/DinoTestCommands.Passcode.cs`).*
 - [x] **B5.** `passcode_set` (made, skipped, changed, reset; where) and `passcode_wait`, each with its test. Nothing reaches these pages yet except the Debug hook. *The app side and its tests are done; the Worker's closed list (`worker/events/dino.ts`) now takes `passcode_shown`, `passcode_set` and `passcode_wait`, tested in `worker/events-ui.test.mjs`.*
 
-*Batch 3 (cloud, fixes from the PC run):* third batch 3-3: the Make a passcode page calls `DinoFonts.ApplyBoldTree(this)` after its content is built (Android showed it regular; the subtitle stays as the board draws it) and `dino-passcode.ps1` Unlock-Shelf finds the gate ring by its name "Press and hold for 1 second" (Windows card layout id is `GateCardHoldRing`); not yet verified on the S21 and the VM. The Android compile errors are fixed (`PasscodePad.cs` null `Shadow`, the `paramref` in `PasscodeMakePage.cs`); Windows opens the page through `passcode.request` (`FullShelfRequest.cs`, hooks compiled in test-book packages, `tools/desktop-vm/checks/dino-passcode.ps1`); iOS has `.maestro/dino/passcode-make.yaml` (runs on Android too). Batch 3 resend: the two pictures `826-passcode-ios-en` and `826-passcode-ios-fa` are now listed in `tools/emulator/screenshot-frames.json` (done; no shot line is held by PR 3040 any more) (frame PassMake); `lint-flows.ps1` on `passcode-make.yaml` reports 0 findings. Small review findings (not fixed): both shots point at the English PassMake frame (the Farsi one is right-to-left and neither shows the setup step bar); the names say "ios" though the flow also runs on Android; the `mock` text differs in form from neighbouring rows. Not yet verified: the VM check and both flows have not run anywhere.
+*Built:*
+- `Passcode`, `PasscodeTries` and `PasscodeUsage` in `src/Dino/DinoReader.Core/`; `PasscodeStore`, `PasscodeMakePage`, `PasscodePad` and `PasscodeUsageCounter` in `src/Dino/DinoReader.App/Lock/`; the `LockWays` strings.
+- Events: `passcode_shown` (where), `passcode_set` (`made`, `skipped`, `changed`, `reset` or `left`, then `setup`, `update` or `settings`) and `passcode_wait`.
+- Debug hook `passcode-make`, `passcode-state` and `passcode-clear`; the Windows Release test package takes them from a `passcode.request` file.
+- Checks: `tools/desktop-vm/checks/dino-passcode.ps1` and `.maestro/dino/passcode-make.yaml` (runs on Android and the iPhone simulator).
+- Nothing a user can reach opens the page before parts D and E.
+
+*Changed while building:*
+- The events go through `PasscodeUsageCounter` and the Debug hook is chained from `App.xaml.cs`, so `UiUsage.cs`, `UsageEvent.cs` and `MauiProgram.cs` were not needed.
+- The Worker's closed list (`worker/events/dino.ts`) was held by PR 3040 in the first cloud batch and was added by this part in a later one.
+- `passcode_shown` and the `left` word were added after the first review; the `**Analytics:**` line above names neither.
+- The number keys are real buttons, and the page gives its bold text the SemiBold face after its content is built.
+- Part H's H1 and H2 are unchanged by this part.
+
+*Checked 2027-01-02:*
+- Android S21, English and Persian: the flow, mismatch, save, skip, back, restart, a reinstall clears the passcode, the screen-reader text says counts only, no digit in the log.
+- Windows VM, English and Persian: `dino-passcode` passed.
+- iPhone simulator, English and Persian: run 53264594579 passed (before the bold-text fix, commit 843689c18).
+- Pictures: `D:/ReadTheStupidText-worktrees/reviews/826-passcode-<android|windows|ios>-<en|fa>.png`.
+
+*From review:* no important finding is left open; the small ones are listed under *Small review findings (not fixed)*.
+- review read: reviews/s826b-high.md findings 9/9 "Continue and Skip can run twice"
+- review read: reviews/s826b-medium.md findings 5/5 "A passcode made after a failed first-run clean-up is wiped at the next start."
+- review read: reviews/s826b-medium-2.md findings 5/5 "The digit-leak scan matches"
+- review read: reviews/s826b-high-2.md findings 4/4 "the Batch 3 note still says the two shot lines are held by PR 3040"
+- review read: reviews/s826b-medium-3.md findings 4/4 "is unused now that"
+- review read: reviews/s826b-medium-4.md findings 3/3 "Unlock-Shelf now taps ReadingBack, not in the stated goal"
+- Applied #1 to #4 (`reviews/s826b-high.md`, fixer report: the CLOUD TRIAGE comments on PR #3056): the page is claimed once before any save, a failed write keeps the old passcode, an erase is read back, and the page counts shown and left.
+- Applied #1 (`reviews/s826b-medium.md`, same fixer report): a passcode made after a failed first-run clean-up is no longer wiped at the next start (commit 768f6ec9a).
+- The later passes (`reviews/s826b-medium-2.md`, `reviews/s826b-high-2.md`, `reviews/s826b-medium-3.md`, `reviews/s826b-medium-4.md`) found no important finding.
+
+#### Small review findings (not fixed)
+- `src/Dino/DinoReader.Core/Passcode.cs:188` `ClearAsync`, the try clear and `RecordRightAsync` drop the erase result; fix when part E builds reset (reviews/s826b-medium.md #2)
+- `src/Dino/DinoReader.Core/Passcode.cs:174` `ExistsAsync` is true for damaged text; part D decides (reviews/s826b-high.md #5)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:77` no lock on the try count; part D, before a caller exists (reviews/s826b-high.md #7)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:103` the boot clock can stretch a wait up to 30 s after a restart (reviews/s826b-high.md #6)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs:3` unused `using` (reviews/s826b-medium-3.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:271` the digit scan matches the 4 digits anywhere in the trace (reviews/s826b-medium-2.md #1)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:62` a repeated key in a `passcode.request` throws; only a hand-written file can (reviews/s826b-medium-2.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:146` the foot buttons may sit higher than on the PassMake board (reviews/s826b-high.md #8)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` a number key speaks its own digit to a screen reader when focused (reviews/s826b-high.md #9)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:97` a right try writes, removes and reads back even with no tries saved (reviews/s826b-medium.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:100` Back counts `left` before the close is known to work (reviews/s826b-medium.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeUsageTests.cs:66` the page test reads source text, not behaviour (reviews/s826b-medium.md #5)
+- `tools/emulator/screenshot-frames.json:241` the `mock` text differs in form from neighbouring rows (reviews/s826b-high-2.md #2)
+- `tools/emulator/screenshot-frames.json:242` the Farsi shot points at the English PassMake frame with the setup step bar (reviews/s826b-high-2.md #3)
+- `tools/emulator/screenshot-frames.json:241` the shot names say `ios` though the flow also runs on Android (reviews/s826b-high-2.md #4)
+- `tools/desktop-vm/checks/dino-passcode.ps1:274` a failed step does not clear the passcode or restore English (reviews/s826b-medium-2.md #2)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:51` `passcode-clear` and `passcode-state` return before they finish (reviews/s826b-medium-2.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs` the tests only search source text (reviews/s826b-medium-2.md #5, reviews/s826b-medium-3.md #4)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` the stock `Button` keys were not compared with the board at review time (reviews/s826b-medium-3.md #2)
+- `tools/desktop-vm/checks/dino-passcode.ps1:92` an empty trace file counts as 1 line (reviews/s826b-medium-3.md #3)
+- `tools/desktop-vm/checks/dino-passcode.ps1:157` `Unlock-Shelf` taps `ReadingBack` first (reviews/s826b-medium-4.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:161` no screenshot when the retry fails (reviews/s826b-medium-4.md #2)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs:34` the subtitle check reads a fixed 200 characters (reviews/s826b-medium-4.md #3)
+
+#### Not yet verified
+- [owner] Part B: on a real iPhone, delete Dino and install it again: no passcode is left.
+- [owner] Part B: VoiceOver and TalkBack on the number pad, by ear (a key speaks its own digit when focused).
+- [phone] Part B: tablet, foldable and bedtime pictures of the Make a passcode page.
+- [phone] Part B: a real backup file of a phone with a passcode, opened and searched (so far only a test of the allow-list).
+- [phone] Part B: the 30-second wait on a device (no screen takes a passcode until part D).
+- [session] Part B: the iPhone simulator has not run since the bold-text fix (commit 843689c18).
+- [owner] Part B: a native read of the new Persian and English words.
+
+#### For CLAUDE.md
+- The passcode never leaves `PasscodeStore` (`src/Dino/DinoReader.App/Lock/PasscodeStore.cs`); the typed digits never go into a log, a usage event or a screen-reader text. (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
 
 **C. One of our pages per unlock**
 
