@@ -149,7 +149,7 @@ By the planning session:
 
 ## Built (part D, batch 1, 2027-01-02, cloud)
 
-D1 to D6 are ticked. The App code of D1, D2 and D4 (`StoreClient.cs`, `StoreClient.Redirect.cs`) was compiled by the PC for Android, iPhone and Windows at 9184beeec (no errors); their device checks stay under "Not yet verified (part D)". Batch 1, second run: D3 is built (the small edits to `StoreClient.cs`, `StarterStories.cs` and `StoreClient.Redirect.cs` are not built here, see the PR comment) and the two points of the second run are done (see "D3: which way" and "The baseline").
+D1 to D6 are ticked. The App code of D1, D2 and D4 (`StoreClient.cs`, `StoreClient.Redirect.cs`) was compiled by the PC for Android, iPhone and Windows at 9184beeec (no errors). Batch 1, second run: D3 is built and the two points of the second run are done (see "D3: which way" and "The baseline"). The small edits of D3 to `StoreClient.cs`, `StarterStories.cs` and `StoreClient.Redirect.cs` are built too: Windows, Android arm64 and iPhone all compile at 8071ffbbc. What the devices showed is under "Device checks (part D)", what is still open under "Not yet verified (part D)".
 
 - **Pure rules:** `DinoReader.Core/BookListPlan.cs` holds them all: the ask (whole for no state, a state with no server time, another reader schema or an added language; otherwise the changes since the saved `asOf` minus 5 minutes), the page addresses, the count check, the state, composing the write (a whole read replaces the list; a changes read puts the changed books in, drops the removed ones and gives every book its place by date added then id), the version bridge, "New" by the server's rule (three newest or added within 30 days), the files to fetch, the resume choice, the cover key and the D4 comparison. `BooksApiReader` reads an answer of `/api/books` into the rows of the database.
 - **The one read:** `Books/BookListSync.cs` (plain .NET, linked into the tests). One read at a time, shared by every caller; a caller's token ends only its own wait. First read: every page (pages after the first in parallel, 4 at a time); later: changes. `asOf` is the FIRST page's, saved in the same transaction as the books (`BookList.ApplyAsync`), so only after every page is written. The phone's clock is used nowhere in the read (a test reads the source for it). An empty whole answer, an unreadable body, a half answer (a page that fails) and a database that fails leave the list; a whole read whose database failed is held in memory (as the old list was). **`total`** in a changes answer is the number of changed plus removed books of that read (`pageOf` in `worker/books-api.ts`: `all = [...live, ...removed]`, `total = all.length`), so it is compared with the entries received (books and removed ones), never with the number of books the phone holds. A count that differs: the whole list again, once, counted `count_differs`; a second mismatch fails the read.
@@ -172,13 +172,32 @@ D1 to D6 are ticked. The App code of D1, D2 and D4 (`StoreClient.cs`, `StoreClie
 
 #### From review (part D)
 
-Review 1 (high, `/root/reviews/s789d-high.md`, at 5654eae25): 3 important, 6 small. The three important ones were fixed; each has a test.
+Review 1 (high, `D:/ReadTheStupidText-worktrees/reviews/s789d-high.md`, at 5654eae25): 3 important, 6 small. The three important ones were fixed; each has a test.
 
 - #1 the one-time step was marked done when the list was only held in memory or the marks did not reach the database: the marks are now part of the write's one transaction (`BookListWrite.Marks`, `BookDatabase.WriteRows`), a read that carries marks is never held in memory, and the step finishes only when `BookList.ApplyAsync` says the rows were stored. Tests: `ADatabaseThatFails_...`, `TheMarksGoInTheSameTransactionAsTheRows`.
 - #2 a database exception (full, locked, read-only) escaped `AskListAsync`: `SQLite.SQLiteException` is a list failure in `IsNetworkFailure` (the list the phone holds stays in view; counted as the load's one store failure). Test: `ADatabaseErrorOfARead_IsAListFailureTheListSurvives` (reads the source; the MAUI head is not built here).
 - #3 a changes read kept dropped languages in the state while the server answers sound for the asked languages only: the state now holds the asked languages of every read, so a language the family adds back is a whole read. Test: `ALanguageTheFamilyDroppedAndAddsBack_IsReadInFullAgain` (the fake server now gives sound for the asked languages only, as `books-api.ts` does).
-- Review 2 (medium, the fixes, `/root/reviews/s789d-medium.md`, at e9af645ac): 1 important, fixed: with a failing database a read that carried marks was rethrown, so the list never arrived; it is now held in memory with the marks on its items (`BookListPlan.WithMarks`) and the step stays due (test `AListHeldInMemory_CarriesTheMarksOnItsItems` and the second half of `ADatabaseThatFails_...`). Small, not fixed: `SQLiteException` in the shared `IsNetworkFailure` also gates the other store fallbacks; two of the new tests read source text; `LanguagesAfter` ignores its `state` and `first` parameters.
+- Review 2 (medium, the fixes, `D:/ReadTheStupidText-worktrees/reviews/s789d-medium.md`, at e9af645ac): 1 important, fixed: with a failing database a read that carried marks was rethrown, so the list never arrived; it is now held in memory with the marks on its items (`BookListPlan.WithMarks`) and the step stays due (test `AListHeldInMemory_CarriesTheMarksOnItsItems` and the second half of `ADatabaseThatFails_...`). Small, not fixed: `SQLiteException` in the shared `IsNetworkFailure` also gates the other store fallbacks; two of the new tests read source text; `LanguagesAfter` ignores its `state` and `first` parameters.
 - Small, not fixed: one malformed book entry fails the whole read (the server always sends both fields); the one-time `/api/stories` read is a hard dependency of every read on a phone that holds books until it succeeds; the phone clock drives "New" (display only); a read joined in flight may lack a language added a moment before; the `.src` sidecar stays after a refusal or a Cancel; `book_list_sync` has no line yet in `site/dino/privacy.html`, `PRIVACY.md` and `STORE.md` (it carries no book, id or text: a count of books and seconds).
+
+Review 3 (high, D3, `D:/ReadTheStupidText-worktrees/reviews/s789d-high-2.md`, at b4587a976): 1 important, fixed in 527a871b6; 4 small, not fixed.
+
+- #1 (important), fixed in 527a871b6: a book listed with no files that the phone holds got number copy+1 on every read; with no date it now keeps the number the list gave, with a test.
+- #2 (small), not fixed: a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date.
+- #3 (small), not fixed: a `PreviewSound` row is bridged against the full sound's installed number.
+- #4 (small), not fixed: every list read scans the library and pack folders, and a failed scan fails the read.
+- #5 (small), not fixed: the test of the recorded number reads source text.
+
+Review 4 (medium, the fix, `D:/ReadTheStupidText-worktrees/reviews/s789d-medium-2.md`, at 527a871b6): 0 important, 3 small, not fixed.
+
+- #1 (small), not fixed: `Bridged`'s `date is not null` check is now always true.
+- #2 (small), not fixed: one assert of the new test compares a number with itself; no test covers a book with sound and no book file, or a book file that goes and comes back.
+- #3 (small), not fixed: a book that loses its book file and gets it back at the same date can be fetched once more.
+
+review read: `D:/ReadTheStupidText-worktrees/reviews/s789d-high.md` findings 9/9 "A database failure during a list read escapes"
+review read: `D:/ReadTheStupidText-worktrees/reviews/s789d-medium.md` findings 4/4 "with a failing database the list never arrives"
+review read: `D:/ReadTheStupidText-worktrees/reviews/s789d-high-2.md` findings 5/5 "so it counts as behind with nothing to download"
+review read: `D:/ReadTheStupidText-worktrees/reviews/s789d-medium-2.md` findings 3/3 "dead condition that misleads a reader"
 
 ### D3: which way (second run, 2027-01-02)
 
@@ -202,23 +221,40 @@ Dead code removed: `BookListPlan.FilesToFetch`, `FileToFetch` and `Readable` wit
 #### Small findings (not fixed)
 
 - `BookFileRow.NeedsDownload`, `BookDatabase.MarkFileHeld` and `FilesToFetchSql` (part A/B) have no caller in the app, only tests (second run); removing them touches the merged part A schema tests, so it is left to a later part.
-- From the D3 reviews (`/root/reviews/s789d-d3-medium.md`, `s789d-d3-medium2.md`): a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date (three moves of one file); a `PreviewSound` row is bridged against the full sound's installed number; every list read scans the library and pack folders for the copies (`HeldFromBeforeAsync`) and a failed scan fails the read; one D3 test reads source text for the recorded number; `Bridged`'s `date is not null` check is now always true after the no-date early return; the no-files test's last `Fetches` compares a number with itself; a book that loses its book file and gets it back at the same date is fetched once more.
+- From the D3 reviews (`D:/ReadTheStupidText-worktrees/reviews/s789d-high-2.md`, `D:/ReadTheStupidText-worktrees/reviews/s789d-medium-2.md`): a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date (three moves of one file); a `PreviewSound` row is bridged against the full sound's installed number; every list read scans the library and pack folders for the copies (`HeldFromBeforeAsync`) and a failed scan fails the read; one D3 test reads source text for the recorded number; `Bridged`'s `date is not null` check is now always true after the no-date early return; the no-files test's last `Fetches` compares a number with itself; a book that loses its book file and gets it back at the same date is fetched once more.
 - A book re-listed or a row lost, whose copy has no recorded number that equals the number of its date, is fetched once (the date of the copy is not known).
 
 - `StoreClient.AlignPartAsync` costs one extra request per try of a books download (a first download too).
 - A crash between the write of a read and the marks of D4 leaves the rows with date versions and no marks until the next read (a re-read compares the phone's records again, so it is repaired then).
 - `WithNew` uses the phone's clock for the 30-day rule, as the slice says "worked out on the phone by the server's rule"; a phone with a wrong clock shows "New" on other books. The read itself never uses the clock.
 
+#### Device checks (part D), 2027-01-02, at 8071ffbbc
+
+- Live server, read 06:39Z to 06:58Z: `GET /api/books?schema=4&language=en&limit=100&skip=0` 200, 33 books (4 free, 29 paid), 50,336 bytes uncompressed (6,665 with Brotli), above the 30 KB uncompressed this slice aimed for; `modified-after=2026-12-31T00:00Z` 33 books, `2027-01-02T06:00Z` 3 books. Free book `/file?schema=4`: 307 to `/api/stories/<id>/download?v=27`, then 206 for two byte ranges, and 200 with the whole file (2,545,472 bytes) for a wrong `If-Range`. Paid book without proof: 307, then 402 on every request.
+- S21 over USB, all PASS:
+  - Update from the build before part D with books and sounds on the phone: all books, 144 sound files, music and covers kept size and time, nothing downloaded again, `book_list_sync` `first:ok` count 33, `dino.books.legacy.done` true.
+  - Second start: `changes:ok` count 0, nothing fetched.
+  - `book-update` (staged v41, applied in 514 ms).
+  - New install: `first:ok` count 33.
+  - `paid-shelf-kept-owned`, `kept-free-books`, `language-change-fetches-audio` (67.3 s), `store-cancel-download` (162.1 s, no file left behind).
+- Server log of those runs (Ninjalog `api_requests`, build test, Android, 06:41Z to 07:00Z): after the update one `books` read (06:43:12) and one `stories` read (06:43:13), and no `stories` read after that, so none on the new install. In all: `books` 21 x 200, `books_file` 307 x 11, `download` 200 x 10 and one 499 (the cancelled one), `books_sound` 307 x 18, `audio` 200 x 11.
+- Windows VM: `dino-onboarding-keys`, `dino-onboarding`, `dino-launch`, `dino-store-search`, `dino-book-page`, `dino-installed-audio` PASS. `dino-start-time` PASS: 4 processors cold 11.4 s, warm median 1.73 s; 2 processors cold 13.1 s, warm 4.7, 3.6 and 1.65 s (median 3.6 s, PC load 9 to 54%). The recorded 2-processor line (Slice 764) is 18.0 s cold and 3.0 s warm median, on a different build at 100% load, so this neither shows nor rules out a slower start.
+- iPhone simulator, [run 53261527186](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53261527186): `ios-language-change-fetches-audio` PASS (337 s), `ios-shelf-audio-on-start` PASS (358 s), `ios-store-search` PASS (334 s).
+- iPhone simulator, `ios-store-cancel-download`: PASS (325 s), [run 53265151858](https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53265151858).
+
 #### Not yet verified (part D)
 
 - [phone] **An earlier date (Android, iPhone, Windows; D3):** with a book and its English sound on the phone, move the server's book file of one book to an EARLIER date (`files.book.date` in `/api/books/<id>`) and the sound's the same way; on each head start the app, wait for the list read and the background update: the server's `api_requests` must show one `books_file` request and the story route's 200 for that book and one `books_sound` for the sound, the book shows its new text and plays its new sound; a second start shows none. Then put the server's dates back to the ones the phone holds before it has fetched anything: no request. A book that is not on the phone and a language the family does not use: no request.
 
-- [phone] **Build:** the MAUI heads (`StoreClient.cs`, `StoreClient.Redirect.cs`, `BookList.cs` is linked and built) were not built here: not built here: Android, iPhone and Windows heads. Build all three, then run the checks below.
-- [phone] **Android (S21 or emulator), iPhone, Windows:** a paid book's download through `/api/books/<id>/file?schema=4` arrives whole (the proof is sent to the story address after the 307: read the server's `api_requests` row for `books_file` with status 307 then the story route's 200, and a paid book without the proof must get 402 or 403, never the file); a book's download interrupted and resumed gets a 206; the same file changed on the server meanwhile restarts from byte 0 (one `.src` beside the part).
-- [phone] **Update from the last released build with books and sounds on the phone (Android, iPhone, Windows):** after the update nothing downloads again (the server's requests show one `/api/books` read, one `/api/stories` read and no `download` or `audio` request); turn the network off first: the read fails, the shelf and shop are as before and nothing downloads; turn it on: the step completes.
-- [phone] **A new install:** no `/api/stories` request at all.
-- [phone] **Start time** (`start_time` on Windows, the S21 script of Slice 775 C1e): part C's times are not worse; the list is read off the main thread (`Task.Run`), nothing new runs at start.
-- [session] **Live server:** `GET /api/books?schema=4&language=en&limit=100&skip=0` and the same with `modified-after`, and `book_list_sync` rows in the Ninjalog index `dino_usage` from a production build.
+- [phone] **A paid book arrives whole (Android, iPhone, Windows):** on each head, with an account that holds a real purchase or subscription, download a paid book in the app and open it: the server's `api_requests` shows `books_file` 307, then the story route's `download` 200 (the proof went to that address), and the book opens whole. The refusal without proof is verified on the server (402).
+- [phone] **A download that resumes (Android, iPhone, Windows):** start a book download in the app, stop the app part-way (not with Cancel, and never by cutting the device's network), start it again and let it finish: `api_requests` shows `download` 206 and the book opens. In the app only the server's side was read so far.
+- [phone] **A file that changed during a stopped download (Android, iPhone, Windows):** stop a book download part-way the same way, change that book's file on the server, start the app again: the download starts from byte 0 (200, not 206), one `.src` file is beside the part, and the book opens with the new text.
+- [phone] **Update from the last released build (iPhone, Windows):** install the last released build, download books and sounds, install this build over it and start it: no file downloads again (sizes and times unchanged), `book_list_sync` is `first:ok`, `dino.books.legacy.done` is true, and `api_requests` shows one `books` read, one `stories` read and no `download` or `audio` request. Passed on the S21, from the build before part D.
+- [phone] **The update when the first read fails (Android, iPhone, Windows):** needs a test hook or a fake server that fails the first `/api/books` read after the update, never a cut network on a device. Expected: the shelf and shop are as before and nothing downloads; with the read working again the step completes and nothing downloads again.
+- [phone] **A new install (iPhone, Windows):** install fresh, start it and wait for the shelf: `api_requests` shows no `stories` request from that device. Android is verified.
+- [phone] **Start time on the S21:** run the script of Slice 775 C1e under the PC lock, 23 and 200 books (part C: `reviews/s789c-probe/probe-db.mjs`): the shelf is drawn no later than 2311 and 2322 ms. Not run for part D.
+- [session] **Start time on Windows, like for like:** run `dino-start-time` in the same VM on the build before part D and on this build, with the same processor count (2, then 4) and a similar PC load, and compare the cold start and the warm median: this build is not slower.
+- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds.
 
 ## Built (part E, batch 1, 2026-12-31)
 
