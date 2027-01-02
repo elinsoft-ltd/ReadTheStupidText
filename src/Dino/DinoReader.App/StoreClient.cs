@@ -536,6 +536,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			// Slice 789 part D1: one read at a time, shared by every caller (BookListSync): the first time every page, later only the changes; one transaction, so an empty, unreadable or half answer leaves the
 			// list the phone holds. The caller's token only ends its own wait.
 			await Sync.ReadAsync(cancel);
+			if (FamilyLanguages().Any(language => !_books.ReadFor(language)))
+			{
+				await Sync.ReadAsync(cancel); // Slice 832 B2: the read this call joined began before a language change and asked for fewer languages: one more read asks for the family's present ones
+			}
+
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(BookListPlan.WithNew(await _books.GetAsync(), DateTimeOffset.UtcNow)); // "New" is worked out here by the server's rule, never stored
 			_liveListingRead = true; // after the read, so the list that was taken is in view before the flag says so
 

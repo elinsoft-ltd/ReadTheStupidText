@@ -647,6 +647,20 @@ public sealed class BookListTests : IDisposable
         Assert.True(restarted.ReadFor("de")); // the Debug test store's list counts as read for every language
     }
 
+    [Fact]
+    public void A_list_read_that_began_before_a_language_change_is_followed_by_one_more_read_and_the_door_gets_the_answer()
+    {
+        string client = SourceText.Read(App + "StoreClient.cs");
+        string ask = SourceText.BodyOf(client, "AskListAsync");
+        Assert.Matches(@"await Sync\.ReadAsync\(cancel\);\s*if \(FamilyLanguages\(\)\.Any\(language => !_books\.ReadFor\(language\)\)\)\s*\{\s*await Sync\.ReadAsync\(cancel\);", ask);
+
+        string packs = SourceText.Read(App + "ShelfAudioPacks.cs");
+        string door = SourceText.BodyOf(packs, "DoorOfBook");
+        Assert.Contains("bool listRead = _store.ListReadFor(key);", door);
+        Assert.Contains("listKnown, listRead)", door);
+        Assert.Contains("HasNetwork(id, language), listRead)", door);
+    }
+
     private const string OldFile = """
         {"stories":[
         {"id":"c0000000000000000000000000000003","title":"C","language":"en","schemaVersion":1,"version":1,"downloadUrl":"https://x/c","tags":["Popular"]},
