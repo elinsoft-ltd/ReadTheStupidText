@@ -20,7 +20,7 @@
 - [x] 3. `songs.py list` prints the lyrics one row per line of the verse under `[Verse]` and ends the prompt with "Sings the lines once each ...". Clip names do not change, so the songs of the newer books stay. (A verse sent as one row had its first line sung three times and the second left out: Hans in Luck.)
 - [x] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
 - [x] 4b. The six books' reader lists are written again with the current builder (`reader-fields`). The publishing run after the merge of PR #3011 (53227476899, 2027-01-02) refused all six as `<book>/record`: their pack records were built before Slice 806 and listed readers 2 and 3, the run's builder finds 1, 2 and 3. No clip, track, version, hash or size changed. Proof: the publisher's own `buildAudioPacks` on the six books, 22 languages each, leaves every record as it is.
-- [ ] 5. The books are live with the songs.
+- [x] 5. The books are live with the songs (2027-01-02: run 53252015537 after PR #3061 succeeded; the live story list shows the committed pack version and size for all six books in all 22 languages).
 
 **Tool gap found by 4b, not built:** no pull-request check compares a pack record's reader fields with what the publishing run will write (`check-audio-record.mjs` looks at file names only, and `check-schema` passes an old record without reader 1), so a book whose packs were built before a builder change is held back only after the merge, with a message that blames its clips. Until then: run `reader-fields <stem>` on the current `main` before a book's content push.
 

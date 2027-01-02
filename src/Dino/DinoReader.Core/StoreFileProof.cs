@@ -30,4 +30,11 @@ public static class StoreFileProof
         string[] parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 4 && parts[3] is "download" or "audio" or "listen" ? parts[2] : null;
     }
+
+    /// <summary>Slice 789 part D: the book a books-API file address names (<c>/api/books/&lt;id&gt;/file</c> or <c>/sound</c>), or null for any other address. Only the kept-free decision reads it: the proof is never sent to this address.</summary>
+    public static string? BooksApiBookIdOf(Uri uri)
+    {
+        string[] parts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 4 && parts[0] == "api" && parts[1] == "books" && parts[3] is "file" or "sound" ? parts[2] : null;
+    }
 }

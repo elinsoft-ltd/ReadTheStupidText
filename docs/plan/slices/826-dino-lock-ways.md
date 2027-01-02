@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A, B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
@@ -225,7 +225,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 
 **C. One of our pages per unlock**
 
-*Built 2027-01-02, PR #3057; not yet fully verified (see below).*
+*Built 2027-01-02, merged as PR #3057 (e6f8fea); not yet fully verified (see below).*
 
 **Touches, part C:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UnlockQueueHost.cs` (new) (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs` (new), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateCardLifecycle.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UnlockQueueTests.cs` (new), `tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs`, `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.claude/test-map.json` (generated)
 **Waits for:** none
@@ -254,14 +254,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Applied #1 (`reviews/s826c-high.md`): a rate card that was due was held back by a notifications step that would not start from the reading page; the step now counts as ready only while the gallery is the top page (commit c7731f5e, checked by the medium pass, `reviews/s826c-medium.md`, 0 important findings).
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)
-- src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:22 `TryTake(NotifyAsk)` takes the unlock's place before `RunUnlockStepsAsync` checks `_notifyAskOpen` or waits for a free shelf, so a rapid lock and unlock can show nothing until the next unlock (reviews/s826c-high.md #3)
-- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:12 item C3 is checked only by matching source text (reviews/s826c-high.md #4)
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:154 `IsScheduleDue()` copies the `_forced` and `Schedule.ShouldShow` rule from `IsDue()` (reviews/s826c-high.md #5)
-- .maestro/dino/notify-ask-unlock.yaml:2 C4 is ticked but the four flows only got a comment line, no step changed (reviews/s826c-high.md #6)
-- src/Dino/DinoReader.App/UnlockQueueHost.cs:26 `GalleryShowing` reads the first window, not the window the gallery is in (reviews/s826c-medium.md #1)
-- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:36 the new test only matches two source strings and runs no behaviour (reviews/s826c-medium.md #2)
-- src/Dino/DinoReader.App/UnlockQueueHost.cs:25 `GalleryShowing` is public with no caller outside `NotifyAskReady` (reviews/s826c-medium.md #3)
+- 8 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
@@ -274,7 +267,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [phone] Part A: the ask on an Android API 28 emulator.
 - [owner] Part A: on a real Windows PC with Windows Hello, the Dino window comes back to the front after the box (seen on the VM on 2027-01-02 with script-injected input only: PIN, Esc, Cancel).
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
 
 **D. The lock opens by the ways that are on**
