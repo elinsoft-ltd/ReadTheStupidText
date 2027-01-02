@@ -9,7 +9,7 @@ public sealed record BookListHooks(Action<Exception> DatabaseFailed, Action Save
 /// <summary>
 /// Slice 789 C1 to C4: the one owner of the store's book list on the phone. The list lives in the database (<see cref="BookDatabase"/>); this class reads it off the caller's thread, holds the rows it read
 /// as the one in-memory view that every synchronous ask (<c>StoreClient.ListedItem</c>) is served from, and replaces that view only with rows it has just read back from the database after a write, so the two
-/// cannot disagree. No caller queries or opens the database on the UI thread: <see cref="Current"/> never waits, and the loading happens in <see cref="GetAsync"/> on the thread pool, once.
+/// cannot disagree. No caller queries or opens the database on the UI thread: <see cref="Items"/> never waits, and the loading happens in <see cref="GetAsync"/> on the thread pool, once.
 /// A database that is broken, locked or full never stops the app: the list read from the server is then held in memory only (<see cref="SourceKind.Held"/>), the failure is reported to the owner, and the
 /// next read from the server tries the database again. Pure .NET: the file paths and reports come in, so the tests run it on real files.
 /// </summary>
