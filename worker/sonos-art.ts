@@ -1,7 +1,9 @@
 // Slice 437: the pictures the Sonos browse tree shows. Folder and language tiles are static PNGs in site/dino/sonos-art/ (made once by
-// tools/dino/sonos-art/make-art.mjs); a book's cover is square-cropped by the Worker when the `IMAGES` binding is present, else served as it is.
+// tools/dino/sonos-art/make-art.mjs). A book's square cover (Slice 839 C) is a file of its own, `cover-square.jpg`, made in the book publish
+// pipeline (.github/scripts/publish-square-covers.mjs); `cover?sq=1` serves it when it exists, else the uncut cover. No Images binding, no crop here.
 // Sonos asks for an absolute URI of at most 128 characters; a longer one is dropped (the row then has no picture).
 
+import { STORY_ID_PATTERN, storySquareCoverKey } from "./download-keys.mjs";
 import type { ShelfName } from "./sonos-labels.ts";
 
 export const MAX_ART_URI = 128;
@@ -10,22 +12,13 @@ const ART_EXTENSION = ".png";
 const LANGUAGE_TILE_PREFIX = "lang-";
 const SQUARE_PARAM = "sq";
 const SQUARE_VALUE = "1";
-const COVER_SUFFIX = "/cover";
-const SQUARE_SIZE = 600;
+const COVER_PATH = /\/api\/stories\/([^/]+)\/cover$/;
 const JPEG_TYPE = "image/jpeg";
-/**
- * The cropped cover is kept a day, never `immutable`: `?v=` is the pack version, and the owner may replace a book's `cover.jpg`
- * without bumping it, so a replaced cover shows on Sonos within a day. (The cache key is read before R2, so an etag cannot key it.)
- */
-const CROPPED_CACHE_CONTROL = "public, max-age=86400";
-/** The Cache API's own `caches.default` (absent outside the Workers runtime). */
-interface CoverCache {
-  match(request: Request): Promise<Response | undefined>;
-  put(request: Request, response: Response): Promise<void>;
-}
+/** Used when the cover's own answer names no cache rule. Never `immutable`: the owner may replace a cover without bumping its version. */
+const DEFAULT_CACHE_CONTROL = "public, max-age=3600";
 /** The languages that have a tile (the 15 app languages); any other code has no picture. */
 export const TILE_LANGUAGES: readonly string[] = ["ar", "da", "de", "en", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
-/** Headers that describe the original bytes and must not be copied onto the cropped picture. */
+/** Headers that describe the original bytes and must not be copied onto the square picture. */
 const ORIGINAL_ONLY_HEADERS = ["Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Content-Encoding"] as const;
 
 /** The URL itself when it fits Sonos's limit, else null. */
@@ -43,15 +36,18 @@ export function languageTileUrl(origin: string, code: string): string | null {
   return TILE_LANGUAGES.includes(code) ? fitArt(`${origin}${ART_PATH}${LANGUAGE_TILE_PREFIX}${code}${ART_EXTENSION}`) : null;
 }
 
-/** A cover link that asks for the square crop (`/api/stories/<id>/cover?v=2` becomes `...?v=2&sq=1`). */
+/** A cover link that asks for the square copy (`/api/stories/<id>/cover?v=2` becomes `...?v=2&sq=1`). */
 export function squareCoverPath(coverPath: string): string {
   return `${coverPath}${coverPath.includes("?") ? "&" : "?"}${SQUARE_PARAM}=${SQUARE_VALUE}`;
 }
 
-function wantsSquareCover(request: Request): boolean {
-  if (request.method !== "GET") return false;
+/** The story id of a `cover?sq=1` GET, or null for any other request (a HEAD, another path, no `sq=1`, an id of the wrong shape). */
+function squareCoverId(request: Request): string | null {
+  if (request.method !== "GET") return null;
   const url = new URL(request.url);
-  return url.pathname.endsWith(COVER_SUFFIX) && url.searchParams.get(SQUARE_PARAM) === SQUARE_VALUE;
+  if (url.searchParams.get(SQUARE_PARAM) !== SQUARE_VALUE) return null;
+  const id = COVER_PATH.exec(url.pathname)?.[1] ?? "";
+  return STORY_ID_PATTERN.test(id) ? id : null;
 }
 
 function withoutOriginalHeaders(source: Headers): Headers {
@@ -60,59 +56,35 @@ function withoutOriginalHeaders(source: Headers): Headers {
   return headers;
 }
 
+function cacheRuleOf(response: Response): string {
+  const rule = response.headers.get("Cache-Control");
+  return rule === null || /immutable/i.test(rule) ? DEFAULT_CACHE_CONTROL : rule;
+}
+
 /**
- * A `cover?sq=1` answer cropped to a centred square. Every other answer, a binding that is absent and a crop that fails are
- * returned as they are (the original cover), so Sonos always gets a picture.
+ * A `cover?sq=1` answer that is a 200 becomes the book's stored `cover-square.jpg` when the bucket has it. Every other answer (a refused, delisted
+ * or missing cover, a 206 or 304, a HEAD), a missing object, a missing binding and a read error are returned as they are (the uncut cover), so Sonos
+ * always gets a picture and a book the cover route refused never serves a square.
  */
-export async function squareCoverResponse(request: Request, env: { IMAGES?: ImagesBinding }, response: Response, cache: CoverCache | undefined = defaultCache()): Promise<Response> {
-  if (env.IMAGES === undefined || response.status !== 200 || response.body === null || !wantsSquareCover(request)) return response;
-  const bytes = await response.arrayBuffer();
+export async function squareCoverResponse(request: Request, env: { DOWNLOADS?: R2Bucket }, response: Response): Promise<Response> {
+  const id = squareCoverId(request);
+  if (id === null || env.DOWNLOADS === undefined || response.status !== 200) return response;
   try {
-    const cropped = await env.IMAGES.input(new Response(bytes).body as ReadableStream<Uint8Array>)
-      .transform({ width: SQUARE_SIZE, height: SQUARE_SIZE, fit: "cover", gravity: "center" })
-      .output({ format: JPEG_TYPE });
+    const stored = await env.DOWNLOADS.get(storySquareCoverKey(id));
+    if (stored === null) return response;
     const headers = withoutOriginalHeaders(response.headers);
-    headers.set("Content-Type", cropped.contentType());
-    headers.set("Cache-Control", CROPPED_CACHE_CONTROL);
-    const answer = new Response(cropped.image(), { status: 200, headers });
-    return await keep(cache, request, answer);
+    headers.set("Content-Type", JPEG_TYPE);
+    headers.set("Content-Length", String(stored.size));
+    headers.set("ETag", stored.httpEtag);
+    headers.set("Cache-Control", cacheRuleOf(response));
+    return new Response(stored.body, { status: 200, headers });
   } catch {
-    // no-fallback: an uncropped cover is a fine picture for Sonos; nothing is logged (worker/CLAUDE.md)
-    return new Response(bytes, { status: response.status, headers: response.headers });
+    // no-fallback: the uncut cover is a fine picture for Sonos; nothing is logged (worker/CLAUDE.md)
+    return response;
   }
 }
 
-function defaultCache(): CoverCache | undefined {
-  return (globalThis as { caches?: { default?: CoverCache } }).caches?.default;
-}
-
-/** The cache key: the bare URL as a plain GET, so a Range, Authorization or Cookie header never changes how it is keyed. */
-function coverKey(request: Request): Request {
-  return new Request(request.url, { method: "GET" });
-}
-
-/**
- * The kept crop of a `cover?sq=1` GET, or undefined (no binding, not a square cover request, no cache, a miss or a cache that
- * throws). Asked before the cover is read from R2, so a hit costs no R2 read and no transform.
- */
-export async function keptSquareCover(request: Request, env: { IMAGES?: ImagesBinding }, cache: CoverCache | undefined = defaultCache()): Promise<Response | undefined> {
-  if (env.IMAGES === undefined || cache === undefined || !wantsSquareCover(request)) return undefined;
-  try {
-    return await cache.match(coverKey(request));
-  } catch {
-    // no-fallback: a cache that cannot be read (workers.dev has none) is a miss; the cover is cropped again
-    return undefined;
-  }
-}
-
-/** Stores the cropped picture under the request's URL (one billed transform per cover and version) and returns it; a failed store still returns it. */
-async function keep(cache: CoverCache | undefined, request: Request, answer: Response): Promise<Response> {
-  if (cache === undefined) return answer;
-  const copy = answer.clone();
-  try {
-    await cache.put(coverKey(request), copy);
-  } catch {
-    // no-fallback: the cropped picture is served either way; the next request just crops again
-  }
-  return answer;
+/** Kept for the caller in stories.ts: there is no kept crop any more (the square copy is a stored file), so no request is answered before the cover route. */
+export async function keptSquareCover(_request: Request, _env: object): Promise<Response | undefined> {
+  return undefined;
 }

@@ -4,6 +4,7 @@
 // (The APK/manifest keys went when /download became a redirect to #platforms.)
 //   dinoreader/stories/<id>/meta.json                   a free story (Slice 92), uploaded last
 //   dinoreader/stories/<id>/cover.jpg
+//   dinoreader/stories/<id>/cover-square.jpg            Slice 839 C: the centre square of cover.jpg, made by .github/scripts/publish-square-covers.mjs for Sonos (`cover?sq=1`)
 //   dinoreader/stories/<id>/story-v<n>.dino             the .dino package, version n
 //   dinoreader/stories/<id>/story-v<n>.hd.dino          Slice 375 B: the same package with the 1792x2400 pictures (only for a book that has them)
 
@@ -34,6 +35,7 @@ export const DINO_PATH_PREFIX = "/dino";
 export const STORIES_PREFIX = "dinoreader/stories/";
 export const STORY_META_FILE = "meta.json";
 export const STORY_COVER_FILE = "cover.jpg";
+export const STORY_SQUARE_COVER_FILE = "cover-square.jpg";
 export const STORY_PACKAGE_PREFIX = "story-v";
 export const STORY_PACKAGE_SUFFIX = ".dino";
 
@@ -50,6 +52,10 @@ export function storyMetaKey(id) {
 
 export function storyCoverKey(id) {
   return `${storyFolder(id)}${STORY_COVER_FILE}`;
+}
+
+export function storySquareCoverKey(id) {
+  return `${storyFolder(id)}${STORY_SQUARE_COVER_FILE}`;
 }
 
 export function storyPackageFileName(version) {
