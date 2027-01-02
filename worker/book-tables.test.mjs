@@ -10,7 +10,7 @@ import { NEWER_APP_LANGUAGES, OLDER_APP_LANGUAGES, STORE_THEMES } from "./storie
 import { STORE_TAGS } from "./store-tags.ts";
 
 const SCHEMA = readFileSync(new URL("./schema/books.sql", import.meta.url), "utf8");
-const TABLES = ["languages", "age_ranges", "books", "book_texts", "authors", "author_names", "book_authors", "themes", "book_themes", "tags", "book_tags", "book_sound_versions", "book_sound_older_readers", "products", "product_books", "store_countries", "product_prices", "paperbacks"];
+const TABLES = ["languages", "age_ranges", "books", "book_texts", "authors", "author_names", "book_authors", "themes", "book_themes", "tags", "book_tags", "book_sound_versions", "book_sound_older_readers", "products", "product_books", "store_countries", "product_prices", "paperbacks", "book_editions"];
 
 function schemaTwice() {
   const sqlite = new DatabaseSync(":memory:");
@@ -21,7 +21,7 @@ function schemaTwice() {
 
 const column = (sqlite, sql) => sqlite.prepare(sql).all().map((row) => Object.values(row)[0]);
 
-test("the script runs twice and holds the 18 tables of the approved design", () => {
+test("the script runs twice and holds the 19 tables of the approved design", () => {
   const sqlite = schemaTwice();
   const names = column(sqlite, "SELECT name FROM sqlite_master WHERE type = 'table'");
   assert.deepEqual([...names].sort(), [...TABLES].sort());

@@ -15,7 +15,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 *The owner reads and listens only in English and Farsi (owner, 2026-12-06: "I dont review anything other than these 2 languages"). Machine drafts in the other 13 languages ship as they are and are never an owner step; a `(native read)` line below asks only for its Farsi and English parts.*
 
 ### Slice 814: Dino opens on the cover, whole-page buttons, back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
-- [owner] **You:** say whether to start building the cover change | read the [Slice 814 plan](https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/814-dino-cover-whole-pages-back-cover.md) and say "build 814" in any chat; nothing is built yet, and the finished build still waits for your go after you have seen the cover screenshots.
+- [owner] ~~**You:** say whether to start building the cover change~~ Done 2027-01-01: owner, "814! start it". The finished build still waits for the owner's go after seeing the cover screenshots.
 
 ### Slice 606: Dino iOS main-thread stalls ([slice](slices/606-dino-ios-remaining-main-thread-stalls.md))
 - [owner] ~~**You:** buy, then cancel, a subscription on your iPhone with the newest TestFlight Dino build.~~ Done 2026-12-16: owner, "I did that just now."
@@ -160,14 +160,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] VM: revert the fix and run `dino-old-user-tour`; the hidden-Store step must be shown failing.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part E) ([slice](slices/789-dino-book-database-on-the-phone.md))
-- [session] Windows VM `dino-store` to its end (likely to stop at the 240 s limit of `Invoke-DesktopTest.ps1:408` until that changes): `pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-store -Package <msix>`
 - [phone] Android emulator flows `dino-landscape-store` and `dino-store-story-language`, NOT RUN in two tries because another job held the PC lock: `pwsh -NoProfile -File tools/emulator/run-flows.ps1 -App dino -Install -Budget 10 -Flow dino-landscape-store,dino-store-story-language`
 - [session] The released Windows app itself receiving the compressed list.
 
 ### Slice 793: Dino: new books only via Dino Plus (parts A, B and C) ([slice](slices/793-dino-new-books-are-dino-plus-only.md))
 - [session] Part B (B1, B2): no test hook can make a paid book with no product id on a locked shelf (`fake-purchases` gives every paid book a product), so only unit tests cover them; to check it, add a Debug hook word that lists a sold test book with no product id, download it under an active fake subscription, end the subscription, then look at the shelf tile and banner and read the log for no `store:prices_missing`.
 - [session] Part B (B4): the Debug log line shows `dino_plus_opened detail=book_page` but not the book; only unit and Worker tests cover the book.
-- [session] Part B: `dino-store` in the Windows VM (`Invoke-DesktopTest.ps1 -App dino -Check dino-store`) has not passed on this build: its book page and Dino Plus page were not seen on Windows. The fixed 240 s limit (`tools/desktop-vm/Invoke-DesktopTest.ps1:408`) is shorter than the 10 minutes the check is designed for, so it needs a quiet PC or a longer limit for this check.
 - [session] Part B: after the release carrying this, read the live analytics once for `dino_plus_opened` and subscription `purchase` rows that name a book, production rows only.
 - [session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.
 - [session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.
@@ -188,6 +186,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part D) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] `store-preview`, `subscription-renew` and `dino-plus-page` on the S21.
+- [phone] The book page's price on the S21 and the tablet emulator is whole (`$0.99`, not `$0.9`), read from a screenshot: the flows read the text only, and that was whole even when the picture was cut. Not an owner step.
 - [phone] The book page's look on a 360 x 640 phone with the offer, long translations (de, ru, fa, ar) and large text.
 - [phone] A real cover on "Thank you!" on Android (the flow's test store has none; Windows showed one).
 - [phone] Tablet emulator: `store-preview`, `store-fold`, `store-server-errors`, `dino-plus-page`.
@@ -250,6 +249,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part C) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [phone] C1: start-up with a shelf of 5, 23 and 200 books, measured (the box stays open for C1e).
+- [phone] C1e: the order of all 196 books on the child's shelf on the S21 was not read (`uiautomator dump` was killed; the pictures reached the last book). Not an owner step.
 - [session] The start on an iPhone with C1c and C1d: the shelf fills with its covers after the first layout (seen on the S21 and the Windows VM).
 - [session] The start on Windows with a large saved store list, and a picture of the covers after a restart (the VM is offline and had 4 test books).
 - [session] A preview from the child's locked shelf on Windows.
@@ -426,7 +426,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A1, a real iPhone (none was reachable): scroll with two fingers in Settings, lift one, keep the other moving; the lock chip stays at its full time, and `[Lock] touch watcher: no window yet` is not logged after background and back. (live check 2026-12-29: release not live)
 - [phone] A1, real fingers: a second finger on an empty spot as a cover is pressed, then release; the time is what it was before the first finger (on the emulator the cover does not open with two fingers down). (live check 2026-12-29: release not live)
 - [cloud] A6 on iOS: open a book and come back to the same tab; `[Layout] tab settled` is written again (`ios-layout-walk` passed for tab changes only). (live check 2026-12-29: release not live)
-- [phone] A5: the vertical quick swipe of `reorder-drag.ps1` fails on the emulator (moved 487 px of the 547 px it wants), likely the script's limit; open line d of Slice 746. (live check 2026-12-29: release not live)
+- [phone] A5: `reorder-drag.ps1` once more on the emulator. Its swipe limit was fixed in 5ac2dab6a and it passes on the S21 (Slice 775, part C results); the emulator has not been run since.
 
 ### Slice 750: Dino: leftovers of the 2026-12-24-0033 night (part U) ([slice](slices/750-dino-feedback-loop-2026-12-24-leftovers.md))
 - [owner] ~~**You:** merge agent-progress-board PR #326 (this deploys the progress board) | open https://github.com/ashkansirous/agent-progress-board/pull/326, press "Ready for review", then "Merge pull request"~~ Done 2026-12-27: owner, "Progress board fix is on you."; the session merged it (28e92a5), Workers Builds deploy success.
@@ -519,7 +519,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 735: Dino: a recording survives a failed save ([slice](slices/735-dino-recorded-take-survives-a-failed-save.md))
 - [phone] iPhone: a failed save keeps the take with Try again, and leaving asks first. The simulator run was not repeated: the repo's iOS flows say the simulator has no microphone (not tried in this slice). (live check 2026-12-29: release not live)
 - [phone] iPhone edge swipe: with a new take waiting (saved or not), the swipe from the left edge does nothing, so the take is kept. (live check 2026-12-29: release not live)
-- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone). Failed on 2026-12-26, follow-up in Slice 735. (live check 2026-12-29: release not live)
+- [session] The flow `record-save-fails.yaml` says in its header that it runs on the iOS simulator; it does not (launch arguments to a running app, and no microphone). Failed on 2026-12-26; the fix is Slice 825 part C.
 - [session] The Windows head: Esc on the leaving dialog was not run. (live check 2026-12-29: release not live)
 - [session] The Leave without saving and Not now paths are covered by unit tests only, not by a flow. (live check 2026-12-29: release not live)
 
@@ -546,7 +546,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 738: Dino: on the open iPhone Duo the side menu and bottom bar reach the screen edge ([slice](slices/738-dino-inner-duo-side-menu-reaches-the-edge.md))
 - [session] The 42 captioned inner shots are not added to the marketing repo and nothing is uploaded to a store. (live check 2026-12-29: release not live)
 - [session] Item 3 is not fully shown: the hook "fold-state fold8-inner" answered ok but the insets log said device=None in the first run. (live check 2026-12-29: release not live)
-- [phone] A fold-out phone with a left cutout in landscape: see small finding (a). (live check 2026-12-29: release not live)
+- [phone] A fold-out phone with a left cutout in landscape: see small finding (a); the cut side-menu labels are Slice 821.
 - [cloud] The inner iPhone Duo was photographed in one landscape rotation only; the other is unchecked, and small finding (a), the cut side-menu labels, may show there too. (live check 2026-12-29: release not live)
 
 ### Slice 740: Dino: the caption card on the sideways reading page shows half a line ([slice](slices/740-dino-sideways-caption-card-cuts-a-line.md))
@@ -560,7 +560,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 739: Dino: book downloads are not held back by the store page (parts A and B) ([slice](slices/739-dino-faster-book-downloads-that-resume.md))
 - [phone] The store card's ring on the Store home during a download (part A): not seen on a device, the download is too short to catch. (live check 2026-12-29: release not live)
-- [session] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped before any store download ("no book in All books has both a free preview and cards in its 'If you like this one' row"), so the book page's download, ring and Buy are not verified on Windows; not run on origin/main. Evidence: `reviews/s739a-dino-store`. (live check 2026-12-29: release not live)
+- [session] Part A in the desktop VM (5d752d7c2): launch and onboarding passed, onboarding got its 2 books through the changed download path, no errors in the event log. The `dino-store` check stopped there before any store download; it has passed to its end since (652098c87, Slice 776). Left: the download ring on the book page and Buy, looked at in that run's pictures. Evidence of the first run: `reviews/s739a-dino-store`.
 - [phone] Part B: an audio pack cut half-way and then continued was not reached in the 10-minute cap; unit tests only. (live check 2026-12-29: release not live)
 - [phone] Part B: force-stop the app half-way through a download, then see it continue. (live check 2026-12-26: unreachable: no debug build was ready before the stop time) (live check 2026-12-29: release not live)
 - [session] Part B: Cancel during a network wait was not run, because no button showed it then. The owner answered 2026-12-25 that book downloads should have one (part D), which checks it. (live check 2026-12-29: release not live)
@@ -649,7 +649,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 672: Dino: main-thread stalls on the Store page and after a background return ([slice](slices/672-dino-name-store-page-and-background-return-stalls.md))
 - [phone] The member sheet (`MemberSheetView`) was not opened after the change. (live check 2026-12-29: release not live)
 - [phone] No `StorePage.AttachPage` time was measured (no stall of 250 ms or more named it in the flows run). (live check 2026-12-29: release not live)
-- [session] `store-home.yaml` asserts the Popular row without scrolling, so it fails on the S21 at its default density. (live check 2026-12-29: release not live)
 
 ### Slice 730: Dino: a string that reads `undefined`, and six languages with no new-books notification ([slice](slices/730-dino-undefined-string-and-missing-push-languages.md))
 - [cloud] The dry run of `dino-new-books-push` (`dry_run`) listing a topic for every app language of a due zone: not run; only the Saturday/Sunday windows have a due zone. (live check 2026-12-29: release not live)

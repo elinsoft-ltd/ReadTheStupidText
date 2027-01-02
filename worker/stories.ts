@@ -50,10 +50,12 @@ import { TestAnswerKind } from "./entitlements/purchase-test.ts";
 import type { TestAnswer, TestSource } from "./entitlements/purchase-test.ts";
 import { ProductFamily, isProductId, printProductOf, productsUnlocking } from "./products.ts";
 import { keptSquareCover, squareCoverResponse } from "./sonos-art.ts";
-import { ReadFrom, SHARED_SCHEMA_VERSION, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
+import { ReadFrom, SHARED_SCHEMA_VERSION, withTableEditions, carryWriterNames, isEntryShape, listFileExists, readListFile, readTableList, readTagCandidates, writeListFile, writerNamesOf } from "./book-list.ts";
 import type { ReadConstraint } from "./book-list.ts";
 import type { AuthorNames } from "./author-names.ts";
-import { ListSource } from "./api-timing.ts";
+import { CLIENT_HEADER, COPY_HEADER, ListSource } from "./api-timing.ts";
+import { EDITION_FILE, Pick, choosable, heldOfEdition, labelVersionOf, newestSchemaIn, pickFor, readEditions, readReaderPlan, readersOfRequest, schemaRequestOf } from "./book-editions.ts";
+import type { BookPick, Edition, HeldFiles, ReaderPlan } from "./book-editions.ts";
 import type { ListSourceName } from "./api-timing.ts";
 import { computeStoreTags, storeTagsOf } from "./store-tags.ts";
 import type { StoreTag, TagCandidate } from "./store-tags.ts";
@@ -232,6 +234,12 @@ export interface StoryEntry {
   readonly paperbacks?: Readonly<Record<string, string>>;
   /** Slice 776 A1: each writer's name per language (table `author_names`); absent = no writer has names. Never in meta.json. */
   readonly authorNames?: AuthorNames;
+  /** Slice 806 A: the good editions of the book, newest first (table `book_editions`, or read from the folder by the book update); absent = none, the book is listed as its meta.json says. */
+  readonly editions?: readonly Edition[];
+  /** Slice 806 A: the `edition-<time>.json` names the folder holds (bucket reads only). */
+  readonly editionFiles?: readonly string[];
+  /** Slice 806 A4: set on the entry made for a request with a schema when no edition of the book is readable by it; such an entry has no files. */
+  readonly needsNewerApp?: boolean;
 }
 
 interface Folder {
@@ -252,6 +260,8 @@ interface Folder {
   listen: Record<string, number[]>;
   /** Slice 771 E3: `<version>-<take>` of each language's `listen-<lang>-v<n>-t<k>.m4a` track in the folder (a track with a take never counts in `listen`). */
   listenTaken?: Record<string, string[]>;
+  /** Slice 806 A: the `edition-<time>.json` files in the folder. */
+  editionFiles?: string[];
 }
 
 /** The `<id>` and file name of a key under the stories prefix, or null for any other key. */
@@ -355,6 +365,7 @@ export function groupFolders(keys: readonly string[]): Map<string, Folder> {
     const listen = listenTrackOf(parsed.file);
     if (listen !== null && listen.take === undefined) (folder.listen[listen.language] ??= []).push(listen.version);
     else if (listen !== null) ((folder.listenTaken ??= {})[listen.language] ??= []).push(`${listen.version}-${listen.take}`);
+    if (EDITION_FILE.test(parsed.file)) (folder.editionFiles ??= []).push(parsed.file);
     if (parsed.file === STORY_META_FILE) folder.hasMeta = true;
     else if (parsed.file === STORY_COVER_FILE) folder.hasCover = true;
     else if (version !== null) folder.versions.push(version);
@@ -646,6 +657,8 @@ export interface ListItem {
   readonly paperbacks?: Readonly<Record<string, string>>;
   /** Slice 776 A1: each writer's name per language, by the writer's name as `authors` gives it; the key is absent when no writer has names. Old apps ignore it; a new app without it uses the one name. */
   readonly authorNames?: AuthorNames;
+  /** Slice 806 A4: true only in a list asked for with a `schema`, for a book none of whose editions that schema reads: it has no files (`downloadUrl` is empty). */
+  readonly needsNewerApp?: boolean;
 }
 
 export interface PreviewAudioItem {
@@ -755,7 +768,8 @@ export function toListItem(entry: StoryEntry, pathPrefix: string): ListItem {
     unlockedBy: entry.meta.access === "paid" ? productsUnlocking(entry.id, entry.meta.productId) : [],
     ...priceOf(entry.meta),
     coverUrl: entry.hasCover ? `${base}${COVER_SEGMENT}${versioned}` : null,
-    downloadUrl: `${base}${DOWNLOAD_SEGMENT}${versioned}`,
+    downloadUrl: entry.needsNewerApp === true ? "" : `${base}${DOWNLOAD_SEGMENT}${versioned}`,
+    ...(entry.needsNewerApp === true ? { needsNewerApp: true } : {}),
     ...hdItem(entry, base),
     ...quickItem(entry, base),
     ...previewItem(entry, base),
@@ -812,15 +826,31 @@ async function readMeta(bucket: R2Bucket, id: string): Promise<StoryMeta | null>
 async function entryFor(bucket: R2Bucket, id: string, folder: Folder): Promise<StoryEntry | null> {
   const meta = await readMeta(bucket, id);
   const version = meta === null ? null : offeredVersion(meta, folder.versions);
-  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside, heldPreview: folder.preview, heldPreviewAudio: folder.previewAudio };
+  return meta === null || version === null ? null : { id, meta, version, hasCover: folder.hasCover, audio: offeredAudio(meta, folder), heldAudio: folder.audio, heldHd: folder.hdVersions, heldQuick: folder.quickVersions, heldInside: folder.inside, heldPreview: folder.preview, heldPreviewAudio: folder.previewAudio, ...(folder.editionFiles === undefined ? {} : { editionFiles: folder.editionFiles }) };
+}
+
+function heldFilesOf(folder: Folder): HeldFiles {
+  return { packages: folder.versions, hd: folder.hdVersions, quick: folder.quickVersions, audio: folder.audio, preview: folder.preview, previewAudio: folder.previewAudio };
+}
+
+/** Slice 806 A: the entry with the good editions of its folder (an unreadable, broken or incomplete one is left out and named in `skipped`). Never throws. */
+async function withFolderEditions(bucket: R2Bucket, entry: StoryEntry, folder: Folder, skipped: string[] = []): Promise<StoryEntry> {
+  if (folder.editionFiles === undefined) return entry;
+  const read = async (name: string): Promise<unknown> => (await bucket.get(`${storyFolder(entry.id)}${name}`))?.json() ?? null;
+  const editions = await readEditions(folder.editionFiles, heldFilesOf(folder), read, skipped);
+  return editions.length === 0 ? entry : { ...entry, editions };
 }
 
 /** Every complete story of the bucket, without tags. `strict` (the book update, Slice 786 A3) throws on a listing it could not read to the end. */
-export async function readEntries(bucket: R2Bucket, strict = false, unreadable?: string[]): Promise<StoryEntry[]> {
+export async function readEntries(bucket: R2Bucket, strict = false, unreadable?: string[], editions = false, skippedEditions: string[] = []): Promise<StoryEntry[]> {
   const folders = groupFolders(await listStoryKeys(bucket, STORIES_PREFIX, strict));
   const ids = completeIds(folders).slice(0, MAX_STORIES);
   // Slice 283 F3: meta.json reads run at a fixed concurrency (META_READ_CONCURRENCY), a sliding window: not all at once, not in sequential batches.
-  const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, (id) => entryFor(bucket, id, folders.get(id) ?? emptyFolder()));
+  const entries = await mapWithConcurrency(ids, META_READ_CONCURRENCY, async (id) => {
+    const folder = folders.get(id) ?? emptyFolder();
+    const entry = await entryFor(bucket, id, folder);
+    return entry !== null && editions ? withFolderEditions(bucket, entry, folder, skippedEditions) : entry;
+  });
   // Slice 786 A3: a folder with a meta.json and a package that gave no entry (unparseable meta, a version not uploaded) is named to the book update, which keeps it listed.
   if (unreadable !== undefined) ids.forEach((id, index) => { if (entries[index] === null) unreadable.push(id); });
   return entries.filter((entry): entry is StoryEntry => entry !== null);
@@ -833,7 +863,7 @@ export async function readEntries(bucket: R2Bucket, strict = false, unreadable?:
  */
 export async function entriesFromTables(db: D1Database, readFrom: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
   const { entries, saved, writers } = await readTableList(db, readFrom);
-  return carryWriterNames(listedFrom(entries, saved), writers);
+  return carryWriterNames(listedFrom(await withTableEditions(db, entries, readFrom), saved), writers); // Slice 806 A: editions are read on their own, so a missing table changes nothing
 }
 
 /** The entries with their tags put on, in list order: the one place both reads end in (the comparison command, worker/compare-book-lists.mjs, uses it too). */
@@ -870,7 +900,8 @@ export async function writeKeptList(bucket: R2Bucket, db: D1Database): Promise<b
 
 /** Slice 786 B3: writes the kept file when it does not exist yet (the first hourly run after the deploy changes nothing and would never write it). */
 export async function writeKeptListIfMissing(bucket: R2Bucket, db: D1Database): Promise<boolean> {
-  return (await listFileExists(bucket)) ? false : writeKeptList(bucket, db);
+  // Slice 806 A: also when the file is of an older shape: the older one still answers an outage, and is replaced here by the current one
+  return (await listFileExists(bucket)) && (await readListFile(bucket, true)) !== null ? false : writeKeptList(bucket, db);
 }
 
 /** Slice 643 (786 B): the daily cron's work (worker/index.ts): ranks the listed books (from the tables) by their play counts, saves the day's tags in `book_tags`, then writes the kept list. */
@@ -1108,9 +1139,19 @@ function currentEntries(bucket: R2Bucket, runtime: CatalogueRuntime | undefined,
 
 // A cover or download is checked against the story's own folder, not the cached listing, so a story that was
 // just uploaded or replaced is served at once. A failed R2 read throws and becomes a 503.
-async function freshEntry(bucket: R2Bucket, id: string): Promise<StoryEntry | null> {
+async function freshEntry(bucket: R2Bucket, id: string, editions = false): Promise<StoryEntry | null> {
   const folder = groupFolders(await listStoryKeys(bucket, `${STORIES_PREFIX}${id}/`)).get(id);
-  return folder === undefined ? null : entryFor(bucket, id, folder);
+  const entry = folder === undefined ? null : await entryFor(bucket, id, folder);
+  return entry !== null && folder !== undefined && editions ? withFolderEditions(bucket, entry, folder) : entry;
+}
+
+/** The entry with its editions read from the folder; the entry itself when that fails (the request is then judged as it was before editions). */
+async function withEditionsRead(bucket: R2Bucket, id: string, entry: StoryEntry): Promise<StoryEntry> {
+  try {
+    return (await freshEntry(bucket, id, true)) ?? entry;
+  } catch {
+    return entry; // no-fallback: an edition that cannot be read only means the older sound is not offered
+  }
 }
 
 function jsonResponse(body: unknown, status: number, cacheControl: string): Response {
@@ -1127,10 +1168,90 @@ export function badRequest(message: string): Response {
   return jsonResponse({ message }, HTTP_BAD_REQUEST, NO_CACHE);
 }
 
-function listResponse(entries: readonly StoryEntry[], pathPrefix: string, isHead: boolean): Response {
+// ---- Slice 806 A3: the list for one reader schema ----
+
+/** The lists made from one list of entries, by who asked; the entries array is the key, so a rebuilt list never shows an old answer and two schemas never share one. */
+const listsBySchema = new WeakMap<readonly StoryEntry[], Map<string, readonly StoryEntry[]>>();
+
+/** The entry as one of its editions says (its version, sounds, preview and sizes); titles, prices, tags and pictures stay the newest meta.json's (decision 8). */
+export function entryAsEdition(entry: StoryEntry, edition: Edition): StoryEntry {
+  const held = heldOfEdition(edition);
+  const audio = Object.fromEntries(Object.entries(edition.audio).map(([language, { listenSeconds: _seconds, listenTake: _take, ...pack }]) => [language, pack]));
+  const offered = Object.keys(audio).length > 0 ? audio : null;
+  const meta = { ...entry.meta, version: edition.version, schemaVersion: edition.formatVersion, audio: offered, bytes: edition.bytes, hdBytes: edition.hdBytes, quickBytes: edition.quickBytes };
+  return {
+    ...entry, version: edition.version, meta, audio: offered, heldAudio: held.audio, heldHd: edition.hdBytes === null ? [] : [edition.version], heldQuick: edition.quickBytes === null ? [] : [edition.version],
+    heldPreview: held.preview, heldPreviewAudio: held.previewAudio,
+  };
+}
+
+/** The state meta.json says now, as an edition: always the newest candidate, so a book's stored editions can only add older states, never hide the current one (even a stale edition file). */
+export function currentAsEdition(entry: StoryEntry): Edition {
+  const previewVersion = entry.heldPreview?.includes(entry.version) === true ? entry.version : null;
+  const audio = entry.audio ?? {};
+  const sounds = Object.entries(audio).filter(([language, pack]) => entry.heldPreviewAudio?.[language]?.includes(pack.version) === true).map(([language, pack]) => [language, pack.version] as const);
+  return {
+    id: "~current", version: entry.version, formatVersion: entry.meta.schemaVersion, bytes: entry.meta.bytes, hdBytes: entry.heldHd?.includes(entry.version) === true ? entry.meta.hdBytes : null,
+    quickBytes: entry.heldQuick?.includes(entry.version) === true ? entry.meta.quickBytes : null, preview: previewVersion === null ? null : { version: previewVersion, audio: Object.fromEntries(sounds) }, audio,
+  };
+}
+
+/** The editions a reader may get for a book, newest first: what meta.json says now, then the stored editions. Undefined (the book is left as it is) when the book has no stored edition. */
+function candidatesOf(entry: StoryEntry): readonly Edition[] | undefined {
+  const stored = choosable(entry);
+  return stored === undefined ? undefined : [currentAsEdition(entry), ...stored];
+}
+
+/** True when the edition says what the entry already says (same package and same sound pack versions): then the entry is kept whole, with its listening tracks and sizes. */
+function sameFiles(entry: StoryEntry, edition: Edition): boolean {
+  const own = Object.entries(entry.audio ?? {});
+  return edition.version === entry.version && own.length === Object.keys(edition.audio).length && own.every(([language, pack]) => edition.audio[language]?.version === pack.version);
+}
+
+/** A book no schema the app reads has an edition for: in the list, marked, with no files. */
+export function entryNeedingNewerApp(entry: StoryEntry): StoryEntry {
+  return { ...entry, needsNewerApp: true, audio: null, heldAudio: {}, heldHd: [], heldQuick: [], heldPreview: [], heldPreviewAudio: {}, meta: { ...entry.meta, audio: null, hdBytes: null, quickBytes: null } };
+}
+
+function entryFor806(entry: StoryEntry, pick: BookPick, marked: boolean): StoryEntry[] {
+  if (pick.kind === Pick.AsIs) return [entry];
+  if (pick.kind === Pick.Edition) return [sameFiles(entry, pick.edition) ? entry : entryAsEdition(entry, pick.edition)];
+  return marked ? [entryNeedingNewerApp(entry)] : []; // decision 11: an app that sends no schema cannot be told, so the book is left out of its list
+}
+
+async function readersPlanFor(entries: readonly StoryEntry[], bucket: R2Bucket): Promise<ReaderPlan> {
+  const seen = Math.max(1, ...entries.flatMap((entry) => (entry.editions === undefined ? [] : [newestSchemaIn(entry.editions)])));
+  return readReaderPlan(bucket, Date.now(), seen);
+}
+
+/**
+ * The list an app gets. With no edition anywhere (no table, no file, a broken file) this returns `entries` itself, so the list is today's list byte for byte. `latest` and a schema
+ * newer than any known one get the newest books too. The answer is kept per (entries, request kind, readers).
+ */
+async function listForReader(entries: readonly StoryEntry[], asked: ReturnType<typeof schemaRequestOf>, label: string | null, bucket: R2Bucket): Promise<readonly StoryEntry[]> {
+  if (asked.kind === "latest" || !entries.some((entry) => choosable(entry) !== undefined)) return entries;
+  try {
+    const plan = await readersPlanFor(entries, bucket);
+    const readers = readersOfRequest(asked, plan, labelVersionOf(label));
+    if (readers === null) return entries;
+    const key = `${asked.kind}:${readers.join(",")}`;
+    const kept = listsBySchema.get(entries)?.get(key);
+    if (kept !== undefined) return kept;
+    const picked = entries.flatMap((entry) => entryFor806(entry, pickFor(candidatesOf(entry), readers), asked.kind === "schema"));
+    const unchanged = picked.length === entries.length && picked.every((entry, index) => entry === entries[index]);
+    const made = unchanged ? entries : carryWriterNames(picked, writerNamesOf(entries));
+    listsBySchema.set(entries, (listsBySchema.get(entries) ?? new Map()).set(key, made));
+    return made;
+  } catch {
+    return entries; // no-fallback: whatever goes wrong here, the list is today's list
+  }
+}
+
+function listResponse(entries: readonly StoryEntry[], pathPrefix: string, isHead: boolean, variesByApp = false): Response {
   const writerNames = writerNamesOf(entries); // Slice 776: the writers with names and no listed book; `{}` too, so the publish check sees this Worker carries names
   const body = { schemaVersion: LIST_SCHEMA_VERSION, stories: entries.map((entry) => toListItem(entry, pathPrefix)), ...(writerNames === undefined ? {} : { writerNames }) };
   const response = jsonResponse(body, 200, LIST_CACHE_CONTROL);
+  if (variesByApp) response.headers.set("Vary", CLIENT_HEADER); // Slice 806 A3: with no `schema` in the address the app's label decides (1.152.6 gets schema 4), so a cache must not share the answer
   return isHead ? new Response(null, { status: 200, headers: response.headers }) : response;
 }
 
@@ -1271,7 +1392,7 @@ function serveHdDownload(request: Request, bucket: R2Bucket, entry: StoryEntry, 
 function serveAudio(request: Request, bucket: R2Bucket, entry: StoryEntry, language: string, serve: ObjectServer): Promise<Response> {
   const version = requestedVersion(new URL(request.url));
   const offered = isAudioLanguage(language) ? entry.audio?.[language] : undefined;
-  if (version === null || version === "invalid" || offered === undefined || !servesAudioVersion(entry, language, offered.version, version)) return Promise.resolve(statusOnly(404));
+  if (version === null || version === "invalid" || offered === undefined || !(servesAudioVersion(entry, language, offered.version, version) || servesEditionAudio(entry, language, version))) return Promise.resolve(statusOnly(404));
   const size = requestedSize(new URL(request.url));
   if (size !== "standard") return Promise.resolve(badRequest("Unknown pack size. Use standard.")); // Slice 463 F5 and item 6: an audio pack has no high-res and no quick copy
   return serve(request, bucket, audioFile(entry.id, language, version), VERSIONED_CACHE);
@@ -1282,6 +1403,18 @@ export function servesAudioVersion(entry: StoryEntry, language: string, listed: 
   if (asked === listed) return true;
   const older = (entry.heldAudio?.[language] ?? []).filter((held) => held < listed);
   return older.length > 0 && asked === Math.max(...older);
+}
+
+/** Slice 806 A3: a sound pack version that one of the book's editions names is served too (an app that was given an older edition asks for that pack), as long as its file is in the folder (`serve` answers 404 otherwise). */
+export function servesEditionAudio(entry: StoryEntry, language: string, asked: number): boolean {
+  return choosable(entry)?.some((edition) => edition.audio[language]?.version === asked) === true;
+}
+
+/** True when the listed sound (or the one just below it) answers the request, so no edition needs to be read. */
+function answeredByListing(entry: StoryEntry, language: string, url: URL): boolean {
+  const version = requestedVersion(url);
+  const offered = isAudioLanguage(language) ? entry.audio?.[language] : undefined;
+  return typeof version === "number" && offered !== undefined && servesAudioVersion(entry, language, offered.version, version);
 }
 
 function audioFile(id: string, language: string, version: number): ServedFile {
@@ -1448,8 +1581,12 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
   if (pathname === SUBSCRIPTION_PATH) return subscriptionResponse(request, subscription);
   if (pathname === PURCHASE_TEST_PATH) return purchaseTestResponse(request, purchaseTest);
   if (pathname === STORIES_API_PATH) {
+    const asked = schemaRequestOf(new URL(request.url));
+    if (asked.kind === "invalid") return badRequest("Unknown schema. Use a whole number from 1 to 99, or latest.");
     const entries = await currentEntries(bucket, catalogue, db);
-    return entries === null ? statusOnly(503) : listResponse(entries, pathPrefix, request.method === "HEAD");
+    if (entries === null) return statusOnly(503);
+    const shown = await listForReader(entries, asked, request.headers.get(CLIENT_HEADER), bucket);
+    return listResponse(shown, pathPrefix, request.method === "HEAD", asked.kind === "none" && entries.some((entry) => choosable(entry) !== undefined));
   }
   if (pathname === WINDOWS_TICKET_PATH) return ticketResponse(request, ticket);
   const [id = "", segment = "", ...extra] = pathname.slice(STORY_PATH_PREFIX.length).split("/");
@@ -1463,12 +1600,33 @@ async function route(request: Request, bucket: R2Bucket, pathPrefix: string, ser
     return statusOnly(503);
   }
   if (entry === null) return statusOnly(404);
+  if (segment === AUDIO_SEGMENT && audioLanguage !== null && entry.editionFiles !== undefined && !answeredByListing(entry, audioLanguage, new URL(request.url))) {
+    entry = await withEditionsRead(bucket, id, entry); // Slice 806 A3: only a request the listing does not answer reads the editions
+  }
   const gate = await paidDenial(request, entry, segment, paid);
   if (gate instanceof Response) return gate;
   if (segment === PRINT_ACCESS_SEGMENT) return statusOnly(HTTP_OK); // Slice 408: the print app's check; Open (free book or switch off) and Passed both mean "may print"
-  if (gate === Gate.Passed) return serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve));
+  const copy = copyOf(entry, segment, audioLanguage, new URL(request.url));
+  if (gate === Gate.Passed) return withCopy(await serveFile(request, bucket, { entry, segment, audioLanguage }, privateServer(serve)), copy);
   const viaCdn = isCdnFile(entry, segment) ? cdnServer(serve, freeFiles ?? defaultFreeFiles) : serve;
-  return serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn);
+  return withCopy(await serveFile(request, bucket, { entry, segment, audioLanguage }, viaCdn), copy);
+}
+
+/** Slice 806 A: `newest` when the file asked for is the listed version, `older` when another version is asked for; null for a file with no version (cover, pictures) or a request with none. */
+function copyOf(entry: StoryEntry, segment: string, language: string | null, url: URL): "newest" | "older" | null {
+  const asked = requestedVersion(url);
+  if (typeof asked !== "number") return null;
+  if (segment === DOWNLOAD_SEGMENT || segment === PREVIEW_SEGMENT) return asked === entry.version ? "newest" : "older";
+  const listed = language === null ? undefined : entry.audio?.[language]?.version;
+  return (segment === AUDIO_SEGMENT || segment === LISTEN_SEGMENT || segment === PREVIEW_AUDIO_SEGMENT) && listed !== undefined ? (asked === listed ? "newest" : "older") : null;
+}
+
+/** The answer with the copy note the timer reads (one header, for the server's own row; nothing else changes). */
+function withCopy(response: Response, copy: "newest" | "older" | null): Response {
+  if (copy === null) return response;
+  const marked = new Response(response.body, response);
+  marked.headers.set(COPY_HEADER, copy);
+  return marked;
 }
 
 // ---- Slice 570: a free book's package and audio packs are read through the CDN (files.elinsoft.co.uk, the public bucket `dino-free-files`), never a paid book's ----

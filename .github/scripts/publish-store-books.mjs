@@ -282,6 +282,63 @@ export function metaUpload({ id }, folder) {
     return { name: META_FILE, key: `${KEY_PREFIX}/${id}/${META_FILE}`, path: join(folder, META_FILE), contentType: 'application/json' };
 }
 
+// ---- Slice 806 A1: editions. One `edition-<UTC time>.json` per published state of a book's files, written BEFORE its meta.json, never overwritten, never deleted. ----
+
+export const EDITION_FORMAT = 1;
+const EDITION_FILE = /^edition-\d{8}T\d{6}Z\.json$/; // private, like meta.json: never copied to the public bucket
+const EDITION_PACK_FIELDS = ['version', 'bytes', 'listenSeconds', 'listenTake', 'Schema-version', 'Compatibility-Schema-Versions'];
+
+/** Pure: `20270101T211330Z` from an ISO time; the name of an edition file sorts by time. */
+export function editionStamp(iso) {
+    return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+}
+
+/** Pure: the edition a built meta.json describes (its package version, each sound pack with its reader fields, the preview a paid book needs), or null when meta.json has no usable version. */
+export function editionOf(metaText) {
+    const meta = JSON.parse(metaText);
+    const version = parseVersion(meta.version);
+    if (version === null) return null;
+    const audio = Object.fromEntries(Object.entries(meta.audio ?? {}).map(([language, pack]) => [language, Object.fromEntries(EDITION_PACK_FIELDS.filter((field) => pack?.[field] !== undefined).map((field) => [field, pack[field]]))]));
+    const wanted = previewWanted(meta, version);
+    return {
+        editionFormat: EDITION_FORMAT, version, formatVersion: meta.schemaVersion ?? 1, bytes: meta.bytes ?? null, hdBytes: meta.hdBytes ?? null, quickBytes: meta.quickBytes ?? null,
+        preview: wanted === null ? null : { version, audio: wanted.audio }, audio,
+    };
+}
+
+/** Pure: the files of two meta.json texts differ (package version, sizes, any sound pack or its reader fields), ignoring titles, credits, prices and the like. An unreadable live text counts as different. */
+export function filesDiffer(builtText, liveText) {
+    try {
+        return JSON.stringify(canonical(editionOf(builtText))) !== JSON.stringify(canonical(editionOf(liveText)));
+    } catch {
+        return true;
+    }
+}
+
+/** Pure: the upload of an edition file (path in `folder`), named by the time `now`. */
+export function editionUpload({ id }, folder, now) {
+    const name = `edition-${editionStamp(now)}.json`;
+    return { name, key: `${KEY_PREFIX}/${id}/${name}`, path: join(folder, name), contentType: 'application/json' };
+}
+
+/**
+ * Writes the edition of the meta.json in `folder` and sends it (the caller sends meta.json right after). It ADDS a file and nothing else: a failure here never stops the publish or
+ * delists a book, it is one warning line (the list then follows meta.json as before, and the next publish writes its own edition).
+ */
+export function putEdition(book, folder, { put, now = () => new Date().toISOString(), warn = console.warn }) {
+    try {
+        const edition = editionOf(readFileSync(join(folder, META_FILE), 'utf8'));
+        if (edition === null) return null;
+        const upload = editionUpload(book, folder, now());
+        writeFileSync(upload.path, `${JSON.stringify(edition, null, 2)}\n`);
+        put(upload);
+        return upload.name;
+    } catch (error) {
+        warn(`::warning::edition of ${book.id} not written (the book is published without it): ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    }
+}
+
 function canonical(value) {
     if (Array.isArray(value)) return value.map(canonical);
     if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
@@ -313,7 +370,7 @@ export function bucketVersionMatches(liveText, builtVersion) {
  * bucket's. `liveMeta(upload)` returns the bucket's meta.json text, or null when there is none. A failing book is skipped, the
  * run then throws listing them (the error carries `done`). Returns the ids refreshed.
  */
-export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = () => true, preview = null }) {
+export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () => false, audioExists = packageExists, insideExists = () => true, preview = null, editions = false }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.UpToDate)) {
@@ -329,6 +386,7 @@ export function runMetaRefresh(plan, root, { put, liveMeta, packageExists = () =
             if (pictureFailure) failures.push(`${book.id}: inside pictures: ${pictureFailure}`);
             preview?.(book.id, book.version, join(root, book.id)); // Slice 804 A1: a live book whose preview (or a new pack's preview sound) is missing gets it here, before its meta.json is refreshed; a preview that fails leaves the meta as it is (the pictures above are already in)
             if (!metaDiffers(readFileSync(upload.path, 'utf8'), live)) continue;
+            if (editions && filesDiffer(readFileSync(upload.path, 'utf8'), live)) putEdition(book, join(root, book.id), { put }); // Slice 806 A1: a new sound pack or reader field is a new edition; a credit line or title change is not
             put(upload);
             done.push(book.id);
         } catch (error) {
@@ -1091,12 +1149,12 @@ function listBuilt(root) {
  * in the bucket (it is then not sent again). A failing book is skipped and the others still go up; the run then throws once listing every failed book
  * (the error carries `done`). A book without its meta stays unlisted. Returns the ids and versions uploaded.
  */
-export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null, now = () => new Date().toISOString(), preview = null }) {
+export function runUploads(plan, root, { put, packageExists, audioExists = packageExists, hasCover = (folder) => existsSync(join(folder, COVER_FILE)), packageSize = null, now = () => new Date().toISOString(), preview = null, editions = false }) {
     const done = [];
     const failures = [];
     for (const book of plan.filter((item) => item.outcome === Outcome.Upload)) {
         try {
-            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize, now, preview }) });
+            done.push({ id: book.id, version: uploadBook(book, root, { put, packageExists, audioExists, hasCover, packageSize, now, preview, editions }) });
         } catch (error) {
             failures.push(`${book.id}: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -1140,7 +1198,7 @@ function stampGoLive(folder, now) {
     if (next !== text) writeFileSync(metaPath, next);
 }
 
-function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null, now = () => new Date().toISOString(), preview = null }) {
+function uploadBook(book, root, { put, packageExists, audioExists = packageExists, hasCover, packageSize = null, now = () => new Date().toISOString(), preview = null, editions = false }) {
     const folder = join(root, book.id);
     if (!existsSync(join(folder, packageName(book.version)))) throw new Error(`${book.id}: meta.json says v${book.version} but ${packageName(book.version)} is missing.`);
     putAudioPacks(book, folder, { put, packageExists: audioExists }); // Slice 265: the packs go up before the cover, package and meta.json (meta last, so a listed pack is always there)
@@ -1157,6 +1215,7 @@ function uploadBook(book, root, { put, packageExists, audioExists = packageExist
             if (upload.isQuickPackage) listBucketSize(folder, upload, packageSize, 'quickBytes');
             continue;
         }
+        if (editions && upload.name === META_FILE) putEdition(book, folder, { put, now }); // Slice 806 A1: the edition goes up before the meta.json that lists it
         if (upload.name === META_FILE && book.liveVersion === null) stampGoLive(folder, now);
         put(upload);
     }
@@ -1205,7 +1264,7 @@ export function storeBaseOf(env) {
 async function fetchLiveBody(args, env) {
     const fileFlag = args.indexOf('--live-file');
     if (fileFlag !== -1) return JSON.parse(readFileSync(args[fileFlag + 1], 'utf8'));
-    const url = `${env.STORE_API_URL || STORE_API_URL}?t=${Date.now()}`;
+    const url = `${env.STORE_API_URL || STORE_API_URL}?schema=latest&t=${Date.now()}`; // Slice 806 A3: the publisher compares with the newest books, not with what an older app is given
     const response = await fetch(url, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`GET ${url} answered ${response.status}.`);
     return response.json();
@@ -1270,7 +1329,7 @@ export function accessOfMeta(metaText) {
 
 /** Pure: whether an upload is a file the public bucket holds: the package, quick, high-res, audio packs and the cover; never meta.json and never a listening track (Sonos and Alexa read those from the private bucket). */
 export function isPublicCopy(upload) {
-    return upload.name !== META_FILE && !LISTEN_TRACK_FILE.test(upload.name) && !PREVIEW_FILE.test(upload.name); // Slice 648 E2: a preview is only ever in the private bucket
+    return upload.name !== META_FILE && !EDITION_FILE.test(upload.name) && !LISTEN_TRACK_FILE.test(upload.name) && !PREVIEW_FILE.test(upload.name); // Slice 648 E2: a preview is only ever in the private bucket
 }
 
 /** The wrangler arguments for the copy of one upload in the public bucket (after `wrangler`). */
@@ -1704,9 +1763,20 @@ export async function syncBookTables(env = process.env, fetcher = fetch) {
     console.log('Book tables updated.');
 }
 
+/** `--write-edition --root <store folder> --id <story id>`: writes the edition of that folder's meta.json beside it and prints its file name (the PC upload script sends it before meta.json). Writes nothing to any bucket. */
+function writeEditionFile(args) {
+    const id = valueOf(args, '--id');
+    const root = valueOf(args, '--root');
+    if (!id || !root) throw new Error('--write-edition needs --root <store folder> and --id <story id>.');
+    const written = putEdition({ id }, join(resolve(root), id), { put: () => {}, warn: (line) => { throw new Error(line); } });
+    if (written === null) throw new Error(`${id}: meta.json has no usable version, so no edition was written.`);
+    console.log(written);
+}
+
 async function main() {
     const args = process.argv.slice(2);
     if (args.includes('--sync-tables')) return syncBookTables();
+    if (args.includes('--write-edition')) return writeEditionFile(args); // Slice 806 A1: for tools/dino/upload-store-story.ps1
     if (args.includes('--refresh-readers')) return runReaderRefresh(args);
     if (args.includes('--live-state')) return writeLiveState(args);
     if (args.includes('--audio-behind')) return printAudioBehind(args);
@@ -1792,8 +1862,8 @@ export async function uploadGated(root, built, gated, { live, bucketAudio, clean
     const insideExists = await io.insideChecker(plan);
     if (insideExists.error) errors.push(insideExists.error);
     const { put, packageExists, packageSize, liveMeta, preview } = io;
-    const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize, preview }), errors);
-    const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists, preview }), errors);
+    const uploaded = runStep(() => runUploads(plan, root, { put, packageExists, audioExists, packageSize, preview, editions: true }), errors);
+    const refreshed = runStep(() => runMetaRefresh(plan, root, { put, liveMeta, packageExists, audioExists, insideExists, preview, editions: true }), errors);
     return { plan, uploaded, refreshed, errors };
 }
 
@@ -2008,6 +2078,7 @@ function putMetaText(id, text) {
     try {
         const upload = metaUpload({ id }, folder);
         writeFileSync(upload.path, text);
+        putEdition({ id }, folder, { put: putToBucket }); // Slice 806 A1: the reader fields changed, so this is a new edition with the same files
         putToBucket(upload);
     } finally {
         rmSync(folder, { recursive: true, force: true });

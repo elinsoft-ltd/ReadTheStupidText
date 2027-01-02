@@ -1,9 +1,9 @@
 ### Slice 816 — Dino: the server-error alarm ignores Sonos's expected answers
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
-**Untried:** whether the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field at all (probe, item 1)
+**Untried:** none left (the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field: probed, item 1)
 
 **Analytics:** none: no app screen or event changes; one field is added to the server's own request row, for the alarm.
 
@@ -32,9 +32,24 @@
 
 #### Work
 
-- [ ] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
-- [ ] **2.** `worker/sonos.ts`, `worker/index.ts`, `worker/api-timing.ts`: the fault code reaches the request row. Tests: a retry row has `fault=Client.NOT_LINKED_RETRY`; an unexpected error has `fault=Server.ServiceUnavailable`; a good answer and another route have no `fault`.
+- [x] **1.** Probe: run the new trigger query with `test_alert` over the last 7 days (rows have no `fault` yet, so it must count all of them); then the same filter on a field that exists (for example `NOT client=speak*`) to see it leaves out matching rows and keeps rows without the field. Write the result here.
+  Result (live, 2027-01-01 23:23Z, last 7 days): it works. The new trigger query counts all 150 rows, which have no `fault` (`test_alert`: 1 episode, peak 150). `NOT client=speak*` in its place counts 0 (no episode). On a field only some rows have: of 8226 `api_requests` rows 2026 have `source`; `source=data*` matches 462 and `NOT source=data*` keeps 7764, which is every other row, the 6200 without `source` included.
+- [x] **2.** `worker/sonos.ts`, `worker/index.ts`, `worker/api-timing.ts`: the fault code reaches the request row. Tests: a retry row has `fault=Client.NOT_LINKED_RETRY`; an unexpected error has `fault=Server.ServiceUnavailable`; a good answer and another route have no `fault`.
 - [ ] **3.** After the Worker with item 2 is live (the merge must not carry `[skip ci]`), save `api-server-5xx-24h` as `index=api_requests build IN (release, unknown) status>=500 NOT fault=Client.* | stats count | where count > 2`, with the same filter in its display query (the whole definition is sent, as `save_alert` needs).
-- [ ] **4.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: the field, the query, what still fires.
+- [x] **4.** `docs/analytics/ninjalog-queries.md` and `worker/CLAUDE.md`: the field, the query, what still fires.
+
+**Built, items 2 and 4:** `handleSonos` takes an optional `reportFault` callback, called in its one catch with the fault code; `serveSonos` in `worker/index.ts` sets `timing.fault` through it, and `rowFields` adds `fault` only when set (`api-timing.ts`, `import type` of `FaultCodeName`, no runtime import cycle). Tests in `worker/api-timing.test.mjs` run `handleSonos` and `timeRequest` together (retry row, unexpected error, good answer, other route, thrown error) and pin the `index.ts` wiring by its source text. Docs: `ninjalog-queries.md` (the field and the alert query) and `worker/CLAUDE.md`. Item 3 is not done: the alert is not saved yet.
+
+## Review
+
+Review 1 (medium, `s816-medium.md`): Important findings 0. Small, not fixed:
+- `worker/api-timing.test.mjs`: the `index.ts` wiring is also pinned by two source-text regexes, so a reformat of `serveSonos` fails the test with no behaviour change (the behaviour itself is proven through `handleSonos` and `timeRequest` together).
+- The slice did not record the verification results: `npm run typecheck` passed, `worker/api-timing.test.mjs` (23), `worker/sonos.test.mjs` (49) and `worker/sonos-link.test.mjs` (109) passed, and `test-map.mjs run --linux` passed (`worker-node`). The live checks of the Verification line wait for the deploy.
+
+*From review:* medium pass (`s816-medium.md`), 0 important findings, 2 small, no findings skipped: #1 (the source-text regexes) is noted above and left as it is, #2 (results not recorded) is fixed by the list above.
+
+Check pass (medium, `s816-check.md`) over the merge with main, where `worker/api-timing.ts` was resolved by hand (`fault` beside main's `schema`, `book`, `language` and `copy`): 0 findings, both sides kept, no test lost. After it `npm run typecheck` passed and `worker/api-timing.test.mjs` passed (24).
+
+*resume:* item 3 and the live checks wait until the Worker with item 2 is live. The pull request of this slice merges with `[skip ci]` in its merge subject, because a night run has its batched release open, so the merge itself does not deploy the Worker. Before item 3, read a live `api_requests` row of a Sonos fault from after the deploy and see `fault` on it; saving the alert earlier changes nothing, since rows without `fault` still count.
 
 **Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.

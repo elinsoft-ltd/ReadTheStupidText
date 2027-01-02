@@ -66,6 +66,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
     - PC: `test-map.mjs run` PASS, 9 groups, 2991 test cases; the Android Debug and Windows Debug app builds had 0 errors.
     - Logs: `D:/ReadTheStupidText-worktrees/reviews/s773a-a6-device`, `D:/ReadTheStupidText-worktrees/reviews/s773a-device`; the tablet pass is in `D:/ReadTheStupidText-worktrees/reviews/s773a-2-highres.log`.
   - Analytics, A6: none: the hook exists only in Debug builds, which never send analytics.
+- [ ] **A7.** (added 2027-01-01 by Slice 815, from board card `slice-773/part-A/bug-a6-highres-flow`) `.maestro/dino/high-res-limited-then-wifi.yaml` waits 60 s for the first book on the shelf (`StoryTile`), likely too short on a busy PC. Raise the wait, then run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi` to a pass. Logs of the failed tries: `D:/ReadTheStupidText-worktrees/reviews/slice-773-a6-highres-20261231.log`, `slice-773-a6-highres-rerun-runner.log`.
+  - Analytics, A7: none: a test flow only.
 
 *Changed while building (part A, device checks):*
 
@@ -202,7 +204,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
    node --input-type=module -e "import { spawnSync } from 'node:child_process'; import { loadStoreEnv } from './.github/scripts/store-products-local.mjs'; process.exit(spawnSync(process.execPath, ['.github/scripts/book-store-ready.mjs', ...process.argv.slice(1)], { env: { ...process.env, ...loadStoreEnv() }, stdio: 'inherit' }).status ?? 1);" -- gingerbread-man three-little-pigs lion-and-mouse x-marks-the-treasure --content content/dino
    ```
    It exits 0 when all four are on sale (Play buy option `ACTIVE`, Apple `APPROVED`; Microsoft is information only, and its add-on state cannot be confirmed through the API). Next day: `node .github/scripts/store-products-local.mjs --check-prices`.
-4. **Only then push and merge the change (live data, owner's go).** Step 3 can wait days for App Store review: if `git fetch origin && git diff --quiet HEAD origin/main -- content.lock` now fails in that worktree, `content.lock` moved, so redo step 3's block in a new worktree (new folder and branch name) before pushing; the old lock would drop the other book's change.
+4. **Only then push and merge the change (live data, owner's go).** Step 3 can wait days for App Store review: if `git fetch origin && git diff --quiet HEAD origin/main -- content.lock` now fails in that worktree, `content.lock` moved, so redo step 3's block in a new worktree (new folder and branch name) before pushing; the old lock would drop the other book's change. From this merge on, every app that holds Slice 828 starts showing families who already had the app its one-time message ("Your books stay yours"): it reads the live list and shows once one of the 4 old free books is no longer free. An app without Slice 828 shows nothing, so make the change after a release with Slice 828 is out if those families should see it on the day (added 2027-01-02).
    ```bash
    node tools/dino/content/content.mjs push --dir content/dino --dry-run
    node tools/dino/content/content.mjs push --dir content/dino --title "Slice 773: free list change" --slice 773

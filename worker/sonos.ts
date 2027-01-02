@@ -8,6 +8,7 @@
 import type { CatalogueRuntime, ObjectServer } from "./stories.ts";
 import { recordLinkRefusal, recordLinkStep, recordSonosFault, LinkStep, RefusalReason, RefusedCall } from "./sonos-fault-usage.ts";
 import type { LinkStepName } from "./sonos-fault-usage.ts";
+import type { FaultCodeName } from "./sonos-soap.ts";
 import { FaultCode, FaultMessage, SonosAction, SoapFault, acceptedLanguages, faultResponse, hasLoginToken, parseSonosRequest, readBoundedText } from "./sonos-soap.ts";
 import { answerLinkAction, handleLinkApi, isJsonRequest, isLinkAction, reconnectRequired, refusedLoginStep, requireHome } from "./sonos-link.ts";
 import type { Home, SonosLinks } from "./sonos-link.ts";
@@ -109,7 +110,7 @@ export function isSonosPath(pathname: string): boolean {
  * The Sonos SMAPI endpoint: POST only, every failure a SOAP fault with HTTP 500. `pathPrefix` is "" on the Dino host and "/dino" under workers.dev. `usage` (Slice 436) records an unplayable getMediaURI as a fault row; plays are counted at /timePlayed, not here.
  * `links` (Slice 438) turns the link on: the Dino app's JSON calls (confirm, unlink) are answered here too, and without `links` the service stays the anonymous one of Slice 283.
  */
-export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, usage?: SpeakerUsage, catalogue?: CatalogueRuntime, links?: SonosLinks): Promise<Response> {
+export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket; STATS?: D1Database },pathPrefix: string, serve: ObjectServer, usage?: SpeakerUsage, catalogue?: CatalogueRuntime, links?: SonosLinks, reportFault?: (code: FaultCodeName) => void): Promise<Response> {
   const spoken = subscribeLanguageOf(new URL(request.url).pathname);
   const media = mediaOf(new URL(request.url).pathname);
   if (spoken !== null || media !== null) {
@@ -125,6 +126,7 @@ export async function handleSonos(request: Request, env: { DOWNLOADS?: R2Bucket;
     // no-fallback: the fault is the answer; a failure is never logged here (ids and titles stay out of logs; stories.ts logs only a catalogue rebuild's error name)
     const fault = error instanceof SoapFault ? error : new SoapFault(FaultCode.Unavailable, FaultMessage.Unavailable);
     countFault(usage, fault, seen.method, request);
+    reportFault?.(fault.code); // Slice 816: the request row of the timer carries the code
     return faultResponse(fault);
   }
 }
