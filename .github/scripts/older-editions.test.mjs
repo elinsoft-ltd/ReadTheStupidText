@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { fakeBucket, filledTables, quietly, sqliteD1 } from '../../worker/book-list-support.mjs';
 import { serveObject } from '../../worker/downloads.ts';
 import { handleStories } from '../../worker/stories.ts';
-import { applyFill, planFill } from './fill-editions.mjs';
+import { applyFill, planFill, reportLines } from './fill-editions.mjs';
 import { groupListing, heldFromJson, heldOfListing, listHeldFromBucket, olderIds, planOlderEditions, readStates, stateOf, stemsById } from './older-editions.mjs';
 
 const ID = 'a'.repeat(32);
@@ -140,11 +140,7 @@ test('a book, or a state, that is missing is never guessed: each copy is listed 
 test('an older edition\'s id sorts older than today\'s and than every edition the folder already holds, one second apart', () => {
   assert.deepEqual(olderIds(['2026-12-15T10:00:00Z', '2026-11-01T10:00:00Z'], '2027-01-01T12:00:00.000Z'), ['20261215T100000Z', '20261101T100000Z']);
   assert.deepEqual(olderIds(['2027-02-01T00:00:00Z', '2027-02-01T00:00:00Z'], '2027-01-01T12:00:00.000Z'), ['20270101T115959Z', '20270101T115958Z']);
-  const [book] = withRepo((repo) => {
-    const held = HELD([...ALL_FILES, 'edition-20261001T000000Z.json']);
-    return planFill({ stories: [LIVE_ITEM] }, ALLOWED, null, { now: NOW, held: { [ID]: held }, stems: { [ID]: 'moon' }, states: () => readStates(repo, 'moon') });
-  });
-  assert.equal(book.older[0].id, '20260930T235959Z', 'older than the edition already in the folder');
+  assert.deepEqual(olderIds(['2026-12-15T10:00:00Z'], '2026-10-01T00:00:00.000Z'), ['20260930T235959Z'], 'older than an edition already in the folder');
 });
 
 test('planOlderEditions never writes an older edition no allowed schema would be given', () => {
@@ -184,6 +180,33 @@ test('through the real book update and list: schema 1 gets the older edition, ev
     }
   });
 });
+
+test('review 1 #1: a rerun after the fill writes nothing, and --apply without a held-files source is refused', () => withRepo((repo) => {
+  const states = readStates(repo, 'moon');
+  const held = HELD([...ALL_FILES, 'edition-20270101T120000Z.json', 'edition-20261101T100000Z.json']);
+  const plan = planFill({ stories: [LIVE_ITEM] }, ALLOWED, null, { now: NOW, held: { [ID]: held }, stems: { [ID]: 'moon' }, states: () => states });
+  assert.deepEqual(plan[0].older, []);
+  assert.equal(plan[0].haveEditions, true);
+  const puts = [];
+  const folder = mkdtempSync(join(tmpdir(), 'older-editions-rerun-'));
+  try {
+    assert.deepEqual(applyFill(plan, { apply: true, put: (upload) => puts.push(upload), now: () => NOW, folder }), []);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  assert.deepEqual(puts, []);
+  const lines = reportLines(plan, false);
+  assert.match(lines[0], /^skip a+: the folder already holds edition files/);
+  const dir = mkdtempSync(join(tmpdir(), 'older-editions-apply-'));
+  try {
+    writeFileSync(join(dir, 'list.json'), JSON.stringify({ stories: [LIVE_ITEM] }));
+    const run = spawnSync(process.execPath, [SCRIPT, '--live-file', join(dir, 'list.json'), '--apply'], { encoding: 'utf8', env: { ...process.env, CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a' } });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /--apply needs --content-repo/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}));
 
 test('the command without --apply prints the older editions and the list of what is left, writes the report file and needs no token', () => withRepo((repo) => {
   const folder = mkdtempSync(join(tmpdir(), 'older-editions-cli-'));

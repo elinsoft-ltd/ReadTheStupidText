@@ -203,7 +203,8 @@ export function planOlderEditions({ id, live, liveId, paid, states, held, allowe
     const older = usable.map((one, at) => ({ ...one, id: ids[at], edition: { ...one.edition, id: ids[at] } }));
     const all = [{ ...live, id: liveId }, ...older.map(({ edition }) => edition)];
     const chosen = new Set(allowed.map((schema) => chooseEdition(all, [schema])?.id).filter((one) => one !== undefined && one !== liveId));
-    const write = older.filter(({ id: one }) => chosen.has(one)).map(({ id: one, edition, state }) => ({ id: one, edition: withoutId(edition), from: state.sha }));
+    // a folder that already holds edition files was filled (or published since): a rerun writes nothing, so no older edition is ever written twice under a still older id
+    const write = held.editions.length > 0 ? [] : older.filter(({ id: one }) => chosen.has(one)).map(({ id: one, edition, state }) => ({ id: one, edition: withoutId(edition), from: state.sha }));
     return { write, left: leftOver({ id, live, liveId, all, candidates, allowed, states }) };
 }
 

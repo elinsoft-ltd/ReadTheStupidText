@@ -66,12 +66,12 @@ function withOlder(base, story, allowed, older) {
     const why = held === undefined ? 'the bucket listing has no folder for this book' : stem === undefined ? 'the content repo has no book with this id' : null;
     if (why !== null) return { ...base, older: [], unreadable: unreadable.map((gap) => ({ ...gap, why })) };
     const plan = planOlderEditions({ id: story.id, live: base.edition, liveId: editionStamp(older.now), paid: story.access === 'paid', states: older.states(stem), held, allowed, now: older.now });
-    return { ...base, older: plan.write, unreadable: plan.left };
+    return { ...base, haveEditions: held.editions.length > 0, older: plan.write, unreadable: plan.left };
 }
 
 /** Pure: the report lines. */
 export function reportLines(plan, apply) {
-    const lines = plan.map(({ id, edition }) => `${apply ? 'writing' : 'would write'} ${id}: version ${edition.version}, languages ${Object.keys(edition.audio).sort().join(' ') || 'none'}, reader fields ${Object.entries(edition.audio).map(([language, pack]) => `${language}=${pack['Schema-version'] ?? 1}`).join(' ')}`);
+    const lines = plan.map(({ id, edition, haveEditions }) => haveEditions ? `skip ${id}: the folder already holds edition files, nothing is written (a rerun never adds a second set)` : `${apply ? 'writing' : 'would write'} ${id}: version ${edition.version}, languages ${Object.keys(edition.audio).sort().join(' ') || 'none'}, reader fields ${Object.entries(edition.audio).map(([language, pack]) => `${language}=${pack['Schema-version'] ?? 1}`).join(' ')}`);
     const olderLines = plan.flatMap(({ id, older }) => older.map(({ id: editionId, edition, from }) => `${apply ? 'writing' : 'would write'} older edition ${id} edition-${editionId}.json: version ${edition.version}, languages ${Object.keys(edition.audio).sort().join(' ')}, sound versions ${Object.entries(edition.audio).map(([language, pack]) => `${language}=${pack.version}`).join(' ')}, from content commit ${from}`));
     lines.push(...olderLines);
     const gaps = plan.flatMap(({ unreadable }) => unreadable);
@@ -91,7 +91,7 @@ export function applyFill(plan, { apply, put, now = () => new Date().toISOString
     };
     // the older editions first, each named by its own (older) id; then today's, named by `now`
     const olders = plan.flatMap(({ id, older }) => older.map((one) => send(id, one.edition, isoOfStamp(one.id))));
-    return [...olders, ...plan.map(({ id, edition }) => send(id, edition, now()))];
+    return [...olders, ...plan.filter(({ haveEditions }) => !haveEditions).map(({ id, edition }) => send(id, edition, now()))];
 }
 
 function putToBucket(upload) {
@@ -122,7 +122,9 @@ async function main(args) {
     const file = valueOf(args, '--live-file');
     const body = file === null ? await (await fetch(`${process.env.STORE_API_URL || STORE_API_URL}?schema=latest&t=${Date.now()}`, { signal: AbortSignal.timeout(60_000) })).json() : JSON.parse(readFileSync(file, 'utf8'));
     const allowed = (valueOf(args, '--allowed') ?? DEFAULT_ALLOWED.join(',')).split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    const plan = planFill(body, allowed, valueOf(args, '--book'), await olderSources(args));
+    const older = await olderSources(args);
+    if (apply && older === null) throw new Error('--apply needs --content-repo and a held-files source (--held-file or --held-from-bucket), so a book that already has editions is never written twice.');
+    const plan = planFill(body, allowed, valueOf(args, '--book'), older);
     const lines = reportLines(plan, apply);
     for (const line of lines) console.log(line);
     if (valueOf(args, '--report') !== null) writeFileSync(valueOf(args, '--report'), `${lines.join('\n')}\n`);
