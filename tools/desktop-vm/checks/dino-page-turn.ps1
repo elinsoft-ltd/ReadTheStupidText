@@ -1,3 +1,4 @@
+# after: dino-open-book
 # On the reading page, one press of "Next page" turns the page (Slice 814): the story text beside the picture must change.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"

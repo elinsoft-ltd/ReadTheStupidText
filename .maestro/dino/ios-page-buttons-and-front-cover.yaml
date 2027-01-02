@@ -1,5 +1,5 @@
 # Slice 814, the iPhone twin of page-buttons-and-front-cover.yaml: Next and Previous turn one whole page, and the front cover is the page before page 1. Nothing plays, so every press only turns the page.
-# No English audio pack is installed on a fresh simulator, so the book has no title sound and opens on page 1; its cover is silent. If an earlier flow of the batch left a pack, the hook's own page (page=1) still shows page 1.
+# The app fetches the test book's English sound pack by itself at launch (or an earlier flow of the batch left it), so the book may have a title sound and open on its cover, or none and open on page 1; either way the hook's page=1 shows page 1.
 # It fails against the build before this slice: one press of the old button moved one sentence, and there is no FrontCover.
 # The picture ios-page-buttons-front-cover is for the owner: there is no mock of the cover page.
 # iOS only: hooks go through helpers/ios-hook.yaml (launch arguments are read once, per launch); dinoreader-ios-sim.yml swaps the appId for the bundle id.

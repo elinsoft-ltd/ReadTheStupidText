@@ -1,13 +1,15 @@
 # Slice 814: Next and Previous turn one whole page, and the front cover is the page before page 1. Nothing plays (no play=1), so every press only turns the page.
-# No audio pack is installed, so the book has no title sound: it opens on page 1 and its cover is silent. Three Little Pigs: page 1 "Once upon a time", page 2 "Pip was in a big hurry", page 3 "Pop wanted to play too"; each has several sentences.
+# The app fetches the test book's English sound pack by itself at launch, so the book may or may not have a title sound when it is opened. With one it opens on its cover and the hook's page=1 moves past it (cover_shown title, cover_left itself);
+# without one it opens on page 1 and the cover is counted when Previous reaches it (cover_shown silent, cover_left next). The two markers are therefore checked without their detail, which CoverPagesTests pins per case.
+# Three Little Pigs: page 1 "Once upon a time", page 2 "Pip was in a big hurry", page 3 "Pop wanted to play too"; each has several sentences.
 # It fails against the build before this slice: one press of the old button moved one sentence, so page 2 does not show after it, and there is no FrontCover.
 # The pictures page-buttons-front-cover-upright and -sideways are for the owner: there is no mock of the cover page.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
 # expect-log: FRONTCOVER shown
 # expect-log: BACKCOVER shown
-# expect-log: [Usage] cover_shown silent
-# expect-log: [Usage] cover_left next
+# expect-log: [Usage] cover_shown
+# expect-log: [Usage] cover_left
 # expect-log: [Usage] back_cover_shown next
 # expect-no-log: HOOK read start
 appId: uk.sirous.dinoreader.dbg
@@ -17,7 +19,7 @@ onFlowComplete:
   - setOrientation: PORTRAIT
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow opens a test book, plays nothing and must have no audio pack.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow opens a test book, plays nothing and holds with or without its sound pack.
     clearState: true
     arguments:
       cmd: skip-first-run

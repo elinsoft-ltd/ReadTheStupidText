@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 using Sirous.Reading.Application.Reading;
@@ -293,6 +294,51 @@ public sealed class CoverPagesTests
         Assert.Contains("_endsOnBackCover = back?.BackPicture is not null;", page); // Good Enough's live credits page is never turned to
         Assert.Contains("await Task.Delay(PlaybackSteps.BeatMilliseconds);", page);
         InOrder(page, "TurnToBackCoverWhenFinished(); // Slice 814", "MoveOnWhenPlaylistBookEnds(); // Slice 598");
+    }
+
+    // Nothing is drawn over the front cover of an open book: the card takes both pages above the controls, and the back button floats in its corner with no title.
+    [Fact]
+    public void AnOpenBooksFrontCoverKeepsTheControlsAndTheTitleOffThePicture()
+    {
+        string page = ReadingSources.Page();
+
+        Assert.Contains("BookCover => _book is not null && OnFrontCoverPage;", page);
+        Assert.Contains("FloatingHeader => (Sideways || Stacked || BookCover) && !PreviewSplit;", page); // floating: the title is hidden and the back button is a chip
+        Assert.Contains("FoldLayout.CoverControlsOf(pages)", page);
+        Assert.Contains("(int row, int rows) = cover ? PlaylistMode is null ? (0, 2) : (1, 1) : spread ? (1, 1) : (0, 5);", page); // the card stops above the controls' rows
+        Assert.Contains("PreviewDuo => _preview is not null && _book is not null && !OnFrontCoverPage", page); // the preview's two panes would draw their line and title over the cover
+    }
+
+    [Theory]
+    [InlineData(428, 428, 0, 2)] // a crease hides nothing: centred across both pages
+    [InlineData(416, 440, 1, 1)] // a hinge would hide the middle button: the right page
+    public void TheControlsUnderAnOpenBooksCoverStayClearOfAHinge(double leftEdge, double rightEdge, int column, int span)
+    {
+        var pages = new BookPages(new PageRect(0, 0, leftEdge, 643), new PageRect(rightEdge, 0, 856 - rightEdge, 643));
+
+        Assert.Equal((column, span), FoldLayout.CoverControlsOf(pages));
+    }
+
+    // The free preview's pages come from the Store's panes, whose line is 1 wide even on a flat fold: that is no hinge.
+    [Theory]
+    [InlineData(null, 0, 2)] // no fold position: two equal halves
+    [InlineData(0.0, 0, 2)] // a crease
+    [InlineData(24.0, 1, 1)] // a hinge
+    public void TheControlsUnderAPreviewsCoverAreCentredUnlessAHingeWouldHideThem(double? gutterWidth, int column, int span)
+    {
+        FoldGutter? gutter = gutterWidth is { } wide ? new FoldGutter(400, wide) : null;
+        BookPages pages = StoreLayout.PreviewPagesOf(800, 800, new FoldScreen(FoldDevice.Fold8Ultra, true), gutter)!.Value;
+
+        Assert.Equal((column, span), FoldLayout.CoverControlsOf(pages));
+    }
+
+    // Leaving the preview's cover the flag button is already out of the picture (PlacePreviewTrailing took it), so its on-picture margin is reset whatever holds it.
+    [Fact]
+    public void TheLanguageButtonLosesItsOnPictureMarginWhereverItGoes()
+    {
+        string page = Regex.Replace(ReadingSources.Page(), @"\s+", " ");
+
+        Assert.Contains("else { if (_languageButton.Parent == SurfaceHost) { HeaderControls.MoveInto(_languageButton, 0); } _languageButton.Margin = new Thickness(0); _languageButton.VerticalOptions = LayoutOptions.Center; }", page);
     }
 
     private static void InOrder(string source, string first, string second)

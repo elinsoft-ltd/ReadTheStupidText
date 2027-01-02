@@ -111,3 +111,10 @@ Built 2027-01-01 in a cloud session: the app heads are not built and no flow or 
 #### Hold before the merge (owner, 2027-01-01)
 
 "Send me screenshots of the cover page on each: there is no mock for it, so I want to see it before release. Don't send anything to a store until I say so." A merge sends the app to Google Play's internal testing and TestFlight by itself (`release-dino.yml`), so the PR stays a draft until the owner has seen the cover screenshots and says go.
+
+#### From review
+
+- Device check, 2027-01-02: `page-buttons-and-front-cover.yaml` now expects `[Usage] cover_shown` and `[Usage] cover_left` without `silent` / `next`. Both details depend on whether the test book's English sound pack, fetched by the app at launch, has arrived before the book is opened (on the S21 it had: `title`, then `itself` when the hook's `page=1` moved past the cover). `CoverPagesTests` still pins each detail.
+- Skipped #2 (`reviews/s814-medium.md`): "On an open foldable's preview cover the language control now sits on the picture." - small: the phone's preview cover already carries the same control on the picture (Slice 698 B4); show it to the owner in the cover screenshots.
+- Fixed finding #1 (s814-medium.md): src/Dino/DinoReader.Core/FoldLayout.cs, .maestro/dino/page-buttons-and-front-cover.yaml - tests/Dino/DinoReader.Tests/CoverPagesTests.cs
+- Fixed finding #3 (s814-medium.md): src/Dino/DinoReader.App/Reading/ReadingScreenLayout.cs - tests/Dino/DinoReader.Tests/CoverPagesTests.cs
