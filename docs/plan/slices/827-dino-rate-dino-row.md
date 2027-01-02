@@ -1,7 +1,7 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
 
-*In progress (2027-01-02), draft PR: built, reviewed twice, PC tests passed, checked on the S21 in English and Persian. Left: the iPhone simulator run (ios-queue #147 English, #148 Persian, result pending), the Windows VM run, the tablet and Windows screenshots, bedtime colours and the row below the new-books alerts card on a device (see Not yet verified).*
+*In progress (2027-01-02), draft PR: built, reviewed twice, PC tests passed, checked on the S21 and the iPhone simulator in English and Persian. Left: the Windows VM run, the tablet and Windows screenshots, bedtime colours and the row below the new-books alerts card on a device (see Not yet verified).*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; this row is useful without the lock (Slice 826) and the message (Slice 828).
 
@@ -90,12 +90,12 @@ Canvas copy: `docs/design/dino-reader/2026-12-30-store-plus-lock/` (version `179
 - `test-map.mjs run` on the PC: all 12 groups passed (SettingsRateRowTests 8, RateReminderScheduleTests 13, UiUsageTests 33).
 - Compiled: Windows x64 and ARM64 in CI; Android and Windows locally.
 - S21, English and Persian: the row is last with its line; a tap stops the card and is counted; the Play page opens in English (Persian was seen only up to the "Open with" sheet).
+- iPhone simulator, English (run 53243642514) and Persian (run 53247177634): the row is last with "Opens the App Store"; a tap stops the card and is counted (log markers). The simulator has no App Store, so the review page opening was not seen.
 
 #### Not yet verified
 
 - [phone] The row below the new-books alerts card, on a device.
 - [session] Windows VM: the Store's review box is asked for, and the wait overlay's Cancel (the VM was held: under 8 GB of PC memory).
-- [session] iPhone simulator: ios-queue #147 (English) and #148 (Persian), flows `.maestro/dino/ios-settings-rate-row*.yaml`; result pending.
 - [phone] Persian: the Play page itself after the "Open with" sheet.
 - [phone] Screenshot of Settings with the row on a tablet.
 - [session] Screenshot of Settings with the row on Windows.
