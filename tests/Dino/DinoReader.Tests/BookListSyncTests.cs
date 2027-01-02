@@ -316,6 +316,61 @@ public sealed class BookListSyncTests : IDisposable
         Assert.Contains("ReportListSync", File.ReadAllText(Locate("src/Dino/DinoReader.App/StoreClient.Redirect.cs")), StringComparison.Ordinal);
     }
 
+    // ---- the reader schema (Slice 806 part D) ----
+
+    [Fact]
+    public async Task AMarkedSoundNeedsANewerApp_AnotherLanguageStaysGettable_AndAMissingMarkMeansReadable()
+    {
+        _server.AddBooks(2, T0);
+        _server.AddSound(IdOf(1), "en", T0);
+        _server.AddSound(IdOf(1), "fa", T0);
+        _server.AddSound(IdOf(2), "en", T0); // an older server sends no mark at all
+        _server.MarkNewer(IdOf(1), "en");
+        (BookDatabase database, BookList _, BookListSync sync) = Make(() => ["en", "fa"]);
+
+        await sync.ReadAsync(CancellationToken.None);
+
+        StoreItem marked = BookItemMap.ToItem(database.ReadBook(IdOf(1))!);
+        Assert.Null(marked.AudioIn("en"));
+        Assert.NotNull(marked.AudioIn("fa"));
+        Assert.True(marked.EntryNeedsNewerApp("en", "en"));
+        Assert.False(marked.EntryNeedsNewerApp("fa", "en"));
+        Assert.Equal(["fa"], AudioPackDue.For(marked, ["en", "fa"]).Select(p => p.Language).ToList());
+
+        StoreItem unmarked = BookItemMap.ToItem(database.ReadBook(IdOf(2))!);
+        Assert.NotNull(unmarked.AudioIn("en"));
+        Assert.False(unmarked.EntryNeedsNewerApp("en", "en"));
+    }
+
+    [Fact]
+    public async Task AMarkThatGoesAway_MakesTheBookGettableAgain()
+    {
+        _server.AddBooks(1, T0);
+        _server.AddSound(IdOf(1), "en", T0);
+        _server.MarkNewer(IdOf(1), "en");
+        (BookDatabase database, BookList _, BookListSync sync) = Make();
+        await sync.ReadAsync(CancellationToken.None);
+
+        _server.Clock = T0.AddHours(1);
+        _server.AddSound(IdOf(1), "en", T0.AddHours(1)); // a sound this reader reads took its place
+        await sync.ReadAsync(CancellationToken.None);
+
+        Assert.False(BookItemMap.ToItem(database.ReadBook(IdOf(1))!).EntryNeedsNewerApp("en", "en"));
+    }
+
+    [Fact]
+    public async Task AListAnOlderAppSaved_IsReadAgain_AndThisAppsOwnIsNot()
+    {
+        _server.AddBooks(1, T0);
+        (BookDatabase database, BookList _, BookListSync sync) = Make();
+        Assert.False(BookListPlan.IsOfAnotherReader(database.ReadState(), Schema)); // nothing saved: what comes is this app's own read
+        await sync.ReadAsync(CancellationToken.None);
+
+        Assert.False(BookListPlan.IsOfAnotherReader(database.ReadState(), Schema));
+        Assert.True(BookListPlan.IsOfAnotherReader(database.ReadState(), Schema + 1)); // the same list after the app was updated
+        Assert.True(BookListPlan.IsOfAnotherReader(new BookListState(DateTimeOffset.UnixEpoch, []), Schema)); // a list moved from the file of an app before the books API
+    }
+
     // ---- files, versions, new ----
 
     [Fact]
@@ -888,6 +943,8 @@ public sealed class BookListSyncTests : IDisposable
             ((JsonObject)_books[id]["files"]!["sound"]!)[language] = new JsonObject { ["date"] = at.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), ["size"] = 50, ["format"] = Schema };
             _changed[id] = Clock;
         }
+
+        public void MarkNewer(string id, string language) => _books[id]["files"]!["sound"]![language]!["needsNewerApp"] = true;
 
         public void Touch(string id, DateTimeOffset at, bool changeFiles, bool backwards = false)
         {
