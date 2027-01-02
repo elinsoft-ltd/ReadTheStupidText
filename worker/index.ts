@@ -26,6 +26,7 @@ import type { NinjalogEnv } from "./ninjalog";
 import { BOOK_SYNC_PATH, handleBookSync, timedBookSync } from "./book-sync";
 import { APPLE_PRICES_PATH, handleApplePrices } from "./apple-prices";
 import { BOOK_PRICES_PATH, handleBookPrices } from "./book-prices";
+import { handleBooks, isBooksPath } from "./books-api";
 import type { BookSyncEnv } from "./book-sync";
 import { handleStories, isStoryPath, refreshStoreTags } from "./stories";
 import type { CatalogueRuntime, WindowsTicketSource } from "./stories";
@@ -246,6 +247,7 @@ async function serveAsset(request: Request, env: Env & StatsEnv & NinjalogEnv & 
   const site = resolveSite(url.hostname, url.pathname);
   // Slice 423: printed-book short links, Dino host only (the RTST host has no /book/ and falls through to the assets).
   if (site.product === Product.DinoReader && isBookLinkPath(site.path)) return handleBookLink(site.path, env.BOOK_LINK_TARGET, url.origin);
+  if (isBooksPath(site.path)) return site.product === Product.DinoReader ? handleBooks(withPath(request, url, site.path), env, site.home === "/" ? "" : DINO_PATH_PREFIX) : new Response("Not found", { status: 404 }); // Slice 789 B: the phone's books API, Dino host only
   if (isStoryPath(site.path)) return serveStories(request, url, env, site, ctx, timing);
   if (isSonosPath(site.path) || isSonosReportingPath(site.path)) return serveSonos(request, url, env, site, ctx, timing);
   if (isAlexaPath(site.path)) return serveAlexa(request, url, env, site, ctx);

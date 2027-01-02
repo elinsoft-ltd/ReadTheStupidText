@@ -62,6 +62,10 @@ test("every route of the closed list is told apart, and a page or asset gets non
     "/api/stories/windows-ticket": ApiRoute.WindowsTicket, "/api/stories/purchase-test": ApiRoute.PurchaseTest, "/api/stories/sync": ApiRoute.Sync,
     "/api/app-config": ApiRoute.AppConfig, "/sonos": ApiRoute.Sonos, "/sonos/v2/timePlayed": ApiRoute.Sonos, "/alexa": ApiRoute.Alexa,
     "/api/events": ApiRoute.Other, "/api/stories/prices": ApiRoute.Other, [`/api/stories/${ID}/nothing`]: ApiRoute.Other,
+    // Slice 789 B6: the books API, each address its own name
+    "/api/books": ApiRoute.Books, [`/api/books/${ID}/cover`]: ApiRoute.BooksCover, [`/api/books/${ID}/file`]: ApiRoute.BooksFile, [`/api/books/${ID}/sound`]: ApiRoute.BooksSound,
+    [`/api/books/${ID}/preview`]: ApiRoute.BooksPreview, [`/api/books/${ID}/preview-sound`]: ApiRoute.BooksPreviewSound, [`/api/books/${ID}/inside-3`]: ApiRoute.BooksInside, [`/api/books/${ID}`]: ApiRoute.Other,
+    [`/api/books/${ID}/listen`]: ApiRoute.Other,
   };
   for (const [path, route] of Object.entries(cases)) assert.equal(routeOf(path), route, path);
   for (const path of ["/", "/privacy", "/books", "/stats", "/dino-icon.png", "/book/abc", "/apiary"]) assert.equal(routeOf(path), null, path);
@@ -102,6 +106,15 @@ test("a row holds only the closed fields: nothing about the person or the agent 
     { route: "download", status: 200, outcome: "answered", country: "GB", colo: "LHR", client: "android", build: "release" });
   assert.equal(typeof doc.ms, "number");
   assert.equal(JSON.stringify(doc).includes("Dino/1"), false, "no user agent");
+});
+
+test("Slice 789 B6: the books API's rows carry the schema, and a file's row its book and language from the query; a list's row has no source", async () => {
+  const list = await timed({ path: "/api/books?schema=4&language=en,fa", serve: async () => new Response("{}", { status: 200 }) });
+  assert.deepEqual([list.posts[0].route, list.posts[0].schema, "source" in list.posts[0], "book" in list.posts[0]], ["books", "4", false, false]);
+  const file = await timed({ path: `/api/books/${ID}/sound?schema=2&language=fa`, serve: async () => new Response(null, { status: 307, headers: { "X-Dino-Copy": "older" } }) });
+  assert.deepEqual({ route: file.posts[0].route, schema: file.posts[0].schema, book: file.posts[0].book, language: file.posts[0].language, copy: file.posts[0].copy, status: file.posts[0].status }, { route: "books_sound", schema: "2", book: ID, language: "fa", copy: "older", status: 307 });
+  const odd = await timed({ path: `/api/books/${ID}/sound?schema=x&language=<b>`, serve: async () => new Response(null, { status: 400 }) });
+  assert.deepEqual({ schema: odd.posts[0].schema, language: "language" in odd.posts[0] }, { schema: "none", language: false });
 });
 
 test("Slice 806 A: a book file's row carries schema, book, language and whether an older copy was sent; the list's row only the schema", async () => {

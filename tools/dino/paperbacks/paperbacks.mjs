@@ -63,12 +63,17 @@ function quoted(value) {
 /** The one statement that writes a paperback (replacing the row of that book and language). Every part is checked again here. */
 export function upsertSql(bookId, language, link, now) {
     if (!BOOK_ID.test(bookId) || !LANGUAGE.test(language) || shortenLink(link) !== link) throw new Error('refusing to build a row from unchecked parts');
-    return `INSERT INTO paperbacks (book_id, language_code, url, updated_at) VALUES (${quoted(bookId)}, ${quoted(language)}, ${quoted(link)}, ${quoted(now)}) ON CONFLICT (book_id, language_code) DO UPDATE SET url = excluded.url, updated_at = excluded.updated_at`;
+    return `INSERT INTO paperbacks (book_id, language_code, url, updated_at) VALUES (${quoted(bookId)}, ${quoted(language)}, ${quoted(link)}, ${quoted(now)}) ON CONFLICT (book_id, language_code) DO UPDATE SET url = excluded.url, updated_at = excluded.updated_at; ${stampSql(bookId)}`;
+}
+
+/** Slice 789 B2: dates the book (every reader), so the books API hands the new link out. Equal to `STAMP_BOOK_SQL` of worker/book-changes.ts with the id in place of `?` (a test compares them). */
+export function stampSql(bookId) {
+    return `INSERT INTO book_changes (book_id, reader_schema, changed_at) SELECT book_id, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM books WHERE book_id = ${quoted(bookId)} ON CONFLICT (book_id, reader_schema) DO UPDATE SET changed_at = excluded.changed_at WHERE excluded.changed_at > book_changes.changed_at`;
 }
 
 export function deleteSql(bookId, language) {
     if (!BOOK_ID.test(bookId) || !LANGUAGE.test(language)) throw new Error('refusing to build a row from unchecked parts');
-    return `DELETE FROM paperbacks WHERE book_id = ${quoted(bookId)} AND language_code = ${quoted(language)}`;
+    return `DELETE FROM paperbacks WHERE book_id = ${quoted(bookId)} AND language_code = ${quoted(language)}; ${stampSql(bookId)}`;
 }
 
 /** Every link of the list, one line each: id, title, language, link. */
