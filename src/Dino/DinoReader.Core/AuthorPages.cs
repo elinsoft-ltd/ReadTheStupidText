@@ -21,14 +21,23 @@ public sealed class AuthorPages<TBook>
     /// Opens <paramref name="writer"/>'s page. From a book page (<paramref name="book"/> given) it is always a page of its own, so Back returns to that book, also when
     /// the same writer's page lies under it. With no book, the same writer already on top stays as it is.
     /// </summary>
-    public void Open(string writer, TBook? book, IEnumerable<TBook> trail, double bookScroll = 0)
+    public void Open(string writer, TBook? book, IEnumerable<TBook> trail)
     {
         if (book is null && IsOpen && string.Equals(Top.Writer, writer, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
-        _frames.Add(new Frame(writer, AuthorSort.Popular, book, book is null ? [] : [.. trail], book is null ? 0 : Math.Max(0, bookScroll)));
+        _frames.Add(new Frame(writer, AuthorSort.Popular, book, book is null ? [] : [.. trail]));
+    }
+
+    /// <summary>How far the book page the top page was opened from was scrolled; kept for Back. A page with no book keeps nothing.</summary>
+    public void RememberBookScroll(double scroll)
+    {
+        if (IsOpen && Top.Book is not null)
+        {
+            _frames[^1] = Top with { BookScroll = Math.Max(0, scroll) };
+        }
     }
 
     /// <summary>The order chosen on the top page (its list starts at the top again); the pages under it keep their own.</summary>

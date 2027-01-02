@@ -34,7 +34,8 @@ public partial class StorePage
 		StoryLanguages.PickChanged += OnAuthorStoryPickChanged;
 		_usage.RecordGeneral(UsageEventName.AuthorOpened, UsageEvent.NoLanguage, from);
 		_authors.RememberPlace(_authorFirstIndex); // Slice 831 item 3: an author page under the new one is shown again where it stood
-		_authors.Open(page.Writer, fromBook, _bookTrail, fromBook is null ? 0 : BookPageScrollY()); // before the book page closes: closing it forgets its trail
+		_authors.Open(page.Writer, fromBook, _bookTrail); // before the book page closes: closing it forgets its trail
+		_authors.RememberBookScroll(fromBook is null ? 0 : BookPageScrollY()); // Slice 831 item 3: Back shows the book page where it was left
 		_authorFirstIndex = 0;
 		if (fromBook is not null)
 		{
