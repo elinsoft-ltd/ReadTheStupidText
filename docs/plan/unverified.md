@@ -391,7 +391,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [cloud] Part C: the seven iPhone simulator store flows named in the slice file (`dinoreader-ios-sim.yml`), on today's list and then, after the free list change, on the new list with the part A build, where the shelf shows a book at the start (needs that change for the second pass).
 - [phone] Part C: the four high-res flows on the new list, only after the list change.
-- [session] Part C: the C3 commands were not run as a sequence.
+- [session] Part C: C3's real writes (products `--apply`, content push, the two merges) were not run; the folder, dry runs and proof line were (2027-01-02).
 - [phone] Part C: `store-home`, `store-preview`, `dino-plus-page` and `ios-preview-language` were not run (only a comment changed).
 - [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package still opens.
 

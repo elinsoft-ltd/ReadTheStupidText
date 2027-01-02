@@ -184,11 +184,13 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 
 **Changing the free list (C3)** (checked on the PC 2026-12-30; the change is prepared, not live)
 
-**The prepared change:** private repo `elinsoft-ltd/dino-content`, branch `prepared/773-free-list`, commit `5d4f5d6b5376db3016384056c896f2c5c8405175`, parent `ed3fccbd5389abee9b15a7f8bd3ed9c0bdfb031e`: six `book.json`, no PR, not merged, and no public `content.lock` names it. `gingerbread-man`, `three-little-pigs`, `lion-and-mouse` and `x-marks-the-treasure` go from `free` to paid (no `access` key); `little-red-hen` and `tortoise-and-hare` go from paid to `"free"`. No version bump: `access` is not in the book hash.
+**The prepared change:** private repo `elinsoft-ltd/dino-content`, branch `prepared/773-free-list`, commit `0497b20d5d330267e1c528f77383477bc06abe35` (2027-01-02: `main` merged in, because the first commit `5d4f5d6b` no longer applied; against `main` it is still the same six lines): six `book.json`, no PR, not merged, and no public `content.lock` names it. `gingerbread-man`, `three-little-pigs`, `lion-and-mouse` and `x-marks-the-treasure` go from `free` to paid (no `access` key); `little-red-hen` and `tortoise-and-hare` go from paid to `"free"`. No version bump: `access` is not in the book hash.
 
 **The publisher will not protect these 4.** Its hold (`holdUnsellable`) covers only new books, so merging the change publishes them as paid even with no product to buy. None of the 4 had a product in any store on 2026-12-30 (a pending Microsoft add-on would not show). Step 3 must be proven before step 4.
 
 *Read 2026-12-31: `dino-v1.152.3` (and `dino-ios-v1.152.3`) holds A and B; Microsoft serves 1.152.3.0, the App Store 1.150.6 and the Google Play page 1.150.18, both without A. Step 3's proof line: Google Play and App Store `missing` for all four (exit 1).*
+
+*Read 2027-01-02 (go given): public are App Store 1.150.6 (without A and B), Google Play page 1.152.4 and Microsoft 1.152.7.0 (both with A and B). 1.152.13 waits for Apple's review with release after approval on. The lowest versions holding A and B are `dino-v1.151.0` and `dino-ios-v1.152.0`, so `1.152.0` works as the minimum on all three. Minimums read unchanged (android and ios 1.140.4, windows 1.149.0). Slice 828 is in no `dino-v` release yet.*
 
 1. **The release with parts A and B is out in all three stores** (A and B are merged, PRs #2818 and #2815; no release with them is confirmed). B's Worker is live (Workers Builds succeeded on 47fa853a8, read 2026-12-30). No `dino-v` release holds part A (23b95abed) yet (read 2026-12-30): this is the first blocker. `release-dino.yml` sends Play to the internal track only; Play production and the App Store (`appstore-submit.yml`) need the owner's go. See it done, per store: App Store `https://itunes.apple.com/lookup?id=6825053435&country=gb` (`results[0].version`); Play `https://play.google.com/store/apps/details?id=uk.sirous.dinoreader` (read off the page, not an API); Microsoft `https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9N9VHRLCZXN5&market=US&languages=en-us` (`PackageFullName`).
 2. **Raise the minimum app version to that release (live config write, owner's go).** It is `dinoreader/config.json` in the R2 bucket `readthestupidtext-downloads` (keys `android`, `ios`, `windows`, each `minVersion`, `latestVersion`). Read the live file with `npx wrangler r2 object get readthestupidtext-downloads/dinoreader/config.json --file config.json --remote` (without `--remote` wrangler reads its local copy), raise each `minVersion`, then `npx wrangler r2 object put readthestupidtext-downloads/dinoreader/config.json --file config.json --remote`. See it done on `https://dinoreader.sirous.uk/api/app-config`. A bad file means no forced update. Read 2026-12-30: android 1.140.4, ios 1.140.4, windows 1.149.0 (its `latestVersion` 1.136.3 is below its own minimum).
@@ -199,11 +201,16 @@ Decided by this session, shown in the plan the owner answered with "plan it":
    cd ../ReadTheStupidText-worktrees/773-free-list
    npm ci --prefix tools/dino/content --ignore-scripts    # a new worktree has no packages; pull and push need them
    node tools/dino/content/content.mjs pull --own --dir content/dino --include "*/story.md"
-   git -C content/dino fetch origin prepared/773-free-list
-   git -C content/dino diff ed3fccbd 5d4f5d6b | git -C content/dino apply
+   git -C content/dino fetch origin main prepared/773-free-list
+   git -C content/dino merge --squash origin/prepared/773-free-list   # three-way, commits nothing
+   git -C content/dino reset -q                                      # back to plain changes
    git -C content/dino diff --stat          # expect the six book.json
    ```
-   If `apply` fails, another change touched those files: redo the six lines by hand. Then once per book: `node .github/scripts/store-products-local.mjs --apply --book <stem> --content content/dino` (without `--apply` it is a dry run). `dino-book-store-products.yml` does not fit: these books have no `book-plan.md` row. App Store products also need review approval (`store-products-by-hand.md`). **Proof**, in the same worktree (it loads the store keys from the secrets store, then runs the read-only check):
+   If the merge reports a conflict, another change touched those lines: redo the six lines by hand. Then once per book, each as its own command with the stem written out (the store guard counts a shell variable as a write): `node .github/scripts/store-products-local.mjs --apply --book <stem> --content content/dino` (without `--apply` it is a dry run; run for all four on 2027-01-02, each plans one product at 0.99 USD in the three stores).
+
+   The products can be made before the release is public: today's users see no change in the app, which asks a store only for the products of books the live list marks paid (`BookAccess`), and the live list marks these four free (read 2027-01-02: `access` free, no price product, nothing unlocking them). Not checked: whether Apple's own App Store page lists the new purchases.
+
+   `dino-book-store-products.yml` does not fit: these books have no `book-plan.md` row. App Store products also need review approval (`store-products-by-hand.md`). **Proof**, in the same worktree (it loads the store keys from the secrets store, then runs the read-only check):
    ```bash
    node --input-type=module -e "import { spawnSync } from 'node:child_process'; import { loadStoreEnv } from './.github/scripts/store-products-local.mjs'; process.exit(spawnSync(process.execPath, ['.github/scripts/book-store-ready.mjs', ...process.argv.slice(1)], { env: { ...process.env, ...loadStoreEnv() }, stdio: 'inherit' }).status ?? 1);" -- gingerbread-man three-little-pigs lion-and-mouse x-marks-the-treasure --content content/dino
    ```
@@ -216,7 +223,7 @@ Decided by this session, shown in the plan the owner answered with "plan it":
    `push` commits the change itself; with nothing to commit it pushes nothing. Commit `content.lock` and open a PR to `main`. Merge the private repo's PR first: review it (`code-review-pass`), list that review file in the public PR's `## Review`, and merge it with a merge commit, never a squash, because the merge check refuses the public PR until the commit on `content.lock`'s first line is on `dino-content` `main`. Then merge the public PR; that starts `dino-store.yml`. The publisher writes `access` into the live `meta.json` (a metadata-only refresh, only when the live version matches) and removes the newly paid books' public copies. The newly free books' other files are not copied to the public bucket, the Worker serves them from the private one; optional: `node tools/dino/free-cdn/backfill.mjs` (dry run), `--apply` on the owner's go. Not known: whether the new-books push can announce these books. See it done: `GET /api/stories` shows the wanted `access` for the six ids, the four answer 402 without a proof on `/api/stories/<id>/download`, the two answer 200. Then delete `prepared/773-free-list`.
 5. Then run the Device and Windows checks under *Verification* and the iOS flows of part C on the new list. Also look at the two iOS tour flows (`ios-onboarding-tour.yaml`, `ios-fold-onboarding-tour.yaml`): they pick the 2nd Free books card by position (Slice 778: docs/plan/slices/778-dino-tour-two-stops.md).
 
-The products of The Little Red Hen and The Tortoise and the Hare stay on sale: nothing removes or deactivates them (the owner's choice; a free book needs none). The commands of steps 3 and 4 were not run as a sequence: check them on the day.
+The products of The Little Red Hen and The Tortoise and the Hare stay on sale: nothing removes or deactivates them (the owner's choice; a free book needs none). Run on 2027-01-02 from a fresh worktree: step 3's folder, dry runs and proof line (all four `missing` on Play and the App Store), and step 4's `push --dry-run` (`0 binary files` and `left alone` lines are expected with only text pulled; the six `book.json` stay changed). The real `--apply`, push, PRs and merges were not run.
 
 **Not yet verified (part C)**
 
@@ -250,7 +257,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 
 *2026-12-31: moved to Outstanding work in `plan.md` (an owner step, not this slice's work). First blocker now: part A is not yet on the App Store or in Google Play production; the line below is the 2026-12-30 record.*
 
-**You:** give the go for the free list change | first blocker (read 2026-12-30): no `dino-v` release holds part A (23b95abed) yet; after that, the part A release out in all three stores, then the raised minimum app version, then the four products on sale, then the change; follow *Changing the free list (C3)* above, where each live or store write needs your go.
+**You:** nothing now: go given 2027-01-02 (owner: "773 go", to the question of changing which books are free for new users). It does not skip the order and names no store. Left, in order (*Changing the free list (C3)* above): Apple approves 1.152.13 (submitted, releases by itself), the minimum app version is raised, the four products are on sale, then the change.
 
 ## Verification
 
