@@ -34,13 +34,26 @@ foreach ($n in $names) {
             Assert-Equal "group $n : $need comes before $($list[$i])" $true ([array]::IndexOf($list, $need) -ge 0 -and [array]::IndexOf($list, $need) -lt $i)
         }
     }
-    Assert-Equal "group $n fits under 10 minutes (at most 10 checks)" $true ($list.Count -le 10)
+    # By time, not by count: two groups of 7 and 9 checks ran past 10 minutes on the VM.
+    $seconds = try { Get-DinoRunSeconds $list } catch { $_.Exception.Message }
+    Assert-Equal "group $n takes at most $($script:DinoGroupLimitSeconds) s (start and checks: $seconds)" $true ($seconds -is [int] -and $seconds -le $script:DinoGroupLimitSeconds)
+    Write-Host "group ${n}: $seconds s ($($list -join ', '))"
 }
+
+# Every default check has a time, and a check without one is refused by name.
+foreach ($c in $script:DinoDefaultChecks) { Assert-Equal "default check $c has a time in DinoCheckSeconds" $true ($script:DinoCheckSeconds.Contains($c)) }
+$message = ''
+try { Get-DinoRunSeconds @('dino-launch', 'dino-not-timed') | Out-Null } catch { $message = $_.Exception.Message }
+Assert-Equal 'a check with no time is refused by name' $true ($message -like 'dino-not-timed: no time*')
+Assert-Equal 'a run is the start plus its checks' ($script:DinoStartSeconds + $script:DinoCheckSeconds['dino-launch']) (Get-DinoRunSeconds @('dino-launch'))
 
 # dino-window closes and restarts the app: it is the last check of the last group, and last in its own group.
 $windowGroup = @($names | Where-Object { (@(Resolve-DinoGroup $_ $checksDir)) -contains 'dino-window' })
 Assert-Equal 'dino-window is in exactly one group' 1 $windowGroup.Count
 Assert-Equal 'dino-window is last in its group' 'dino-window' (@(Resolve-DinoGroup $windowGroup[0] $checksDir) | Select-Object -Last 1)
+Assert-Equal 'dino-window is in the last group' $names[-1] $windowGroup[0]
+# dino-desktop-polish resizes the window and dino-window first measures the size the app opened at.
+Assert-Equal 'dino-desktop-polish does not run before dino-window' $false (@(Resolve-DinoGroup $windowGroup[0] $checksDir) -contains 'dino-desktop-polish')
 
 # An unknown group is refused with a plain message naming the groups.
 $message = ''

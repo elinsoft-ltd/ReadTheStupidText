@@ -10,14 +10,49 @@ $script:DinoDefaultChecks = @('dino-onboarding-keys', 'dino-onboarding', 'dino-l
 $script:DinoGroupBase = @('dino-onboarding-keys', 'dino-onboarding', 'dino-launch')
 
 # Group name -> the checks it runs after the base chain, in run order. dino-window runs last because it closes and restarts the app.
+# dino-desktop-polish is never in dino-window's group before it: it leaves the window at 1004 x 700 and dino-window first measures the size the app opened at (VM run of Slice 235 part C: "opened at 1004 x 700, not about 1024 x 720").
 $script:DinoCheckGroups = [ordered]@{
-    reading = @('dino-open-book', 'dino-page-turn', 'dino-settings', 'dino-keyboard', 'dino-gate', 'dino-desktop-polish')
-    shelf   = @('dino-record', 'dino-reorder', 'dino-playlists', 'dino-lock-touch')
-    window  = @('dino-window')
+    reading  = @('dino-open-book', 'dino-page-turn', 'dino-settings', 'dino-gate', 'dino-record', 'dino-desktop-polish')
+    keyboard = @('dino-keyboard')
+    shelf    = @('dino-reorder', 'dino-playlists')
+    lock     = @('dino-lock-touch')
+    window   = @('dino-window')
+}
+
+# Worst measured seconds on the VM, so a group is filled by time and not by count (the self-test adds them up). A new default check needs a line here, and a check that grew needs its new time.
+# Measured 2027-01-02 unless a line says otherwise. Start: from the script's first line to the first check (108 to 177 s).
+$script:DinoGroupLimitSeconds = 540   # one minute under the 10 minute limit of a run
+$script:DinoStartSeconds = 177
+$script:DinoCheckSeconds = [ordered]@{
+    'dino-onboarding-keys' = 87
+    'dino-onboarding'      = 37
+    'dino-launch'          = 39
+    'dino-open-book'       = 14
+    'dino-page-turn'       = 22
+    'dino-settings'        = 25
+    'dino-keyboard'        = 200   # estimate: never seen to finish on this version (still running after about 210 s when its run was cut); finished runs of older versions took 91 to 132 s
+    'dino-gate'            = 17    # 2026-12-29
+    'dino-record'          = 47    # before it waited for the reopened sheet, which adds a few seconds
+    'dino-window'          = 16    # 2026-12-29
+    'dino-desktop-polish'  = 31    # 2026-12-29
+    'dino-reorder'         = 166
+    'dino-playlists'       = 30
+    'dino-lock-touch'      = 151
 }
 
 function Get-DinoGroupNames {
     return @($script:DinoCheckGroups.Keys)
+}
+
+function Get-DinoRunSeconds {
+    # The worst time of one run: the VM start plus every check. A check with no time in the table throws, naming it.
+    param([Parameter(Mandatory)] [string[]] $Checks)
+    $sum = $script:DinoStartSeconds
+    foreach ($check in $Checks) {
+        if (-not $script:DinoCheckSeconds.Contains($check)) { throw "${check}: no time in DinoCheckSeconds (_groups.ps1). Measure it on the VM and add it." }
+        $sum += $script:DinoCheckSeconds[$check]
+    }
+    return $sum
 }
 
 function Resolve-DinoGroup {

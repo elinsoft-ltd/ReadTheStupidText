@@ -1,8 +1,10 @@
+# after: dino-launch
 # The Windows window's layout and mouse and keyboard polish (Slice 235 part C, mock Batch 46 frames 151-159): the shelf's columns follow the window width
 # (a phone-landscape window gets a grid, not the sideways row), a book is a Tab stop that Enter opens, a hovered book lifts, a right-click in the grown-ups' corner opens
 # the book's sheet and Esc closes it with the keyboard back on the book, and the arrow keys move through Settings. The Release VM build shows no Debug.WriteLine, so each step is
-# proved by a window-trace.log line (GalleryPage.xaml.cs ApplyShape, GalleryPage.Desktop.cs, DinoFocusRing.cs). Runs after dino-keyboard (which ends on the kids' shelf) and before
-# dino-window (which closes the app). The mouse wheel is native WinUI scrolling and is not scripted (no trace line to prove it).
+# proved by a window-trace.log line (GalleryPage.xaml.cs ApplyShape, GalleryPage.Desktop.cs, DinoFocusRing.cs). It needs only the shelf dino-launch leaves: it locks an
+# unlocked shelf (Enter-KidsShelf), sets the window's size and passes the gate itself, so dino-keyboard need not run first. It leaves the window resized, so it never runs before
+# dino-window in one session (that check first measures the size the app opened at). The mouse wheel is native WinUI scrolling and is not scripted (no trace line to prove it).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 

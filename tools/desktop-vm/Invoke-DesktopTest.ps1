@@ -6,7 +6,7 @@
   .\Invoke-DesktopTest.ps1 -App rtst
   .\Invoke-DesktopTest.ps1 -App rtst -Check rtst-panel-screenshot -WithPack supertonic-3 -CopyOut D:\ReadTheStupidText-worktrees\_shots   # Slice 215: pack copied into the offline guest
   .\Invoke-DesktopTest.ps1 -App dino -Package D:\path\DinoReader.App_1.0.0.0_x64.msix
-  .\Invoke-DesktopTest.ps1 -App dino -Group reading   # Slice 825 part B: one named group of the Dino checks (reading, shelf, window), each under 10 minutes, each with its prerequisites first; together they hold the whole default list. Never with -Check.
+  .\Invoke-DesktopTest.ps1 -App dino -Group reading   # Slice 825 part B: one named group of the Dino checks (reading, keyboard, shelf, lock, window), each under 10 minutes, each with its prerequisites first; together they hold the whole default list. Never with -Check.
   .\Invoke-DesktopTest.ps1 -App dino     # no -Group and no -Check: runs every group one after another through this script, each with its own VM start (not one session: the whole list is over 10 minutes). Use -Group for one run under a 10 minute limit.
   .\Invoke-DesktopTest.ps1 -App auto      # only the apps the change touches (tools/test-targets.ps1), skipped ones are listed
 .NOTES
@@ -32,7 +32,7 @@ param(
     [ValidateSet('None', 'KillApp')] [string] $Sabotage = 'None',
     [switch] $KeepRunning,
     [string] $Check,
-    # Slice 825 part B: run one named group of the Dino checks (each under 10 minutes, with the checks it needs first): reading, shelf or window. Only with -App dino; never with -Check.
+    # Slice 825 part B: run one named group of the Dino checks (each under 10 minutes, with the checks it needs first): reading, keyboard, shelf, lock or window. Only with -App dino; never with -Check.
     [string] $Group,
     [string] $CopyOut,
     [switch] $SkipPreflight,
