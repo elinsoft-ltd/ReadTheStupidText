@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Passcode_Title" xml:space="preserve"><value>पासकोड बनाएँ</value></data>
+  <data name="Passcode_TitleAgain" xml:space="preserve"><value>इसे एक बार और लिखें</value></data>
+  <data name="Passcode_TitleSaved" xml:space="preserve"><value>पासकोड सहेज लिया गया</value></data>
+  <data name="Passcode_Sub" xml:space="preserve"><value>{0} अंक जो आपके बच्चे को नहीं पता।</value></data>
+  <data name="Passcode_SubAgain" xml:space="preserve"><value>वही {0} अंक फिर से।</value></data>
+  <data name="Passcode_SubSaved" xml:space="preserve"><value>Dino को अनलॉक करने के लिए इसे कभी भी इस्तेमाल करें।</value></data>
+  <data name="Passcode_Mismatch" xml:space="preserve"><value>दोनों मेल नहीं खाए। फिर से शुरू करें।</value></data>
+  <data name="Passcode_Typed" xml:space="preserve"><value>{1} में से {0} अंक लिखे गए</value></data>
+  <data name="Passcode_Skip" xml:space="preserve"><value>पासकोड छोड़ें</value></data>
+</root>

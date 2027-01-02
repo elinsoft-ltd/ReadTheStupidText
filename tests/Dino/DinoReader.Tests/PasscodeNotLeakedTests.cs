@@ -87,8 +87,7 @@ public sealed class PasscodeNotLeakedTests
     {
         string source = Read(AppFolder, "Lock", "PasscodeMakePage.cs");
 
-        Assert.Contains("Passcode_Typed", source);
-        Assert.Matches(new Regex(@"Passcode_Typed[^;]*Typed"), source); // the count of numbers typed is what it says
+        Assert.Matches(new Regex(@"PasscodeTypedSaid\(_entry\.Typed\)"), source); // the count of numbers typed is what it says
         Assert.DoesNotMatch(new Regex(@"SetDescription\([^;]*(Value|digits)"), source);
     }
 

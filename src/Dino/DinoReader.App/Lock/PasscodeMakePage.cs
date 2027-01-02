@@ -1,0 +1,224 @@
+using DinoReader.Core;
+using DinoReader.Resources.Strings;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace DinoReader;
+
+/// <summary>How the Make a passcode page ended.</summary>
+internal enum PasscodeMakeResult
+{
+	/// <summary>Typed twice, Continue pressed, saved.</summary>
+	Made,
+
+	/// <summary>"Skip the passcode".</summary>
+	Skipped,
+
+	/// <summary>Left with the system's Back (never in setup, which has no way back).</summary>
+	Left,
+}
+
+/// <summary>
+/// Slice 826 B4: "Make a passcode", the board PassMake. 4 numbers typed twice on <see cref="PasscodePad"/>; a mismatch says so and starts again; Continue saves, "Skip the passcode" saves nothing. Inside setup the step bar shows
+/// (<paramref name="steps"/> above 0); after the update and in Settings it does not. The screen reader hears how many numbers are typed ("1 of 4 numbers typed"), never which. Counts <c>passcode_set</c> once, on Continue or Skip.
+/// </summary>
+internal sealed class PasscodeMakePage : ContentPage
+{
+	private const double DotSize = 20;
+	private const double DotGap = 16;
+	private const double DotBorder = 3;
+	private const double PadMaxWidth = 420;
+	private const double FootMinHeight = 110;
+	private const string BarLater = "#e0d9ca";
+	private const string SubColour = "#5a5470";
+	private const string MessageColour = "#8A5A00";
+	private const string SkipColour = "#3f3bc4";
+
+	private readonly PasscodeEntry _entry = new();
+	private readonly TaskCompletionSource<PasscodeMakeResult> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private readonly PasscodeHow _how;
+	private readonly PasscodeWhere _where;
+	private readonly int _steps;
+	private readonly Label _title = new() { FontSize = 28, FontAttributes = FontAttributes.Bold, AutomationId = "PasscodeTitle", Padding = new Thickness(20, 14, 20, 6) };
+	private readonly Label _sub = new() { FontSize = 16, AutomationId = "PasscodeSub", Padding = new Thickness(20, 0), TextColor = Color.FromArgb(SubColour) };
+	private readonly Label _message = new() { FontSize = 16, AutomationId = "PasscodeMessage", MinimumHeightRequest = 22, HorizontalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(MessageColour) };
+	private readonly HorizontalStackLayout _dots = new() { Spacing = DotGap, HorizontalOptions = LayoutOptions.Center, AutomationId = "PasscodeDots" };
+	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
+	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, HeightRequest = 52, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
+	private string _announced = string.Empty;
+	private bool _closing;
+
+	/// <param name="how">What this page makes of the passcode if it is saved: made, changed or reset (a skip counts as skipped).</param>
+	/// <param name="where">Where the page was opened: setup, update or settings.</param>
+	/// <param name="step">The setup step this is (1-based); 0 outside setup.</param>
+	/// <param name="steps">How many setup steps there are; 0 outside setup, where there is no step bar.</param>
+	public PasscodeMakePage(PasscodeHow how, PasscodeWhere where, int step = 0, int steps = 0)
+	{
+		_how = how;
+		_where = where;
+		_steps = steps;
+		BackgroundColor = DinoTokens.Get(DinoTokens.Cream);
+		NavigationPage.SetHasNavigationBar(this, false);
+		FlowDirection = UiFlow.Screen;
+		SafeAreaEdges = SafeAreaEdges.Container;
+		Content = Layout(step);
+		var pad = _pad;
+		pad.DigitPressed += OnDigit;
+		pad.DeletePressed += OnDelete;
+		_continue.Clicked += (_, _) => _ = ContinueAsync(); // no-tap-count: counted as passcode_set (made, changed or reset)
+		var skip = new TapGestureRecognizer(); // no-tap-count: counted as passcode_set (skipped)
+		skip.Tapped += (_, _) => _ = SkipAsync();
+		_skip.GestureRecognizers.Add(skip);
+		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
+		Refresh();
+	}
+
+	private readonly PasscodePad _pad = new() { MaximumWidthRequest = PadMaxWidth, HorizontalOptions = LayoutOptions.Fill };
+
+	public Task<PasscodeMakeResult> Result => _result.Task;
+
+	protected override bool OnBackButtonPressed()
+	{
+		if (_steps == 0)
+		{
+			_ = CloseAsync(PasscodeMakeResult.Left);
+		}
+
+		return true; // setup has no way back
+	}
+
+	private View Layout(int step)
+	{
+		var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+		if (_steps > 0)
+		{
+			grid.Add(StepBar(step), 0, 0);
+		}
+
+		grid.Add(_title, 0, 1);
+		grid.Add(_sub, 0, 2);
+		grid.Add(Centre(), 0, 3);
+		grid.Add(Foot(), 0, 4);
+		return grid;
+	}
+
+	private View StepBar(int step)
+	{
+		var bar = new Grid { ColumnSpacing = 5, Padding = new Thickness(20, 16, 20, 0), FlowDirection = FlowDirection.LeftToRight };
+		for (int i = 0; i < _steps; i++)
+		{
+			bar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			bar.Add(new Border { HeightRequest = 5, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 3 }, BackgroundColor = i < step ? DinoTokens.Get(DinoTokens.Brand) : Color.FromArgb(BarLater) }, i, 0);
+		}
+
+		SemanticProperties.SetDescription(bar, AppResources.Format(AppResources.Onboarding_StepOf, AppResources.PasscodeDigit(step), AppResources.PasscodeDigit(_steps)));
+		return bar;
+	}
+
+	private View Centre()
+	{
+		for (int i = 0; i < Passcode.Length; i++)
+		{
+			_dots.Children.Add(new Border { WidthRequest = DotSize, HeightRequest = DotSize, StrokeThickness = DotBorder, Stroke = DinoTokens.Get(DinoTokens.Brand), StrokeShape = new RoundRectangle { CornerRadius = DotSize / 2 } });
+		}
+
+		var column = new VerticalStackLayout { Spacing = 16, VerticalOptions = LayoutOptions.Center, Padding = new Thickness(24, 0), Children = { _dots, _message, _pad } };
+		return column;
+	}
+
+	private View Foot() => new Grid { MinimumHeightRequest = FootMinHeight, Padding = new Thickness(20, 0, 20, 36), VerticalOptions = LayoutOptions.End, Children = { _continue, _skip } };
+
+	private void OnDigit(char digit)
+	{
+		_entry.Press(digit);
+		Refresh();
+	}
+
+	private void OnDelete()
+	{
+		_entry.Delete();
+		Refresh();
+	}
+
+	private void Refresh()
+	{
+		bool saved = _entry.Step == PasscodeStep.Saved;
+		string title = saved ? AppResources.Passcode_TitleSaved : _entry.Step == PasscodeStep.Again ? AppResources.Passcode_TitleAgain : AppResources.Passcode_Title;
+		_title.Text = title;
+		_sub.Text = AppResources.Format(saved ? AppResources.Passcode_SubSaved : _entry.Step == PasscodeStep.Again ? AppResources.Passcode_SubAgain : AppResources.Passcode_Sub, AppResources.PasscodeLengthShown);
+		_message.Text = _entry.Mismatched ? AppResources.Passcode_Mismatch : string.Empty;
+		_title.FlowDirection = UiFlow.ForText(_title.Text);
+		_sub.FlowDirection = UiFlow.ForText(_sub.Text);
+		_message.FlowDirection = UiFlow.ForText(AppResources.Passcode_Mismatch);
+		for (int i = 0; i < _dots.Children.Count; i++)
+		{
+			((Border)_dots.Children[i]).BackgroundColor = i < _entry.Typed ? DinoTokens.Get(DinoTokens.Brand) : Colors.Transparent;
+		}
+
+		SemanticProperties.SetDescription(_dots, AppResources.PasscodeTypedSaid(_entry.Typed));
+		_continue.IsVisible = saved;
+		_skip.IsVisible = !saved;
+		Announce(_entry.Mismatched ? AppResources.Passcode_Mismatch : title);
+	}
+
+	private void Announce(string text)
+	{
+		if (text != _announced)
+		{
+			_announced = text;
+			SemanticScreenReader.Announce(text);
+		}
+	}
+
+	private async Task ContinueAsync()
+	{
+		if (_closing || _entry.Value is not { } digits)
+		{
+			return;
+		}
+
+		try
+		{
+			await PasscodeStore.SaveAsync(digits);
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the page closes and the caller, which owns the reporting, gets the failure through Result (nothing was saved, so nothing is counted)
+			await CloseAsync(ex);
+			return;
+		}
+
+		PasscodeUsageCounter.Events.Set(_how, _where);
+		await CloseAsync(PasscodeMakeResult.Made);
+	}
+
+	private async Task SkipAsync()
+	{
+		if (_closing)
+		{
+			return;
+		}
+
+		PasscodeUsageCounter.Events.Set(PasscodeHow.Skipped, _where);
+		await CloseAsync(PasscodeMakeResult.Skipped);
+	}
+
+	private Task CloseAsync(PasscodeMakeResult result) => CloseAsync(() => _result.TrySetResult(result));
+
+	private Task CloseAsync(Exception failure) => CloseAsync(() => _result.TrySetException(failure));
+
+	private async Task CloseAsync(Func<bool> complete)
+	{
+		if (_closing)
+		{
+			return;
+		}
+
+		_closing = true;
+		if (Navigation.ModalStack.Contains(this))
+		{
+			await Navigation.PopModalAsync(false);
+		}
+
+		complete();
+	}
+}

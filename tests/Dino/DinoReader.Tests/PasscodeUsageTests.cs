@@ -53,8 +53,12 @@ public sealed class PasscodeUsageTests
         string source = File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "PasscodeUsageCounter.cs"));
 
         Assert.Contains("RecordGeneral", source);
-        Assert.Contains("PasscodeUsage.SetEvent", source);
-        Assert.Contains("PasscodeUsage.WaitEvent", source);
+        Assert.Contains("new(Record)", source);
+        string app = Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock");
+        string page = File.ReadAllText(Path.Combine(app, "PasscodeMakePage.cs"));
+        Assert.Contains("Events.Set(_how, _where)", page); // made, changed or reset, on Continue
+        Assert.Contains("Events.Set(PasscodeHow.Skipped, _where)", page); // skipped, on "Skip the passcode"
+        Assert.Contains("Events.Wait", File.ReadAllText(Path.Combine(app, "PasscodeStore.cs"))); // the wait count is wired to the tries
     }
 
     private sealed class StillClock : IPasscodeClock
