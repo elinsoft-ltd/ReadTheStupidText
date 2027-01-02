@@ -61,6 +61,9 @@ internal sealed partial class CornerTabs : Grid
 	private Grid? _railBuild; // Slice 841: the rail's own grid, its rows' grid and scroll, and the spacing last applied to them
 	private Grid? _railRows;
 	private ScrollView? _railScroll;
+	private BoxView? _railMore; // Slice 841: the shade at the scroll's bottom edge while there is more below
+	private const double RailMoreFadeHeight = 28;
+	private static readonly Color RailMoreShade = Color.FromArgb("#33000000");
 	private CornerLayout.RailSpacing? _railSpacing;
 
 	public CornerTabs()
@@ -427,6 +430,7 @@ internal sealed partial class CornerTabs : Grid
 		}
 
 		_roots[LockIndex].MinimumHeightRequest = spacing.LockHeight;
+		Dispatcher?.Dispatch(ShowRailScrollsIfMore); // after the rows took their new heights
 	}
 
 	// Slice 841: when the rows still do not fit (large text) the scroll bar stays on, and the last row is cut where the window ends, so the menu never looks finished when it is not.
@@ -437,10 +441,17 @@ internal sealed partial class CornerTabs : Grid
 			return;
 		}
 
-		ScrollBarVisibility want = _railRows.Height > scroll.Height + 0.5 ? ScrollBarVisibility.Always : ScrollBarVisibility.Default;
+		bool overflow = _railRows.Height > scroll.Height + 0.5;
+		ScrollBarVisibility want = overflow ? ScrollBarVisibility.Always : ScrollBarVisibility.Default;
 		if (scroll.VerticalScrollBarVisibility != want)
 		{
 			scroll.VerticalScrollBarVisibility = want;
+		}
+
+		bool more = overflow && scroll.ScrollY + scroll.Height < _railRows.Height - 1;
+		if (_railMore is { } fade && fade.IsVisible != more)
+		{
+			fade.IsVisible = more;
 		}
 	}
 
@@ -633,8 +644,12 @@ internal sealed partial class CornerTabs : Grid
 		_railRows = rows;
 		var scroll = new ScrollView { Orientation = ScrollOrientation.Vertical, VerticalOptions = LayoutOptions.Fill, Content = rows };
 		scroll.SizeChanged += (_, _) => ShowRailScrollsIfMore();
+		scroll.Scrolled += (_, _) => ShowRailScrollsIfMore();
+		rows.SizeChanged += (_, _) => ShowRailScrollsIfMore(); // the rows change height when the spacing tightens; the scroll's own height does not
 		_railScroll = scroll;
 		build.Add(scroll, 0, 0);
+		_railMore = new BoxView { HeightRequest = RailMoreFadeHeight, VerticalOptions = LayoutOptions.End, InputTransparent = true, IsVisible = false, Background = new LinearGradientBrush([new GradientStop(Colors.Transparent, 0f), new GradientStop(RailMoreShade, 1f)], new Point(0, 0), new Point(0, 1)) };
+		build.Add(_railMore, 0, 0); // a soft shade over the bottom edge while there is more below: a cue that shows on every platform, whatever the bar does
 
 		BuildRailLock();
 		var foot = new VerticalStackLayout { Spacing = CornerLayout.RailFootGap, Children = { new BoxView { Color = RailLine, HeightRequest = 1, Margin = new Thickness(0, 0, 0, CornerLayout.RailFootGap) }, _roots[LockIndex] }, VerticalOptions = LayoutOptions.End };
