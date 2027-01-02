@@ -6,6 +6,43 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 824: Dino: on a two-screen phone the "prices did not load" message lies across the fold
+
+- `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
+- The test writes its expected text as `"#" + "if DEBUG ..."` because `WindowsOnlyTestsGuardTests` treats a test file holding the literal marker as having a Debug-only case; this file has none.
+
+### Slice 822: Dino: the page is empty for a moment when switching to picture only
+
+- `src/Dino/DinoReader.App/ReadingSurface.cs:426` The mode-change mark stays set when the new layout's compose fails, so the next rotation before any successful layout may hold its old page for at most 300 ms; the fix would be `_pageSwap.ModeChangeDrawn()` in the `else` branch of `LayoutOnceAsync` (`reviews/s822-high.md` #2, `reviews/s822-medium.md` #1)
+- `src/Dino/DinoReader.Core/PageSwap.cs:77` The `Begin` summary does not describe the new `oldOnScreen` parameter (default true) (`reviews/s822-medium.md` #2)
+- Seen on the S21: on 2 of 3 returns to Picture + text the text card first draws 10 to 18 px low and moves up after 25 to 34 ms. Not compared with the old build, so it is not known whether it was there before (device check, 2027-01-02)
+- Seen on the S21: on a quick double tap the first tap's view showed for about 42 ms with the other button already highlighted (device check, 2027-01-02)
+
+### Slice 820: Dino: the free preview label breaks into two lines on a phone
+
+- The phone flow can fail at random when its Pause tap misses and the silent preview ends just before the chip check: the end sheet then covers the chip (not seen happening).
+- The duo (two-pane) preview still subtracts the back button's width, which has moved out of the header: the chip may shrink a little early, never clipped.
+- The size floor (6) still clips if nothing fits; an exact fit has no margin beyond the 2% kept in `PreviewChipFit`.
+- The words are measured per page text, so the size can differ between pages; a change of only the system font scale is not re-measured until the text is rendered again.
+- Five anonymous size handlers are not removed when the page goes (they live as long as the page).
+- A change of only `Header.Margin` or `Transport.Margin` fires no SizeChanged, so the fit does not rerun (no path changes only a margin).
+- A fill header may read a stale `Header.Width` for one pass when the layout goes from floating to fill; it corrects itself.
+
+### Slice 819: Dino: on Windows the app can crash with "Window was already deactivated"
+
+- `App.xaml.cs:707`: a deferred Resumed subscriber could run after a Stopped that came in between (no path reaches it); `window.Handler is not null` stays true after Stopped.
+- `App.xaml.cs:150`: the subscribers of `CrashReporter`, `AppTrace`, `ScreenAwakeAndWindow`, `OnboardingListenPage` and `NewBooksPushCard` still run inside the activation; the reviewer read each and found no path to the network check, so the VM run (item 1) shows whether the crash is gone.
+- `App.xaml.cs:707`: the return value of `Dispatcher.Dispatch` is dropped (false only when the window is closing).
+- `AfterActivationTests.cs`: no test that every `window.Resumed +=` in `App.xaml.cs` goes through `ResumedWork`.
+- The slice 819 file: item 2 is reworded and the VM run is done; the Touches line still lists `DinoKeyboard.cs`, `Platforms/Windows/App.xaml.cs` and `dino-gate.ps1`, none of which changed.
+- `dino-gate-focus.ps1:178`: no crash check after `Close-Gate`, and nothing at the end proves Dino still answers.
+- `dino-gate-focus.ps1:176`: nothing looks for the gate question after the rounds.
+- `dino-gate-focus.ps1:182`: Narrator is checked once at its start, not again.
+- `dino-gate-focus.ps1:147`: a fast round counts from what `SetForegroundWindow` returns; the window in front is not read.
+- `dino-gate-focus.ps1:179`: `Stop-Narrator` runs after `Close-Gate`, so a blocked app can leave Narrator on with `-KeepRunning`.
+- `dino-gate-focus.ps1:174`: `Save-Shot` can throw and hide the real failure message.
+- `dino-gate-focus.ps1:53` and `:151`: the fixed waits have no `# fixed-wait:` marker.
+
 ### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers
 
 - `worker/api-timing.test.mjs:381` the `index.ts` wiring is also pinned by two source-text regexes, so a reformat of `serveSonos` fails the test with no behaviour change (`reviews/s816-medium.md` #1)

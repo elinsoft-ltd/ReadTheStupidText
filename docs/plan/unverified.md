@@ -41,14 +41,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 822: Dino: the page is empty for a moment when switching to picture only ([slice](slices/822-dino-empty-page-on-switch-to-picture-only.md))
+- [session] The view switch on Windows (test VM) was built but not looked at.
+- [cloud] The view switch on the iPhone was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+
+### Slice 820: Dino: the free preview label breaks into two lines on a phone ([slice](slices/820-dino-free-preview-label-wraps-on-phone.md))
+- [cloud] iPhone: the preview chip was not looked at on a device or simulator (the iOS head was not built here; needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [phone] The preview chip in landscape and in the two-pane layouts was not looked at on a device.
+
+### Slice 789: Dino: the book list lives in a database on the phone (part B) ([slice](slices/789-dino-book-database-on-the-phone.md))
+- [session] The live server: `/api/books?schema=4&language=en` answers, under 30 KB for today's books before compression, and the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`).
+- [session] One real Workers D1 run of the date statements (`json_each` with `ON CONFLICT` in `worker/book-dates.ts`): tested on SQLite only. After the first hourly update the log line `book sync: ... file dates written` shows a number and `book_file_dates` holds rows for schemas 1 to 4.
+- [phone] A paid book's download keeps the `X-Purchase-Proof` header across the 307 on each platform's HTTP stack (Android, iPhone, Windows): proven on the server side only. It is checked in part D, which is the first code to call the addresses.
+- [session] `wrangler d1 execute --command "a; b"` with two statements (`tools/dino/authors/author-names.mjs`, `tools/dino/paperbacks/paperbacks.mjs`): each tool's SQL is now two statements in one call, tested on SQLite only.
+- [session] The test group `dino-tests-2` has no pass on fb04f6db6 (600 s limit reached twice on the PC): read the result of GitHub's `suite` job of `dinoreader.yml` after the push.
+
 ### Slice 817: Dino: old apps' false "price missing" reports stay out of the alarms ([slice](slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md))
 - [session] A `store:prices_missing:none` row from 1.152.5 or newer is counted: not seen live, since none has been sent. It follows from the version match in item 2.
 
 ### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers ([slice](slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md))
-- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`.
+- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`. (The Worker was deployed 2027-01-02 from 0cbde956a; the saved query is item 3, not done yet.)
 
 ### Slice 813: Dino: an alarm when people get no sound, a fallback or a crash ([slice](slices/813-dino-alarms-on-app-failures.md))
-- [session] After the next Worker deploy, the Ninjalog index `app_crashes` gets rows (the crash row was not live at the merge, which skipped the deploy).
+- [session] After the next Worker deploy, the Ninjalog index `app_crashes` gets rows (the crash row was not live at the merge, which skipped the deploy). (Deployed 2027-01-02 from 0cbde956a; can be run now.)
 - [phone] Whether the test alert's notification made a sound or a pop-up on the phone was not checked.
 
 ### Slice 810: Dino: sideways, the free preview's buttons never cover the first line ([slice](slices/810-dino-sideways-preview-bar-covers-words.md))
@@ -56,8 +71,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (part A) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
-- [session] The live before/after list comparison after the deploy; the before list is `D:/ReadTheStupidText-worktrees/reviews/s806a-live-before.json`.
-- [session] The live read of the probe (commands in A1), after the next batched release deploys the Worker.
+- [session] The live before/after list comparison after the deploy; the before list is `D:/ReadTheStupidText-worktrees/reviews/s806a-live-before.json`. (The Worker was deployed 2027-01-02 from 0cbde956a; can be run now.)
+- [session] The live read of the probe (commands in A1), after the next batched release deploys the Worker. (Deployed 2027-01-02 from 0cbde956a; can be run now.)
+- [owner] **You:** say go for the live fill of older book editions | It writes the book editions to the live book storage (A6): the 2027-01-02 dry run would write 33 of today's editions and no older ones. To see the dry-run list, run `node .github/scripts/fill-editions.mjs` (read-only; it writes only with `--apply`; older editions are listed only with `--content-repo <dino-content clone> --held-from-bucket`, which needs the Cloudflare token and account id); the code is in https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031
 
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
 - [cloud] iPhone simulator: the shelf rule after a restart and offline.
@@ -318,7 +334,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
-- [phone] Part G, G3: after the Worker holding PR #3038 is live, one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
+- [phone] Part G, G3: after the Worker holding PR #3038 is live (it is: deployed 2027-01-02 from 0cbde956a; the speaker must be free), one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
 - [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
