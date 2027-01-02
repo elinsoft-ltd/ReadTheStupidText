@@ -34,6 +34,7 @@ internal sealed partial class CornerTabs : Grid
 	private const double RailLockHeight = 52;
 	private const double RailTipSize = 13;
 	private const double RailLockSize = 16;
+	private const int RailLabelLines = 2;
 
 	// Slice 648 F1: the Windows corner's lock glyph is 28 (the boards); every other rail keeps 26.
 	private double RailLockGlyphSize => _sizes.RailLockGlyph > 0 ? _sizes.RailLockGlyph : RailGlyph;
@@ -139,8 +140,14 @@ internal sealed partial class CornerTabs : Grid
 			return;
 		}
 
+		if (_rail)
+		{
+			FitRailLabel(i);
+			return;
+		}
+
 		double room = _roots[i].Width;
-		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
+		if (room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
 		{
 			return;
 		}
@@ -149,6 +156,22 @@ internal sealed partial class CornerTabs : Grid
 		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
 		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
+	}
+
+	// Slice 821 item 2: a side-menu word may take two lines; one too wide even for that (text size 225%, a long Turkish or German word) shrinks, never below LabelFit's floor.
+	private void FitRailLabel(int i)
+	{
+		Label? label = i == LockIndex ? _lockLabel : _roots[i].Content is Grid row && row.Children.Count > 1 ? row.Children[1] as Label : null;
+		double room = label?.Width ?? 0;
+		if (label is null || room <= 0)
+		{
+			return;
+		}
+
+		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
+		label.FontSize = full; // measured at full size each time, so a wider rail grows it back
+		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+		label.FontSize = LabelFit.SizeFor(full, natural / RailLabelLines, room);
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -462,7 +485,7 @@ internal sealed partial class CornerTabs : Grid
 		string name = NameOf(Tabs[i]);
 		_hits[i].Text = name;
 		root.Content = RailContent(i, name);
-		root.HeightRequest = _sizes.TabHeight;
+		root.MinimumHeightRequest = _sizes.TabHeight; // Slice 821 item 2: a two-line word grows the row
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)
@@ -484,7 +507,7 @@ internal sealed partial class CornerTabs : Grid
 	private View RailContent(int i, string name)
 	{
 		var icon = new IconView { Kind = Icons[i], Size = _sizes.TabIcon, StrokeWidth = 2.2, VerticalOptions = LayoutOptions.Center };
-		var label = new Label { Text = name, FontSize = _sizes.TabLabelSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
+		var label = new Label { Text = name, FontSize = _sizes.TabLabelSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines }; // Slice 821 item 2: two lines, then smaller (FitRailLabel), never cut with dots
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		row.Add(icon, 0);
 		row.Add(label, 1);
@@ -504,7 +527,7 @@ internal sealed partial class CornerTabs : Grid
 		Border root = _roots[LockIndex];
 		_hits[LockIndex].Text = AppResources.Lock_Locked;
 		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailLockGlyphSize);
-		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
+		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines };
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
 		row.Add(_lockBox, 0);

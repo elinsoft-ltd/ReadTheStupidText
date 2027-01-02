@@ -30,7 +30,7 @@ Open the shelf on the foldable emulator's inner screen in the landscape turn wit
 
 #### Work
 
-- [ ] **1.** The side menu is as wide as its content needs plus the left cutout: a pure rule in `FoldLayout` with a unit test, used by the shelf, by the reorder mode and by the tour, so they all agree on where the shelf starts.
-- [ ] **2.** The side menu's labels fit at every text size: they may take two lines or get smaller, and are never cut with dots.
+- [x] **1.** The side menu is as wide as its content needs plus the left cutout: a pure rule in `FoldLayout` with a unit test, used by the shelf, by the reorder mode and by the tour, so they all agree on where the shelf starts.
+- [x] **2.** The side menu's labels fit at every text size: they may take two lines or get smaller, and are never cut with dots.
 
 **Verification:** the unit test of item 1; the foldable emulator in both landscape turns (this also answers the two cutout lines of Slice 738 in `docs/plan/unverified.md`); the Windows VM at 225% text size: every side menu word is whole.

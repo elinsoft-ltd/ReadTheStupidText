@@ -1094,7 +1094,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		ChromeShape chrome = TourChrome(grownUp) ?? DuoChrome() ?? (grownUp // Slice 701 part E: the tour's narrow rail on an open foldable; Slice 698 C: the same rail on an unfolded Duo, always
 			? CornerLayout.CornerChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold) // Slice 648 F2: the corner's menu is the bottom bar on a tablet (the iPad boards), the kids' shelf keeps its rail
 			: CornerLayout.ChromeOf(_windowSize.Width, _windowSize.Height, DesktopTips.IsWindows, fold));
-		if (!grownUp && !chrome.Narrow && FoldLayout.ShelfRailWidth(_windowSize.Width, fold) is { } shelfRail)
+		if (!grownUp && !chrome.Narrow && FoldLayout.ShelfRailWidth(_windowSize.Width, fold, SideInsets.Of(this).Left) is { } shelfRail)
 		{
 			chrome = chrome with { RailWidth = shelfRail }; // the kids' cream rail is 220, the corner's ink rail 230
 		}
