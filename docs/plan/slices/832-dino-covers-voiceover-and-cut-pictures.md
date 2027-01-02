@@ -94,3 +94,12 @@ Two faults left as small findings after part A that a reader would see.
 #### Not yet verified
 - [phone] B2: changing the language offline was not run on a device; it has unit tests only.
 - [phone] B1: the back cover in English after a language change on kept data was not run on Android (`back-cover.yaml` clears state).
+
+## Part C: the empty back cover on a first opening, and a writer's name split over two lines (coordinator, 2027-01-02)
+
+**Analytics, part C:** none: nothing new is shown or tapped; `back_cover_missing` already counts a missing picture. A new fallback reason is added only if the cause turns out to be a failure worth counting.
+
+**Touches, part C:** `src/Dino/DinoReader.App/ReadingPage.xaml.cs`, `src/Dino/DinoReader.App/BackCoverPages.cs`, `src/Dino/DinoReader.App/BackCoverText.cs`, `src/Dino/DinoReader.Core/BackCoverCard.cs` (under 20 lines), `src/Dino/DinoReader.Core/CreditLineWrap.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BackCoverTextTests.cs`, `tests/Dino/DinoReader.Tests/BackCoverTests.cs`, `.maestro/dino/ios-back-cover.yaml` (under 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines).
+
+- [ ] **C1 (continues B1, which stays open until a run shows the picture).** The first opening of a fresh install shows the credits card with an empty picture; the second shows the picture (iPhone simulator run 53328901657; `BACKCOVER shown ... picture=drawn card=300` every time). To rule in or out, none proven: the path cached in `DrawnBackCovers` while the launch's text update replaces the book's files (the log shows "2 book(s) have older text than the store" as the book opens); the picture decoding late; a zero size when the image is built; a failed load that nothing reports. Prove the cause with a failing test or the `ios-back-cover-en-later` screenshot before fixing; a Debug trace says at the page whether the file exists, its length and the image's drawn size. Also add `ios-back-cover-en-later` to the two back-cover name lists of `dinoreader-ios-sim.yml` (check pass small finding).
+- [ ] **C2.** A writer's name stays on one line on the back cover, in every language (seen in Farsi on the S21: the first name ends the "retold by" line, the surname sits alone). The released app (`dino-v1.152.15`) has the same code. A name wider than the card shrinks its line rather than break; the card's height estimate wraps the same way.
