@@ -34,6 +34,9 @@ public sealed class AppleAdsSource : IInstallSource
 		}
 
 		string? token = await Task.Run(TokenOrNull).ConfigureAwait(false); // the token call talks to a system service, so it never runs on the main thread
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Usage] apple token {(string.IsNullOrEmpty(token) ? "none" : "read")}"); // whether one came, never its text
+#endif
 		return string.IsNullOrEmpty(token) ? null : await _client.AskAsync(token).ConfigureAwait(false);
 	}
 
