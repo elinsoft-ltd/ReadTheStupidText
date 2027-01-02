@@ -48,6 +48,8 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 52, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
 	private const double KeyGap = 9;
 	private readonly ScrollView _centre = new();
+	private readonly ScrollView _leftScroll = new();
+	private readonly VerticalStackLayout _leftStack = new();
 	private Grid? _root;
 	private View? _stepBar;
 	private View? _foot;
@@ -125,6 +127,10 @@ internal sealed class PasscodeMakePage : ContentPage
 		_centre.Content = Centre();
 		_foot = Foot();
 		grid.Add(_foot, 0, 4);
+		_leftScroll.Content = _leftStack;
+		_leftScroll.IsVisible = false;
+		grid.Add(_leftScroll, 0, 0); // only shown held sideways, when it holds the bar, title, subtitle and foot
+		Grid.SetRowSpan(_leftScroll, 5);
 		_root = grid;
 		return grid;
 	}
@@ -136,12 +142,15 @@ internal sealed class PasscodeMakePage : ContentPage
 		if (sideways != _sideways)
 		{
 			_sideways = sideways;
-			ArrangeFor(sideways);
+			Dispatcher.Dispatch(ArrangeForCurrent); // after this layout pass: parts are moved between parents, never inside it
 		}
 	}
 
+	private void ArrangeForCurrent() => ArrangeFor(_sideways);
+
 	// Slice 830 part B batch 2: held sideways the words and the foot stand in the left column and the dots and the pad in the right one (the pad's own scroll), so the pad is never squeezed by the bars above and the foot below.
-	// Only places the parts (columns, rows, spans): nothing is added or taken out, so it is safe from a size change.
+	// Review #3: the left column has its own scroll (step bar, title, subtitle, Continue and Skip), so a large text size or a long translation never cuts Skip or Continue off.
+	// Review #4: the parts are moved between the grid and that scroll's stack only from a Dispatcher turn after the layout pass (see OnSizeAllocated).
 	private void ArrangeFor(bool sideways)
 	{
 		if (_root is not { } root || _foot is null)
@@ -149,15 +158,26 @@ internal sealed class PasscodeMakePage : ContentPage
 			return;
 		}
 
-		root.ColumnDefinitions = sideways ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] : [new ColumnDefinition(GridLength.Star)];
-		if (_stepBar is not null)
+		List<View> left = [.. new View?[] { _stepBar, _title, _sub, _foot }.OfType<View>()];
+		foreach (View part in left)
 		{
-			Grid.SetColumn(_stepBar, 0);
+			(part.Parent as Layout)?.Remove(part);
 		}
 
-		Grid.SetColumn(_title, 0);
-		Grid.SetColumn(_sub, 0);
-		Grid.SetColumn(_foot, 0);
+		root.ColumnDefinitions = sideways ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] : [new ColumnDefinition(GridLength.Star)];
+		_leftScroll.IsVisible = sideways;
+		foreach (View part in left)
+		{
+			if (sideways)
+			{
+				_leftStack.Children.Add(part);
+			}
+			else
+			{
+				root.Add(part, 0, part == _stepBar ? 0 : part == _title ? 1 : part == _sub ? 2 : 4);
+			}
+		}
+
 		Grid.SetColumn(_centre, sideways ? 1 : 0);
 		Grid.SetRow(_centre, sideways ? 0 : 3);
 		Grid.SetRowSpan(_centre, sideways ? 5 : 1);

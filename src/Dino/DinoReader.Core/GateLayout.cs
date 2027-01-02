@@ -86,9 +86,20 @@ public static class GateLayout
     {
         double scale = Math.Max(1, textScale);
         double words = (ShortHeadHeight + (question ? ShortFieldBlock : 0)) * scale;
-        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - ShortFrame - words - ShortFootGap;
+        return ShortFootRoomFor(windowHeight, words, verticalInsets);
+    }
+
+    /// <summary>
+    /// The same room from the real height of the words column above the foot (measured after layout: the heading and the field wrap taller in some languages than the estimate of <see cref="ShortFootRoom"/>).
+    /// </summary>
+    public static double ShortFootRoomFor(double windowHeight, double wordsHeight, double verticalInsets = 0)
+    {
+        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - ShortFrame - Math.Max(0, wordsHeight) - ShortFootGap;
         return Math.Max(ShortFootFloor, Math.Floor(room));
     }
+
+    /// <summary>The height the words above the foot take: the heading, and with the answer field (<paramref name="fieldHeight"/> 0 or more) the field and the gap above it; a negative field height means there is no field.</summary>
+    public static double ShortWordsHeight(double headHeight, double fieldHeight) => Math.Max(0, headHeight) + (fieldHeight >= 0 ? fieldHeight + ShortFootGap : 0);
 
     /// <summary>Slice 830 part B batch 2: the "Make a passcode" page is sideways (wider than tall and under this tall) when a phone is held on its side: the words and the foot then stand beside the pad.</summary>
     public const double PasscodeSidewaysHeight = 500;

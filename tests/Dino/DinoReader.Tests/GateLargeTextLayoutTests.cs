@@ -121,6 +121,30 @@ public sealed class GateLargeTextLayoutTests
         Assert.True(GateLayout.ShortFootRoom(400, true) <= plain);
     }
 
+    [Fact]
+    public void Foot_room_follows_the_measured_words_when_they_wrap_taller()
+    {
+        double estimated = GateLayout.ShortFootRoom(360, false);
+        double wrapped = GateLayout.ShortFootRoomFor(360, GateLayout.ShortWordsHeight(GateLayout.ShortHeadHeight + 30, -1));
+        Assert.True(wrapped < estimated);
+        Assert.Equal(estimated, GateLayout.ShortFootRoomFor(360, GateLayout.ShortWordsHeight(GateLayout.ShortHeadHeight, -1)));
+        Assert.Equal(GateLayout.ShortFootFloor, GateLayout.ShortFootRoomFor(320, 400));
+    }
+
+    [Fact]
+    public void Words_height_counts_the_field_and_its_gap_only_when_there_is_one()
+    {
+        Assert.Equal(80, GateLayout.ShortWordsHeight(80, -1));
+        Assert.Equal(80 + 62 + GateLayout.ShortFootGap, GateLayout.ShortWordsHeight(80, 62));
+        Assert.Equal(0, GateLayout.ShortWordsHeight(-5, -1));
+    }
+
+    [Fact]
+    public void Foot_room_shrinks_when_only_the_window_height_shrinks()
+    {
+        Assert.True(GateLayout.ShortFootRoom(330, false) < GateLayout.ShortFootRoom(400, false));
+    }
+
     [Theory]
     [InlineData(800, 360, true)]
     [InlineData(740, 320, true)]

@@ -76,6 +76,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardRingHost.SizeChanged += OnCreaseMeasureChanged;
 		CardBackHost.SizeChanged += OnCreaseMeasureChanged;
 		CardContinue.SizeChanged += OnCreaseMeasureChanged;
+		CardHead.SizeChanged += OnCreaseMeasureChanged; // the words above the foot set its bound (review #2)
+		CardField.SizeChanged += OnCreaseMeasureChanged;
 		_screenReaderOn = screenReaderOn;
 		ShowHoldAlternative(screenReaderOn);
 		CardHoldHint.LineHeight = DesktopTips.LineHeight(CardHintLineHeight);
@@ -190,6 +192,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		_cardGap = plan.KeyGap;
 		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeightFor(_windowSize.Height, WindowInsets.Of(this).VerticalThickness, TextScale()) : GateLayout.KeyHeight);
 		CardPad.TranslationX = plan.KeyShift;
+		RefreshFootBound(); // every size, fold and text size change (review #1)
 		PlaceWay(plan); // Slice 826: the other ways keep off the crease too
 		FitWords();
 #if DEBUG
@@ -305,9 +308,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		CardBody.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
 		CardBody.RowDefinitions = [.. Enumerable.Range(0, CardUprightRows).Select(_ => new RowDefinition(GridLength.Auto))];
-		MoveFoot(CardGrid);
-		Place(CardFootScroll, 2, 0, 1, 1);
-		CardFootScroll.MaximumHeightRequest = double.PositiveInfinity;
+		RequestFoot();
 		Place(CardHead, 0, 0, 1, 1);
 		Place(CardRingBox, 1, 0, 1, 1);
 		Place(CardField, 1, 0, 1, 1);
@@ -328,7 +329,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardBody.RowDefinitions = [.. Enumerable.Range(0, ShortBodyRows).Select(_ => new RowDefinition(GridLength.Auto))];
 		CardPad.VerticalOptions = LayoutOptions.Center;
 		CardHead.VerticalOptions = LayoutOptions.Start;
-		PlaceFoot(question);
+		RequestFoot();
 		if (question)
 		{
 			double padWidth = (GateLayout.PadColumns * GateLayout.ShortKeyWidth) + ((GateLayout.PadColumns - 1) * GateLayout.ShortKeyGap);
@@ -350,30 +351,58 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	}
 
 	// The foot (the other ways and Back) stands in the words column of the short card's body, under the heading and the field, and is bounded so it scrolls by itself; on a way screen (the body is hidden) and on the other shapes it stays in the card's grid.
-	private void PlaceFoot(bool question)
+	private bool FootInBody => _shape is { Short: true } && !_wayScreen;
+
+	// Review #4: the body is placed from OnSizeAllocated, a layout pass; a view is taken out of one parent and put in the other only after the pass (Dispatcher), never inside it. Grid placement and the bound are plain properties and apply at once.
+	private void RequestFoot()
 	{
-		if (_wayScreen)
+		if (CardFootScroll.Parent != (FootInBody ? CardBody : CardGrid))
 		{
-			MoveFoot(CardGrid);
+			Dispatcher.Dispatch(SettleFoot);
+			return;
+		}
+
+		SettleFoot();
+	}
+
+	// Works from the current state, so a request that was overtaken by another step or size still ends in the right place.
+	private void SettleFoot()
+	{
+		bool inBody = FootInBody;
+		Grid target = inBody ? CardBody : CardGrid;
+		if (CardFootScroll.Parent != target)
+		{
+			(CardFootScroll.Parent as Grid)?.Remove(CardFootScroll);
+			target.Add(CardFootScroll);
+		}
+
+		if (inBody)
+		{
+			Place(CardFootScroll, _questionStep ? 2 : 1, _questionStep ? 0 : 1, 1, 1);
+		}
+		else
+		{
 			Place(CardFootScroll, 2, 0, 1, 1);
+		}
+
+		RefreshFootBound();
+		MeasureAgain();
+	}
+
+	// Review #1 and #2: the foot's height bound follows every size, text size and the real height of the words above it (the heading and the field wrap taller in some languages), not only a step change.
+	private void RefreshFootBound()
+	{
+		if (!FootInBody || CardFootScroll.Parent != CardBody)
+		{
 			CardFootScroll.MaximumHeightRequest = double.PositiveInfinity;
 			return;
 		}
 
-		MoveFoot(CardBody);
-		Place(CardFootScroll, question ? 2 : 1, question ? 0 : 1, 1, 1);
-		CardFootScroll.MaximumHeightRequest = GateLayout.ShortFootRoom(_windowSize.Height, question, WindowInsets.Of(this).VerticalThickness, TextScale());
-	}
-
-	private void MoveFoot(Grid target)
-	{
-		if (CardFootScroll.Parent == target)
-		{
-			return;
-		}
-
-		(CardFootScroll.Parent as Grid)?.Remove(CardFootScroll);
-		target.Add(CardFootScroll);
+		double insets = WindowInsets.Of(this).VerticalThickness;
+		double words = CardHead.Height > 0 ? GateLayout.ShortWordsHeight(CardHead.Height, _questionStep ? CardField.Height : -1) : -1;
+		CardFootScroll.MaximumHeightRequest = words > 0
+			? GateLayout.ShortFootRoomFor(_windowSize.Height, words, insets)
+			: GateLayout.ShortFootRoom(_windowSize.Height, _questionStep, insets, TextScale());
 	}
 
 	private static void Place(View view, int row, int column, int rowSpan, int columnSpan)
