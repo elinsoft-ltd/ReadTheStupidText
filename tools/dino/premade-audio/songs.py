@@ -10,6 +10,7 @@ import argparse
 import itertools
 import json
 import os
+import re
 import statistics
 import sys
 
@@ -25,6 +26,10 @@ from clip_manifest import refuse_shared_books  # noqa: E402
 from run_common import EXIT_ERRORS, EXIT_LOCKED, EXIT_NO_FFMPEG, EXIT_OK  # noqa: E402
 
 CREDITS_PER_SECOND = 15
+SECTION_NAME = "[Verse]"
+SING_ONCE = " Sings the lines once each, in order, every word clearly pronounced, no repeated words and no ad-libs, then ends."
+SENTENCE_END = re.compile(r"(?<=[!?！？؟。।])\s*|(?<=\.)\s+")
+COMMA = re.compile("[,،、，]")
 MEASURED_CLIPS = 20  # enough of one voice's clips to know how loud it is
 DEFAULT_SPEECH_LUFS = -18.0  # used only when the folder has no speech clip yet (the Farsi songs are made before the Farsi render); the Gemini voices measured -16 to -21 on 2026-12-30
 
@@ -48,9 +53,20 @@ def wanted_songs(unit):
     return songs
 
 
+def sung_rows(text):
+    """The lyrics as ElevenLabs Music wants them: a section name, then each line of the verse on its own row. A verse of one sentence is cut at the comma nearest its middle.
+    Sent as one row, a two-line verse had its first line sung three times and its second left out (Hans in Luck, 2027-01-01)."""
+    rows = [row for row in (part.strip() for part in SENTENCE_END.split(text)) if row]
+    if len(rows) == 1:
+        commas = [match.end() for match in COMMA.finditer(text)]
+        cut = min(commas, key=lambda end: abs(end - len(text) / 2), default=len(text))
+        rows = [row for row in (text[:cut].strip(), text[cut:].strip()) if row]
+    return "\n".join([SECTION_NAME, *rows])
+
+
 def missing_songs(unit):
-    """What `list` prints for one book-language."""
-    return [{"book": unit.book, "language": unit.language, "line": sentence["index"], "lyrics": generate.spoken_text(sentence, delivery), "prompt": song.prompt,
+    """What `list` prints for one book-language. The rows and SING_ONCE are added here only, never to the Song, so they leave every clip name as it is."""
+    return [{"book": unit.book, "language": unit.language, "line": sentence["index"], "lyrics": sung_rows(generate.spoken_text(sentence, delivery)), "prompt": song.prompt + SING_ONCE,
              "seconds": song.seconds, "credits": song.seconds * CREDITS_PER_SECOND, "clip": clip}
             for clip, (sentence, delivery, song) in wanted_songs(unit).items() if not unit.generator.has_clip(clip)]
 

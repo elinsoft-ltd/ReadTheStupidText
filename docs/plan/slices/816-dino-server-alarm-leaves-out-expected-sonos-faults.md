@@ -1,7 +1,7 @@
 ### Slice 816 — Dino: the server-error alarm ignores Sonos's expected answers
 **Product:** Dino
 
-*In progress (claimed).*
+*In progress: items 1, 2 and 4 merged as PR #3027 (9a9436e75); item 3 waits for the Worker deploy by the next batched release.*
 
 **Untried:** none left (the Ninjalog filter `NOT fault=Client.*` keeps rows that have no `fault` field: probed, item 1)
 
@@ -53,3 +53,7 @@ Check pass (medium, `s816-check.md`) over the merge with main, where `worker/api
 *resume:* item 3 and the live checks wait until the Worker with item 2 is live. The pull request of this slice merges with `[skip ci]` in its merge subject, because a night run has its batched release open, so the merge itself does not deploy the Worker. Before item 3, read a live `api_requests` row of a Sonos fault from after the deploy and see `fault` on it; saving the alert earlier changes nothing, since rows without `fault` still count.
 
 **Verification:** `node --test worker/*.test.mjs` and `npm run typecheck`; after the deploy a live `api_requests` row of a Sonos fault shows `fault`; `test_alert` of the saved query over a window after the deploy counts no `Client.*` row and does count a row without `fault`.
+
+#### Small review findings (not fixed)
+
+- 1 line, moved to docs/plan/small-findings.md

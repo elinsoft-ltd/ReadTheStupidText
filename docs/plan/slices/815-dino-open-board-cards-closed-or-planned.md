@@ -1,7 +1,7 @@
 ### Slice 815 — Dino: every open bug and problem card on the board is checked, then closed or planned as a bug slice
 **Product:** Dino
 
-*Built (#3024).*
+*Built, merged as PR #3024 (5ca2089ac).*
 
 **Untried:** none
 

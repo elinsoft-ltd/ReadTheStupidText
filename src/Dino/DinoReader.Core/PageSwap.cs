@@ -40,6 +40,10 @@ public sealed class PageSwap
     private long _beganAt;
     private int _shownPage = -1;
     private bool _shownHasPicture;
+    private bool _modeChanged;
+
+    /// <summary>Whether a change of reading mode waits for the first draw that follows it.</summary>
+    public bool ModeChangePending => _modeChanged;
 
     /// <summary>The number of the newest turn.</summary>
     public int Generation { get; private set; }
@@ -70,11 +74,12 @@ public sealed class PageSwap
     /// False: the old page goes at once. Either way the swap of any earlier turn is over. A kept redraw of the page whose turn is still pending
     /// keeps that turn's start time, so the hold never adds up.
     /// </summary>
-    public bool Begin(int page, bool hasPicture, LayoutChange change, long nowMilliseconds)
+    public bool Begin(int page, bool hasPicture, LayoutChange change, long nowMilliseconds, bool oldOnScreen = true)
     {
         Generation++;
-        bool near = change == LayoutChange.Close || (change == LayoutChange.Same && page != _shownPage);
-        bool keep = near && hasPicture && _shownHasPicture;
+        // A mode change holds until the layout it started is adopted (EndModeChange), not for any draw: the old renderer may still draw while the new one composes.
+        bool near = change == LayoutChange.Close || (change == LayoutChange.Same && page != _shownPage) || _modeChanged;
+        bool keep = near && hasPicture && _shownHasPicture && oldOnScreen;
         bool sameTurn = keep && _pending && page == _shownPage;
         _shownPage = page;
         _shownHasPicture = hasPicture;
@@ -90,12 +95,22 @@ public sealed class PageSwap
         return keep;
     }
 
+    /// <summary>
+    /// The reading mode changed (Slice 822): the draw of the new layout keeps the old page until the new picture is there, although the picture card changes size a lot.
+    /// It holds until <see cref="EndModeChange"/> (the layout was adopted), so a relayout that is superseded or skipped, or a draw by the old renderer meanwhile, loses nothing.
+    /// </summary>
+    public void MarkModeChange() => _modeChanged = true;
+
+    /// <summary>The layout that followed a mode change was adopted (or drew nothing to keep): the mark is spent, so a later rotation swaps at once again.</summary>
+    public void EndModeChange() => _modeChanged = false;
+
     /// <summary>A new book: no page shown is remembered, so the next page is drawn at once and a book never keeps a page of the book before.</summary>
     public void Forget()
     {
         _shownPage = -1;
         _shownHasPicture = false;
         _pending = false;
+        _modeChanged = false;
         Generation++;
     }
 
