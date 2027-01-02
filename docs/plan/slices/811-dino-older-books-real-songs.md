@@ -21,6 +21,10 @@
 - [ ] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
 - [ ] 5. The books are live with the songs.
 
+**Review (medium, 2027-01-01):** 0 important, 4 small, not fixed: `songs.py` gives "!!", "?!", a closing quote, an abbreviation or "..." its own lyrics row (none of the 704 shipped sung texts has one); *Sung lines* step 4 does not say that parallel sessions share the credit and that `songs.py add` runs one at a time; *Touches* leaves out `fa-glossary.md`.
+
+**Tool gaps found while making the songs, not built:** `check --stage text` passes when a piece has no translation; the first `render_all.py` after `songs.py add` leaves sung lines out until a second run; `songs.py add` takes about 4 seconds a song (396 took 25 minutes); in Farsi and Arabic a sung line right after another paragraph of the same speaker moves "X sang." in front of both.
+
 **Songs accepted:** the owner listened to all six books in Farsi and English on 2027-01-01; eight Farsi songs were made again with their vowels marked (Golbaghali Kitten's white, red, green and wet shoes, the birthday song, the three of X Marks the Treasure!), then: "its as good as it gets. approved all."
 
 **Settled, not remade:** the songs of The Crow and the Pitcher, The Emperor's New Clothes and The Man, the Boy and the Donkey were sent the old one-row way. The owner listened to all of them in Farsi and English on 2027-01-01: "yes I can hear them all."
