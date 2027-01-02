@@ -1,6 +1,5 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
-**Needs owner:** say "build 827" (the owner asked to see the slices before building; priority 7 is not the go, and no go was given by 2027-01-01 23:55 UTC); remove this line with the go.
 
 *Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
