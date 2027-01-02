@@ -6,6 +6,8 @@
 import { bookRowsOf, sourceHashOf, updateStatements } from "./book-tables.ts";
 import type { BookWrite, KnownLists } from "./book-tables.ts";
 import { editionBody } from "./book-editions.ts";
+import { deriveDates } from "./book-dates.ts";
+import { reconcileChanges } from "./book-changes.ts";
 import { readEntries, writeKeptList, writeKeptListIfMissing } from "./stories.ts";
 import type { StoryEntry } from "./stories.ts";
 import { SyncResultName, SyncTrigger, postSyncRow } from "./api-timing.ts";
@@ -96,7 +98,7 @@ interface BucketRead {
   readonly unreadable: readonly string[];
 }
 
-async function apply(db: D1Database, read: BucketRead, stamp: string): Promise<SyncResult> {
+async function apply(db: D1Database, bucket: R2Bucket, read: BucketRead, stamp: string): Promise<SyncResult> {
   const { entries, unreadable } = read;
   if (unreadable.length > 0) console.warn(`book sync: kept as they are, their meta.json or package could not be read: ${unreadable.join(" ")}`);
   const known = await knownLists(db);
@@ -111,7 +113,9 @@ async function apply(db: D1Database, read: BucketRead, stamp: string): Promise<S
   const seenIds = [...entries.map((entry) => entry.id), ...unreadable];
   if (changed.length > 0 || gone.length > 0) await db.batch(updateStatements(db, stamp, changed, seenIds));
   const editions = await syncEditions(db, entries);
-  console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed, ${editions} editions written`);
+  await reconcileChanges(db); // Slice 789 B2: a book written (or removed) by this run, and a book that predates the date tables, is dated from books.updated_at
+  const files = await deriveDates(db, bucket, entries, stamp); // Slice 789 B2: the dates of the files, per reader schema (after the editions: they decide which copy a schema gets)
+  console.log(`book sync: ${changed.length} books written, ${gone.length} no longer listed, ${editions} editions written, ${files} file dates written`);
   return result(SyncOutcome.Done, changed.length + editions, gone.length);
 }
 
@@ -166,7 +170,7 @@ export async function runBookSync(env: BookSyncEnv, now: () => Date = () => new 
     console.warn("book sync: nothing written, the bucket holds no book");
     outcome = result(SyncOutcome.NoBooks);
   } else if (read !== null) {
-    outcome = await apply(env.STATS, read, stamp).catch((error: unknown) => {
+    outcome = await apply(env.STATS, env.DOWNLOADS, read, stamp).catch((error: unknown) => {
       console.warn(`book sync: nothing written, the database refused the update (${errorName(error)})`);
       return result(SyncOutcome.Failed);
     });

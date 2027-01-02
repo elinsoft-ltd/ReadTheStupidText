@@ -40,6 +40,17 @@ reader-schema-ok: <why reading cannot differ>
    `tools/dino/reader-schema/hidden-packs.json` with its reason. (Slice 801 part C)
    The builder tests every row, version 1 included. `node .github/scripts/check-hidden-packs.mjs --print-allowed` (read-only) prints the
    older numbers the live minimums still allow, e.g. `1,2,3`: each of them must have its row. (Slice 806 A2)
+   **Editions (Slice 806 A6).** Every publish writes an `edition-<UTC time>.json` beside `meta.json`; the Worker gives each app the
+   newest edition its number reads that loses no language, so a raised number no longer hides a language from an older app that an
+   earlier edition had for it. Books published before editions get theirs from `node .github/scripts/fill-editions.mjs` (read-only without
+   `--apply`; the live write is the owner's go, never a workflow): today's edition from the live list and, with `--content-repo <dir>` and
+   `--held-file <json>` or `--held-from-bucket`, an older edition rebuilt from the committed pack records in the content repo's history and
+   the files the bucket still holds (every file of an older state must be held, its preview too for a paid book). Its report names every
+   book, language and number that no edition reads, and why. `check-hidden-packs` then counts a language for a book that HAS an edition
+   only when the number reads it in its own edition; a book with no edition, or whose bucket or edition file cannot be read, is checked as
+   strictly as in step 4. It reads the bucket only when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are in its environment (or
+   `--held-file` is given): `dino-store.yml` blanks them on that step on purpose, so the relaxed rule is off there until a step gives it
+   a saved listing.
 5. Update the listing fields of the store books, on the PC in the worktree's own copy of the books
    (`node tools/dino/content/content.mjs pull --own --dir content/dino`; the plain pull links to read-only books).
    **A pack's version follows its sound only (Slice 800):** a raised number changes a pack's listed reader fields, never its
@@ -70,7 +81,8 @@ under every story's `audio` is published for the new number (its `Schema-version
 `Compatibility-Schema-Versions`; no fields mean 1). Play, TestFlight and the Store jobs need it, so no tester gets a build whose
 app finds no book sound (Dino 1.149.11 did, for about 6 hours). Since Slice 800 B2 it asks the live list again once a minute for up to
 30 minutes (job limit 40 minutes) before it fails, so the few minutes of `--refresh-readers` never fail a release; it still fails while a
-pack whose sound changed is not up, and names those packs. If it failed anyway, publish the books (`dino-store.yml`), then rerun the
+pack whose sound changed is not up, and names those packs. It reads `?schema=latest`, the newest books: an older edition kept for an older
+number never satisfies it, and never has to (Slice 806 A6). If it failed anyway, publish the books (`dino-store.yml`), then rerun the
 failed jobs of the same run.
 
 **After raising the number, run one flow with a made-up pack (Slice 723):** `reading-sound-getting` on an emulator or phone, dev app only.

@@ -94,17 +94,19 @@ public sealed class UsageCounter
 	}
 
 	// Slice 756: off the caller's thread, so asking the store never delays start-up. Nothing is read or sent while the grown-up's switch is off.
-	private void StartInstallCampaign() => BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => _installCampaign.RunAsync(Enabled, SendInstallSource)));
+	private void StartInstallCampaign() => BackgroundWork.Run(FallbackArea.Config, () => Task.Run(() => _installCampaign.RunAsync(InstallCampaignRun.MayRead(Enabled, _config.HasCopy, _config.Current.Telemetry, _session.Roll), SendInstallSource)));
 
 	// Slice 756: true when the one install_source of this install is settled: it was queued, or counts are on and this launch was not picked by the sample rate.
 	private bool SendInstallSource(string campaign) =>
 		RecordGeneral(UsageEventName.InstallSource, UsageEvent.NoLanguage, campaign) || InstallCampaignRun.NotPicked(Enabled && _config.HasCopy, _config.Current.Telemetry, _session.Roll);
 
-	// Slice 756: Android asks Google Play; the other platforms have no source yet (part B adds iOS), so their counts carry no installCampaign.
+	// Slice 756: Android asks Google Play, iPhone asks Apple (AdServices, through our own server); Windows has no source, so its counts carry no installCampaign.
 	private static IInstallSource? PlatformInstallSource()
 	{
 #if ANDROID
 		return new InstallReferrerSource();
+#elif IOS
+		return new AppleAdsSource();
 #else
 		return null;
 #endif

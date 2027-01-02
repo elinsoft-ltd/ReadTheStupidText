@@ -155,6 +155,31 @@ CREATE TABLE IF NOT EXISTS book_editions (
   PRIMARY KEY (book_id, edition_id)
 ) WITHOUT ROWID;
 
+-- Slice 789 part B: when things last changed, for the books API (worker/books-api.ts, worker/book-dates.ts). New tables only.
+-- `reader_schema` 0 means every reader (a change all readers see: the book's own rows, its tags, a writer's names, a removal); 1 and up is one reader schema (Slice 806: the
+-- edition that schema gets). A book's last change for a request is the newest of its rows for 0 and for the request's schema, and of books.updated_at, so a book that has no row yet still has a date.
+CREATE TABLE IF NOT EXISTS book_changes (
+  book_id       TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  reader_schema INTEGER NOT NULL CHECK (reader_schema >= 0),
+  changed_at    TEXT NOT NULL,                  -- ISO 8601, UTC, ends in Z
+  PRIMARY KEY (book_id, reader_schema)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_book_changes_time ON book_changes (changed_at);
+
+-- One row per file of a book and reader schema still allowed: cover, book file in its three picture sizes, preview, inside pictures, and sound and preview sound per language.
+-- `signature` says which file it is (`v<version>`, or the cover's own marker); `changed_at` moves only when the signature, size or format differs.
+CREATE TABLE IF NOT EXISTS book_file_dates (
+  book_id       TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  reader_schema INTEGER NOT NULL CHECK (reader_schema >= 1),
+  kind          TEXT NOT NULL,                  -- 'cover', 'book', 'book_hd', 'book_quick', 'preview', 'inside_1'..'inside_3', 'sound', 'preview_sound'
+  language_code TEXT NOT NULL DEFAULT '',       -- '' for a file with no language
+  signature     TEXT NOT NULL,
+  bytes         INTEGER,
+  format        INTEGER,                        -- the reader format of a sound or book file
+  changed_at    TEXT NOT NULL,
+  PRIMARY KEY (book_id, reader_schema, kind, language_code)
+) WITHOUT ROWID;
+
 -- The closed lists, filled "insert or ignore" on every run. worker/book-tables.test.mjs compares them with the lists in the code.
 -- Languages: the 20 older apps read first (OLDER_APP_LANGUAGES), then the newer ones (NEWER_APP_LANGUAGES), in that order.
 INSERT OR IGNORE INTO languages (language_code, list_order) VALUES

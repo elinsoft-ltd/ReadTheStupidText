@@ -210,9 +210,19 @@ class SongsCommandTests(base.Base):
         entry = cast_data()["lines"][0]
         self.write_cast(dict(cast_data(), lines=[dict(entry, occurrence=1), dict(entry, occurrence=2)]))
         clip = clip_stem(LYRICS, "Elio", cast_for().song_for(SONG_LINE).variant)
-        self.assertEqual([{"book": "toy", "language": "fa", "line": 2, "lyrics": LYRICS, "prompt": APPROVED_PROMPT, "seconds": 10, "credits": 150, "clip": clip}], self.listed())
+        self.assertEqual([{"book": "toy", "language": "fa", "line": 2, "lyrics": f"[Verse]\n{LYRICS}", "prompt": APPROVED_PROMPT + songs.SING_ONCE, "seconds": 10, "credits": 150,
+                           "clip": clip}], self.listed())
         self.assertEqual(["fa", "de"], [song["language"] for song in self.listed("fa,de")])
         self.assertEqual([], self.files_written())
+
+    def test_the_lyrics_go_out_one_row_per_line_of_the_verse(self):
+        for text, rows in (("Heave-ho, off we go! One more grain before the snow!", ["Heave-ho, off we go!", "One more grain before the snow!"]),
+                           ("شانسو بِبین، شانسو بِبین! خوش‌شانس‌تر از من نیست رو زمین!", ["شانسو بِبین، شانسو بِبین!", "خوش‌شانس‌تر از من نیست رو زمین!"]),
+                           ("えっさ、さあ行こう！もうひとつぶ運ぼう！", ["えっさ、さあ行こう！", "もうひとつぶ運ぼう！"]),
+                           ("Quelle chance ! Personne n'est aussi chanceux !", ["Quelle chance !", "Personne n'est aussi chanceux !"]),
+                           ("I sharpen the scissors, I quickly grind, and my coat blows out behind!", ["I sharpen the scissors, I quickly grind,", "and my coat blows out behind!"]),
+                           ("A bottle of milk for Golbaghali!", ["A bottle of milk for Golbaghali!"])):
+            self.assertEqual("\n".join(["[Verse]", *rows]), songs.sung_rows(text))
 
     def test_an_added_song_is_trimmed_in_the_clips_format_at_the_singers_volume_and_leaves_the_list(self):
         singer = self.speech_clip(PIECES[1], 0.2)

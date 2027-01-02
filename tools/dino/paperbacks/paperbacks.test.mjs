@@ -67,7 +67,7 @@ test("dry run, remove and show", async () => {
   assert.equal(dry.log.sql.length, 0);
   const gone = deps({ list: () => [{ ...stories[0], paperbacks: undefined }] });
   assert.equal(await run(["remove", "Moon Fox", "en"], gone), 0);
-  assert.equal(gone.log.sql[0], `DELETE FROM paperbacks WHERE book_id = '${ID}' AND language_code = 'en'`);
+  assert.ok(gone.log.sql[0].startsWith(`DELETE FROM paperbacks WHERE book_id = '${ID}' AND language_code = 'en'; INSERT INTO book_changes`));
   const shown = deps();
   await run(["show"], shown);
   assert.deepEqual(shown.log.said, showLines(stories));
@@ -111,6 +111,24 @@ test("the script ends on its own with its exit code, never through process.exit"
     assert.equal(done.status, code, done.stderr);
     assert.match(done.stderr.trim(), words);
   }
+});
+
+// Slice 789 part B2: a paperback change dates its book in real SQLite, and the stamp is the Worker's own statement.
+test("a paperback write and a removal date the book for every reader", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { STAMP_BOOK_SQL } = await import("../../../worker/book-changes.ts");
+  const { stampSql } = await import("./paperbacks.mjs");
+  assert.equal(stampSql(ID), STAMP_BOOK_SQL.replace("?", `'${ID}'`));
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../../../worker/schema/books.sql", import.meta.url), "utf8"));
+  db.exec(`INSERT INTO books (book_id, original_language, access, version, format_version, source_hash, updated_at) VALUES ('${ID}', 'en', 'free', 1, 1, 'h', '2020-01-01T00:00:00.000Z')`);
+  db.exec(upsertSql(ID, "en", "https://www.amazon.co.uk/dp/B0TEST0001", "2027-01-02T00:00:00.000Z"));
+  const first = db.prepare("SELECT changed_at AS t FROM book_changes WHERE book_id = ? AND reader_schema = 0").get(ID).t;
+  assert.match(first, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  assert.ok(first > "2020-01-01T00:00:00.000Z");
+  db.exec("UPDATE book_changes SET changed_at = '2021-01-01T00:00:00.000Z'");
+  db.exec(deleteSql(ID, "en"));
+  assert.ok(db.prepare("SELECT changed_at AS t FROM book_changes WHERE book_id = ?").get(ID).t > "2021-01-01T00:00:00.000Z");
 });
 
 test("rows are built only from checked parts", () => {

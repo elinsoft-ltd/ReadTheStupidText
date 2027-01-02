@@ -47,6 +47,7 @@ public partial class SonosLinkPage : ContentPage
 	private const string ReconnectKey = "dino.sonos.reconnect"; // the next reconnect date the Worker gave at the last Connect (a date only)
 #if ANDROID
 	private Android.App.Activity? _tripHost; // the Sonos app's waiting activity, kept by a trip to the Plus page (null when there was none)
+	private bool _cancelling; // Slice 823: a Back that answers "cancelled" is running; a second Back does nothing
 	private Android.App.Activity? _sonosHost; // the activity a Sonos app waits on, taken at every press before the gate (the page has no window any more if it is closed meanwhile)
 #endif
 
@@ -582,7 +583,64 @@ public partial class SonosLinkPage : ContentPage
 			Log($"page not left before the finish {ex.GetType().Name}");
 		}
 	}
+
+	// Slice 823: the Sonos app's waiting activity when Back may answer it, else null. The same source as a press (the window's activity, or the one a trip to Plus kept), never a finished or destroyed one.
+	private Android.App.Activity? WaitingSonosHost() =>
+		(SonosResult.WaitingHostOf(this) ?? _tripHost) is { IsFinishing: false, IsDestroyed: false } host ? host : null;
+
+	// Slice 823: Back with a Sonos app waiting answers "cancelled", leaves the page and closes the window, so the person is in the Sonos app again. The result is set first, as in ReturnResultAsync.
+	private async Task CancelToSonosAsync(Android.App.Activity host)
+	{
+		_cancelling = true;
+		try
+		{
+			SonosResult.SetCancelled(host);
+			await LeaveBeforeFinishAsync();
+			host.Finish();
+			UiUsage.ScreenOf(UiScreens.SonosLink, UiScreenActions.ResultCancelled); // queued on the device at once; the process stays and sends it
+			Log("result cancelled");
+		}
+		catch (Exception ex)
+		{
+			// no-fallback: the cancelled result could not be set or the window not finished; the page leaves the stack as a plain Back does, so the person is not stuck on it
+			Log($"result not cancelled {ex.GetType().Name}");
+			await LeaveBeforeFinishAsync();
+		}
+		finally
+		{
+			_cancelling = false;
+		}
+	}
+
+	// Slice 823: true when this Back was taken (answered, or swallowed because the first Back is still running).
+	private bool TryCancelToSonos()
+	{
+		if (_cancelling)
+		{
+			return true;
+		}
+
+		if (_connecting || _done || WaitingSonosHost() is not { } host)
+		{
+			return false;
+		}
+
+		_ = BackgroundWork.Run(FallbackArea.Ui, () => CancelToSonosAsync(host)); // the method catches everything itself
+		return true;
+	}
 #endif
+
+	// Slice 823: the system Back and the navigation bar's arrow. Without a waiting Sonos app (Dino opened from its icon, or by a plain link) and while a connect runs, Back is what it was (Decision 169).
+	protected override bool OnBackButtonPressed()
+	{
+#if ANDROID
+		if (TryCancelToSonos())
+		{
+			return true;
+		}
+#endif
+		return base.OnBackButtonPressed();
+	}
 
 	private void ShowError(string text, string marker)
 	{

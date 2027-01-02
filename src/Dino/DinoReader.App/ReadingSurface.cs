@@ -256,6 +256,7 @@ public sealed class ReadingSurface : Border
 		}
 
 		_mode = mode;
+		_pageSwap.ModeChanged(); // Slice 822: the first page drawn for the new mode keeps the old page until its picture is there
 		_laidOutFor = default;
 		_ = RelayoutAsync();
 	}
@@ -477,6 +478,7 @@ public sealed class ReadingSurface : Border
 		}
 
 		ShowPage(_onFrontCover ? FrontCoverPages.FrontPage : Math.Max(0, held)); // Slice 814: a child looking at the front cover stays on it too
+		_pageSwap.ModeChangeDrawn(); // Slice 822: a mode change holds for this first draw only
 		LaidOut?.Invoke(this, EventArgs.Empty);
 	}
 

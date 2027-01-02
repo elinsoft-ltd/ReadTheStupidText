@@ -29,4 +29,7 @@ internal static class SonosResult
 #endif
 		host.SetResult(Result.Ok, result);
 	}
+
+	/// <summary>Sets "cancelled" on <paramref name="host"/> (Slice 823): the person left the link screen without connecting; Sonos gets it when the activity finishes.</summary>
+	public static void SetCancelled(Activity host) => host.SetResult(Result.Canceled);
 }

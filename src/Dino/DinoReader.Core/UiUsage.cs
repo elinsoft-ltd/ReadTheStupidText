@@ -89,6 +89,7 @@ public static class UiScreenActions
     /// <summary>Slice 766: how a Sonos link was handed over (counted on the Sonos link screen): the result went back to the Sonos app that started Dino, it could not, or the callback address was opened instead.</summary>
     public const string ResultReturned = "result_returned";
     public const string ResultFailed = "result_failed";
+    public const string ResultCancelled = "result_cancelled"; // Slice 823: Back on the link screen answered "cancelled" to the Sonos app that waited
     public const string CallbackOpened = "callback_opened";
 
     /// <summary>Slice 780: the callback address could not be opened (nothing takes it, or the opening threw); one count per try, since Connect tries again.</summary>
@@ -107,7 +108,7 @@ public static class UiScreenActions
     public const string PlusRefused = "plus_refused";
     public const string ReconnectShown = "reconnect_shown";
 
-    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, CallbackOpened, CallbackFailed, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
+    public static readonly IReadOnlyList<string> All = [Shown, Next, Back, Skip, Close, QuickUpgraded, ResultReturned, ResultFailed, ResultCancelled, CallbackOpened, CallbackFailed, Handback, PlusOffered, PlusOpened, PlusTaken, PlusLeft, StoreNotReached, PlusRefused, ReconnectShown];
 }
 
 /// <summary>Slice 352: the controls a <c>tap</c> count names (closed list, equal to the Worker's <c>CONTROLS</c>). One flat list: the screen in the count says where it was.</summary>

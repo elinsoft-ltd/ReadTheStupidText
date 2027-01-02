@@ -299,4 +299,106 @@ public class PageSwapTests
         swap.OnPicture(second, 0, true);
         Assert.Equal(PageSwapReason.Loaded, swap.OnPicture(second, 0, false));
     }
+
+    // Slice 822: a switch of reading mode (picture only <-> words and picture) changes the picture card a lot, yet keeps the old page.
+    [Theory]
+    [InlineData(LayoutChange.Far)]
+    [InlineData(LayoutChange.Same)]
+    public void A_mode_change_keeps_the_old_page_until_the_picture_has_loaded(LayoutChange change)
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        Assert.True(swap.Begin(0, true, change, 100));
+        int gen = swap.Generation;
+        swap.StartAdd(1);
+        Assert.Null(swap.EndAdd(gen));
+        swap.OnPicture(gen, 0, true);
+        Assert.Equal(PageSwapReason.Loaded, swap.OnPicture(gen, 0, false));
+    }
+
+    [Fact]
+    public void The_way_back_is_the_same_rule_as_the_way_there()
+    {
+        PageSwap swap = Shown(3);
+        swap.MarkModeChange();
+        Assert.True(swap.Begin(3, true, LayoutChange.Far, 0)); // picture only -> words and picture
+        swap.Finish();
+        swap.MarkModeChange();
+        Assert.True(swap.Begin(3, true, LayoutChange.Far, 1000)); // and back
+    }
+
+    [Fact]
+    public void A_mode_change_holds_for_the_first_draw_only()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        Assert.True(swap.Begin(0, true, LayoutChange.Far, 0));
+        swap.EndModeChange(); // the layout was adopted
+        Assert.False(swap.Begin(0, true, LayoutChange.Far, 50)); // a rotation after it swaps at once
+    }
+
+    [Fact]
+    public void A_draw_by_the_old_renderer_does_not_spend_the_mode_change()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        swap.Begin(1, true, LayoutChange.Same, 0); // a page turn while the new layout composes
+        Assert.True(swap.ModeChangePending);
+        Assert.True(swap.Begin(1, true, LayoutChange.Far, 10)); // the adopting draw still holds
+    }
+
+    [Fact]
+    public void A_mode_change_keeps_nothing_when_nothing_of_ours_is_on_screen()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        Assert.False(swap.Begin(0, true, LayoutChange.Far, 0, oldOnScreen: false));
+    }
+
+    [Fact]
+    public void A_mode_change_is_not_lost_when_no_draw_happened_yet()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange(); // a relayout superseded or run twice draws nothing in between
+        Assert.True(swap.ModeChangePending);
+        Assert.True(swap.Begin(0, true, LayoutChange.Far, 0));
+        Assert.True(swap.ModeChangePending); // spent only when the layout is adopted
+        swap.EndModeChange();
+        Assert.False(swap.ModeChangePending);
+    }
+
+    [Fact]
+    public void A_spent_or_forgotten_mode_change_leaves_nothing_for_a_later_rotation()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        swap.EndModeChange();
+        Assert.False(swap.Begin(0, true, LayoutChange.Far, 0));
+        swap.MarkModeChange();
+        swap.Forget();
+        Assert.False(swap.ModeChangePending);
+    }
+
+    [Fact]
+    public void A_mode_change_never_waits_for_a_page_without_a_picture()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        Assert.False(swap.Begin(0, hasPicture: false, LayoutChange.Far, 0));
+        PageSwap fromText = new();
+        fromText.Begin(0, hasPicture: false, LayoutChange.Same, 0);
+        fromText.MarkModeChange();
+        Assert.False(fromText.Begin(0, true, LayoutChange.Far, 0));
+    }
+
+    [Fact]
+    public void A_mode_change_still_ends_at_the_time_limit()
+    {
+        PageSwap swap = Shown();
+        swap.MarkModeChange();
+        swap.Begin(0, true, LayoutChange.Far, 0);
+        int gen = swap.Generation;
+        Assert.Null(swap.OnTick(gen, PageSwap.LimitMilliseconds - 1));
+        Assert.Equal(PageSwapReason.Limit, swap.OnTick(gen, PageSwap.LimitMilliseconds));
+    }
 }

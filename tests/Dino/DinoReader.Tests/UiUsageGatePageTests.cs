@@ -92,6 +92,32 @@ public sealed class UiUsageGatePageTests
         Assert.DoesNotMatch(@"(BackButton|BackHost|CardBack|CardBackHost)\.IsVisible", Page); // no step hides it
     }
 
+    // Slice 818: the hold step's ScrollView measures with an endless width, which a wrapping FlexLayout takes as none: one line per word. The heights are GateKeypadTests (CaptionLines); this is the wiring.
+    [Fact]
+    public void The_caption_is_as_high_as_its_lines_and_the_cards_content_has_a_width()
+    {
+        string hint = SourceText.Read(App + "CaptionHint.cs");
+        Assert.DoesNotContain("new FlexLayout", hint);
+        Assert.DoesNotContain("FlexLayout _", hint);
+        Assert.Contains("return new Size(lines.Width, lines.Height);", hint);
+        Assert.Contains("CaptionLines.Pack(", hint);
+        Assert.Matches(@"Card\.Padding = [^;]+;\s+(//[^\n]*\s+)*CardGrid\.WidthRequest = Math\.Max\(0, \(_shape\?\.CardWidth \?\? 0\) - Card\.Padding\.HorizontalThickness\);", SourceText.BodyOf(Page, "PlaceCardBody"));
+    }
+
+    // Slice 818: the key is its own bordered cap in a wrapping sentence, never a filled text span (which Windows drew away from its word in a right-to-left line).
+    [Fact]
+    public void The_keys_cap_is_its_own_bordered_element_and_the_touch_hint_stays_plain_text()
+    {
+        string hint = SourceText.Read(App + "CaptionHint.cs");
+        Assert.Matches(@"<local:CaptionHint x:Name=""CardHoldHint""", Xaml);
+        Assert.Matches(@"<local:CaptionHint x:Name=""CardTypeHint""", Xaml);
+        Assert.DoesNotContain("FormattedText", Page);
+        Assert.DoesNotContain("BackgroundColor = KeyCapFill", Page);
+        Assert.Contains("new Border", hint);
+        Assert.Contains("SemanticProperties.SetDescription(this, _caption)", hint);
+        Assert.Contains("CardHoldHint.ShowPlain(AppResources.Gate_KeepHolding);", SourceText.BodyOf(Page, "ShowCardStep"));
+    }
+
     // A screen reader or switch control: one ordinary button in place of the hold, decided once for every platform.
     [Fact]
     public void With_a_screen_reader_or_switch_control_the_hold_is_one_button_on_every_platform()
