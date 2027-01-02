@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*In progress: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D built (D1 to D5) in PR #3071, what is left to check is under Not yet verified. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*Built 2027-01-02, not yet fully verified: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D done (D1 to D5), merged as PR #3071 (1381204e2). What is left to check is under Not yet verified. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -108,7 +108,7 @@ The [phone] test-book break is still under *Not yet verified*.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
 
-*Built 2027-01-02 in PR #3071: D1 to D5 done; what is left to check is under Not yet verified.*
+*Built 2027-01-02, merged as PR #3071 (1381204e2): D1 to D5 done; what is left to check is under Not yet verified.*
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `worker/books-api.ts` (under 20 lines), `worker/books-api.test.mjs` (over 20 lines), `src/Dino/DinoReader.Core/BookListPlan.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookPagePlan.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookListSyncTests.cs` (over 20 lines), `src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/FirstBookPrefetch.cs` (under 20 lines), `src/Dino/DinoReader.App/BackgroundBooks.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.Preview.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.VisitCounts.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StoreRow.Pill.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StoreCardView.cs` (over 20 lines), `src/Dino/DinoReader.App/ArrivingCover.cs` (over 20 lines), `src/Dino/DinoReader.App/GalleryPage.Arrivals.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/BookPage*.resx` (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs` (under 20 lines)
 **Waits for:** none
 
@@ -126,6 +126,8 @@ The server half of D2 (`/api/books` marks a sound or preview sound this reader c
 
 Android, iPhone and Windows share all of part D.
 
+*The Dino Plus button (answered 2027-01-02):* part D left it live on a book only a newer app can read. It is now hidden there, *decided by the coordinator (2027-01-02) as obvious behaviour, not an owner decision*, and built in [Slice 831](831-dino-store-notice-author-page-keyboard.md) item 5 (PR #3088).
+
 ## Changes to other slices
 
 - **Slice 789:** its file addresses gave "always the newest", which an older app may not be able to read. They take `schema` and give the newest that schema can read (its B1 to B4 are changed in that file).
@@ -138,10 +140,6 @@ Android, iPhone and Windows share all of part D.
 - Live after part A: `/api/stories` without a schema, and with 1, 2, 3 and 4: every book each of them had before is there, with sound in the same languages. Compared by script with the list saved just before the deploy; a difference is explained here.
 - Android (S21 or emulator), iPhone simulator and Windows VM: a test book that needs a newer app shows the cover text, the disabled Get and the text beside it in English and Farsi; nothing downloads; the tap opens the store page.
 - `check-no-store-deletes` passes on `main`.
-
-#### Waiting on the user
-
-- The Dino Plus button stays live on a book only a newer app can read (`src/Dino/DinoReader.Core/BookPagePlan.cs:132-133`). Should it be hidden there?
 
 #### Not yet verified
 
@@ -178,16 +176,7 @@ Part A:
 
 Part D:
 
-- src/Dino/DinoReader.Core/BookPagePlan.cs:104 Buy is held still for a lapsed or unbought book already on the shelf (reviews/s806d-high.md #2)
-- src/Dino/DinoReader.Core/BookPagePlan.cs:133 The Dino Plus button stays live on a book only a newer app reads, asked under Waiting on the user (reviews/s806d-high.md #3)
-- src/Dino/DinoReader.App/Store/StorePage.Search.cs:317 A Store search result shows the cover with no update words (reviews/s806d-high.md #5)
-- src/Dino/DinoReader.App/Store/StoreCardView.cs:82 A card counts as shown when loaded, not when scrolled into view (reviews/s806d-high.md #6)
-- src/Dino/DinoReader.App/StoreClient.ReaderSchema.cs:83 Only the first caller after an update drops what it planned from the old list (reviews/s806d-high.md #8)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:2049 Restore purchases can end with no message when the only book to fetch needs a newer app (reviews/s806d-high.md #9)
-- src/Dino/DinoReader.App/Store/StorePage.NeedsUpdate.cs:156 The tappable words are a Label with a gesture, not a button (reviews/s806d-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:152 A preview opened from the kept copy fetches no sound until it is closed (reviews/s806d-medium.md #1)
-- src/Dino/DinoReader.App/Store/StorePage.Preview.cs:58 A kept preview can open silent offline although another language's sound is kept (reviews/s806d-medium.md #2)
-- site/dino/privacy.html:87 A space is lost: "from fixed lists);whether" (reviews/s806d-privacy-medium.md #1)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### From review
 
@@ -244,7 +233,7 @@ Part D (PR #3071).
 - Applied: reviews/s806d-high.md #1, #4, #7 and #11 in `f8b0bbcde` (no fixer report file was read), checked by reviews/s806d-medium.md (0 important).
 - Device fix: the Windows dark layer in `75b539cfd`, checked by reviews/s806d-device-medium.md (0 important).
 - Skipped #2 (`reviews/s806d-high.md`): "Buy is held still for a lapsed or unbought book" - triage rule: only important findings go to a fixer.
-- Skipped #3 (`reviews/s806d-high.md`): "The Dino Plus button stays live on a book only a newer app reads" - owner question, under Waiting on the user.
+- Skipped #3 (`reviews/s806d-high.md`): "The Dino Plus button stays live on a book only a newer app reads" - left as a question when reviewed; since decided by the coordinator and built in Slice 831 item 5 (hidden).
 - Skipped #5 (`reviews/s806d-high.md`): "A Store search result shows the cover with no update words" - triage rule: only important findings go to a fixer.
 - Skipped #6 (`reviews/s806d-high.md`): "A card counts as shown when it is loaded" - triage rule: only important findings go to a fixer.
 - Skipped #8 (`reviews/s806d-high.md`): "Only the first caller after an update drops what it planned from the old list" - triage rule: only important findings go to a fixer.

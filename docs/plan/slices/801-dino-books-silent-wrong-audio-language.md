@@ -179,7 +179,7 @@ Debug x86_64 build of tag `dino-v1.150.18` (the released APK is arm64-only and c
 
 - iOS: on some closed covers (Three Little Pigs, Gingerbread Man) the dark part reaches about 18 pt below the cover picture and pushes the title down. Seen after the badge fix too (`D:/ReadTheStupidText-worktrees/reviews/s801-ios-run5`, offline step-067, newer-app step-047). Cause not found. Not seen on the Android screenshots looked at. Slice 596's arriving books use the same overlay and layout, so it may be older than this slice (not checked). In `docs/plan/small-findings.md`.
 - `tools/desktop-vm/checks/dino-store-shots.ps1` `Save-LanguageShots` (line 684) opens the book in `es` and `ja`, and now meets a closed door without those packs. In `docs/plan/small-findings.md`.
-- iOS, no slice yet: on a failed closed cover VoiceOver probably cannot reach "Try again". The cover carries `SemanticProperties.Description` and the retry badge is its child (`src/Dino/DinoReader.App/ArrivingCover.cs`); Microsoft's MAUI accessibility docs say the iOS screen reader cannot reach the children of such a control. Read from the docs, not tried; the iOS flows read the element tree, not VoiceOver.
+- iOS, moved 2027-01-02 to [Slice 832](832-dino-covers-voiceover-and-cut-pictures.md) items 1-2 (and the 18 pt dark part above to item 3): on a failed closed cover VoiceOver probably cannot reach "Try again". The cover carries `SemanticProperties.Description` and the retry badge is its child (`src/Dino/DinoReader.App/ArrivingCover.cs`); Microsoft's MAUI accessibility docs say the iOS screen reader cannot reach the children of such a control. Read from the docs, not tried; the iOS flows read the element tree, not VoiceOver.
 
 #### Review (part B)
 

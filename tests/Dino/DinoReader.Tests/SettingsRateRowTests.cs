@@ -12,6 +12,17 @@ public class SettingsRateRowTests
     private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([App, .. parts]));
 
     [Fact]
+    public void On_Android_the_store_opens_in_Google_Play_itself_before_any_other_choice() // Slice 829 C1
+    {
+        string source = Read("Platforms", "Android", "StoreUpdater.android.cs");
+
+        Assert.Contains("PlayStorePackage = \"com.android.vending\"", source);
+        int play = source.IndexOf("(MarketUri, PlayStorePackage), (MarketUri, null), (WebUri, null)", StringComparison.Ordinal);
+        Assert.True(play > 0, "Play itself first, then today's market address, then the web page");
+        Assert.Contains("intent.SetPackage(package);", source);
+    }
+
+    [Fact]
     public void The_rate_row_is_the_last_thing_Rebuild_adds_after_the_alerts_card()
     {
         string page = Read("SettingsPage.cs");

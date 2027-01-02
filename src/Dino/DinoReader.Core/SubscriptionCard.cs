@@ -29,6 +29,9 @@ public enum SubscriptionStateLine
     Trial,
     RenewsYearly,
     RenewsMonthly,
+
+    /// <summary>Slice 829 A2: the person cancelled and the plan only runs out: the line says when it ends, never that it renews.</summary>
+    Ends,
 }
 
 /// <summary>What the card shows: the app turns these choices into strings (Slice 397). <see cref="SaveTag"/> is the yearly plan's "Save N%" or null. <see cref="TrialAnswer"/> (Slice 777) is the store's own answer about the trial, null when it gave none.</summary>
@@ -75,7 +78,7 @@ public static class SubscriptionCard
         bool priced = HasPrice(monthlyPrice) || HasPrice(yearlyPrice);
         SubscriptionCardKind kind = KindOf(record, grants, trialAvailable, lockedCount);
         bool entitled = kind is SubscriptionCardKind.Trial or SubscriptionCardKind.Active or SubscriptionCardKind.Grace;
-        bool trial = kind == SubscriptionCardKind.Offer && trialAvailable == true; // Slice 777: only a clear yes from the store shows any trial text; unknown (null) shows none
+        bool trial = kind is SubscriptionCardKind.Offer or SubscriptionCardKind.Ended && trialAvailable == true; // Slice 777: only a clear yes from the store shows any trial text; unknown (null) shows none. Slice 829 A1: an Ended card whose store says a trial is open shows it too, never "You pay today"
         int? save = entitled ? null : SavePercent(yearlyPrice, monthlyPrice);
         DateTimeOffset? ends = entitled ? RealEnd(kind, record, now) : null;
         return new SubscriptionCardPlan(kind, sold && (entitled || priced), !entitled, trial, save, !entitled, trial, entitled, kind == SubscriptionCardKind.Grace,
@@ -119,6 +122,11 @@ public static class SubscriptionCard
         if (ends is null || record is null || kind is not (SubscriptionCardKind.Trial or SubscriptionCardKind.Active))
         {
             return SubscriptionStateLine.None;
+        }
+
+        if (record.AutoRenewOff)
+        {
+            return SubscriptionStateLine.Ends;
         }
 
         return kind == SubscriptionCardKind.Trial ? SubscriptionStateLine.Trial : record.ProductId switch
@@ -289,7 +297,7 @@ public static class DinoPlusPage
 }
 
 /// <summary>What the member sheet shows (boards 6 and 6a, Slice 648b). <see cref="Plan"/> null hides the Plan row (the store gave no product); <see cref="RenewsOn"/> null hides the "Renews on" row. Books included is always "All, and every new one".</summary>
-public sealed record MemberSheetPlan(bool Visible, DinoPlusPlan? Plan, DateTimeOffset? RenewsOn, SubscriptionCardKind Kind, bool ShowFixPayment);
+public sealed record MemberSheetPlan(bool Visible, DinoPlusPlan? Plan, DateTimeOffset? RenewsOn, SubscriptionCardKind Kind, bool ShowFixPayment, bool EndsNotRenews = false);
 
 /// <summary>Pure rules of the member badge and sheet: the badge shows while the subscription grants (trial, active, grace); an ended one is a non-member.</summary>
 public static class MemberSheet
@@ -299,7 +307,8 @@ public static class MemberSheet
         PlanOf(productId),
         card.Kind == SubscriptionCardKind.Grace ? null : card.EndsAt, // grace has no renewal day: its line names the day the access ends
         card.Kind,
-        card.ShowFixPayment);
+        card.ShowFixPayment,
+        card.StateLine == SubscriptionStateLine.Ends); // Slice 829 A2: a cancelled plan's date row reads "Ends on"
 
     private static DinoPlusPlan? PlanOf(string? productId) => productId switch
     {

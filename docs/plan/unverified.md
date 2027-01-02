@@ -38,9 +38,23 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
+
+- [phone] Item 2: a long scrolling author list, and the list updating while the page is open (the tablet emulator run had 9 books).
+- [session] Item 3: an earlier author page keeping its place (no check scrolls an author page).
+- [session] Item 4: Tab and Enter on the writer links and the paperback row on Windows (no check does it).
+- [phone] Item 5: the page of a book only a newer app can read, not seen on any device (unit test only).
+
+### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing ([slice](slices/829-dino-plus-and-reminder-say-the-right-thing.md))
+
+- [phone] A2: the "ends on" state line on the Settings/plan card on Android.
+- [phone] The exact count of `dino_plus_opened` after one reminder tap.
+- [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
+- [session] B4 on iOS: only a source-level unit test covers it.
+- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
+
 ### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
 
-- [phone] The message waiting for a tour saved part way has not been seen on a device.
 - [session] The real grown-up gate before the message on iPhone: the simulator flow's unlock hook stands in for it.
 - [session] Persian on iPhone beyond the first version: only the first version was run.
 - [session] The row of 3 covers: the Debug hook seeds 2 old free books.
@@ -49,11 +63,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
 - [session] iPhone simulator: `ios-page-buttons-and-front-cover.yaml` passed on 7a6a87336 (run 53244093056, silent cover in English only); Persian, the title and ending sound and "Read again" were not run on iPhone.
-- [phone] No device run on the code after the last merge of main (7a6a87336); its build and GitHub checks are green.
 - [session] Windows VM: the title and ending sound; Persian on Windows.
-- [phone] Leaving the front cover by a swipe and by closing the book.
 - [phone] A real fold phone (only the open foldable emulator was run).
-- [phone] The page-buttons-and-front-cover flows were not re-run after their log marker fix.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part D) ([slice](slices/789-dino-book-database-on-the-phone.md))
 - [phone] **An earlier date (Android, iPhone, Windows; D3):** with a book and its English sound on the phone, move the server's book file of one book to an EARLIER date (`files.book.date` in `/api/books/<id>`) and the sound's the same way; on each head start the app, wait for the list read and the background update: the server's `api_requests` must show one `books_file` request and the story route's 200 for that book and one `books_sound` for the sound, the book shows its new text and plays its new sound; a second start shows none. Then put the server's dates back to the ones the phone holds before it has fetched anything: no request. A book that is not on the phone and a language the family does not use: no request.
@@ -65,7 +76,16 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] **A new install (iPhone, Windows):** install fresh, start it and wait for the shelf: `api_requests` shows no `stories` request from that device. Android is verified.
 - [phone] **Start time on the S21:** run the script of Slice 775 C1e under the PC lock, 23 and 200 books (part C: `reviews/s789c-probe/probe-db.mjs`): the shelf is drawn no later than 2311 and 2322 ms. Not run for part D.
 - [session] **Start time on Windows, like for like:** run `dino-start-time` in the same VM on the build before part D and on this build, with the same processor count (2, then 4) and a similar PC load, and compare the cold start and the warm median: this build is not slower.
-- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds.
+- [session] **`book_list_sync` from real phones:** only after a release, query the Ninjalog index `dino_usage` for `book_list_sync` rows from a production build: `first` and `changes` results with their counts and seconds. (live check 2027-01-02: unreachable: no `book_list_sync` row in `dino_usage` in the last 10 days)
+
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part B) ([slice](slices/826-dino-lock-ways.md))
+- [owner] Part B: on a real iPhone, delete Dino and install it again: no passcode is left.
+- [owner] Part B: VoiceOver and TalkBack on the number pad, by ear (a key speaks its own digit when focused).
+- [phone] Part B: tablet, foldable and bedtime pictures of the Make a passcode page.
+- [phone] Part B: a real backup file of a phone with a passcode, opened and searched (so far only a test of the allow-list).
+- [phone] Part B: the 30-second wait on a device (no screen takes a passcode until part D).
+- [session] Part B: the iPhone simulator has not run since the bold-text fix (commit 843689c18).
+- [owner] Part B: a native read of the new Persian and English words.
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A) ([slice](slices/826-dino-lock-ways.md))
 - [owner] **You:** On a real iPhone, once the lock screens are built (part A has no screen, so there is nothing to try yet): a real Face ID and Touch ID match and failure; Face ID lockout after repeated failures and the fall to the phone's code; adding a second face or finger in iOS Settings and meeting the "another way once" ask.
@@ -76,8 +96,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
-- [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
-- [phone] Part C: nothing was run on the S21.
 - [session] Part C: nothing was run on the Windows VM.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part C) ([slice](slices/789-dino-book-database-on-the-phone.md))
@@ -90,7 +108,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 823: Dino: Back on the Sonos link screen does not go back to the Sonos app ([slice](slices/823-dino-sonos-back-does-not-return-to-sonos-app.md))
 - [owner] **You:** On your iPhone, tap iOS's "back to Sonos" on Dino's Sonos link screen | When you open Dino from the Sonos app on your iPhone (for example during the Slice 771 Connect step), first tap the small "back to Sonos" control at the top left instead of Connect, and say whether you land in the Sonos app. Dino from TestFlight: https://testflight.apple.com/v1/app/6825053435. Slice 823 did not change iOS, so you need not wait for a new build. (needs your iPhone and your real Sonos; no signed-in device: nothing on this PC drives a real iPhone)
-- [phone] Android: Back on the Sonos link screen with books on the shelf was not run, nor the back gesture (the emulator script sent the Back key only).
+- [phone] Android: Back on the Sonos link screen with books on the shelf was not run, nor the back gesture (the emulator script sent the Back key only). (live check 2027-01-02: unreachable: the Back key passed on the S21 debug build; the back gesture was not run, the phone uses 3-button navigation)
 
 ### Slice 818: Dino: on Windows the grown-up gate draws the Enter key empty in Persian ([slice](slices/818-dino-windows-gate-enter-key-empty-in-persian.md))
 - [session] A hint wrapping onto a second line on a real screen in Persian and Arabic.
@@ -98,7 +116,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A look at the gate on an iPad (compiled and covered by shared tests; the same code passed on an Android tablet).
 
 ### Slice 827: Dino: a "Rate Dino" row in Settings ([slice](slices/827-dino-rate-dino-row.md))
-- [phone] The row below the new-books alerts card, on a device.
+- [phone] The row below the new-books alerts card, on a device. (live check 2027-01-02: unreachable: the debug build has no push, so Settings builds no alerts card)
 - [session] Windows VM: the Store's review box is asked for, and the wait overlay's Cancel (the VM was held: under 8 GB of PC memory).
 - [phone] Persian: the Play page itself after the "Open with" sheet.
 - [phone] Screenshot of Settings with the row on a tablet.
@@ -107,8 +125,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 821: Dino: the side menu's words are cut ([slice](slices/821-dino-side-menu-labels-cut.md))
 - [cloud] The side menu on an iPad, the iPhone Duo and iOS in general was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
-- [phone] No language other than English was seen on screen in the side menu.
-- [phone] The tour's Store rows after a 180-degree turn were not checked.
 - [session] The system text size changed while the app is open was not tried (Windows VM).
 
 ### Slice 822: Dino: the page is empty for a moment when switching to picture only ([slice](slices/822-dino-empty-page-on-switch-to-picture-only.md))
@@ -120,27 +136,29 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The preview chip in landscape and in the two-pane layouts was not looked at on a device.
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part B) ([slice](slices/789-dino-book-database-on-the-phone.md))
-- [session] The live server: the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`). The answer and its size were read 2027-01-02 (200; 50,336 bytes uncompressed, above the 30 KB aim).
-- [session] One real Workers D1 run of the date statements (`json_each` with `ON CONFLICT` in `worker/book-dates.ts`): tested on SQLite only. After the first hourly update the log line `book sync: ... file dates written` shows a number and `book_file_dates` holds rows for schemas 1 to 4.
 - [phone] A paid book's download keeps the `X-Purchase-Proof` header across the 307 on each platform's HTTP stack (Android, iPhone, Windows): proven on the server side only. It is checked in part D, which is the first code to call the addresses.
 - [session] `wrangler d1 execute --command "a; b"` with two statements (`tools/dino/authors/author-names.mjs`, `tools/dino/paperbacks/paperbacks.mjs`): each tool's SQL is now two statements in one call, tested on SQLite only.
-- [session] The test group `dino-tests-2` has no pass on fb04f6db6 (600 s limit reached twice on the PC): read the result of GitHub's `suite` job of `dinoreader.yml` after the push.
 
 ### Slice 817: Dino: old apps' false "price missing" reports stay out of the alarms ([slice](slices/817-dino-old-apps-false-price-missing-rows-out-of-alarms.md))
 - [session] A `store:prices_missing:none` row from 1.152.5 or newer is counted: not seen live, since none has been sent. It follows from the version match in item 2.
 
 ### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers ([slice](slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md))
-- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`. (The Worker was deployed 2027-01-02 from 0cbde956a; the saved query is item 3, not done yet.)
+- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`. (The Worker was deployed 2027-01-02 from 0cbde956a; the saved query is item 3, not done yet.) (live check 2027-01-02: unreachable: live rows carry `fault`, but the saved alert `api-server-5xx-24h` does not leave out `Client.*` yet, Slice 816 item 3)
 
 ### Slice 813: Dino: an alarm when people get no sound, a fallback or a crash ([slice](slices/813-dino-alarms-on-app-failures.md))
-- [session] After the next Worker deploy, the Ninjalog index `app_crashes` gets rows (the crash row was not live at the merge, which skipped the deploy). (Deployed 2027-01-02 from 0cbde956a; can be run now.)
 - [phone] Whether the test alert's notification made a sound or a pop-up on the phone was not checked.
 
 ### Slice 810: Dino: sideways, the free preview's buttons never cover the first line ([slice](slices/810-dino-sideways-preview-bar-covers-words.md))
 - [session] Windows: the look in a small sideways window was not checked.
 
-### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A and B) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
+### Slice 806: Dino: every app version you still allow keeps the newest books, sounds and previews it can read (parts A, B and D) ([slice](slices/806-dino-book-copies-per-reader-schema.md))
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
+- [cloud] Part D, iPhone simulator: nothing of part D was run; needs an iPhone simulator run on CI.
+- [phone] Part D: a tap on the words on the book page reaches the app's store page through the grown-ups' gate (on the S21 it opened Android's store chooser with the app unlocked).
+- [phone] Part D: the dimmed Store cover over real cover art (on the phone it was seen only over the test store's blank covers).
+- [phone] Part D: a kept preview opens offline after an update.
+- [session] Part D, Windows VM: nothing downloads for a book that needs a newer app.
+- [session] Part D: the Worker's `needsNewerApp` on `/api/books` is live only after a Worker deploy (PR #3071 was merged with `[skip ci]`).
 - [session] Part B: that the Worker log has no `free_files fallback` line for a free download through `dinoreader.sirous.uk` (the download gave 200 on 2027-01-02 05:38 UTC; the log was not read then).
 - [session] Part B, after the first publish run that withdraws a book: it is gone from `/api/stories?schema=latest`, and its cover and package give 404 (slice file, Not yet verified).
 - [x] ~~[owner] **You:** say go for the live fill of older book editions | Reply "go for the live fill". It adds 33 edition files (today's state of each of the 33 books, 0 older editions) to the private book storage; nothing is overwritten. An agent then runs `node .github/scripts/fill-editions.mjs --content-repo <dino-content clone> --held-from-bucket --report <file> --apply` and reads the live `book_editions` table back. It does not close the gap of 45 book and language pairs that schema 1 cannot read. Code: https://github.com/elinsoft-ltd/ReadTheStupidText/pull/3031~~ Done: the owner, 2027-01-02: "806 ok"; filled the same day.
@@ -148,7 +166,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 805: Dino: the shelf holds only the books the family got, every other book lives in the Store ([slice](slices/805-dino-shelf-only-the-familys-books.md))
 - [cloud] iPhone simulator: the shelf rule after a restart and offline.
 - [cloud] iPhone simulator: why the test books sometimes show only on the parents' shelf as "Locked"; needs an iPhone simulator run on CI.
-- [phone] Android: the parents' greyed view of a locked book was not looked at (the automated `paid-shelf-locked` check passed).
 - [session] Windows VM: why the preview opened from the book page said it had no sound.
 - [cloud] iPhone simulator: not run after the join with Slice 801 part B.
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
@@ -162,7 +179,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] `dino-animal-sound` on Windows: it failed on the VM, which has no sound device.
 - [session] A closed cover on Windows.
 - [session] The privacy sentence added in `site/dino/privacy.html` must also go into `src/pages/dino/privacy.astro` of `elinsoft-ltd/elinsoft-site` (the sentence is in the slice file).
-- [session] Part C: a real `dino-store.yml` run with the new hidden-packs step.
 
 ### Slice 809: Dino: a sound word the voice gets wrong comes from a kept recording, never from the voice ([slice](slices/809-dino-kept-word-recordings.md))
 - [owner] Nobody has listened to a clip built from a kept recording: the next Farsi render builds one and the owner hears it on the review page. A rejected recording is replaced under `tools/dino/premade-audio/words/fa/` (that file and nothing else); the next render rebuilds the affected lines under new names. Checked 2027-01-01: owner-only; nothing to do until a Farsi render puts a kept clip on a review page (none built yet).
@@ -170,14 +186,13 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 800: Dino: rewording a shared spoken line uploads only the sound packs whose clips changed ([slice](slices/800-dino-reworded-line-reuploads-only-changed-packs.md))
 - [session] At the next real raise of the reader number, read https://dinoreader.sirous.uk/api/stories: unchanged languages keep their version and list the new number; record the count of uploaded packs and the run time in the slice file.
-- [session] The next `dino-store.yml` run with part B's code (its `--refresh-readers` step).
 
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part C) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [phone] Part C: On offer appears after a late price read without moving the covers in view, and each row keeps its sideways position.
 - [session] Part C, iPhone: On offer fills only from the checked offers.
 - [session] Part C: "Show N books" follows a late offer read while the filter sheet is open.
 - [phone] Part C: the author list finds a writer by a name typed in another story language (the test store's writers have only test names; neither the flow nor the VM check types one).
-- [session] Part C: `store_row_shown`, `store_row_opened`, `author_pick_shown`, `author_pick_left` and the new `filter_applied` values arrive live (the Worker change is live only after a merge without the skip marker starts Workers Builds).
+- [session] Part C: `store_row_shown`, `store_row_opened`, `author_pick_shown`, `author_pick_left` and the new `filter_applied` values arrive live (the Worker change is live only after a merge without the skip marker starts Workers Builds). (live check 2027-01-02: unreachable: the Worker is deployed, but `dino_usage` holds no `store_row_*` or `author_pick_*` row in the last 10 days)
 - [session] Part C, Windows: whether the book page's own crossed-out price shows the same thin line the card price had (not checked).
 
 ### Slice 802: Dino: on an iPad the Japanese text card cuts its last line, with room left in the card ([slice](slices/802-dino-ipad-japanese-text-card-cuts-last-line.md))
@@ -185,7 +200,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Android tablet emulator, English: not checked for the cut.
 
 ### Slice 807: Dino: the grown-up lock asks a simpler sum, with an answer of 50 at most ([slice](slices/807-dino-lock-sums-up-to-50.md))
-- [phone] The lock on a real Android phone.
+- [phone] The lock on a real Android phone. (live check 2027-01-02: failed, Slice 836: the sum screen's "Back to my books" button is cut in landscape on the S21 debug build)
 - [phone] What TalkBack says aloud for the sum.
 - [session] What Narrator says for the sum: the spoken text was read from the accessibility tree only.
 - [session] The lock on iOS (simulator).
@@ -194,17 +209,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part B) ([slice](slices/776-dino-store-search-authors-filters.md))
 - [phone] Author page on the live store: a free book and a Plus book show their Free and Plus pills on the cards.
 - [phone] Author page: Newest's order on a device (the two test books sort the same as A–Z; only tests cover the order).
-- [phone] Author page: the open story-language list closes when the page is closed by a tab change or the grown-up lock.
 
 ### Slice 803: Dino: the grown-up lock asks an addition written in digits ([slice](slices/803-dino-lock-addition-in-digits.md))
-- [phone] Android phone layout of the lock, and the `gate-solve` helper on it.
+- [phone] Android phone layout of the lock, and the `gate-solve` helper on it. (live check 2027-01-02: failed, Slice 836: `gate-solve` passes and portrait is whole, landscape cuts the button under the keypad)
 - [phone] What TalkBack actually says aloud for the sum.
 - [owner] **You:** What VoiceOver says aloud for the sum on a real iPhone. | On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 803, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios), open the grown-ups' lock and listen: it should say "What is N plus N?" in the app's language, not the symbols. Send what you heard; an agent then writes it into the slice.
 
 ### Slice 804: Dino: a free preview never loses its sound when a book gets new sound ([slice](slices/804-dino-preview-keeps-its-sound.md))
 - [session] A3: a real send with `upload-store-story.ps1` was not done; only `-CheckOnly` was run on the PC (2027-01-01).
-- [session] A1/A2: `dino-store.yml` run 53173501977 (holds part A) sent preview files before `meta.json` for the one book sent (fisherman-and-his-wife); the order for an already-live paid book with new sound is still unproven.
-- [session] B1's bucket probe and B2's read-back step have not run in a `dino-store.yml` run yet; the first store run on a commit holding part B proves them (`check-hidden-packs.mjs --read-back` run by hand on 2027-01-01 passed).
 - [session] Part C: the two counts appear in `dino_usage` from a production build, in the first Dino release that carries this; until the Worker with the two new reasons is deployed they are not stored.
 - [phone] Part C: a really silent preview sends its row on a device; only unit tests cover that, the emulator run had sound.
 - [session] Part C: the iOS head was not built on this PC.
@@ -214,7 +226,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A real Google Play trial on the test track, once the new Worker is live: the reminder is set after buying, and gone after cancelling in Play and opening the app again (needs a signed-in Play test account; the phone check uses the pretend store).
 - [session] A Windows toast due while the PC is off: Microsoft's docs say one more than about 5 minutes late is dropped (not tried); the app then shows it once at its next start while the first payment is ahead.
 - [owner] **You:** the "In 5 days" line for a real Windows Store account (`WindowsPurchases.cs:41` leaves `TrialAvailable` empty until the A1 reading below). | Only answer A1: say whether the Microsoft Store account on your PC ever had the Dino Plus trial in [Dino Reader](https://apps.microsoft.com/detail/9N9VHRLCZXN5). An agent then settles whether Windows can show the trial text, and reads the line once a release holds PR 2940.
-- [phone] S21 `subscription-renew` (stopped twice by its time budget, no step failed).
 - [phone] S21 `dino-plus-languages` (not run on part B's code).
 
 ### Slice 776: Dino store: search in every story language, author pages, new rows and filters (part A) ([slice](slices/776-dino-store-search-authors-filters.md))
@@ -223,8 +234,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] iPhone simulator: the keyboard is gone after the search's header Back (`ios-store-search.yaml` does not assert it).
 
 ### Slice 788: Dino on Windows: a book moved in reorder mode never disappears ([slice](slices/788-dino-windows-reorder-books-disappear.md))
-- [session] After the release, `analytics-query`: a Windows send with more than 11 rows.
-- [session] After the release, `analytics-query`: `reorder_*` rows from Windows.
+- [session] After the release, `analytics-query`: a Windows send with more than 11 rows. (live check 2027-01-02: unreachable: Ninjalog rows carry no send id, so one send's size cannot be counted from them)
+- [session] After the release, `analytics-query`: `reorder_*` rows from Windows. (live check 2027-01-02: unreachable: no Windows `reorder_*` row in `dino_usage` in 10 days)
 - [session] `reorder_cover_restored` being sent is covered by tests only.
 - [session] No iOS build was run.
 - [session] Touch or pen dragging on Windows was not tried.
@@ -273,14 +284,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 793: Dino: new books only via Dino Plus (parts A, B and C) ([slice](slices/793-dino-new-books-are-dino-plus-only.md))
 - [session] Part B (B1, B2): no test hook can make a paid book with no product id on a locked shelf (`fake-purchases` gives every paid book a product), so only unit tests cover them; to check it, add a Debug hook word that lists a sold test book with no product id, download it under an active fake subscription, end the subscription, then look at the shelf tile and banner and read the log for no `store:prices_missing`.
 - [session] Part B (B4): the Debug log line shows `dino_plus_opened detail=book_page` but not the book; only unit and Worker tests cover the book.
-- [session] Part B: after the release carrying this, read the live analytics once for `dino_plus_opened` and subscription `purchase` rows that name a book, production rows only.
+- [session] Part B: after the release carrying this, read the live analytics once for `dino_plus_opened` and subscription `purchase` rows that name a book, production rows only. (live check 2027-01-02: unreachable: 10 days hold `dino_plus_opened` rows with `book=none` only and no subscription `purchase` row naming a book)
 - [x] ~~[session] Part A (A5): after the merge the `dino-store.yml` run succeeds, and https://dinoreader.sirous.uk/api/stories lists the five held books with no `productId` and the 23 older books with theirs unchanged.~~ Done 2027-01-02: run 53252015537 succeeded; the live list holds 33 books, 23 with `productId`, 10 without.
 - [x] ~~[session] Part A: each of the five held books passes the audio gate on that run; only the A5 live read shows it.~~ Done 2027-01-02: all five are on the live list.
-- [chrome] Part C: after the merge and the Workers Builds deploy, https://dino.elinsoft.co.uk/ and https://dino.elinsoft.co.uk/privacy show the "some books" wording.
-- [chrome] Part C: once the five books are listed with no `productId`, https://dino.elinsoft.co.uk/books shows Dino Plus for them and a price for the books that keep their product.
+- [chrome] Part C: once the five books are listed with no `productId`, https://dino.elinsoft.co.uk/books shows Dino Plus for them and a price for the books that keep their product. (live check 2027-01-02: unreachable: the page draws its list by script and the Chrome extension was not connected)
 
 ### Slice 791: Dino: the old Mac TestFlight upload job is removed ([slice](slices/791-dino-remove-mac-testflight-job.md))
-- [session] The next Dino release run uses the changed `release-dino.yml`, with the Mac job gone, and its `testflight-submit-dino` upload is green.
 
 ### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
 - [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`. (Seen 2027-01-02: iPhone rows of 1.152.3 on 31 Dec and 1.152.5 on 1 Jan, US, one session each, are in production `dino_usage` while the App Store shows 1.150.6; not checked whether the Worker with Slice 790 was live then.)
@@ -299,7 +308,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Tablet emulator: `store-preview`, `store-fold`, `store-server-errors`, `dino-plus-page`.
 - [cloud] The iOS compile and, on the iPhone simulator, `ios-store-thank-you`, `ios-preview-language`, `ios-store-not-for-sale`, `ios-store-prices-retry`, `ios-store-ownership-silent`, `ios-store-payments-blocked`, `ios-store-purchase-finishing` (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
 - [session] A real purchase with a test account ending on "Thank you!".
-- [session] The Worker's side (`worker/events/dino.ts`, `lists.ts`) is not live until a merge to `main` without the CI skip marker deploys the Worker (the Workers Builds check on the merge read `skipped`); until then the server drops `book_offer_state` and `after_purchase_choice`.
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part B) ([slice](slices/775-dino-shelf-preview-book-page.md))
 - [session] The route is live (2026-12-31, HTTP 200, `{"offers":[]}`); it has not yet answered a real offer.
@@ -309,18 +317,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The first real `--variants` run gives one job and one file per candidate, and Google's spend page shows it at the batch price.
 
 ### Slice 786: Dino: the books live in database tables, the list answers at once, and the server's times reach Ninjalog (parts A, B, C, E, F and G) ([slice](slices/786-dino-books-in-database-tables.md))
-- [session] The next single-book sale shows as a `store` row in the analytics.
+- [session] The next single-book sale shows as a `store` row in the analytics. (live check 2027-01-02: unreachable: no bought `store` row in `dino_usage` in 10 days)
 - [session] A changed book that is published is in the tables at once.
 - [session] A book changed without the publish call is in the tables after the next hourly run.
 - [session] A1: how long the list's database reads take from the US, Asia and Australia, read from part C's `ms` and `colo` per request once part C is live; write the times into the slice file.
-- [session] The header's value as the server receives it, from a store build (`release`) and a test install (`test`) on Android, iPhone and Windows: read by a tool from the `api_requests` rows once part C is live, no owner step.
+- [session] The header's value as the server receives it, from a store build (`release`) and a test install (`test`) on Android, iPhone and Windows: read by a tool from the `api_requests` rows once part C is live, no owner step. (live check 2027-01-02: unreachable: `release` and `test` rows seen for Android and iOS and `release` for Windows, no `test` Windows row in 10 days)
 - [phone] `dino-store-story-language` was cut by the time budget after the live store home, book page and preview had shown; it is a scripted flow, rerun with the next emulator batch.
 - [session] With the merged Worker live: the after numbers of `GET /api/stories` with the same filters as the before ones, written beside them under B5.
-- [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms).
+- [session] With the merged Worker live: the Done-when check over 3 days of customer requests outside GB (none read the bucket for the list, median under 200 ms, 95 in 100 under 500 ms). (live check 2027-01-02: unreachable: `api_requests` holds only about 2 days of rows so far)
 - [session] With the merged Worker live: a book published now is in the live list within 5 minutes, and `--verify` and `check-schema-packs.mjs` pass live.
-- [session] After a Workers Builds run of `main` succeeds, one run of `dino-book-prices.yml` is green and D1 `dino-stats` `product_prices` holds a normal price of every paid book for Apple and Google in GB.
-- [session] The deployed Worker behaves as the probe did: a hang-up on a slow request (a download over a weak connection) gives a `client_gone` row. Read `index=api_requests outcome=client_gone` once part C is live.
-- [session] The first live rows reach Ninjalog (right index, fields, `timestamp` read as the event time): read `index=api_requests` and `index=book_sync` after the deploy and the next hourly run.
 - [session] The day's row count against the Ninjalog plan limit once real numbers exist, and whether the cover sampling can go.
 
 ### Slice 784: Dino: one list of Farsi words the voice must be asked to say another way ([slice](slices/784-dino-farsi-say-words.md))
@@ -380,7 +385,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A1, Microsoft Store and App Store: the same reading. On Windows the lines are in `%LOCALAPPDATA%\Packages\AshkanSirous.DinoReader_ddmqm8e4jr962\LocalState\purchase-trace.log`; no iOS route reads the real App Store today. Not an owner step.
 - [phone] A2: the first price is not slower than today; time it from the line timestamps of a store-installed build.
 
-### Slice 773: Dino: people who already have the free books keep them, and new users get two others ([slice](slices/773-dino-kept-free-books.md))
+### Slice 773: Dino: people who already have the free books keep them, and new users get two of them ([slice](slices/773-dino-kept-free-books.md))
 - [cloud] Part A: needs an iOS simulator flow for the kept-book behaviour (switch to paid, restart, download again), which has not run on iOS (`dinoreader-ios-sim.yml`); only `ios-read-audio` ran on the simulator (run 52988867277, 2026-12-31, today's live list).
 - [phone] Part A, A6: `text-card-cut-lines` was not run: `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
 - [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not run; run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (`.github/scripts/fetch-shelf-packages.mjs <folder>`).
@@ -391,9 +396,10 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - [cloud] Part C: the seven iPhone simulator store flows named in the slice file (`dinoreader-ios-sim.yml`), on today's list and then, after the free list change, on the new list with the part A build, where the shelf shows a book at the start (needs that change for the second pass).
 - [phone] Part C: the four high-res flows on the new list, only after the list change.
-- [session] Part C: C3's real writes (products `--apply`, content push, the two merges) were not run; the folder, dry runs and proof line were (2027-01-02).
+- [session] Part C: C3's content push and two merges were not run; the products `--apply` ran for the 2 books on 2027-01-02.
+- [session] Part C, C3 step 3: both App Store products `APPROVED` and The Lion and the Mouse's Microsoft price (0.99 USD) are not read yet.
 - [phone] Part C: `store-home`, `store-preview`, `dino-plus-page` and `ios-preview-language` were not run (only a comment changed).
-- [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package still opens.
+- [session] Part C, Windows VM: run `dino-store-shots`, `dino-animal-sound` and `dino-left-back` once after the list change, to see the Three Little Pigs package (still free) still opens.
 
 ### Slice 772: Dino on Android: leave unused resources out of the release build ([slice](slices/772-dino-android-resource-shrinking.md))
 - [phone] The lock-screen player and a push message with a shrunk release build that has the real app id (the Firebase strings are in the kept list, no push was tried).
@@ -405,7 +411,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] D5: a home over the reconnect limit is asked to connect again and works after it. Not run on a device: the Sonos service points at the live Worker only and the live limit must not be shortened; `worker/sonos-link.test.mjs` covers it. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
-- [phone] Part G, G3: after the Worker holding PR #3038 is live (it is: deployed 2027-01-02 from 0cbde956a; the speaker must be free), one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 - [owner] **You:** Connect from your iPhone against your real Sonos | Install Dino 1.152.3 or newer from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -417,7 +422,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 766: Dino on Sonos: a book plays on the owner's real Sonos ([slice](slices/766-dino-sonos-works-on-a-real-speaker.md))
 - [x] ~~[phone] After the Worker is live and the S21 has a Dino release with 495137b55 (it had 1.149.13), add Dino in the Sonos app: it must show Dino as added, with screenshots and the `dino_usage` rows of the same minutes (`handback`, then `token_ok`).~~ Done 2026-12-30 00:05-00:07 UTC on the S21 with 1.150.16: Sonos showed "Setup complete - You're all set"; Worker rows `confirm_ok` then `token_ok` (details in the slice file, item 8).
-- [session] The app's own `screen` `sonos_link:handback` row for a real add: none reached `dino_usage` from the S21's 2026-12-30 00:06 add (no Android app row at all between 00:00 and 00:12 UTC; the app sends rows in batches, so it may come later). Read `dino_usage` for a `handback` row from Android 1.150.16 or newer; if none shows within a day of real adds, the send path needs a slice. Not an owner step.
+- [session] The app's own `screen` `sonos_link:handback` row for a real add: none reached `dino_usage` from the S21's 2026-12-30 00:06 add (no Android app row at all between 00:00 and 00:12 UTC; the app sends rows in batches, so it may come later). Read `dino_usage` for a `handback` row from Android 1.150.16 or newer; if none shows within a day of real adds, the send path needs a slice. Not an owner step. (live check 2027-01-02: unreachable: no `sonos_link:handback` row in 10 days, and no read shows whether a real add happened since)
 - [phone] A second Sonos add with Dino already open in the background (the emulator showed it works; not run on the real Sonos for time). Not an owner step.
 - [x] ~~[owner] check the Dino service's sign-in setting at Sonos~~ Done. Read 2026-12-31 01:47-02:11 UTC in the owner's Chrome (owner: "sonos is signed in again"), no setting changed: Authentication Method OAuth, Redirect `https://dino.elinsoft.co.uk/dino/sonos-link.html`, SMAPI endpoint `https://dino.elinsoft.co.uk/sonos`, `authentication: OAUTH` in the Service Configuration request body. No switch named "Application Link authentication" and no version manager on the pages opened (General Information, Sonos Music API, Integration Capabilities, Search Capabilities, Service Deployment Settings, Service Configuration, Test Results).
 
@@ -596,8 +601,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 480: Dino: record the landscape trailer again, alone on the machine, and make every video recording run alone ([slice](slices/480-dino-rerecord-landscape-trailer-alone.md))
 - [session] The new `Test-ForeignBusy` path in `tools/recording-lock.ps1` (reused-PID check by StartTime) has unit tests only (`tools/test-recording-lock.ps1`), no live recording run. (live check 2026-12-29: release not live)
 - [session] Windows VM: Esc and Back leaving the reading and recording pages after item 2f (the second back arrow removed) have not been reported from a live run. (live check 2026-12-29: release not live)
-- [session] C3 with the new Windows file (stage, dry run, apply), after the owner's Microsoft yes.
-- [session] The accepted draft differences (C3's script half) have unit tests only, no dry run since; that the Chinese title is published as sent with the trailer is known only from the read-back after the apply (C3).
 - [session] A second take of a feature clip in `dino-store-shots.ps1` has unit tests only: the VM run of 2026-12-30 (`-FeatureClips all`, exit 0, 0 repeated frames) needed one take per clip.
 
 ### Slice 701: Dino: onboarding redesign (part E) ([slice](slices/701-dino-onboarding-redesign.md))
@@ -740,7 +743,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 712: Dino: count the new-books pop-up and notification taps ([slice](slices/712-dino-count-new-books-popup-and-notification-taps.md))
 - [phone] The two flows `new-books-banner` and `new-books-push-tap` on iOS: no iOS device or harness on the PC. (live check 2026-12-29: release not live)
 - [phone] A real notification tap, on Android and iOS, including a tap that starts the app before the counter exists (the debug hook calls `Receive` after the app started). (live check 2026-12-29: release not live)
-- [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (also a plan Watch line). (live check 2026-12-29: release not live)
+- [session] After release, `index=dino_usage name=new_books_shown` has rows with `count` 1 or more, and after the next Saturday notification `name=new_books_notification_opened` has rows (also a plan Watch line). (live check 2027-01-02: unreachable: `new_books_shown` has iOS rows with counts up to 9, but no `new_books_notification_opened` row yet)
 
 ### Slice 486: Dino: families record the title and the ending line too ([slice](slices/486-dino-family-records-title-and-ending.md))
 - [owner] **For the owner (TestFlight):** iPhone: record a book's title and ending and play it (both in your voice), skip them on another book (the narrator says them), and check the ending step's buttons (Skip + Record, then Record again + Finish, only Stop while recording).
@@ -771,7 +774,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A Split View half of the inner Duo has not been seen on a simulator. (live check 2026-12-29: release not live)
 
 ### Slice 662: A book's store products are made when its Farsi text is approved ([slice](slices/662-book-store-products-at-text-approval.md))
-- [session] First live run of `dino-book-store-products.yml`: whether the `AZURE_AD_*` secrets reach Partner Center and the job concludes `success` for destination-seagull-island (written 2026-12-16, not re-read). (live check 2026-12-26: unreachable: `gh run list` shows no run of the workflow, and a check does not start one) (live check 2026-12-29: release not live)
 - [session] Apple IAP review approval for Destination Seagull Island, Love from Seagull Island and Happy Birthday Seagull (written 2026-12-16, not re-read). (live check 2026-12-29: release not live)
 
 ### Slice 664: Dino: seven new languages, parts G (Hindi) and H (22 everywhere) ([slice](slices/664-dino-seven-new-languages.md))
@@ -780,7 +782,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [session] **Watch:** when 1.152.13 is public on the App Store (submitted 2027-01-02, `WAITING_FOR_REVIEW`, release after approval on), read the public page (22 languages, the age text, the pictures) and tick Slices 504 and 732.
 - [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months. Titles: `Dino: Libri e Storie Bambini`; `Dino: Bajki dla dzieci`; `Dino: казки та книги дітям`; `Dino: 읽어 주는 동화책`; `Dino: Çocuk Masalları`; `Dino: Povești pentru copii`; `Dino: बच्चों की कहानियाँ`.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
@@ -793,7 +794,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A1, two of six cases not reached: a book purchase sent to the background, and a book purchase with the declining test card. Google's one-time "Review and agree" terms screen comes before the payment sheet, and the owner does not have the phone (2026-12-26). No agent presses Agree for the owner. (live check 2026-12-29: release not live)
 - [owner] iOS: the cancelled and failed cases of A2 and A3 on a sandbox account.
 - [phone] The full ten-minute wait before `abandoned` in one run of the app. (live check 2026-12-29: release not live)
-- [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
+- [session] **Watch:** the week after the release, Ninjalog shows no `purchase.*.started` without an outcome on the fixed version, and every `failed` has a code. (live check 2027-01-02: unreachable: 7 days hold one subscription and one book purchase, both with an outcome, no `failed`, and one `code.started`, which the app counts without a result; the line names no fixed version)
 
 ### Slice 727: Dino: book content is shared and linked into a worktree, copied only when a worktree changes books ([slice](slices/727-dino-shared-book-content-linked-into-worktrees.md))
 - [session] `content.mjs shared --prune` on this PC, once a second content version exists. (live check 2026-12-29: release not live)
@@ -819,8 +820,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 717: Dino: Chinese books play with no voice on every app older than 1.149.9 ([slice](slices/717-dino-chinese-narration-missing-on-older-apps.md))
 - [phone] Parts A and B: once part A is live, a `dino-v1.148.0` debug build (S21, dev app only, clean first run, Chinese picked) downloads and plays the `zh` pack of The Three Little Pigs. The cause has not been reproduced on a device. (live check 2026-12-29: release not live)
-- [session] A week after the deploy, Ninjalog: `index=dino_usage language=zh name=audio_pack_download detail=done` has rows again on versions below 1.149.9, and new sessions have no `detail="premade_audio:no_pack" language=zh`. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
-- [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50. (live check 2026-12-29: release not live)
+- [session] Part B: the report of languages cut at a limit can only fire above 50 listed languages; read `dino_usage` for it when the language count nears 50. (live check 2027-01-02: unreachable: the live store list holds far fewer than 50 listed languages)
 - [phone] Part C: on the Windows VM the first-run language list ends Turkish, Korean. (live check 2026-12-29: release not live)
 
 ### Slice 711: Dino: the store book job finishes, and keeps what it has done ([slice](slices/711-dino-store-publish-saves-progress.md))
@@ -958,9 +958,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 643: Dino store tags worked out each day from real use ([slice](slices/643-dino-store-tags-from-stats.md))
 - [session] Part B: the no-config state (no note, no count) is not checked on a device. (live check 2026-12-29: release not live)
-- [session] Part A: after the worker ships, `GET` the production store list: The Lion and the Mouse has no tag, and only the 3 newest books or books under 30 days old say New; check the New badge on the device store page. (live check 2026-12-23: unreachable: the live store list has New only on the 7 books under 30 days old, and The Lion and the Mouse now carries KidsFavourite; the New badge on a device store page was not checked) (live check 2026-12-29: release not live)
+- [session] Part A: after the worker ships, `GET` the production store list: The Lion and the Mouse has no tag, and only the 3 newest books or books under 30 days old say New; check the New badge on the device store page. (live check 2026-12-23: unreachable: the live store list has New only on the 7 books under 30 days old, and The Lion and the Mouse now carries KidsFavourite; the New badge on a device store page was not checked) (live check 2027-01-02: unreachable: the live list matches (New only under 30 days, Lion and the Mouse KidsFavourite), the New badge on a device store page was not looked at)
 - [cloud] Part A: the badges are not checked on iOS. (live check 2026-12-29: release not live)
-- [session] Part C: after the worker ships, `GET` the production store list and check a newly added book is New at once and the saved Kids' favourite and Popular tags show; confirm the `store_tags` D1 table exists in production. (live check 2026-12-26: unreachable: the live store list shows New and Kids' favourite but no book holds a Popular tag, so that one cannot be seen) (live check 2026-12-29: release not live)
+- [session] Part C: after the worker ships, `GET` the production store list and check a newly added book is New at once and the saved Kids' favourite and Popular tags show; confirm the `store_tags` D1 table exists in production. (live check 2026-12-26: unreachable: the live store list shows New and Kids' favourite but no book holds a Popular tag, so that one cannot be seen) (live check 2027-01-02: unreachable: New, KidsFavourite and the `store_tags` table are there, still no book holds a Popular tag)
 
 ### Slice 655: Dino: "Esta tarde vi llover" leaves the music list, Dunes plays first ([slice](slices/655-dino-music-drop-esta-tarde-dunes-first.md))
 - [phone] An update that lands well before a pause (only right after a pause was run on the S21). (live check 2026-12-16: unreachable: no flow, Slice 655) (live check 2026-12-29: release not live)
@@ -1050,7 +1050,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 2 and 3, iOS part: the iOS simulator CI run (or a device) reading the `[Start]` lines and the `[Main]` `since=setup` stall lines in `layout-trace.log`, and a Release number for iOS. The S21 part is done (see the slice's Findings). A later session reads the CI run. (live check 2026-12-13: unreachable: the simulator job log prints no `[Start]` or `since=setup` lines, run 49101136167) (live check 2026-12-29: release not live)
 
 ### Slice 572: Dino: store books fall back from pre-made audio in production ([slice](slices/572-dino-premade-audio-fallbacks-in-production.md))
-- [session] **Watch** (restored 2026-12-21 by Slice 700; it closes only at zero fallbacks): the fix is in dino-v1.139.4 (PRs #1969, #1972). `dino_usage` read with `analytics-query` on 2026-12-21, app 1.139.4 and later, last 14 days: `read_voice` 249 (weighted), `premade_audio` fallbacks 10, all on 1.140.4 and all `premade_audio:no_pack`. Not met: rerun the query (token and account: docs/plan/notes/2026-12-13-outstanding-detail.md) and find why those reads had no pack. All 10 `premade_audio` fallbacks came from one session (Android, UK, Farsi interface, two Farsi books, version 1.140.4, 2026-12-19 00:23 to 00:27 UTC). Failed on 2026-12-23, follow-up in Slice 572. (live check 2026-12-29: release not live)
+- [session] **Watch** (restored 2026-12-21 by Slice 700; it closes only at zero fallbacks): the fix is in dino-v1.139.4 (PRs #1969, #1972). `dino_usage` read with `analytics-query` on 2026-12-21, app 1.139.4 and later, last 14 days: `read_voice` 249 (weighted), `premade_audio` fallbacks 10, all on 1.140.4 and all `premade_audio:no_pack`. Not met: rerun the query (token and account: docs/plan/notes/2026-12-13-outstanding-detail.md) and find why those reads had no pack. All 10 `premade_audio` fallbacks came from one session (Android, UK, Farsi interface, two Farsi books, version 1.140.4, 2026-12-19 00:23 to 00:27 UTC). Failed on 2026-12-23, follow-up in Slice 572. (live check 2027-01-02: failed, Slice 835: 19 `premade_audio:no_pack` rows on 1.150.18 in 5 sessions)
 - [session] Item 1: en `61bb25b8` (paid; the pack answers 402 without an entitlement) was not compared; the other seven named packs were. (live check 2026-12-29: release not live)
 - [phone] Item 4: `missedPosition` on a real fallback row (a build with this change, a mismatching read, then `double11` read back with `analytics-query` on a `premade_audio` fallback row) is only covered by unit and Worker tests, not by a device or live row; the `StoryVoicing.ReportVoiceUsed` -> `ReadingCounts` wiring has no test of its own. The Worker change goes live by the normal deploy pipeline; the app part with the next release. (live check 2026-12-16: unreachable: `dino_usage` holds 114 `premade_audio` fallback rows in 14 days, all with `double9`/`double10`, but `double11` (missed position) is 0 on all of them, so no row with a real missed position was seen) (live check 2026-12-29: release not live)
 
@@ -1130,7 +1130,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Items 1, 4, 5, 8, 9, 11 and 12 are checked only by reading page source (the pages are MAUI types the test project cannot load): a device check of auto-play on open (restart switch, idle skip, test-flag open, every open route) and of the Store restore notice in the phone flows. (live check 2026-12-29: release not live)
 
 ### Slice 591: Dino: one `book_update` `failed:17:18` in production ([slice](slices/591-dino-book-update-failed-17-18.md))
-- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
+- [session] Item 2, the Ninjalog read: which of the five `Failed` sources produced the one `failed:17:18` row (404 give-up versus a transient failure); the night run could not reach Ninjalog, so the log was not read. Reopen the slice if the count grows or repeats per device. (live check 2027-01-02: unreachable: Ninjalog holds 3 `book_update failed:17:18` rows (2 sessions, 1.136.5) and no source was read from them)
 
 ### Slice 590: Dino iOS: store prices missing ([slice](slices/590-dino-ios-store-prices-missing.md))
 - [phone] The iOS price-load path on a device or TestFlight build. (live check 2026-12-29: release not live)
@@ -1271,8 +1271,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Trial-seen day across InGrace: a trial account that shows InGrace and then Trial again keeps its first-seen day in the usage counts (Slice 512 item 4). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 
 ### Slice 508: Dino: campaign short links, counted in Ninjalog, plus a Campaigns dashboard ([slice](slices/508-campaign-short-links.md))
-- [session] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (`NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once, read the dashboard back (slice item 5; none of it could be run in the build session). (live check 2026-12-25: unreachable: auto mode blocked Ninjalog access with the repo token, so no upload or query was tried) (live check 2026-12-29: release not live)
-- [session] After the batched release deploys the Worker: `curl -sI https://go.elinsoft.co.uk/dino/test-check-en-2612` answers 302 with the utm `Location`; the same for `play`, `ios`, `windows`, `books`, `cv`; a `facebookexternalhit/1.1` user agent also 302; the `test-` hits show in Ninjalog index `campaigns_test` with the split fields and none in `campaigns`; the robot hit in neither. (live check 2026-12-25: unreachable: all six test links and the facebookexternalhit request answer 302 (HEAD), but auto mode blocked the read of `campaigns_test`) (live check 2026-12-29: release not live)
+- [session] Ninjalog dashboard live: upload `docs/analytics/ninjalog-dashboards/campaigns.json` through the Ninjalog connector's `execute` (`NINJALOG_MCP_TOKEN` from `D:\secrets\dinoreader\secrets.env`), run every widget query on `campaigns` once, read the dashboard back (slice item 5; none of it could be run in the build session). (live check 2027-01-02: unreachable: the project lists no campaigns dashboard, and a check does not create one)
 
 ### Slice 494: Dino: a book's back cover can thank someone, in the reading language ([slice](slices/494-dino-back-cover-thanks-line.md))
 - [phone] The back cover draws the thanks line wrapped, and right to left for fa and ar, on Android, iOS and Windows (Android on the S21 after the batched release). (live check 2026-12-18: unreachable: no flow opens `gol-baghali-cat`, the only book with `thanksByLanguage` (not a starter, not in `TestStore.cs`), so the thanks line was never drawn; back-cover-fa on three-little-pigs passes but has no thanks line) (live check 2026-12-29: release not live)
@@ -1356,7 +1355,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Dino Windows launch on the VM with a planted bad book logs `[Usage] fallback library:story_invalid` (not run: 3.6 GB free, the VM needs 8 GB). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 
 ### Slice 458: Dino: store server notifications ([slice](slices/458-dino-store-server-notifications.md))
-- [session] [done 2026-12-14] Namespace `STORE_DEDUP` (id `3834f1ec9e454fc69996736b90bd2f77`) is live: a Cloudflare API read of the deployed Worker `readthestupidtext` settings on 2026-12-14 shows a `kv_namespace` binding `STORE_DEDUP` with that id (Slice 635 item 71). (live check 2026-12-29: release not live)
 - [done 2026-12-09] App Store Connect server-notification URLs set by the session on the owner's go ("do whatever the fuck you can in chrome ... Go ! fucking go!", 2026-12-09): production and sandbox both `https://dinoreader.sirous.uk/api/store/apple`, V2. `test --apply` (production) returned SUCCESS and the Worker answered 200. The sandbox `test --sandbox --apply` first got Apple error 4040008; its retry was denied by the store-publish guard, so the sandbox test is still open for a turn where the owner asks for it.
 - [done 2026-12-12] Play RTDN wired: the session set the Play Console topic `projects/read-the-stupid-text/topics/dino-play-rtdn` in the owner's Chrome (owner: "do it yourself"); Play's test notification reached the Worker at 2026-12-12T00:06:16Z with 204. Test notifications write no row by design.
 - [cloud] Apple trial-to-paid detection (`isTrialConversion`: previous period at most 8 days) and the Google trial/conversion heuristic were built on synthetic fixtures; confirm on the first real notifications after item 4 (console wiring). (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
@@ -1414,13 +1412,11 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ### Slice 462: Dino: drop the test and review traffic that still reaches dino_usage and Ninjalog ([slice](slices/462-dino-drop-leaking-test-traffic.md))
 - [session] iOS parity decision (blocks nothing, no owner answer exists; retagged from the owner decisions group 2026-12-10, Slice 519): Android now drops Test Harness Mode devices, iOS has no such signal, so iOS keeps today's behaviour (TestFlight and App Review already go to `dino_usage_beta`; the iOS Groups A and C stay in `dino_usage`). Exempt iOS or name a signal and the iOS usage gate would change to match; otherwise nothing changes. [Slice file](https://github.com/ashkansirous/ReadTheStupidText/blob/main/docs/plan/slices/462-dino-drop-leaking-test-traffic.md). (live check 2026-12-29: release not live)
-- [cloud] After the release that ships this slice, the next analytics window (7 days of Ninjalog): the share of test-looking first sessions (third query in `docs/analytics/ninjalog-queries.md`, "Test-looking sessions") is under 5%, and Group B (10 or more cancels) is gone. Unproven that Play's pre-launch devices set Test Harness Mode. No device run is planned for the Test Harness read (a Debug build skips usage before the harness check, and `adb shell cmd testharness enable` wipes the device); the 7-day query is the proof. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
 
 ### Slice 459: Dino first books: the first book is playable within seconds of Continue ([slice](slices/459-dino-first-book-playable-in-seconds.md))
 - [phone] The S21 first run with the network throttled to 1 Mbit/s: the first book opens before the rest finish (`tools/emulator` has no throttle flag). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 - [cloud] iOS simulator first run. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [session] Windows VM first run (VM not started: 7.8 GB free memory, under the 8 GB the VM needs). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
-- [session] The Ninjalog `wait_shown` query after release (the Verification line of the slice). (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
 
 ### Slice 443: Dino: a parent's part take plays in place of only its words ([slice](slices/443-dino-parent-part-take-plays-its-words-only.md))
 - [phone] Hear "said Mummy" in the book's voice between two part takes on the S21 (the parent's ear). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
@@ -1467,7 +1463,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The real quick-then-standard swap, once quick packages are published. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [cloud] The iOS simulator first-books step on a slow link. (live check 2026-12-08: unreachable: no Claude Code cloud session in this headless run)
 - [session] The Windows VM first-books step throttled to 256 kbit/s. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
-- [session] Ninjalog after release: `wait_shown` detail `getting_quick_file:*` appears. (live check 2026-12-25: unreachable: auto mode blocked the Ninjalog read with the repo token) (live check 2026-12-29: release not live)
 - [session] `.maestro/dino/first-book-slow-link.yaml` no longer expects `[FirstBooks] landed-quick` (Slice 532, #1627: the live store lists no quick package; the flow passed twice on the tablet emulator proving only that the book lands after a stalled download): put the line back and rerun once quick packages are published (item 2). (live check 2026-12-26: unreachable: the flow no longer exists, removed with the first-book picker in 0da5b65e2) (live check 2026-12-29: release not live)
 - [session] `high-res-swap-on-wifi` asserted nothing in the 2026-11-27 run: run `high-res-limited-then-wifi` first, with a live high-res pack. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 
@@ -2221,7 +2216,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `premade-audio-past-roar` fixture clash (a real fa pack replaces `fixture-13.m4a` after `pm clear`): untouched, still open as item 2's second half. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)
 
 ### Slice 354: Feedback loop 2026-11-12-1337 leftovers ([slice](slices/354-feedback-loop-2026-11-12-1337-leftovers.md))
-- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-12-26: unreachable: no no-runner cancel to rerun; run 51928370871 answered "No job was cancelled without running a step") (live check 2026-12-29: release not live)
+- [session] `rerun-no-runner.yml` on a real release run with a no-runner cancel. (live check 2026-12-26: unreachable: no no-runner cancel to rerun; run 51928370871 answered "No job was cancelled without running a step") (live check 2027-01-02: unreachable: no no-runner cancel to rerun; run 53269339172 answered "not rerunning")
 - [session] The TestFlight verdict on a real 500-then-success upload. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [session] **Check (Claude on the next Gemini draw run; not the owner's):** `gemini-grab.js` on a non-English Gemini page. (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time)) (live check 2026-12-29: release not live)
 - [phone] Item 9: the Mono SIGSEGV at cold start; no crash-store match, needs a device run (10 cold starts). (live check 2026-12-08: unreachable: not reached in tonight's 60-minute final run (one agent at a time; 5 device batches, 12 checks run)) (live check 2026-12-29: release not live)

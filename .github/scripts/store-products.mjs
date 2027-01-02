@@ -518,7 +518,8 @@ export async function createAppleProduct(asc, book, appId, io = {}) {
         must(await asc.post('/v1/inAppPurchaseAvailabilities', appleAvailabilityBody(iapId, await appleTerritoryIds(asc))), 'set availability');
         did = true;
     }
-    if (await missing('iapPriceSchedule', 'the price')) {
+    // Not `iapPriceSchedule`: Apple answers that with a data object also when no price was ever set (read live 2027-01-02).
+    if (fresh || !(await appleStepDone(asc, `/v1/inAppPurchasePriceSchedules/${iapId}/manualPrices`, 'the price'))) {
         must(await asc.post('/v1/inAppPurchasePriceSchedules', applePriceScheduleBody(iapId, await applePricePointId(asc, iapId))), 'set the price');
         did = true;
     }

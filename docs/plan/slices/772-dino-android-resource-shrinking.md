@@ -81,6 +81,8 @@ Google Play, release 1.150.9 (owner, 2026-12-30), two "Memory usage" points:
 
 *Read 2026-12-31 (plan cleanup): not fired. The public Play page serves 1.150.18, and the first tag holding #2820 (be58af663) is `dino-v1.151.0`. Fire when the public page serves 1.151.0 or later; Google's page is in Play Console (no API read used).*
 
+*Read 2027-01-02 (plan cleanup): fired. The public Play page serves 1.152.4 (updated 1 January 2027). Google's page in Play Console was not read (this check had no browser tool); that read is the next step.*
+
 **Verification:** `node .github/scripts/test-map.mjs run`, item 5's screenshots, and the item 4 numbers. After the release, a *Watch* line reads Google's resource-shrinking point again for that version.
 
 #### From review

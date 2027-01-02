@@ -303,7 +303,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 
 *Checked 2027-01-02:*
 - Android emulator: `notify-ask-blocked-unlock` passed, `lock-store` passed.
-- Android emulator: every step and marker of `notify-ask-unlock` passed, but its layout check failed (by inference from the runner).
+- Android emulator: every step and marker of `notify-ask-unlock` passed, but its layout check failed (by inference from the runner). Answered by Slice 831 item 1: only the check was wrong; the flow is fixed and passed.
 - Android emulator, temporary hook flows: the question only and no card on the same unlock; the card on the next unlock; the card when the question was already answered; the card on an unlock from the reading page's playlist lock.
 - Dino Windows and Android Debug builds were OK.
 
@@ -317,7 +317,6 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 
 #### Not yet verified
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
-- [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
 - [phone] Part C: nothing was run on the S21.
 - [session] Part C: nothing was run on the Windows VM.
 - [owner] Part A: a real iPhone, by the "Needs a real iPhone" list under *Verification*.

@@ -1,6 +1,8 @@
 ### Slice 511 — Dino: the Microsoft Store submit job fails with `msstore publish failed (-1)` and hides the real error
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (origin/main f3f15a3a6, item 5 only; other items not re-read): still open. `KEY_LINE_RE` and `GENERIC_LINE_RE` (`.github/scripts/msstore-output.mjs` lines 35-36) are unchanged and match neither "Received HTTP response headers ... - 504" nor "Could not retrieve your application".*
+
 *Plan-cleanup check 2026-12-31 (origin/main 4c07268b8, item 5 only; other items not re-read): still open, but the filter has moved. Since Slice 783 the `::error::` reason comes from `.github/scripts/msstore-output.mjs` (`KEY_LINE_RE`, `GENERIC_LINE_RE`), not from patterns in `store-submit.yml`; neither matches "Received HTTP response headers ... - 504" or "Could not retrieve your application". The cleaned log, printed in the step output, still holds them.*
 
 *Plan-cleanup check 2026-12-27 (item 5): partly met. release-dino run 51939564594 (2026-12-26) failed at the publish step and its `::error::` annotation names `status code Conflict, reason phrase Conflict` (the 2026-12-25 "extracts no HTTP status" holds only for lines the filter drops). Left: a failed application read like the 504 of run 49985623469 ("Received HTTP response headers ... - 504", "Could not retrieve your application") matches neither filter pattern in `store-submit.yml`, so keep those lines too. Stays one Outstanding work line.*

@@ -1,6 +1,8 @@
 # Slice 437 — Dino: Sonos opens in the parent's language with shelves (Bedtime, New, ages, Free, A–Z)
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (origin/main f3f15a3a6, the `IMAGES` config follow-up only; other items not re-read): unchanged. Neither wrangler file has an `images` binding, and a live cover with `?sq=1` comes back 288x384. Whether the account has Cloudflare Images was not checked. It stays one Outstanding work line.*
+
 *Plan-cleanup check 2026-12-31 (origin/main 4c07268b8): unchanged. Both wrangler files count 0 for `images`, and a live cover with `?sq=1` comes back 288x384. Whether the account has Cloudflare Images was not checked. It stays one Outstanding work line.*
 
 *Plan-cleanup check 2026-12-27 (origin/main c7438ef5a): still no `"images"` binding in either wrangler file (count 0), and the live cover with `?sq=1` comes back 288x384, uncropped. Whether the account has Cloudflare Images was not checked. It stays one Outstanding work line.*

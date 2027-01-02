@@ -22,6 +22,8 @@
   <data name="DinoPlus_MemberBody" xml:space="preserve"><value>Toate cărțile din magazin sunt incluse.</value></data>
   <data name="DinoPlus_MemberPlan" xml:space="preserve"><value>Plan</value></data>
   <data name="DinoPlus_MemberRenewsOn" xml:space="preserve"><value>Se reînnoiește la</value></data>
+  <data name="DinoPlus_MemberEndsOn" xml:space="preserve"><value>Se încheie la</value></data>
+  <data name="DinoPlus_StateEnds" xml:space="preserve"><value>Planul tău se încheie la {0}. Nu vei mai fi taxat.</value></data>
   <data name="DinoPlus_MemberBooks" xml:space="preserve"><value>Cărți incluse</value></data>
   <data name="DinoPlus_MemberBooksAll" xml:space="preserve"><value>Toate, inclusiv cele noi</value></data>
   <data name="DinoPlus_ManageApple" xml:space="preserve"><value>Gestionează în App Store</value></data>
