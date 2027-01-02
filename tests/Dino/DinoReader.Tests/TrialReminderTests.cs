@@ -252,9 +252,9 @@ public class TrialReminderTests
         string tap = MethodBody(File.ReadAllText(Path.Combine(app, "App.xaml.cs")), "private async Task OpenTrialReminderAsync()"); // Slice 829 B1
         Assert.Matches(@"mode\.SelectTab\(CornerTab\.Store\);\s*StorePage\.RequestPlansNow\(\);", tap);
         string store = File.ReadAllText(Path.Combine(app, "Store", "StorePage.DinoPlus.cs"));
-        string now = MethodBody(store, "public static void RequestPlansNow()");
-        Assert.Contains("RequestPlans();", now);
-        Assert.Contains("_onScreenStore?.ShowPlansIfRequested();", now);
+        Assert.Contains("public static void RequestPlansNow() => _onScreenStore?.ShowPlansIfRequested();", store);
+        Assert.DoesNotContain("RequestPlansNow()\n\t{\n\t\tRequestPlans();", store); // it must not re-arm the request an Appearing already took (two opens)
+        Assert.Matches(@"StorePage\.RequestPlans\(\);[^\r\n]*\r?\n\s*mode\.SelectTab\(CornerTab\.Store\);", tap); // the request is made before the switch
     }
 
     [Fact]

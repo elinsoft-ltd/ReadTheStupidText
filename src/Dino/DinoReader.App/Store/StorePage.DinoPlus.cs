@@ -129,11 +129,7 @@ public partial class StorePage
 	}
 
 	/// <summary>Slice 829 B1: the request of <see cref="RequestPlans"/> when the Store tab may already be showing: a switch to the open tab raises no Appearing, so the request would sit unread. Opens now, or at the next Appearing.</summary>
-	public static void RequestPlansNow()
-	{
-		RequestPlans();
-		_onScreenStore?.ShowPlansIfRequested();
-	}
+	public static void RequestPlansNow() => _onScreenStore?.ShowPlansIfRequested(); // only reads a request <see cref="RequestPlans"/> made before the tab switch: an Appearing that already took it leaves nothing, so the page never opens twice
 
 	/// <summary>Opens the Plus page (the book page's button, the end of a preview, and "See plans" through <see cref="RequestPlans"/>); <paramref name="from"/> is the count's place (one of <see cref="StoreUsage.PlusOpenedFrom"/>). A member has no plans to pick: the member sheet opens instead.</summary>
 	private void OpenPlusPage(string from)
