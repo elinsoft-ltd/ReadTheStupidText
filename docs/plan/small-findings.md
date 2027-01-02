@@ -6,6 +6,17 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
+
+- src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)
+- src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:22 `TryTake(NotifyAsk)` takes the unlock's place before `RunUnlockStepsAsync` checks `_notifyAskOpen` or waits for a free shelf, so a rapid lock and unlock can show nothing until the next unlock (reviews/s826c-high.md #3)
+- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:12 item C3 is checked only by matching source text (reviews/s826c-high.md #4)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:154 `IsScheduleDue()` copies the `_forced` and `Schedule.ShouldShow` rule from `IsDue()` (reviews/s826c-high.md #5)
+- .maestro/dino/notify-ask-unlock.yaml:2 C4 is ticked but the four flows only got a comment line, no step changed (reviews/s826c-high.md #6)
+- src/Dino/DinoReader.App/UnlockQueueHost.cs:26 `GalleryShowing` reads the first window, not the window the gallery is in (reviews/s826c-medium.md #1)
+- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:36 the new test only matches two source strings and runs no behaviour (reviews/s826c-medium.md #2)
+- src/Dino/DinoReader.App/UnlockQueueHost.cs:25 `GalleryShowing` is public with no caller outside `NotifyAskReady` (reviews/s826c-medium.md #3)
+
 ### Slice 825: Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
 
 - `tools/emulator/start-warm.ps1:75` a healthy but slow resume loses the saved state after one 20 s wait; the comment on line 66 is stale (`reviews/s825-high.md` #3)
