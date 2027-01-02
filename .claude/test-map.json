@@ -4,7 +4,7 @@
     { "name": "area groups match the source", "command": "node .github/scripts/test-map-areas.mjs" },
     { "name": "tests that list folders are picked", "command": "node --test .github/scripts/scan-tests-picked.test.mjs" }
   ],
-  "gateJobs": ["changed", "select", "scope", "preflight", "version", "reader-schema", "no-tracked-books", "test-map-check", "all-checks", "cancel-superseded"],
+  "gateJobs": ["changed", "select", "scope", "preflight", "version", "reader-schema", "no-tracked-books", "no-store-deletes", "test-map-check", "all-checks", "cancel-superseded"],
   "groups": {
     "dino-tests-1": { "github": { "workflow": ".github/workflows/dinoreader.yml", "job": "suite" },"tests": ["src/Dino/**"], "command": "dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class \"DinoReader.Tests.A*\" --filter-class \"DinoReader.Tests.B*\" --filter-class \"DinoReader.Tests.C*\" --filter-class \"DinoReader.Tests.D*\" --filter-class \"DinoReader.Tests.F*\" --filter-class \"DinoReader.Tests.G*\" --filter-class \"DinoReader.Tests.H*\" --filter-class \"DinoReader.Tests.I*\" --filter-class \"DinoReader.Tests.J*\" --filter-class \"DinoReader.Tests.K*\" --filter-class \"DinoReader.Tests.L*\"" },
     "dino-tests-2": { "github": { "workflow": ".github/workflows/dinoreader.yml", "job": "suite" },"tests": ["src/Dino/**"], "command": "dotnet test tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj --filter-class \"DinoReader.Tests.M*\" --filter-class \"DinoReader.Tests.N*\" --filter-class \"DinoReader.Tests.O*\" --filter-class \"DinoReader.Tests.P*\" --filter-class \"DinoReader.Tests.R*\" --filter-class \"DinoReader.Tests.T*\"" },
