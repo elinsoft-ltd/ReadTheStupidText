@@ -1,8 +1,9 @@
-// Run: node --test worker/sonos-art.test.mjs (Slice 437: folder art URLs, the 128-character limit and the square cover crop).
+// Run: node --test worker/sonos-art.test.mjs (Slice 437: folder art URLs, the 128-character limit; Slice 839 C: the stored square cover).
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { MAX_ART_URI, TILE_LANGUAGES, fitArt, folderArtUrl, languageTileUrl, keptSquareCover, squareCoverPath, squareCoverResponse } from "./sonos-art.ts";
+import { storySquareCoverKey, storyCoverKey } from "./download-keys.mjs";
 import { Shelf } from "./sonos-labels.ts";
 import { trackOf } from "./sonos.ts";
 
@@ -28,7 +29,7 @@ test("an art link over 128 characters is dropped, never cut", () => {
   assert.equal(fitArt(null), null);
 });
 
-test("a book's square cover link keeps the version and asks for the crop, and is dropped when too long", () => {
+test("a book's square cover link keeps the version and asks for the square copy, and is dropped when too long", () => {
   assert.equal(squareCoverPath("/api/stories/x/cover?v=2"), "/api/stories/x/cover?v=2&sq=1");
   assert.equal(squareCoverPath("/api/stories/x/cover"), "/api/stories/x/cover?sq=1");
   const item = { id: ID, title: "T", author: null, coverUrl: `/api/stories/${ID}/cover?v=2`, audio: { en: { version: 3, listenSeconds: 60, listenUrl: "/x.m4a" } } };
@@ -48,119 +49,115 @@ test("a square link over the limit leaves the plain cover link that still fits",
   assert.equal(track.coverUrl, `${origin}${path}`, "sonos.ts then offers this link instead (trackFields)");
 });
 
-function coverRequest(query = "?v=2&sq=1", method = "GET") {
-  return new Request(`${DINO}/api/stories/${ID}/cover${query}`, { method });
+function coverRequest(query = "?v=2&sq=1", method = "GET", prefix = "") {
+  return new Request(`${DINO}${prefix}/api/stories/${ID}/cover${query}`, { method });
 }
 
-function original() {
-  return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { "Content-Type": "image/jpeg", "Content-Length": "4", ETag: '"e"', "Cache-Control": "public, max-age=3600" } });
+function original(status = 200, cacheControl = "public, max-age=3600") {
+  return new Response(new Uint8Array([1, 2, 3, 4]), { status, headers: { "Content-Type": "image/jpeg", "Content-Length": "4", ETag: '"e"', "Cache-Control": cacheControl } });
 }
 
-function fakeImages(seen, { fail = false } = {}) {
+/** A bucket that holds the given keys; `reads` records every key asked for. */
+function fakeBucket(held, reads = [], { fail = false } = {}) {
   return {
-    input(stream) {
-      assert.ok(stream instanceof ReadableStream);
-      return {
-        transform(options) {
-          seen.push(options);
-          return this;
-        },
-        async output(options) {
-          seen.push(options);
-          if (fail) throw new Error("no");
-          return { contentType: () => "image/jpeg", image: () => new Response(new Uint8Array([9, 9])).body };
-        },
-      };
+    async get(key) {
+      reads.push(key);
+      if (fail) throw new Error("r2 down");
+      const bytes = held[key];
+      return bytes === undefined ? null : { body: new Response(new Uint8Array(bytes)).body, size: bytes.length, httpEtag: '"sq"' };
     },
   };
 }
 
-test("?sq=1 on a cover is cropped to a centred square JPEG that is kept for a day, never immutable", async () => {
-  const seen = [];
-  const out = await squareCoverResponse(coverRequest(), { IMAGES: fakeImages(seen) }, original());
-  assert.deepEqual(seen[0], { width: 600, height: 600, fit: "cover", gravity: "center" });
-  assert.deepEqual(seen[1], { format: "image/jpeg" });
-  assert.deepEqual([...new Uint8Array(await out.arrayBuffer())], [9, 9]);
-  assert.equal(out.headers.get("Cache-Control"), "public, max-age=86400");
-  assert.equal(out.headers.get("ETag"), null, "the original's ETag does not describe the crop");
-  assert.equal(out.headers.get("Content-Length"), null);
+const SQUARE = [9, 9, 9];
+const held = { [storySquareCoverKey(ID)]: SQUARE };
+
+test("the square key sits beside the cover, in the story's own folder", () => {
+  assert.equal(storySquareCoverKey(ID), `dinoreader/stories/${ID}/cover-square.jpg`);
+  assert.equal(storyCoverKey(ID), `dinoreader/stories/${ID}/cover.jpg`);
 });
 
-test("without the binding, without sq, on a HEAD, a 404 or a 206 the answer is untouched", async () => {
-  const seen = [];
-  const images = fakeImages(seen);
+test("?sq=1 on a cover that answered 200 becomes the stored square, with its own type, length and ETag and the cover's short cache rule", async () => {
+  const reads = [];
+  for (const prefix of ["", "/dino"]) {
+    const out = await squareCoverResponse(coverRequest("?v=2&sq=1", "GET", prefix), { DOWNLOADS: fakeBucket(held, reads) }, original());
+    assert.equal(out.status, 200);
+    assert.deepEqual([...new Uint8Array(await out.arrayBuffer())], SQUARE);
+    assert.equal(out.headers.get("Content-Type"), "image/jpeg");
+    assert.equal(out.headers.get("Content-Length"), "3");
+    assert.equal(out.headers.get("ETag"), '"sq"');
+    assert.equal(out.headers.get("Cache-Control"), "public, max-age=3600");
+  }
+  assert.deepEqual(reads, [storySquareCoverKey(ID), storySquareCoverKey(ID)]);
+});
+
+test("an immutable cache rule on the cover is never passed on to the square", async () => {
+  const out = await squareCoverResponse(coverRequest(), { DOWNLOADS: fakeBucket(held) }, original(200, "public, max-age=31536000, immutable"));
+  assert.equal(out.headers.get("Cache-Control"), "public, max-age=3600");
+});
+
+test("no stored square, no binding or a read error gives the uncut cover as it is", async () => {
   const plain = original();
+  assert.equal(await squareCoverResponse(coverRequest(), { DOWNLOADS: fakeBucket({}) }, plain), plain);
   assert.equal(await squareCoverResponse(coverRequest(), {}, plain), plain);
-  assert.equal(await squareCoverResponse(coverRequest("?v=2"), { IMAGES: images }, plain), plain);
-  assert.equal(await squareCoverResponse(coverRequest("?sq=1", "HEAD"), { IMAGES: images }, plain), plain);
-  const missing = new Response(null, { status: 404 });
-  assert.equal(await squareCoverResponse(coverRequest(), { IMAGES: images }, missing), missing);
-  const partial = new Response("x", { status: 206 });
-  assert.equal(await squareCoverResponse(coverRequest(), { IMAGES: images }, partial), partial);
-  assert.equal(seen.length, 0);
+  assert.equal(await squareCoverResponse(coverRequest(), { DOWNLOADS: fakeBucket(held, [], { fail: true }) }, plain), plain);
+  assert.deepEqual([...new Uint8Array(await plain.arrayBuffer())], [1, 2, 3, 4]);
 });
 
-test("a crop that fails serves the original cover bytes, not an error", async () => {
-  const out = await squareCoverResponse(coverRequest(), { IMAGES: fakeImages([], { fail: true }) }, original());
-  assert.equal(out.status, 200);
-  assert.deepEqual([...new Uint8Array(await out.arrayBuffer())], [1, 2, 3, 4]);
-  assert.equal(out.headers.get("Content-Type"), "image/jpeg");
+test("a cover the route refused, delisted or answered in part never serves a square, and the bucket is not even read", async () => {
+  const reads = [];
+  const env = { DOWNLOADS: fakeBucket(held, reads) };
+  for (const status of [301, 402, 403, 404, 416, 503]) {
+    const answer = new Response(null, { status });
+    assert.equal(await squareCoverResponse(coverRequest(), env, answer), answer, String(status));
+  }
+  assert.equal(reads.length, 0);
 });
 
-test("only a cover path is cropped, whatever else carries sq=1", async () => {
-  const seen = [];
-  const other = new Request(`${DINO}/api/stories/${ID}/download?sq=1`);
+test("a 304 or 206 of the cover route also gets the square (review 1 #1): a held uncut cover is replaced, the square's own ETag is honoured", async () => {
+  const env = { DOWNLOADS: fakeBucket(held) };
+  const stale = new Request(coverRequest().url, { headers: { "If-None-Match": '"e"' } });
+  const replaced = await squareCoverResponse(stale, env, new Response(null, { status: 304, headers: { ETag: '"e"' } }));
+  assert.equal(replaced.status, 200, "the cover's ETag is not the square's");
+  assert.deepEqual([...new Uint8Array(await replaced.arrayBuffer())], SQUARE);
+  const held304 = new Request(coverRequest().url, { headers: { "If-None-Match": '"sq"' } });
+  const same = await squareCoverResponse(held304, env, new Response(null, { status: 304 }));
+  assert.equal(same.status, 304);
+  assert.equal(same.headers.get("ETag"), '"sq"');
+  const ranged = await squareCoverResponse(new Request(coverRequest().url, { headers: { Range: "bytes=0-1" } }), env, new Response("xx", { status: 206, headers: { "Content-Range": "bytes 0-1/4" } }));
+  assert.equal(ranged.status, 200);
+  assert.equal(ranged.headers.get("Content-Range"), null);
+  assert.equal(ranged.headers.get("Content-Length"), "3");
+});
+
+test("without sq, on a HEAD, on another path or with an id of the wrong shape the answer is untouched", async () => {
+  const reads = [];
+  const env = { DOWNLOADS: fakeBucket(held, reads) };
   const plain = original();
-  assert.equal(await squareCoverResponse(other, { IMAGES: fakeImages(seen) }, plain), plain);
-  assert.equal(seen.length, 0);
+  assert.equal(await squareCoverResponse(coverRequest("?v=2"), env, plain), plain);
+  assert.equal(await squareCoverResponse(coverRequest("?sq=1", "HEAD"), env, plain), plain);
+  assert.equal(await squareCoverResponse(coverRequest("?sq=2"), env, plain), plain);
+  assert.equal(await squareCoverResponse(new Request(`${DINO}/api/stories/${ID}/download?sq=1`), env, plain), plain);
+  assert.equal(await squareCoverResponse(new Request(`${DINO}/api/stories/..%2Fmeta/cover?sq=1`), env, plain), plain);
+  assert.equal(await squareCoverResponse(new Request(`${DINO}/api/stories/${ID.toUpperCase()}/cover?sq=1`), env, plain), plain);
+  assert.equal(reads.length, 0);
 });
 
-function fakeCache() {
-  const kept = new Map();
-  return {
-    kept,
-    match: async (request) => kept.get(request.url)?.clone(),
-    put: async (request, response) => void kept.set(request.url, response),
-  };
-}
-
-test("a cropped cover is kept and the next request is answered from the cache before any R2 read (review 2 #1, #2)", async () => {
-  const cache = fakeCache();
-  const seen = [];
-  const env = { IMAGES: fakeImages(seen) };
-  assert.equal(await keptSquareCover(coverRequest(), env, cache), undefined, "a miss");
-  const first = await squareCoverResponse(coverRequest(), env, original(), cache);
-  assert.equal(first.headers.get("Cache-Control"), "public, max-age=86400");
-  assert.equal(cache.kept.size, 1);
-  const again = await keptSquareCover(coverRequest(), env, cache);
-  assert.deepEqual([...new Uint8Array(await again.arrayBuffer())], [9, 9]);
-  assert.equal(seen.length, 2, "one transform (two recorded calls) for two requests");
+test("there is no kept crop any more: keptSquareCover never answers", async () => {
+  assert.equal(await keptSquareCover(coverRequest(), {}), undefined);
 });
 
-test("a Range or Authorization header does not change the cache key (review 2 #3)", async () => {
-  const cache = fakeCache();
-  const env = { IMAGES: fakeImages([]) };
-  const odd = new Request(coverRequest().url, { headers: { Range: "bytes=0-9", Authorization: "x", Cookie: "a=b" } });
-  await squareCoverResponse(odd, env, original(), cache);
-  assert.deepEqual([...cache.kept.keys()], [coverRequest().url]);
-  assert.ok(await keptSquareCover(coverRequest(), env, cache));
-});
-
-test("no cache, a cache that throws, no binding, a non-cover or a HEAD never answers from the cache", async () => {
-  const env = { IMAGES: fakeImages([]) };
-  assert.equal(await keptSquareCover(coverRequest(), env, undefined), undefined);
-  assert.equal(await keptSquareCover(coverRequest(), env, { match: async () => { throw new Error("none"); }, put: async () => {} }), undefined);
-  const cache = fakeCache();
-  await squareCoverResponse(coverRequest(), env, original(), cache);
-  assert.equal(await keptSquareCover(coverRequest(), {}, cache), undefined);
-  assert.equal(await keptSquareCover(coverRequest("?v=2"), env, cache), undefined);
-  assert.equal(await keptSquareCover(coverRequest("?v=2&sq=1", "HEAD"), env, cache), undefined);
-});
-
-test("a cache that fails to store still serves the cropped picture", async () => {
-  const cache = { match: async () => undefined, put: async () => { throw new Error("full"); } };
-  const out = await squareCoverResponse(coverRequest(), { IMAGES: fakeImages([]) }, original(), cache);
-  assert.deepEqual([...new Uint8Array(await out.arrayBuffer())], [9, 9]);
+test("the story list does not mistake a stored cover-square.jpg for a package or a second cover", async () => {
+  const { groupFolders, completeIds } = await import("./stories.ts");
+  const keys = [`dinoreader/stories/${ID}/meta.json`, storyCoverKey(ID), storySquareCoverKey(ID), `dinoreader/stories/${ID}/story-v2.dino`];
+  const folders = groupFolders(keys);
+  const folder = folders.get(ID);
+  assert.deepEqual(folder.versions, [2]);
+  assert.equal(folder.hasCover, true);
+  assert.deepEqual(completeIds(folders), [ID]);
+  const only = groupFolders([storySquareCoverKey(ID)]).get(ID);
+  assert.equal(only.hasCover, false, "a square alone is not a cover");
+  assert.deepEqual(completeIds(groupFolders([storySquareCoverKey(ID)])), []);
 });
 
 test("the tile languages, the Worker's label sets and the tiles on disk are one list (review 1 #6)", async () => {
