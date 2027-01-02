@@ -19,4 +19,6 @@
 
 - [ ] **1.** Make the button whole (or clearly reachable) on the sum screen in landscape on a phone, with a layout check. Android and iOS.
 
+*Built in cloud batch s830b-batch1 (no device run, item 1 stays open):* on the short card the pad's rows take the room left after the bars, the chrome and the text size (`GateLayout.ShortKeyHeightFor`, floor 40 dp) so "Back to my books" sits under the pad; the card also has a height bound and scrolls. Not yet verified: the S21 in landscape, and iPhone.
+
 **Verification:** the lock on the S21 in landscape shows the whole button.
