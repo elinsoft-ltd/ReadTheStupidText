@@ -3,7 +3,7 @@ namespace DinoReader.Core;
 /// <summary>
 /// The font size of a one-line label whose words are wider than its column (Slice 704e E4, Slice 750 T2): a label that fits keeps its full size, a wider one shrinks in proportion, and none shrinks below
 /// <see cref="FloorShare"/> of the full size (a long word in a narrow column, such as Turkish or German on a 320 dp phone at a large font scale, would otherwise get unreadably small); below that the label's own tail truncation applies.
-/// Pure, so the shrink is unit-tested; the app measures the label and applies the result.
+/// The side menu's names have their own rule, <see cref="RailFit"/> (Slice 821). Pure, so the shrink is unit-tested; the app measures the label and applies the result.
 /// </summary>
 public static class LabelFit
 {
@@ -13,69 +13,79 @@ public static class LabelFit
     /// <summary>The room kept free in the column: glyph widths do not scale exactly with the size.</summary>
     public const double DefaultSpare = 1;
 
-    /// <summary>
-    /// Slice 821: the column width a wrapping label needs. Its one-line width split over <paramref name="lines"/> lines, but never less than its longest word (a word does not split), the word's share taken by its letters.
-    /// </summary>
-    public static double RailNeed(double natural, string? text, int lines)
-    {
-        if (!(natural > 0) || string.IsNullOrWhiteSpace(text) || lines < 1)
-        {
-            return natural;
-        }
+    /// <summary>The lines a side-menu name may take (Slice 821).</summary>
+    public const int RailLines = 2;
 
-        int longest = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Max(w => w.Length);
-        return Math.Max(natural / lines, natural * longest / text.Length);
-    }
-
-    /// <summary>Slice 821 F1: the smallest share of the full size a side-menu word shrinks to when it would otherwise break in the middle of the word (a whole small word beats a broken one).</summary>
-    public const double WordFloorShare = 0.5;
+    /// <summary>The width <paramref name="line"/> is really drawn with at <paramref name="size"/>, with (<paramref name="followSystem"/>) or without the system's text size on top; 0 = not known yet.</summary>
+    public delegate double LineWidth(string line, double size, bool followSystem);
 
     /// <summary>
-    /// Slice 821 F1: the size of a wrapping side-menu label whose one-line width is <paramref name="natural"/> and whose longest word is <paramref name="wordWidth"/> wide, both at <paramref name="full"/> size, in a column
-    /// <paramref name="room"/> wide. First the usual fit (<see cref="SizeFor"/>, down to <see cref="FloorShare"/>); when the longest word is still wider than the room at that size, it shrinks on, down to
-    /// <see cref="WordFloorShare"/>, so the word stays whole. The full size when nothing was measured yet.
+    /// The decision for one side-menu row (Slice 821): whether the inputs were known, whether the key hint is drawn, the label's font size, and whether the system's text size applies on top of it. When it does not,
+    /// <see cref="FontSize"/> is the size as drawn, so it can be above the full size.
     /// </summary>
-    public static double RailSize(double full, double natural, double wordWidth, int lines, double room, double spare = DefaultSpare)
-    {
-        if (!(full > 0) || !(natural > 0) || !(room > 0) || lines < 1)
-        {
-            return full;
-        }
-
-        double size = SizeFor(full, Math.Max(natural / lines, wordWidth), room, spare);
-        double wordNow = wordWidth * size / full;
-        if (!(wordNow > room - spare))
-        {
-            return size;
-        }
-
-        double whole = Math.Floor(size * Math.Max(0, room - spare) / wordNow * 10) / 10;
-        return Math.Max(whole, Math.Floor(full * WordFloorShare * 10) / 10);
-    }
-
-    /// <summary>The decision for one side-menu row (Slice 821 batch 3b): whether the inputs were known, whether the key hint is drawn, and the label's font size.</summary>
-    public readonly record struct RailFitResult(bool Known, bool ShowHint, double FontSize);
+    public readonly record struct RailFitResult(bool Known, bool ShowHint, double FontSize, bool FollowSystem);
 
     /// <summary>
-    /// Slice 821 batch 3b: the whole fit of one side-menu row from measurements of views that are attached and visible. <paramref name="natural"/> is the attached label's one-line width at <paramref name="full"/> size;
-    /// <paramref name="labelRoom"/> its current column width, measured while the hint was (<paramref name="hintShown"/>) or was not drawn; <paramref name="hintWidth"/> the hint's own width, remembered from when it was visible
-    /// (0 = never measured). A measurement of 0 means "not known yet", never "fits": the result is then not <see cref="RailFitResult.Known"/> and the caller keeps what it has and fits again when the views get their sizes.
-    /// The longest word's width is the label's natural width times its share of the letters (exact for a one-word name). The hint is drawn only when that word, at the smallest usual size, fits beside it.
+    /// Slice 821: the whole fit of one side-menu row, from widths measured on the attached label AT the size in question, never from a share of another size: Windows, Android and iOS enlarge small text more than large text, so with the
+    /// system's text size on top a smaller font hardly narrows a word (Windows at 225%: 16 to 13.7 is 15% smaller, the word only 6% narrower).
+    /// A name that fits at <paramref name="full"/> size keeps it and follows the system. One that does not fit is drawn at the largest size at which it fits, chosen without the system's scale, where the width does follow the size: so some size
+    /// always fits and no word breaks in the middle. <paramref name="labelRoom"/> is the label's current column width, seen while the hint was (<paramref name="hintShown"/>) or was not drawn; <paramref name="hintWidth"/> the hint's own
+    /// width, remembered from when it was visible. A 0 means "not known yet", never "fits": the result is then not <see cref="RailFitResult.Known"/> and the caller fits again when the views get their sizes.
+    /// The hint is drawn only when the name fits beside it at <see cref="FloorShare"/> of its drawn size.
     /// </summary>
-    public static RailFitResult RailFit(double full, double natural, string? text, int lines, double labelRoom, bool hasHint, bool hintShown, double hintWidth, double hintGap, double spare = DefaultSpare)
+    public static RailFitResult RailFit(double full, string? text, double labelRoom, bool hasHint, bool hintShown, double hintWidth, double hintGap, LineWidth measure)
     {
-        if (!(full > 0) || !(natural > 0) || !(labelRoom > 0) || string.IsNullOrWhiteSpace(text) || (hasHint && !(hintWidth > 0)))
+        var unknown = new RailFitResult(false, hintShown, full, true);
+        if (!(full > 0) || !(labelRoom > DefaultSpare) || string.IsNullOrWhiteSpace(text) || (hasHint && !(hintWidth > 0)))
         {
-            return new RailFitResult(false, hintShown, full);
+            return unknown;
         }
 
-        double word = RailNeed(natural, text, int.MaxValue); // lines huge: only the longest word's share is left
+        double need = RailNeed(text, line => measure(line, full, true));
+        if (!(need > 0))
+        {
+            return unknown;
+        }
+
         double hintSpace = hasHint ? hintWidth + hintGap : 0;
-        double withHint = hintShown ? labelRoom : labelRoom - hintSpace;
-        double withoutHint = hintShown ? labelRoom + hintSpace : labelRoom;
-        bool show = hasHint && word * FloorShare <= withHint - spare;
-        return new RailFitResult(true, show, RailSize(full, natural, word, lines, show ? withHint : withoutHint, spare));
+        double withHint = (hintShown ? labelRoom : labelRoom - hintSpace) - DefaultSpare;
+        bool show = hasHint && need * FloorShare <= withHint;
+        double room = show ? withHint : withHint + hintSpace;
+        return need <= room ? new RailFitResult(true, show, full, true) : new RailFitResult(true, show, WholeWordSize(full, text, room, measure), false);
     }
+
+    /// <summary>The narrowest column <paramref name="text"/> needs so that it wraps to at most <see cref="RailLines"/> lines with every word whole: every place a line can end is tried, each line measured as it is drawn.</summary>
+    public static double RailNeed(string text, Func<string, double> width)
+    {
+        string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        double need = width(text);
+        for (int first = 1; first < words.Length; first++)
+        {
+            need = Math.Min(need, Math.Max(width(string.Join(' ', words[..first])), width(string.Join(' ', words[first..]))));
+        }
+
+        return need;
+    }
+
+    // The largest size (in tenths) at which the name, drawn without the system's scale, measures no wider than the room. The share is only the first guess; each guess is measured and a too wide one goes at least a tenth down.
+    private static double WholeWordSize(double full, string text, double room, LineWidth measure)
+    {
+        double NeedAt(double size) => RailNeed(text, line => measure(line, size, false));
+
+        double plain = NeedAt(full);
+        double size = plain > 0 ? Tenths(full * room / plain) : full;
+        for (double need = NeedAt(size); need > room && size > SmallestSize; need = NeedAt(size))
+        {
+            size = Math.Max(SmallestSize, Math.Min(Tenths(size * room / need), Tenths(size - SizeStep / 2)));
+        }
+
+        return Math.Max(size, SmallestSize);
+    }
+
+    private const double SizeStep = 0.1;
+    private const double SmallestSize = 1; // never met in a real column (the longest name is then about 12 wide); it only ends the search
+
+    private static double Tenths(double size) => Math.Floor(size * 10) / 10;
 
     /// <summary>
     /// The size for a label whose text is <paramref name="natural"/> wide at <paramref name="full"/> size in a column <paramref name="room"/> wide. The full size when the text fits, when nothing was measured yet

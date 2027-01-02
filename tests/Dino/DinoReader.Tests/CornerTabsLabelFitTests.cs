@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using DinoReader.BookBuilder;
 using DinoReader.Core;
 
@@ -21,92 +22,177 @@ public class CornerTabsLabelFitTests
     public void A_side_menu_label_wraps_to_two_lines_and_is_fitted_when_its_own_width_is_known(string text) => Assert.Contains(text, Source()); // Slice 821 item 2
 
     [Fact]
-    public void A_rail_label_needs_its_one_line_width_over_the_lines_but_never_less_than_its_longest_word()
+    public void The_lock_tip_is_asked_again_when_a_row_grows_and_is_judged_by_the_rows_real_heights() // Slice 821
     {
-        Assert.Equal(75, LabelFit.RailNeed(150, "Aaaa Bbbb", 2)); // equal words: the half
-        Assert.Equal(150.0 * 8 / 11, LabelFit.RailNeed(150, "Abcdefgh Ij", 2), 3); // the long word's share (8 of 11 letters incl. the gap) is above the half
-        Assert.Equal(150, LabelFit.RailNeed(150, "Bookshelf", 2)); // one word cannot split
-        Assert.Equal(100, LabelFit.RailNeed(100, "  ", 2)); // nothing to split
-        Assert.Equal(0, LabelFit.RailNeed(0, "Books", 2));
+        string source = Source().ReplaceLineEndings("\n");
+
+        Assert.Contains("FitBarLabel(i);\n\t\t\t\tAskTipFit();", source);
+        Assert.Contains("_roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height", source);
+        Assert.Contains("_roots[LockIndex].Height", source);
     }
 
-    [Fact]
-    public void A_side_menu_word_wider_than_its_room_shrinks_below_the_usual_floor_so_it_stays_whole()
+    // Slice 821: the widths measured on the attached label in the Windows VM (2027-01-02), bold, drawn with the system's text size at 225%: size 16 to 8 halves the font but takes only a fifth off the word.
+    private static readonly Dictionary<(string Word, double Size), double> DrawnAt225 = new()
     {
-        Assert.Equal(12, LabelFit.RailSize(12, natural: 60, wordWidth: 60, lines: 2, room: 80)); // fits: full size
-        double tiny = LabelFit.RailSize(16, natural: 200, wordWidth: 200, lines: 2, room: 76); // the 0.75 floor leaves the word 150 wide: too wide
-        Assert.True(tiny < 12 && tiny >= 8, tiny.ToString()); // below the usual floor, never below half
-        Assert.Equal(16, LabelFit.RailSize(16, natural: 0, wordWidth: 0, lines: 2, room: 76)); // nothing measured yet
-    }
+        [("Playlists", 16)] = 114, [("Playlists", 15.5)] = 113, [("Playlists", 13.7)] = 107, [("Playlists", 12)] = 102, [("Playlists", 8)] = 92,
+        [("Unlocked", 16)] = 122, [("Unlocked", 15.5)] = 121, [("Unlocked", 13.7)] = 115, [("Unlocked", 12)] = 110, [("Unlocked", 8)] = 99,
+    };
 
-    // Slice 821 batch 3b: the failing numbers of Windows at 225% text size: the label's column is 76 wide with the hint drawn, the hint about 74 wide, a gap of 10.
-    private const double HintWidth = 74;
+    private const double UnlockedRoom = 112; // the unlocked rail's tab words, no hints
+    private const double UnlockedLockRoom = 106; // its lock word
+    private const double HintWidth = 74; // the locked rail at 225%: the words' column is 76 beside a hint 74 wide, a gap of 10
     private const double Gap = 10;
 
-    private static LabelFit.RailFitResult Fit(string text, double natural, double labelRoom, bool hintShown, double hintWidth = HintWidth) =>
-        LabelFit.RailFit(full: 16, natural, text, lines: 2, labelRoom, hasHint: true, hintShown, hintWidth, Gap);
+    // Windows' own rule for its text size: small text is enlarged more than large text. Checked against the measured numbers below.
+    private static double WindowsDrawnSize(double size, double scale) => size + (scale - 1) * Math.Max(0, 18 - Math.E * Math.Log(size));
+
+    // A stand-in for the attached label: every letter as wide as the widest of its script (measured: at most 0.66 em a letter, 1 em for Chinese, Japanese and Korean).
+    private static LabelFit.LineWidth Label(double scale) => (line, size, followSystem) => line.Sum(EmOf) * (followSystem ? WindowsDrawnSize(size, scale) : size);
+
+    private static double EmOf(char letter) => letter >= 0x2E80 ? 1 : 0.7;
+
+    // The real English words: the plain width (63 and 67 at size 16) in proportion to the size, the system's scale on top.
+    private static LabelFit.LineWidth Measured(double plainAt16, double scale) => (_, size, followSystem) => plainAt16 / 16 * (followSystem ? WindowsDrawnSize(size, scale) : size);
+
+    private static LabelFit.RailFitResult Fit(LabelFit.LineWidth label, string text, double labelRoom, bool hasHint = false, bool hintShown = false, double hintWidth = HintWidth) =>
+        LabelFit.RailFit(full: 16, text, labelRoom, hasHint, hintShown, hintWidth, Gap, label);
+
+    [Fact]
+    public void The_stand_in_for_windows_text_size_draws_what_the_vm_measured()
+    {
+        foreach (((string word, double size), double drawn) in DrawnAt225)
+        {
+            Assert.InRange(Measured(word == "Playlists" ? 63 : 67, 2.25)(word, size, true), drawn - 2, drawn + 2);
+        }
+    }
 
     [Theory]
-    [InlineData("Locked", 110)]
-    [InlineData("Settings", 120)]
-    [InlineData("Playlists", 104)]
-    [InlineData("Unlocked", 130)]
-    public void At_225_percent_a_word_that_does_not_fit_beside_the_hint_drops_the_hint_and_stays_whole(string word, double natural)
+    [InlineData("Playlists", 63, UnlockedRoom)]
+    [InlineData("Unlocked", 67, UnlockedLockRoom)]
+    public void At_225_percent_the_unlocked_words_stay_whole_and_are_still_drawn_larger_than_at_100_percent(string word, double plainAt16, double room)
     {
-        var fit = Fit(word, natural, labelRoom: 76, hintShown: true); // the word at its floor (0.75 x 100 or more) is wider than 76 - 1
+        var label = Measured(plainAt16, 2.25);
+        var fit = Fit(label, word, room);
+        Assert.False(fit.FollowSystem);
+        Assert.True(label(word, fit.FontSize, false) <= room - LabelFit.DefaultSpare);
+        Assert.InRange(fit.FontSize, 24, WindowsDrawnSize(16, 2.25)); // the size as drawn: nearly the 29 the system asked for
+    }
+
+    [Theory]
+    [InlineData("Playlists", 63, UnlockedRoom)]
+    [InlineData("Unlocked", 67, UnlockedLockRoom)]
+    public void At_100_percent_the_words_keep_their_size_and_follow_the_system(string word, double plainAt16, double room) =>
+        Assert.Equal(new LabelFit.RailFitResult(true, false, 16, true), Fit(Measured(plainAt16, 1), word, room));
+
+    public static TheoryData<string, double> LanguagesAndScales()
+    {
+        var data = new TheoryData<string, double>();
+        foreach (string language in UiLanguage.Supported)
+        {
+            foreach (double scale in new[] { 1, 1.3, 1.75, 2.25 })
+            {
+                data.Add(language, scale);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(LanguagesAndScales))]
+    public void No_word_of_any_app_language_breaks_at_any_text_size(string language, double scale)
+    {
+        var label = Label(scale);
+        foreach (string name in SideMenuNames(language))
+        {
+            AssertWhole(label, name, UnlockedRoom, Fit(label, name, UnlockedRoom));
+            AssertWhole(label, name, UnlockedLockRoom, Fit(label, name, UnlockedLockRoom));
+            var locked = Fit(label, name, 76, hasHint: true, hintShown: true);
+            AssertWhole(label, name, locked.ShowHint ? 76 : 76 + HintWidth + Gap, locked);
+        }
+    }
+
+    private static void AssertWhole(LabelFit.LineWidth label, string name, double room, LabelFit.RailFitResult fit)
+    {
         Assert.True(fit.Known);
-        Assert.False(fit.ShowHint);
-        Assert.Equal(16, fit.FontSize); // 76 + 74 + 10 = 160 is room for the word at full size
+        double width(string line) => label(line, fit.FontSize, fit.FollowSystem);
+        Assert.All(name.Split(' '), word => Assert.True(width(word) <= room, $"{word} breaks: {width(word)} in {room} at {fit.FontSize}"));
+        Assert.True(GreedyLines(name, width, room) <= LabelFit.RailLines, $"{name} needs more lines than it has at {fit.FontSize}");
+        Assert.True(fit.FontSize >= 6, $"{name} at {fit.FontSize}"); // with every letter as wide as the widest: still no dust
+    }
+
+    // How a label wraps: a word goes on the line while it fits.
+    private static int GreedyLines(string text, Func<string, double> width, double room)
+    {
+        int lines = 1;
+        string line = "";
+        foreach (string word in text.Split(' '))
+        {
+            string longer = line.Length == 0 ? word : $"{line} {word}";
+            (lines, line) = width(longer) <= room || line.Length == 0 ? (lines, longer) : (lines + 1, word);
+        }
+
+        return lines;
+    }
+
+    private static string[] SideMenuNames(string language) =>
+    [
+        Text("AppResources", "Corner_TabBooks", language), Text("Features/Playlists", "Playlists_Title", language), Text("AppResources", "Store_Title", language),
+        Text("AppResources", "Settings_Title", language), Text("AppResources", "Lock_Locked", language), Text("AppResources", "Lock_Unlocked", language),
+    ];
+
+    private static string Text(string set, string key, string language)
+    {
+        string file = language == UiLanguage.English ? $"{set}.resx" : $"{set}.{language}.resx";
+        string path = Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", file);
+        return XDocument.Load(path).Descendants("data").Single(d => (string?)d.Attribute("name") == key).Element("value")!.Value;
     }
 
     [Fact]
-    public void A_word_that_fits_beside_the_hint_keeps_the_hint_and_shrinks_only_as_far_as_it_needs()
+    public void A_guess_that_measures_too_wide_goes_down_until_it_fits()
     {
-        var fit = Fit("Unlocked", natural: 130, labelRoom: 112, hintShown: true); // 0.75 x 130 = 97.5 fits in 111
-        Assert.True(fit.ShowHint);
-        Assert.InRange(fit.FontSize, 12, 16 * 112.0 / 130);
+        // A font that is wider than its share at every size but the smallest ones: the first guess (from the plain width) is too wide.
+        double Stubborn(string line, double size, bool followSystem) => followSystem ? 200 : 60 + 3 * size;
+        var fit = Fit(Stubborn, "Playlists", 90);
+        Assert.True(Stubborn("Playlists", fit.FontSize, false) <= 89);
+        Assert.True(Stubborn("Playlists", fit.FontSize + 0.3, false) > 80); // and it does not stop far below
+        Assert.True(Fit((_, _, _) => 500, "Playlists", 90).FontSize >= 1); // a label that never narrows ends the search
     }
 
     [Fact]
-    public void The_decision_is_the_same_before_and_after_the_hint_is_hidden_so_it_cannot_flip_back_and_forth()
+    public void A_name_needs_the_narrowest_column_in_which_it_wraps_to_two_lines()
     {
-        var shown = Fit("Locked", 110, labelRoom: 76, hintShown: true);
-        var hidden = Fit("Locked", 110, labelRoom: 160, hintShown: false); // the label grew by the hint and its gap
-        Assert.Equal(shown, hidden);
-        var keep = Fit("Unlocked", 130, labelRoom: 112, hintShown: true);
-        Assert.Equal(keep.FontSize, Fit("Unlocked", 130, labelRoom: 112 + HintWidth + Gap, hintShown: false).FontSize); // the same row seen with the hint hidden: the same size
+        Assert.Equal(4, LabelFit.RailNeed("Aaaa Bbbb", line => line.Length)); // a line each
+        Assert.Equal(8, LabelFit.RailNeed("Abcdefgh Ij", line => line.Length)); // the long word is the need
+        Assert.Equal(12, LabelFit.RailNeed("Listas de reproducción", line => line.Length)); // "Listas de" over the long word, never three lines
+        Assert.Equal(9, LabelFit.RailNeed("Bookshelf", line => line.Length)); // one word cannot split
+    }
+
+    [Theory]
+    [InlineData("Books", 44, true)] // measured plain widths at size 16; drawn at 225%: 79
+    [InlineData("Store", 40, true)] // 72
+    [InlineData("Settings", 59, false)] // 106: 0.75 of it is wider than the 75 beside the hint
+    [InlineData("Playlists", 63, false)]
+    public void At_225_percent_the_locked_rail_keeps_the_hint_only_beside_a_word_that_fits(string word, double plainAt16, bool hint)
+    {
+        var label = Measured(plainAt16, 2.25);
+        var fit = Fit(label, word, 76, hasHint: true, hintShown: true);
+        Assert.Equal(hint, fit.ShowHint);
+        Assert.Equal(!hint || word == "Store", fit.FollowSystem); // without the hint the row has room for the word at full size
+        Assert.Equal(fit, Fit(label, word, 76 + HintWidth + Gap, hasHint: true, hintShown: false)); // the same row seen with the hint hidden: it cannot flip back and forth
     }
 
     [Theory]
     [InlineData(0, 76, 74)] // the label has no width yet
-    [InlineData(110, 0, 74)] // the column has no width yet
-    [InlineData(110, 76, 0)] // the hint was never measured: 0 is "not known", never "fits"
-    public void A_measurement_of_zero_is_not_known_yet_and_never_means_it_fits(double natural, double labelRoom, double hintWidth)
-    {
-        var fit = Fit("Locked", natural, labelRoom, hintShown: true, hintWidth);
-        Assert.False(fit.Known);
-        Assert.True(fit.ShowHint); // the hint stays as it is
-        Assert.Equal(16, fit.FontSize);
-    }
+    [InlineData(63, 0, 74)] // the column has no width yet
+    [InlineData(63, 76, 0)] // the hint was never measured: 0 is "not known", never "fits"
+    public void A_measurement_of_zero_is_not_known_yet_and_never_means_it_fits(double plainAt16, double labelRoom, double hintWidth) =>
+        Assert.Equal(new LabelFit.RailFitResult(false, true, 16, true), Fit(Measured(plainAt16, 1), "Locked", labelRoom, hasHint: true, hintShown: true, hintWidth)); // the hint stays as it is
 
-    [Fact]
-    public void A_row_without_a_hint_is_fitted_from_its_label_alone_and_a_fitting_word_changes_nothing()
-    {
-        var none = LabelFit.RailFit(16, 110, "Locked", 2, 76, hasHint: false, hintShown: false, hintWidth: 0, Gap);
-        Assert.True(none.Known);
-        Assert.False(none.ShowHint);
-        Assert.True(none.FontSize < 16 && none.FontSize >= 8);
-        Assert.Equal(16, Fit("Books", 60, labelRoom: 120, hintShown: true).FontSize); // at 100% everything stays as it was
-        Assert.True(Fit("Books", 60, labelRoom: 120, hintShown: true).ShowHint);
-    }
-
-    [Fact]
-    public void A_two_word_name_takes_the_longest_words_share_of_the_label_width()
-    {
-        var fit = Fit("Aaaaaaaa Bb", natural: 110, labelRoom: 60, hintShown: false); // word = 110 x 8 / 11 = 80 wide, wider than 60: shrinks, stays whole
-        Assert.True(fit.FontSize < 16);
-        Assert.False(fit.ShowHint);
-    }
+    [Theory]
+    [InlineData("(label.Text, label.FontSize, label.FontAutoScalingEnabled) = (name, fit.FontSize, fit.FollowSystem);")] // the measuring leaves nothing behind
+    [InlineData("return label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;")]
+    public void The_side_menu_measures_its_own_attached_label_and_puts_the_words_back(string text) => Assert.Contains(text, Source());
 
     [Theory]
     [InlineData("root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);")]

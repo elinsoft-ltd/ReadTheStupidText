@@ -34,7 +34,7 @@ internal sealed partial class CornerTabs : Grid
 	private const double RailLockHeight = 52;
 	private const double RailTipSize = 13;
 	private const double RailLockSize = 16;
-	private const int RailLabelLines = 2;
+	private const int RailLabelLines = LabelFit.RailLines;
 
 	// Slice 648 F1: the Windows corner's lock glyph is 28 (the boards); every other rail keeps 26.
 	private double RailLockGlyphSize => _sizes.RailLockGlyph > 0 ? _sizes.RailLockGlyph : RailGlyph;
@@ -95,6 +95,7 @@ internal sealed partial class CornerTabs : Grid
 			if (IsCurrent(i, root))
 			{
 				FitBarLabel(i);
+				AskTipFit(); // Slice 821: a row that grew leaves the open lock's tip less height; the tip changes no row's height, so this cannot loop
 			}
 		};
 		return root;
@@ -159,7 +160,7 @@ internal sealed partial class CornerTabs : Grid
 		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
 	}
 
-	// Slice 821 item 2: a side-menu word may take two lines; one too wide even for that (text size 225%, a long Turkish or German word) shrinks, never below LabelFit's floor.
+	// Slice 821 item 2: a side-menu name may take two lines; one with a word too wide even for that (text size 225%, a long Turkish or German word) is drawn at the largest size at which every word is whole (LabelFit.RailFit).
 	private void FitRailLabel(int i)
 	{
 		Label? label = i == LockIndex ? _lockLabel : _roots[i].Content is Grid row && row.Children.Count > 1 ? row.Children[1] as Label : null;
@@ -171,17 +172,28 @@ internal sealed partial class CornerTabs : Grid
 
 		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
 		Label? hint = RailHintOf(i);
-		label.FontSize = full; // measured at full size each time, so a wider rail grows it back
-		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width; // the ATTACHED label: a view never attached measures 0 on a device
+		string name = label.Text ?? "";
 		RememberRailHint(i, hint);
-		var fit = LabelFit.RailFit(full, natural, label.Text, RailLabelLines, room, hint is not null, hint?.IsVisible ?? false, _hintWidths[i], _sizes.TabIconGap);
+		var fit = LabelFit.RailFit(full, name, room, hint is not null, hint?.IsVisible ?? false, _hintWidths[i], _sizes.TabIconGap, (line, size, followSystem) => DrawnWidth(label, line, size, followSystem)); // from the full size each time, so a wider rail grows it back
+		(label.Text, label.FontSize, label.FontAutoScalingEnabled) = (name, fit.FontSize, fit.FollowSystem);
 		if (!fit.Known)
 		{
 			return; // not known yet (a size of 0): the label's or the hint's SizeChanged fits again
 		}
 
-		label.FontSize = fit.FontSize; // Slice 821 F1: the longest word stays whole, even below the usual floor
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Rail] fit item={Ids[i]} size={fit.FontSize:0.#} system={fit.FollowSystem} hint={fit.ShowHint}"); // which branch ran: full size, or the whole-word size drawn without the system's scale
+#endif
 		ApplyRailHint(i, label, hint, fit.ShowHint);
+	}
+
+	// The width a line is really drawn with. Always the ATTACHED label (a view never attached measures 0 on a device); the caller puts its text and size back before any layout runs.
+	private static double DrawnWidth(Label label, string line, double size, bool followSystem)
+	{
+		label.Text = line;
+		label.FontSize = size;
+		label.FontAutoScalingEnabled = followSystem;
+		return label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
 	}
 
 	private Label? RailHintOf(int i) => i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
@@ -330,7 +342,8 @@ internal sealed partial class CornerTabs : Grid
 		tip.IsVisible = true;
 		double height = tip.Measure(Width, double.PositiveInfinity).Height;
 		tip.IsVisible = wasVisible;
-		return CornerLayout.RailTipFits(Height, _sizes, Math.Max(_sizes.TabHeight, RailLockHeight), height);
+		double lockRow = Math.Max(Math.Max(_sizes.TabHeight, RailLockHeight), _roots[LockIndex].Height);
+		return CornerLayout.RailTipFits(Height, _sizes, lockRow, height, _roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
