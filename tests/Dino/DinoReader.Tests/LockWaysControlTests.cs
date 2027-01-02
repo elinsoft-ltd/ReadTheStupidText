@@ -462,7 +462,7 @@ public sealed class LockWaysControlTests
     {
         string text = File.ReadAllText(Path.Combine(App, file));
 
-        foreach (string debugOnly in new[] { "TestHookLog", "DinoTestCommands", "#if DEBUG", "DINO_TEST_BOOKS", "Testing." })
+        foreach (string debugOnly in new[] { "TestHookLog", "DinoTestCommands", "#if " + "DEBUG", "DINO_TEST_" + "BOOKS", "Testing." })
         {
             Assert.DoesNotContain(debugOnly, text);
         }

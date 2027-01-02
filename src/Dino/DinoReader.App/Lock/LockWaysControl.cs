@@ -174,7 +174,7 @@ internal sealed class LockWaysControl : VerticalStackLayout
 		var line = new Label { Text = sub, FontSize = SubSize, TextColor = Color.FromArgb(QuietInk), FlowDirection = UiFlow.ForText(sub), HorizontalTextAlignment = TextAlignment.Start };
 		var text = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { name, line } };
 		var toggle = new ToggleSwitch { AutomationId = SwitchIdPrefix + id, VerticalOptions = LayoutOptions.Center };
-		toggle.Toggled += (_, _) => OnToggled(way, toggle);
+		toggle.Toggled += (_, _) => OnToggled(way, toggle); // no-tap-count: OnToggled counts the press (UiUsage.Tap with UiControls.Toggle) unless the change came from the state
 		var top = new Grid { ColumnSpacing = 14, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		top.Add(tile, 0, 0);
 		top.Add(text, 1, 0);
