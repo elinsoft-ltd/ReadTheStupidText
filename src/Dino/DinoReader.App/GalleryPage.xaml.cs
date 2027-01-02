@@ -77,6 +77,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		using var buildSpan = MainThreadSpans.Measure("GalleryPage.Build"); // Slice 606: the constructor on the main thread (app start: item e)
 		InitializeComponent();
+		FitTitleLabel.WordProbe = WordProbeLabel;
+		WordProbeLabel.HandlerChanged += (_, _) => FitTitleLabel.RefitAll();
 		_passes = new LatestWinsQueue<UiWork>((a, b) => a | b, new ShelfUiPass(_pending, () => Handler is not null, RunnableUiWork, RunShelfPassAsync, ui => PostToUiThreadAsync(() => ApplyChromeAndTab(ui))).RunAsync, ReportPassFailure);
 		_library = library;
 		_gate = gate;
@@ -2557,16 +2559,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	// Slice 830 F1-F3: every tile title fits its words to its lines (FitTitleLabel) from these sizes.
 	private void ConfigureTitles()
 	{
-		if (FitTitleLabel.WordProbe?.Parent != GalleryRoot)
-		{
-			FitTitleLabel.WordProbe = new Label { Opacity = 0, InputTransparent = true, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, LineBreakMode = LineBreakMode.NoWrap };
-			AutomationProperties.SetIsInAccessibleTree(FitTitleLabel.WordProbe, false);
-			FitTitleLabel.WordProbe.HandlerChanged += (_, _) => FitTitleLabel.RefitAll();
-			GalleryRoot.Add(FitTitleLabel.WordProbe);
-			Grid.SetRow(FitTitleLabel.WordProbe, 1);
-			Grid.SetColumnSpan(FitTitleLabel.WordProbe, 2);
-		}
-
+		// The word probe is declared in the XAML (a child before any layout pass); this only sets values, never the page's children, as ApplyTileSizes and OnTitleProbeSizeChanged can run inside an arrange pass.
 		FitTitleLabel.Configure(new FitTitleLabel.Setup(_tileSizes.TitleSize, _tileSizes.TitleLines, _textScale, (double)Resources[TileTitleHeightKey]));
 	}
 
