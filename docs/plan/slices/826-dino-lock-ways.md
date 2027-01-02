@@ -253,7 +253,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
 - [phone] Part A: real fingers and faces, and whether an added finger is detected, on a real Android phone (the S21 was not run).
 - [phone] Part A: the ask on an Android API 28 emulator.
-- [owner] Part A: on a real Windows PC with Windows Hello, the Dino window comes back to the front after the box (seen on the VM on 2027-01-02 with script-injected input only: PIN, Esc, Cancel).
+- [owner] **You:** Once Dino on your Windows PC has the new lock screens, check its window is in front after the Windows Hello box | When a Dino build with the lock screens (Slice 826 parts D and E, not built yet) is on your PC: choose Windows Hello as the way to open the grown-up lock, open the lock, pass Hello, and say whether the Dino window is in front without clicking it. No Debug build is needed. Slice: https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/826-dino-lock-ways.md
 
 #### For CLAUDE.md (lifted 2027-01-02)
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)

@@ -58,7 +58,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
 - [phone] Part A: real fingers and faces, and whether an added finger is detected, on a real Android phone (the S21 was not run).
 - [phone] Part A: the ask on an Android API 28 emulator.
-- [owner] **You:** On a real Windows PC with Windows Hello, check that the Dino window comes back to the front after the Hello box (needs your PIN or face on a Debug build, as part A has no screen; seen on the VM on 2027-01-02 with script-injected input only).
+- [owner] **You:** Once Dino on your Windows PC has the new lock screens, check its window is in front after the Windows Hello box | When a Dino build with the lock screens (Slice 826 parts D and E, not built yet) is on your PC: choose Windows Hello as the way to open the grown-up lock, open the lock, pass Hello, and say whether the Dino window is in front without clicking it. No Debug build is needed. Slice: https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/826-dino-lock-ways.md
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
@@ -902,7 +902,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] `[Layout] slow` lines in the Store compared with `main`: the runs logged some (GalleryPage up to 620 ms, ReadingPage 546 ms), with no baseline to compare. (live check 2026-12-29: release not live)
 
 ### Slice 692: Dino: no phone notification pop-up when a story starts ([slice](slices/692-dino-no-notification-popup-during-story.md))
-- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order (PR #3057; the counts that show the gate leading to the notification page are from before it). Once its part G is built, the choose-your-ways page comes first and the notification page waits for the next unlock.
+- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order | Nothing to do yet. Once an iPhone build holding Slice 826 part G is on TestFlight (https://testflight.apple.com/v1/app/6825053435), update Dino over your current install, unlock the grown-up lock once and check that only the choose-your-ways page shows, with no notification question or rating card along with it; the agent then marks this done. (needs your iPhone; nothing on this PC drives a real iPhone)
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
 
 ### Slice 671: Dino: fast feature reels with music ([slice](slices/671-dino-feature-reels-with-music.md))
