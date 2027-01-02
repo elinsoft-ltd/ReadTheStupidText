@@ -337,6 +337,20 @@ public sealed class OnboardingLockStepTests
     }
 
     [Fact]
+    public void The_wrapped_title_and_line_get_their_line_height_again_after_the_font_size()
+    {
+        string page = App("OnboardingLockPage.cs");
+        string place = page[page.IndexOf("private void Place", StringComparison.Ordinal)..page.IndexOf("// Continue: the session asks", StringComparison.Ordinal)];
+
+        foreach (string label in new[] { "_heading", "_body" })
+        {
+            Assert.Contains($"{label}.LineHeight = DesktopTips.LineHeight({label}.LineHeight);", page);
+            int size = place.IndexOf($"{label}.FontSize =", StringComparison.Ordinal);
+            Assert.True(size >= 0 && place.IndexOf($"{label}.Handler?.UpdateValue(nameof(Label.LineHeight));", StringComparison.Ordinal) > size);
+        }
+    }
+
+    [Fact]
     public void Nothing_outside_a_debug_build_names_a_debug_only_type_in_the_lock_step()
     {
         foreach (string text in new[] { App("OnboardingLockPage.cs"), Session, App("GrownUpGate.cs") })

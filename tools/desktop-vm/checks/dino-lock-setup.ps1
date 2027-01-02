@@ -46,11 +46,14 @@ Invoke-Check -ResultFile $ResultFile -Body {
     Invoke-Uia (Wait-VisibleId 'GallerySettings' 10 'FAIL no Settings tab in the rail')
     Wait-VisibleId 'SettingsTitle' 15 'FAIL the Settings list did not show' | Out-Null
     $row = Wait-VisibleId 'SettingsGrownUpLockRow' 10 'FAIL the Grown-up lock row is not in Settings'
-    if (-not (Find-UiaExact (Get-DinoWindow) 'Hold and a sum')) { throw "FAIL the Grown-up lock row does not show 'Hold and a sum' as the default" }
+    if (-not (Find-UiaExact (Get-DinoWindow) 'Grown-up lock: Hold and a sum')) { throw "FAIL the Grown-up lock row does not show 'Hold and a sum' as the default" }
     Save-Shot 'setup-settings-row'
     Invoke-Uia $row
     $sum = Wait-VisibleId 'LockWaysSwitch_sum' 15 'FAIL the Grown-up lock page did not open'
-    if ($sum.Current.IsEnabled) { throw 'FAIL the hold and the sum is not the last way left on (its switch is enabled): setup saved another mix' }
+    # A Windows switch exposes its state in its name only; UI Automation does not carry MAUI's disabled look, so that is not asserted here (the screenshot shows it).
+    if ($sum.Current.Name -ne 'Allow Hold and a sum, On') { throw "FAIL the hold and the sum is not on: '$($sum.Current.Name)'" }
+    $passcode = Wait-VisibleId 'LockWaysSwitch_passcode' 5 'FAIL no passcode switch on the page'
+    if ($passcode.Current.Name -ne 'Allow Passcode, Off') { throw "FAIL setup left another way on: '$($passcode.Current.Name)'" }
     if (Find-UiaVisibleById (Get-DinoWindow) 'LockWaysChangePasscode') { throw 'FAIL Change passcode shows: setup left a passcode on' }
     Save-Shot 'setup-lock-page'
     Invoke-Uia (Wait-VisibleId $BackId 10 'FAIL no Back arrow on the page')

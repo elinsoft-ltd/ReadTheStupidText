@@ -60,6 +60,8 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 		_session = new LockWaysSession(services.GetRequiredService<IDeviceUnlock>(), LockWaysWhere.Setup, saveAtOnce: false, firstShown: true, how => PasscodeMaker.MakeAsync(Navigation, mode, how, PasscodeWhere.Setup, step, steps), _events);
 		_control = new LockWaysControl(_session, belowCards: null, extraWarning: AppResources.LockWays_ChangeAnyTime);
 		_body.FontFamily = DinoFonts.ForText(_body.Text, DinoFonts.Ui);
+		_heading.LineHeight = DesktopTips.LineHeight(_heading.LineHeight); // grows with the text size set in Windows (Slice 746)
+		_body.LineHeight = DesktopTips.LineHeight(_body.LineHeight);
 		UiUsage.Press(_continue, UiControls.Continue, () => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync));
 		_head = new VerticalStackLayout { Children = { _heading, _body } };
 		var scroll = new ScrollView { Content = new VerticalStackLayout { Padding = new Thickness(0, 0, 0, ScrollFoot), Children = { _control } } };
@@ -165,6 +167,9 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 		_continue.HorizontalOptions = shape.Split ? LayoutOptions.End : LayoutOptions.Fill;
 		_heading.FontSize = OnboardingLayout.LanguagesHeading(shape);
 		_body.FontSize = shape.Split ? BodyWideSize : BodySize;
+		// Windows keeps the line height of the size before, so the wrapped title drew over itself.
+		_heading.Handler?.UpdateValue(nameof(Label.LineHeight));
+		_body.Handler?.UpdateValue(nameof(Label.LineHeight));
 	}
 
 	// Continue: the session asks the phone's box and Make a passcode and saves; only when it says so does the step end. A second press while it runs does nothing.
