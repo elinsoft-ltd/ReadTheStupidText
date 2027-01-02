@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*Planned (2027-01-01). Built only after the owner has seen the slices and says go ("show me the slices before building").*
+*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
