@@ -1,7 +1,7 @@
 ### Slice 692 — Dino: no phone notification pop-up when a story starts; one answer, asked only of a grown-up
 **Product:** Dino
 
-*Built 2026-12-20, merged as PR #2286 (524871185) on 2026-12-20; checked on the Android emulators and the iPhone simulator, not on a physical phone.* (owner, 2026-12-20: "plan it and implement right away")
+*Built 2026-12-20, merged as PR #2286 (524871185) on 2026-12-20; checked on the Android emulators and the iPhone simulator; on physical iPhones the counts show the real gate leading to the notification page (read 2027-01-02).* (owner, 2026-12-20: "plan it and implement right away")
 
 **Touches:** `src/Dino/DinoReader.App/Platforms/Android/AndroidReadAloud.cs`, `src/Dino/DinoReader.Core/NewBooksPush.cs`, `src/Dino/DinoReader.Core/UsageEvent.cs`, `src/Dino/DinoReader.App/NewBooks/NewBooksPushController.cs`, `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs`, `src/Dino/DinoReader.App/OnboardingNotifyPage.cs`, `src/Dino/DinoReader.App/OnboardingSteps.Route.cs`, `src/Dino/DinoReader.App/Testing/DinoTestCommands.NewBooks.cs`, `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UsageEventTests.cs`, `worker/events/lists.ts`, `worker/events/dino.ts`, `worker/events.test.mjs`, `.maestro/dino/notify-ask-onboarding.yaml`, `.maestro/dino/notify-ask-unlock.yaml`
 
@@ -66,7 +66,8 @@ Owner, 2026-12-20: on a new install they said no to new-book news in onboarding,
 
 #### Not yet verified
 
-- [owner] iPhone (physical): the real hold-and-sum gate leading to the notification page at first unlock (the simulator flow uses the unlock hook).
+- Verified 2027-01-02, nothing needed from the owner: the real hold-and-sum gate leads to the notification page at first unlock on physical iPhones in released builds. Analytics Engine `dino_usage` (production counts, `notify_ask`, platform ios, arm64): `unlock:yes_allowed` and `unlock:not_now` from a phone on 2026-12-24 (app 1.149.1), `unlock:yes_allowed` from a tablet on 2026-12-29 (1.150.6). `unlock:*` is sent only by the page opened after the first grown-up unlock (`GalleryPage.NotifyAsk.cs` at dino-v1.149.1, `AfterFirstUnlock`; the unlock test hook is `#if DEBUG`).
+- [owner] iPhone (physical): Slice 826 part C's one-page-per-unlock order (PR #3057, merged after these counts).
 - [owner] iPhone (physical): a real notification permission answer (the simulator used a push stand-in).
 
 #### Small review findings (not fixed)

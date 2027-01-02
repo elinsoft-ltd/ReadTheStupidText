@@ -421,6 +421,39 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - tests/Dino/DinoReader.Tests/ListCompressionTests.cs:131 the list read has no time limit, so a dead test server hangs the run (reviews/s789e-high.md #4)
 - src/Dino/DinoReader.App/StoreListClient.cs:1 indented with 4 spaces, where `StoreClient.cs` and `OwnMusicStore.cs` use tabs (reviews/s789e-high.md #5)
 
+### Slice 789: Dino: the book list lives in a database on the phone (part A)
+
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:86` `Reset()` deletes the files with no check for other live connections and no catch of `IOException`, which Windows throws while another connection is open (`reviews/s789a-high.md` #5)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:145` creating the tables is a check-then-create race between two instances on a fresh path (`reviews/s789a-high.md` #6)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:193` table names, PRAGMA texts and the language codes are repeated magic strings (`reviews/s789a-high.md` #7)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs:47` a failed probe leaves its database file on the device, because `Reset()` runs only on success (`reviews/s789a-high.md` #8)
+- `src/Dino/DinoReader.App/Books/BookDatabase.cs:202` a changes-only write into a list with no state is dropped with no signal; settle before part C (`reviews/s789a-medium.md` #2)
+- `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs:182` no test that `Open()` disposes the connection when the WAL pragma fails, and none that drives the damage retry into the no-state guard; the third gap of that finding, a whole write over held copies, now has a test (`reviews/s789a-medium.md` #3)
+- `.github/workflows/dinoreader-ios-sim.yml:1306` `book_database_probe` without `release_spans` builds Debug, where the probe is compiled out, yet the step still runs and fails the run (`reviews/s789a-tooling-medium.md` #1)
+- `.github/workflows/dinoreader-ios-sim.yml:1305` the probe step runs after the crash-report collection, so a native crash during the probe's launch loses its report (`reviews/s789a-tooling-medium.md` #2)
+
+### Slice 789: Dino: the book list lives in a database on the phone (part B)
+
+- `worker/books-api.ts:150` a reader schema the minimums no longer allow has no file dates, so each file of such a request falls back to the book's own date (only apps below the minimum ask) (`reviews/s789b-high.md` #2)
+- `worker/store-tags.ts:112` the tag save and its date stamp are two steps: if the isolate stops between them the tag change is never dated (`reviews/s789b-high.md` #3)
+- `tools/dino/authors/author-names.mjs:88` the data write and its stamp are two statements in one `wrangler d1 execute --command`, also in `tools/dino/paperbacks/paperbacks.mjs` (`reviews/s789b-high.md` #4)
+- `worker/book-dates.ts:52` inside pictures and the preview are dated by the book version only, though the story routes' comments say they may be replaced at the same version (the address now carries their marker, the date does not) (`reviews/s789b-high.md` #5)
+- `worker/books-api.ts:254` every list page re-reads all tables, the reader plan from R2 and all date rows (`reviews/s789b-high.md` #6)
+- `worker/books-api.ts:84` `modified-after=2027-02-30T00:00:00Z` is accepted and moved to 2 March instead of a 400 (`reviews/s789b-high.md` #7)
+- `worker/books-api.ts:229` the order uses `localeCompare`, and "New" is a magic string (`reviews/s789b-high.md` #8)
+- `worker/books-api.test.mjs:249` the "review finding 1" test proves only the size branch and the cover and inside keys; the etag branch, the preview key, a throwing `head` and the stripping are untested, because the fake `head` returns `{ size }` only (`reviews/s789b-medium.md` #1)
+- `worker/books-api.ts:329` `??` keeps an empty etag, so no marker is added (R2 never gives one) (`reviews/s789b-medium.md` #2)
+- `worker/books-api.ts:329` each cover, inside or preview redirect now costs one extra `head`, and a failed `head` is silent; the answer is never wrong (`reviews/s789b-medium.md` #3)
+
+### Slice 789: Dino: the book list lives in a database on the phone (part D)
+
+- `BookFileRow.NeedsDownload`, `BookDatabase.MarkFileHeld` and `FilesToFetchSql` (part A/B) have no caller in the app, only tests (second run); removing them touches the merged part A schema tests, so it is left to a later part.
+- From the D3 reviews (`D:/ReadTheStupidText-worktrees/reviews/s789d-high-2.md`, `D:/ReadTheStupidText-worktrees/reviews/s789d-medium-2.md`): a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date (three moves of one file); a `PreviewSound` row is bridged against the full sound's installed number; every list read scans the library and pack folders for the copies (`HeldFromBeforeAsync`) and a failed scan fails the read; one D3 test reads source text for the recorded number; `Bridged`'s `date is not null` check is now always true after the no-date early return; the no-files test's last `Fetches` compares a number with itself; a book that loses its book file and gets it back at the same date is fetched once more.
+- A book re-listed or a row lost, whose copy has no recorded number that equals the number of its date, is fetched once (the date of the copy is not known).
+- `StoreClient.AlignPartAsync` costs one extra request per try of a books download (a first download too).
+- A crash between the write of a read and the marks of D4 leaves the rows with date versions and no marks until the next read (a re-read compares the phone's records again, so it is repaired then).
+- `WithNew` uses the phone's clock for the 30-day rule, as the slice says "worked out on the phone by the server's rule"; a phone with a wrong clock shows "New" on other books. The read itself never uses the clock.
+
 ### Slice 773: Dino: people who already have the free books keep them (item A6)
 
 - .maestro/dino/reel-lion.yaml:29 the comment says the paid books answer 402 during shelf-audio, but they are never requested (reviews/s773a-2-medium.md #1)
