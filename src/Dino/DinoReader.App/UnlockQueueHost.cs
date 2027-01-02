@@ -21,6 +21,10 @@ internal static class UnlockQueueHost
 		_ => false,
 	};
 
+	/// <summary>True while the gallery is the page on screen: only then does it hear an unlock, so only then can it run its steps (an unlock from the reading page or a playlist must not hold the rate card back for a step that never starts).</summary>
+	public static bool GalleryShowing =>
+		Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Page is NavigationPage nav && nav.Navigation.NavigationStack.LastOrDefault() is GalleryPage;
+
 	private static bool NotifyAskReady() =>
-		NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted).Count > 0;
+		GalleryShowing && NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted).Count > 0;
 }

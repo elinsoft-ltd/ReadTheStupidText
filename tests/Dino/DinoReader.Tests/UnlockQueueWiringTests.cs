@@ -31,6 +31,13 @@ public class UnlockQueueWiringTests
     }
 
     [Fact]
+    public void The_notifications_step_is_ready_only_while_the_gallery_is_on_screen()
+    {
+        Assert.Contains("GalleryShowing && NewBooksPushRules", App("UnlockQueueHost.cs"));
+        Assert.Contains("NavigationStack.LastOrDefault() is GalleryPage", App("UnlockQueueHost.cs"));
+    }
+
+    [Fact]
     public void The_queue_adds_no_usage_event()
     {
         string core = File.ReadAllText(Path.Combine(StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.Core", "UnlockQueue.cs"));
