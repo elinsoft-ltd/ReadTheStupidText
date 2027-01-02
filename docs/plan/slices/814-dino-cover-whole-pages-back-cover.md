@@ -1,9 +1,9 @@
 ### Slice 814 — Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 **Product:** Dino
 
-*Built 2027-01-01, device checks 2027-01-02, merged 2027-01-02 (PR #3040) on the owner's "814 ok"; see Not yet verified.*
+*Built 2027-01-01, device checks 2027-01-02, merged as PR #3040 (c402f1db8) on 2027-01-02 on the owner's "814 ok"; see Not yet verified.*
 
-**Go to build:** owner, 2027-01-01: "814! start it". The merge still waits for the owner's look at the cover screenshots (see "Hold before the merge").
+**Go to build:** owner, 2027-01-01: "814! start it". The merge waited for the owner's look at the cover screenshots; that hold was lifted 2027-01-02 (see "Hold before the merge").
 
 **Untried:** none
 
@@ -91,7 +91,7 @@ Decision 184 records it. It replaces Slice 485 decision 3 (title and ending over
 - [x] **4. Events.** The five new events, each with a test for its moment, once, with its fields; the covers never count as pages read.
 - [x] **5. Test scripts.** The Maestro flows and VM checks that press "Next sentence" / "Previous sentence" or expect page 1 on opening; `dino-left-back.ps1` is rewritten for pages.
 
-Built 2027-01-01 in a cloud session, which did not build the app heads or run a flow or VM check; the device runs came on 2027-01-02 (below). Done 2027-01-02, after #3039 merged: the sentence about the cover counts is in `site/dino/privacy.html` and `STORE.md` (`PRIVACY.md` had it), and the effective date in `site/dino/privacy.html` and `PRIVACY.md` is 2 January 2027. The same sentence and date go to `elinsoft-ltd/elinsoft-site` (`src/pages/dino/privacy.astro`) in its PR #36, merged with this one; `privacy-in-step.yml` is red until that page is live.
+Built 2027-01-01 in a cloud session, which did not build the app heads or run a flow or VM check; the device runs came on 2027-01-02 (below). Done 2027-01-02, after #3039 merged: the sentence about the cover counts is in `site/dino/privacy.html` and `STORE.md` (`PRIVACY.md` had it), and the effective date in `site/dino/privacy.html` and `PRIVACY.md` is 2 January 2027. The same sentence and date go to `elinsoft-ltd/elinsoft-site` (`src/pages/dino/privacy.astro`) in its PR #36, merged (5b1ec03); the live https://elinsoft.co.uk/dino/privacy shows the sentence.
 
 #### Device checks (2027-01-02)
 
@@ -110,7 +110,7 @@ Built 2027-01-01 in a cloud session, which did not build the app heads or run a 
 - Playlist and free preview as written above.
 - Page numbers and usage counts don't change.
 
-**With the merge (worker/CLAUDE.md, Slice 737):** `elinsoft-site` `src/pages/dino/privacy.astro` gets the same cover-count sentence (same wording, with "and whether its title was said over the front cover") and date as `site/dino/privacy.html`, merged together with this pull request, else `privacy-in-step.yml` goes red. Its draft PR #17 edits the same page.
+**With the merge (worker/CLAUDE.md, Slice 737), done 2027-01-02:** `elinsoft-site` `src/pages/dino/privacy.astro` got the same cover-count sentence (with "and whether its title was said over the front cover") and date as `site/dino/privacy.html`, in its PR #36 (5b1ec03). Its draft PR #17 edits the same page.
 
 #### Verification
 
@@ -142,12 +142,9 @@ Lifted 2027-01-02: the owner saw the cover pictures and answered "814 ok". The c
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs:306 Next on the last page while playing counts the book as finished; the owner's call (reviews/s814-high.md #1)
-- src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs:165 an ending-only or silent-beat read counts as a new `read_started` (reviews/s814-high.md #2)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs:41 missing space before `$` in the turn-page test hook's log call (reviews/s814-high.md #3)
-- A wide back cover is cropped (not changed by this slice).
+- 4 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`:
 
