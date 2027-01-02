@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>Je boeken blijven van jou</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>Elk boek dat je hebt gekocht of gratis hebt gekregen, is nog steeds van jou en gaat open zoals eerst.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>Nieuwe boeken</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>Elk boek heeft een gratis voorproefje. Koop er een voor {0}, of lees ze allemaal met Dino Plus. Sommige nieuwe boeken krijg je alleen met Dino Plus.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>Elk boek heeft een gratis voorproefje. Koop er een, of lees ze allemaal met Dino Plus. Sommige nieuwe boeken krijg je alleen met Dino Plus.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>Maak een back-up</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>Je gratis boeken staan op deze telefoon. Met een back-up houd je ze als je van telefoon wisselt of Dino verwijdert.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>Je gratis boeken staan op deze computer. Met een back-up houd je ze als je van computer wisselt of Dino verwijdert.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>Je kunt elk nieuw boek lezen</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>Je hebt Dino Plus, dus elk boek gaat open, ook de nieuwe.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>Je hoeft niets te doen</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>De nieuwe boeken staan in de winkel. Zet de boeken die je leuk vindt op de plank.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>Je eerste gratis boeken staan op deze telefoon. Met een back-up houd je ze als je van telefoon wisselt of Dino verwijdert.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>Je eerste gratis boeken staan op deze computer. Met een back-up houd je ze als je van computer wisselt of Dino verwijdert.</value></data>
+</root>

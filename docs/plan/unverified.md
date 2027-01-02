@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
+
+- [phone] The message waiting for a tour saved part way has not been seen on a device.
+- [session] The real grown-up gate before the message on iPhone: the simulator flow's unlock hook stands in for it.
+- [session] Persian on iPhone beyond the first version: only the first version was run.
+- [session] The row of 3 covers: the Debug hook seeds 2 old free books.
+- [session] Windows at 225% text size: scrolling to the last row (the rows run past the area above OK there; the page has a scroll view).
+- [session] Tablet and open foldable pictures are the phone emulator resized to those sizes, not real tablet or foldable profiles.
+
 ### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
 - [session] iPhone simulator: `ios-page-buttons-and-front-cover.yaml` passed on 7a6a87336 (run 53244093056, silent cover in English only); Persian, the title and ending sound and "Read again" were not run on iPhone.
 - [phone] No device run on the code after the last merge of main (7a6a87336); its build and GitHub checks are green.
@@ -274,7 +283,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] The next Dino release run uses the changed `release-dino.yml`, with the Mac job gone, and its `testflight-submit-dino` upload is green.
 
 ### Slice 790: Dino: unreleased iOS builds and unstamped test builds stay out of the production usage counts ([slice](slices/790-dino-test-installs-out-of-usage-counts.md))
-- [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`.
+- [session] After a Workers Builds run of `main` and the next Dino release: a build above the public version lands in `dino_usage_beta` and none of its rows in `dino_usage`. (Seen 2027-01-02: iPhone rows of 1.152.3 on 31 Dec and 1.152.5 on 1 Jan, US, one session each, are in production `dino_usage` while the App Store shows 1.150.6; not checked whether the Worker with Slice 790 was live then.)
 - [phone] The `.dbg` rule reads the real package id on a phone (no device check was run; the pure rule is covered in `UsageEligibilityTests`).
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E) ([slice](slices/775-dino-shelf-preview-book-page.md))
@@ -391,11 +400,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The same screens of an unshrunk build of the same commit beside `reviews/s772-s21/` (the 10 minutes ran out).
 
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
-- [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
+- [phone] D5: Connect without Plus offers Dino Plus and does not link, then the Plus trip against the real Sonos on the S21, and whether the waiting Sonos activity survives it (Connect with a running plan passed 2027-01-02). Not an owner step.
+- [phone] D5: with the rule on, a paid and a free book play from name to ending with Dino Plus, and without Plus nothing plays, on the real Sonos (when the speaker is free). Not an owner step.
+- [phone] D5: a home over the reconnect limit is asked to connect again and works after it. Not run on a device: the Sonos service points at the live Worker only and the live limit must not be shortened; `worker/sonos-link.test.mjs` covers it. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
 - [phone] Part G, G3: after the Worker holding PR #3038 is live (it is: deployed 2027-01-02 from 0cbde956a; the speaker must be free), one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
-- [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 - [owner] **You:** Connect from your iPhone against your real Sonos | Install Dino 1.152.3 or newer from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -572,8 +582,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows: no run of the part D or E states is recorded; the Release package build passed before the part D review. (live check 2026-12-29: release not live)
 
 ### Slice 756: Dino: usage counts say which campaign an install came from ([slice](slices/756-dino-install-campaign.md))
-- [owner] **You:** **(after release)** Part B: a token read from a real iPhone. Once a Dino release holds PR #3039, install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435) with usage counts on; an agent then reads `install_source` (`apple-ads` or `organic`) in Ninjalog. Nothing of part B has run on an iPhone or a simulator.
-- [cloud] Part B: the usage flow on an iOS simulator (one `install_source` and the field on the next count) was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
+- [session] **(after release)** Part B: after a version holding PR #3039 (first `dino-v1.152.12`) is public on the App Store, read `install_source` rows from iPhones in Ninjalog (project `dino-book-reader`, index `dino_usage`): `apple-ads` or `organic` shows a token was read on a real iPhone, `unavailable` shows it was not. Real users' installs answer it; no owner step (owner, 2027-01-02: "756, why the fuck so you srop the work for me to just open the fucking app?! you have the fucking tests on github!"). TestFlight installs do not help: their counts go to `dino_usage_beta`, which is not in Ninjalog. (live check 2027-01-02: App Store public version 1.150.6; no iPhone `install_source` row in Ninjalog yet)
 - [phone] **(after release)** The text from a real campaign link, which needs the public Play version: install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`. (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 - [session] **(after release)** What a Google ad and a Facebook ad send: it can only be read from a real ad, on the first day of the ad test in the private marketing repo (read `install_source` in Ninjalog). (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 
@@ -771,9 +780,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [owner] **You:** say "send the App Store listing" | Would send names, texts and pictures in 23 App Store languages (21 languages; Spanish and Portuguese twice) to a new version 1.152.3 of Dino Reader. Nothing is in review there now (read 2026-12-31 04:59Z). The texts are machine translations that no native speaker has read. The review submission is a separate step that needs its own yes. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [owner] **You:** ask for the App Store review submission | The listing is sent (23 languages, texts and pictures); version 1.152.13 (build 20270102.92248) is attached to the editable version and nothing is in review (2027-01-02). The texts are machine translations that no native speaker has read. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
 - [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months. Titles: `Dino: Libri e Storie Bambini`; `Dino: Bajki dla dzieci`; `Dino: казки та книги дітям`; `Dino: 읽어 주는 동화책`; `Dino: Çocuk Masalları`; `Dino: Povești pentru copii`; `Dino: बच्चों की कहानियाँ`.
-- [session] A real `--apply` run of `asc-listing.mjs` and its read-back: after the owner's go for the App Store send.
+- [session] The privacy policy link fill of `ios-review-cadence.mjs` (PR #3081) against Apple: only unit tests so far; it runs inside the submission the owner asks for.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)

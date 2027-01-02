@@ -1,0 +1,173 @@
+# Slice 828: every version of the one-time message, one unlock each: none of the old free books (other books, no backup part), a Dino Plus member with and without kept free books (no price), no price known, and no books at all (no message).
+# The unlock hook sets the grown-up mode, the change the gallery reacts to for the real gate; changes-message.yaml drives the real gate.
+# expect-log: HOOK changes-message ok other state=Ready
+# expect-log: [ChangesMessage] shown version=other_books
+# expect-log: [ChangesMessage] shown version=plus
+# expect-log: [ChangesMessage] shown version=free_books
+# expect-log: HOOK changes-message ok none state=NoBooks
+appId: uk.sirous.dinoreader.dbg
+name: The message for people who have the app, each version
+---
+- launchApp:
+    # clearState: wipes the dev app's data (settings, own books, the message's marks); fine here: the flow uses the starter shelf only and the hook writes the marks it needs.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# None of the old free books: the same words with books they have, no backup part.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: other
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Your books stay yours"
+- assertVisible:
+    id: ChangesMessageCover1
+- assertVisible: ".*Buy one for £1.99.*"
+- assertNotVisible:
+    id: ChangesMessageBackup
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# No price known: the sentence without it.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: no-price
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: ".*Buy one, or read them all with Dino Plus.*"
+- assertNotVisible: ".*£.*"
+- assertVisible:
+    id: ChangesMessageBackup
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# A Dino Plus member who keeps free books.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: plus
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Every new book is yours to read"
+- assertVisible: "Nothing for you to do"
+- assertVisible: "Your first free books are saved on this phone.*"
+- assertNotVisible: ".*£.*"
+- assertVisible:
+    id: ChangesMessageBackup
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# A member without kept free books: no backup part.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: plus-other
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "Every new book is yours to read"
+- assertNotVisible:
+    id: ChangesMessageBackup
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# No books at all: nothing shows.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: none
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "no-such-text-sleep"
+    timeout: 8000
+    optional: true
+- assertNotVisible:
+    id: ChangesMessageTitle

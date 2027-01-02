@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangesMessage_Title" xml:space="preserve"><value>کتاب‌هایتان مال خودتان می‌مانند</value></data>
+  <data name="ChangesMessage_Body" xml:space="preserve"><value>هر کتابی که خریده‌اید یا رایگان گرفته‌اید هنوز مال شماست و مثل قبل باز می‌شود.</value></data>
+  <data name="ChangesMessage_NewTitle" xml:space="preserve"><value>کتاب‌های تازه</value></data>
+  <data name="ChangesMessage_NewBody" xml:space="preserve"><value>هر کدام یک پیش‌نمایش رایگان دارد. یکی را به قیمت {0} بخرید، یا همه را با Dino Plus بخوانید. بعضی کتاب‌های تازه فقط با Dino Plus می‌آیند.</value></data>
+  <data name="ChangesMessage_NewBodyNoPrice" xml:space="preserve"><value>هر کدام یک پیش‌نمایش رایگان دارد. یکی را بخرید، یا همه را با Dino Plus بخوانید. بعضی کتاب‌های تازه فقط با Dino Plus می‌آیند.</value></data>
+  <data name="ChangesMessage_BackupTitle" xml:space="preserve"><value>پشتیبان بگیرید</value></data>
+  <data name="ChangesMessage_BackupBody" xml:space="preserve"><value>کتاب‌های رایگان شما روی همین گوشی ذخیره شده‌اند. اگر گوشی را عوض کنید یا برنامه‌ی Dino را پاک کنید، پشتیبان آن‌ها را نگه می‌دارد.</value></data>
+  <data name="ChangesMessage_BackupBodyComputer" xml:space="preserve"><value>کتاب‌های رایگان شما روی همین رایانه ذخیره شده‌اند. اگر رایانه را عوض کنید یا برنامه‌ی Dino را پاک کنید، پشتیبان آن‌ها را نگه می‌دارد.</value></data>
+  <data name="ChangesMessage_PlusTitle" xml:space="preserve"><value>همه‌ی کتاب‌های تازه را می‌توانید بخوانید</value></data>
+  <data name="ChangesMessage_PlusBody" xml:space="preserve"><value>شما عضو Dino Plus هستید، پس همه‌ی کتاب‌ها باز می‌شوند، کتاب‌های تازه هم.</value></data>
+  <data name="ChangesMessage_PlusNewTitle" xml:space="preserve"><value>لازم نیست کاری بکنید</value></data>
+  <data name="ChangesMessage_PlusNewBody" xml:space="preserve"><value>کتاب‌های تازه در فروشگاه هستند. هر کدام را که دوست دارید روی قفسه بگذارید.</value></data>
+  <data name="ChangesMessage_PlusBackupBody" xml:space="preserve"><value>اولین کتاب‌های رایگان شما روی همین گوشی ذخیره شده‌اند. اگر گوشی را عوض کنید یا برنامه‌ی Dino را پاک کنید، پشتیبان آن‌ها را نگه می‌دارد.</value></data>
+  <data name="ChangesMessage_PlusBackupBodyComputer" xml:space="preserve"><value>اولین کتاب‌های رایگان شما روی همین رایانه ذخیره شده‌اند. اگر رایانه را عوض کنید یا برنامه‌ی Dino را پاک کنید، پشتیبان آن‌ها را نگه می‌دارد.</value></data>
+</root>

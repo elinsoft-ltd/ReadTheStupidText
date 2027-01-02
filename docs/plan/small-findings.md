@@ -10,7 +10,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs:306 Next on the last page while playing counts the book as finished; the owner's call (reviews/s814-high.md #1)
 - src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs:165 an ending-only or silent-beat read counts as a new `read_started` (reviews/s814-high.md #2)
 - src/Dino/DinoReader.App/Testing/DinoTestCommands.Motion.cs:41 missing space before `$` in the turn-page test hook's log call (reviews/s814-high.md #3)
-- A wide back cover is cropped (not changed by this slice).
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part A)
 
@@ -27,10 +26,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:107 a front window destroyed during the check reads as another app, so the refocus gives up with no trace line (reviews/826a-check-front.md #2)
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
-
-### Slice 773: Dino: people who already have the free books keep them (item A7)
-
-- .maestro/dino/high-res-choice-tablet.yaml:23 (and high-res-choice-phone.yaml:24) still wait only 60 s for `StoryTile` after `clearState`, so a slow first start can fail the flow with no app fault; older than A7 (reviews/s773a7-medium.md #1)
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
 
@@ -86,7 +81,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the tap is counted and the card stopped before the grown-up mode is checked (reviews/s827-medium-2.md #4)
 - tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:42 no test runs the Cancel or timeout path (reviews/s827-medium-2.md #5)
 - src/Dino/DinoReader.Core/UiUsage.cs:169 `RateDino` splits the three rate-popup constants, and the `All` list repeats the order (reviews/s827-medium-2.md #6)
-- src/Dino/DinoReader.App/Platforms/Android/StoreUpdater.android.cs:35 on the S21 the tap shows Android's "Open with" sheet (Galaxy Store or Google Play) although the row says "Opens Google Play"; `market://` is sent with no package, and the card's button does the same (S21 device check, no findings file)
 - .maestro/dino/ios-settings-rate-row-fa.yaml:7 with both rate-row flows in one batch, the English flow's log lines satisfy the Persian markers (reviews/s827-medium-3.md #1)
 - .maestro/dino/ios-settings-rate-row.yaml:2 the header still says "Built, not yet run." although both flows passed on the simulator; same in ios-settings-rate-row-fa.yaml (reviews/s827-medium-3.md #2)
 - tools/emulator/screenshot-frames.json:240 the array's closing `]` was moved onto the last `preview-chip-uk` row (reviews/s827-medium-3.md #3)
@@ -94,7 +88,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 ### Slice 821: Dino: the side menu's words are cut
 
 - `src/Dino/DinoReader.Core/LabelFit.cs:50` Hiding the hint is counted as freeing the column gap too, so the first pass can size for a room one gap too wide (`reviews/s821-high-3.md` #3, `reviews/s821-high-2.md` #6, `reviews/s821-medium-3.md` #3)
-- `src/Dino/DinoReader.App/CornerTabs.cs:178` A shrunk name stays large after the system text size is lowered while the app is open, until the menu is rebuilt or its row changes (`reviews/s821-high-3.md` #4)
 - `src/Dino/DinoReader.App/CornerTabs.cs:230` The `IsCurrent(i, _roots[i])` guard is always true, so a replaced build's label or hint is not dropped (`reviews/s821-high-3.md` #5, `reviews/s821-medium-2.md` #2)
 - `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:13` The wiring tests only check that a string is in the source file (`reviews/s821-high.md` #6, `reviews/s821-medium-3.md` #4, `reviews/s821-high-2.md` #7)
 - `src/Dino/DinoReader.Core/LabelFit.cs:60` A name with no spaces (Japanese, Chinese) counts as one word, so it shrinks instead of wrapping (`reviews/s821-medium-2.md` #1, `reviews/s821-high-2.md` #3)
@@ -250,22 +243,17 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `.maestro/dino/dino-plus-page.yaml:122` the total check accepts either platform's total on both, and the book count check accepts any count (reviews/s777a-high.md #6)
 - `.maestro/dino/subscription-renew.yaml:265` the check that no trial words show sees only what is on screen (reviews/s777a-high.md #8)
 - `src/Dino/DinoReader.Core/PlusOffer.cs:170` a price with no decimals gets "." as the decimal mark unless it groups with "." (reviews/s777a-medium.md #1)
-- `src/Dino/DinoReader.Core/SubscriptionCard.cs:218` an Ended card with a trial-eligible answer says "You pay today", and iOS would start the trial (reviews/s777a-medium.md #2)
 - `src/Dino/DinoReader.Core/PlusOffer.cs:184` with more than 8 books the tiles can show other books than the first 8 in shop order (reviews/s777a-medium-3.md #1)
 - `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:246` a tap during a refresh can lose the `opened` mark, so a later tap counts again (reviews/s777b-high.md #6)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:209` the Android alarm's notice takes the phone's language, not the app language the person chose (reviews/s777b-high.md #7)
 - `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:131` the exported boot receiver lets another app force a refresh, which only works the reminder out again (reviews/s777b-high.md #8)
 - `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:113` a reschedule that lands while the alarm's receiver starts is cancelled by `ClearFired`; the next app start sets it again (reviews/s777b-medium.md #1)
-- `src/Dino/DinoReader.App/App.xaml.cs:213` a tap on the reminder while a grown-up already has the Store tab open does not open the Dino Plus page (reviews/s777b-full-high.md #2)
 - `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:242` the calm "could not be set" line is marked as told before it shows, so it can be lost when the Store page is not there yet (reviews/s777b-full-high.md #3)
-- `src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.it.resx:8` the Italian notice does not say by when to cancel (reviews/s777b-full-high.md #4)
 - `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:498` the test for the order of the pretend Worker answer cannot fail (reviews/s777b-full-high.md #5)
 - `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:96` the clock-change test never has the change between the trial's start and day 5 (reviews/s777b-full-high.md #6)
 - `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:291` the tests cover the once-per-trial rule of each `trial_reminder` detail, not the sending itself (reviews/s777b-full-high.md #7)
 - `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:107` the "due time not before the first payment" test never reaches that branch (reviews/s777b-full-high.md #8)
 - `tests/Dino/DinoReader.Tests/TrialReminderTests.cs:359` the "no English left" check looks only at the body's opening words (reviews/s777b-full-high.md #9)
 - `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:148` with only the reminder's own channel switched off, the post is saved and later counted as `shown` though no notice appeared (reviews/s777b-full-fix-medium.md #2)
-- `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:219` on iOS, if the phone moved west and iOS refuses the moved reminder, the old saved one stays and a start between the old time and 10:00 in the new zone takes it as shown, so no reminder comes; possible fix: remove `SetKey` in that catch (reviews/s777b-zone-fix-medium.md #1)
 - `tools/phone/checks/trial-reminder-tap-closed.ps1:73` the "another start" step passes on an empty log; possible fix: wait for that start's plan line first (reviews/s777b-zone-fix-medium.md #2)
 - `tools/phone/checks/_trial-reminder.ps1:186` a phone check out of its time budget cannot run its clean-up (reviews/s777b-device-high.md #1)
 - `src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:123` the set-ahead hold is DEBUG only, so a VM check on the Release test package can fail falsely (reviews/s777b-device-high.md #2)
@@ -273,10 +261,8 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `tools/desktop-vm/checks/_trial-reminder.ps1:32` trace lines are compared by time of day, so a run across midnight fails (reviews/s777b-device-high.md #4)
 - `tools/desktop-vm/checks/_trial-reminder.ps1:216` the Plus page check may pass with a line out of view (reviews/s777b-device-fix-medium.md #1)
 - `src/Dino/DinoReader.App/Platforms/Android/TrialReminder.android.cs:40` with only the reminder's own notification channel switched off on Android, the alarm is still set and no notice appears (reviews/s777b-privacy-medium.md #2)
-- `PRIVACY.md:255` (and `site/dino/privacy.html:223`) while a reminder waits, a clock or time-zone change also starts the app in the background; the texts name only the phone restart (reviews/s777b-boot-medium.md #1)
 - `tools/phone/checks/trial-reminder-reboot-trial.ps1:42` the check passes on the plan's log line, before the alarm is set or removed; the alarm itself was read by hand in the last run and was right (reviews/s777b-trial-fix-medium.md #2)
 - `tools/phone/test-phone-lib.ps1:787` a fixed 4 s wait in the set-phase log test can fail on a busy PC (reviews/s777b-trial-fix-medium.md #3)
-- The member sheet and the iOS trial line still read as renewing after a cancel, as before this part: they do not use `AutoRenewOff` (named in reviews/s777b-trial-fix-medium.md, outside its diff)
 
 ### Slice 801: Dino: the audio pack language always matches the language the book opens in (parts A, B and C)
 
@@ -296,7 +282,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `.maestro/dino/silent-piece-beat.yaml:90` an iOS pass does not prove the book was silent (reviews/s801-medium-6.md #2)
 - `.maestro/dino/reading-sound-retry-on-open.yaml:186` the third open can itself start the retry the flow is testing (reviews/s801-medium-6.md #3)
 - `.github/workflows/dinoreader-ios-sim.yml:1032` the 600-line tail now also takes every `[AudioPack]` and fallback line (reviews/s801-medium-6.md #4)
-- `src/Dino/DinoReader.App/ArrivingCover.cs` iOS: on some closed covers the dark part reaches about 18 pt below the picture and pushes the title down; cause not found (Slice 801, *Found, not fixed*)
 - `tools/desktop-vm/checks/dino-store-shots.ps1:684` `Save-LanguageShots` opens the book in `es` and `ja` and meets a closed door without those packs (Slice 801, *Found, not fixed*)
 - .github/scripts/check-hidden-packs.mjs:23 only three-part `minVersion` values are read; the Worker accepts 2 to 4, so such a value stops the run (reviews/s801c-high.md #2)
 - .github/scripts/check-hidden-packs.mjs:184 an empty book list or empty live list is not refused, so the check can pass with nothing checked (reviews/s801c-high.md #3)
@@ -330,11 +315,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/Store/StorePage.Search.cs:56 Windows keyboard users cannot Tab to Clear; as with WinUI's own text box, select all and Delete empties the field (reviews/776a-device-check-3.md #1)
 - tools/desktop-vm/checks/dino-store-search.ps1:311 the VM check presses Clear only through UI Automation, never by mouse (also line 322) (reviews/776a-device-check-3.md #2)
 - src/Dino/DinoReader.App/Store/StorePage.Author.cs:140 A right-to-left name aligns `AuthorName` to the right while `AuthorOriginal` and the count stay at the left (reviews/776b-high.md #7)
-- src/Dino/DinoReader.App/Store/StorePage.Panes.cs:314 `AuthorPage` is missing from `ApplyBottomSafeArea`, so in two panes its last row can lie in the system gesture area (reviews/776b-high.md #8)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:81 The writer links are `Label`s with a tap gesture, not buttons: the Windows keyboard cannot reach them (reviews/776b-high.md #9)
-- src/Dino/DinoReader.App/StorePage.xaml.cs:1230 When the live list replaces the saved one, an open author page is not refilled (reviews/776b-high.md #10)
-- src/Dino/DinoReader.App/Store/StorePage.Author.cs:119 Going Back to an earlier author page draws its grid from the top, so the scroll position is lost (reviews/776b-check.md #2)
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:189 Back or Esc from an author page opened with See all shows the book page from its top, not at the "More by" row (seen in the Windows check `dino-store-author`, step 10)
 - src/Dino/DinoReader.App/Resources/Strings/AppResources.BookPage.cs:19 `BookPage_Author` has no user left (reviews/776b-device-check.md #1)
 - src/Dino/DinoReader.App/Store/StorePage.AuthorPick.cs:123 On an open foldable the author list spans the fold and is not in `ApplyBottomSafeArea` (reviews/776c-high.md #7)
 - src/Dino/DinoReader.App/Store/StorePage.HomeTopRows.cs:175 In two panes both columns share one scroll, so keeping one column still moves the other (reviews/776c-high.md #8)
@@ -395,10 +375,7 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - .github/workflows/dino-new-books-push.yml:68 the weekly push still passes `--require-sale-products` and the store keys, with `tools/dino/new-books-push/send.mjs:247` (reviews/s793a-high.md #1)
 - .github/scripts/book-store-ready.mjs:159 a mistyped book name passes the readiness check and exits 0 (reviews/s793a-high.md #2)
 - .github/scripts/book-prices.mjs:6 the comment here and in `.github/workflows/dino-book-prices.yml:6` still names the deleted `dino-book-store-products.yml` (reviews/s793a-high.md #3)
-- site/dino/privacy.html:228 part C: the sentence says a family using Sonos or Alexa "also has" records, too broad for Alexa, where rows exist only after a favourite is saved or the weekly line is said ("may also have") (reviews/s793c-2-check.md #1)
-- site/dino/privacy.html:247 part C: the deletion request asks for "which account link it is", but the Alexa skill has no account linking, so the weekly-reminder row cannot be identified that way; wording from before this slice (reviews/s793c-2-check.md #2)
 - docs/store-listings/dino/draft-793-some-books.md:13 part C: the draft, `play.md:42` and `appstore.md:48` still say nothing about the buyer or purchase is stored, untrue for a subscriber who links Sonos (reviews/s793c-2-medium.md #3)
-- site/dino/privacy.html:150 part C: "On Sonos (optional)" says the database keeps "only these things", but `worker/schema/sonos-homes.sql` also has `claim_hash`, `prev_token_hash`, `prev_token_at` and `prev_proof_hash`; older wording, any fix goes in both repos (not from a review file)
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:2172 part B: with two or more locked books that are all only in Dino Plus, the banner body still ends "Some books can also be bought to keep"; nothing shipped reaches it (reviews/s793b-high.md #1)
 - src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:10 part B: the `OpenPurchase` doc comment still says `BookId` is null for a plan (reviews/s793b-high.md #3)
 
@@ -466,7 +443,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 
 ### Slice 775: Dino: new books on the child's shelf, the preview's end, the book page (part E)
 
-- src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:318 the paperback row is a `Border` with a tap gesture, not a button (reviews/s775e-high.md #3)
 - src/Dino/DinoReader.App/Store/StorePage.BookPage.cs:493 on a page without the cards, the paperback row sits between the buttons and the blurb (reviews/s775e-high.md #6)
 - worker/compare-book-lists.mjs:27 the bucket-versus-tables comparison will report every book with a link as different (reviews/s775e-high.md #7)
 - src/Dino/DinoReader.Core/PaperbackLink.cs:51 the list of Amazon shops is typed again in this pattern, a third copy is in `tools/dino/paperbacks/paperbacks.mjs` (reviews/s775e-high.md #8)
@@ -525,3 +501,15 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - worker/store-notifications.test.mjs:394 the `pagingBucket` mock ignores `prefix`, and no test asserts the number of list calls or the `limit` (reviews/s786g-medium.md #3)
 - worker/store-notifications/books.ts:28 a listing that returns a fresh cursor forever is not stopped, only an exact repeat is (reviews/s786g-medium.md #4)
 - docs/plan/slices/786-dino-books-in-database-tables.md:358 G1 was ticked while part G's status line still read in progress; the line now reads Built (reviews/s786g-medium.md #5)
+
+### Slice 828: Dino: a message for people who already have the app
+
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:77 OtherBooks drops the 4 old free ids even when they are not kept, so such a shelf counts as "no books" (reviews/828-high.md #2)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:70 The message needs a store list read in this run but never asks for one (reviews/828-high.md #3)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs:196 `ShowChangesMessageAsync` is 50 lines and does several things (reviews/828-high.md #4)
+- src/Dino/DinoReader.App/UiUsage.cs:81 `ChangesMessagePage` has no screen name in `ScreenOf`, so counts recorded while it is up are stamped as the shelf (reviews/828-high.md #5)
+- src/Dino/DinoReader.App/SettingsPage.cs:465 "Make a backup" does nothing, but counts `backup`, when a Settings sub-page is already open (reviews/828-high.md #6)
+- src/Dino/DinoReader.Core/ChangesMessage.cs:55 Missing space after a comma (`bool FreeListLive,bool IsPlus`) (reviews/828-medium.md #1)
+- src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:142 The setup pages set the `Heading` size later without mapping the line height again (reviews/828-medium-2.md #2)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:327 At 225% Windows text size the line spacing is much looser than at 100% (`DesktopTips.LineHeight` grows faster than Windows grows large letters); cosmetic, seen on the VM
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:292 In Persian the price reads with the pound sign after the digits ("1.99£"), seen on the Android emulator; cause not checked

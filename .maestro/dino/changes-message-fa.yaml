@@ -1,0 +1,85 @@
+# Slice 828: the one-time message in Persian (right to left), both versions, and "Make a backup" landing on the Backup page inside the same unlock. Elements are found by AutomationId; the titles are read in Persian.
+# The unlock hook sets the grown-up mode, the change the gallery reacts to for the real gate (the shared gate helper reads English only).
+# expect-log: [ChangesMessage] shown version=plus
+# expect-log: [ChangesMessage] closed end=ok
+# expect-log: [ChangesMessage] shown version=free_books
+# expect-log: [ChangesMessage] closed end=backup
+appId: uk.sirous.dinoreader.dbg
+name: The message for people who have the app in Persian, Make a backup opens Backup
+# Runs after the flow pass or fail, so a failure never leaves the app in Persian for the flows that wait on English labels.
+onFlowComplete:
+  - launchApp:
+      stopApp: false
+      arguments:
+        cmd: set-language
+        lang: en
+        voice: "0"
+---
+- launchApp:
+    # clearState: wipes the dev app's data (settings, own books, the message's marks); fine here: the flow saves no backup and the hook writes the marks it needs.
+    clearState: true
+    permissions:
+      all: allow
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+# Dino Plus.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: plus
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "همه‌ی کتاب‌های تازه را می‌توانید بخوانید"
+- tapOn:
+    id: ChangesMessageOk
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 10000
+# The kept free books, then the backup.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: changes-message
+      mode: free
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: unlock
+- extendedWaitUntil:
+    visible:
+      id: ChangesMessageTitle
+    timeout: 30000
+- assertVisible: "کتاب‌هایتان مال خودتان می‌مانند"
+- assertVisible:
+    id: ChangesMessageCover1
+- assertVisible: ".*£1.99.*"
+- tapOn:
+    id: ChangesMessageBackup
+    waitToSettleTimeoutMs: 800
+# The Backup page, by its save title.
+- extendedWaitUntil:
+    visible: "ذخیره پشتیبان"
+    timeout: 20000
+- assertNotVisible:
+    id: ChangesMessageTitle
