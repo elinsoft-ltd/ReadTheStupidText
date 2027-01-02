@@ -1,12 +1,12 @@
 # after: dino-launch
-# Slice 769 item A7: does the Left arrow turn back from the second story page to the first? Opt-in, not in the default list. Run it with:
+# Slices 769 item A7 and 814: does the Left arrow turn back page by page to the first one? Opt-in, not in the default list. Run it with:
 #   pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-left-back
-# In one run on 2026-12-28 eight Left presses about 1.3 s apart were all logged as used, yet The Three Little Pigs still showed the Pip page (story page 2). This check only reproduces that.
-# Left goes back one SENTENCE. Every case starts on the last sentence of the Pip page (the third), so three steps back show page 1. Each case opens the book again, so one case never decides the next.
+# In one run on 2026-12-28 eight Left presses about 1.3 s apart were all logged as used, yet The Three Little Pigs still showed the Pip page (story page 2).
+# Left goes back one PAGE (Slice 814; before it, one sentence). Every case starts on story page 3 (the Pop page), so two steps back show page 1. Each case opens the book again, so one case never decides the next.
 # Four cases, each with its own PASS or FAIL line: reading, slow presses; reading, quick presses; paused; and just opened, with the first Left sent while the read is being started.
-# A book always opens on page 1, so the last case first sends quick Right presses to get to the Pip page; each of them starts the read again, which is what keeps it loading.
-# A case passes when page 1's words show at any moment after a Left press. A failure prints every press: when it was sent, and the page and the play button as last seen before the next press.
-# The app writes no current-sentence line (window-trace.log holds only keyboard lines and no Debug hook gives the sentence), and no product hook is added for it, so a failure lists the page and play button instead.
+# With no sound pack the book has no title sound, so it opens on page 1; the last case first sends quick Right presses to get to the Pop page, and each of them starts the read again, which is what keeps it loading.
+# A case passes when page 1's words show at any moment after a Left press; the paused case also counts: exactly two presses, one page each. On a build before Slice 814 the paused case fails, since a press moved one sentence.
+# A failure prints every press: when it was sent, and the page and the play button as last seen before the next press.
 # The VM has no sound pack: each piece of text is shown for a moment instead of spoken, and the read goes on by itself. The text is ASCII on purpose (Windows PowerShell 5.1 reads a BOM-less file as ANSI).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
@@ -21,8 +21,8 @@ $ThirdPageText = 'Pop wanted to play too'
 $ModeNames = 'Picture only', 'Picture + text', 'Text only'
 $TextMode = 'Picture + text'   # the page's words are only in the UI tree in this mode
 $MaxLeftPresses = 8
-$MaxSetupPresses = 12
-$PipLastSentence = 5     # from 0: page 1 holds sentences 0 to 2, the Pip page 3 to 5
+$MaxSetupPresses = 4
+$PagesBack = 2           # from the Pop page (story page 3) to page 1
 $SlowSpacingMs = 1300
 $QuickSpacingMs = 300
 $KeyDownMs = 60
@@ -145,9 +145,9 @@ function Send-Key {
     [NativeKeys]::keybd_event($Key, 0, [NativeKeys]::KeyUp, [UIntPtr]::Zero)
 }
 
-function Test-PipPage {
+function Test-ThirdPage {
     $text = Get-PageText
-    return ($text -like "*$PipPageText*" -and $text -notlike "*$FirstPageText*")
+    return ($text -like "*$ThirdPageText*" -and $text -notlike "*$FirstPageText*" -and $text -notlike "*$PipPageText*")
 }
 
 function Suspend-Reading {
@@ -158,7 +158,7 @@ function Suspend-Reading {
 }
 
 function Step-UntilText {
-    # Paused: one key at a time until $Text shows. The next press waits for the app's own line and for the page to have had time to change, so the mark never goes further than wanted.
+    # Paused: one key at a time until $Text shows. The next press waits for the app's own line and for the page to have had time to change, so the book never goes further than wanted.
     param($Package, [byte] $Key, [string] $KeyName, [string] $Text)
     for ($press = 0; $press -lt $MaxSetupPresses; $press++) {
         if ((Get-PageText) -like "*$Text*") { return }
@@ -170,29 +170,27 @@ function Step-UntilText {
     throw "'$Text' did not show after $MaxSetupPresses $KeyName presses while paused; the page shows $(Format-Look (Get-Look))"
 }
 
-function Set-PausedOnPipPage {
-    # On to page 3 and one step back: the mark is then on the last sentence of the Pip page, wherever the read had got to.
+function Set-PausedOnThirdPage {
     param($Package)
     Open-Book $Package
     Suspend-Reading
     Step-UntilText $Package $VkRight 'Right' $ThirdPageText
-    Step-UntilText $Package $VkLeft 'Left' $PipPageText
-    Wait-Quick { Test-PipPage } 5 'the Pip page is not the only page in the UI tree'
+    Wait-Quick { Test-ThirdPage } 5 'the Pop page is not the only page in the UI tree'
 }
 
-function Set-ReadingOnPipPage {
+function Set-ReadingOnThirdPage {
     param($Package)
-    Set-PausedOnPipPage $Package
+    Set-PausedOnThirdPage $Package
     Send-Key $VkSpace
-    Wait-Quick { (Get-ReadingState) -eq 'reading' } 10 'the book did not start reading from the Pip page'
+    Wait-Quick { (Get-ReadingState) -eq 'reading' } 10 'the book did not start reading from the Pop page'
 }
 
-function Set-JustOpenedOnPipPage {
+function Set-JustOpenedOnThirdPage {
     param($Package)
     Open-Book $Package
     Wait-Quick { (Get-PageText) -like "*$FirstPageText*" } 20 'the book just opened does not show page 1'   # the page takes no arrow key before its words are up
-    for ($i = 0; $i -lt $PipLastSentence; $i++) { Send-Key $VkRight }
-    Wait-Quick { Test-PipPage } 10 'the quick Right presses did not get to the Pip page'
+    for ($i = 0; $i -lt $PagesBack; $i++) { Send-Key $VkRight }
+    Wait-Quick { Test-ThirdPage } 10 'the quick Right presses did not get to the Pop page'
 }
 
 function Watch-ForFirstPage {
@@ -248,6 +246,7 @@ function Get-CaseLine {
         $facts += if ($run.FirstState -and $run.FirstState -ne 'reading') { "; the first Left was sent while the play button showed '$($run.FirstState)'" }
                   else { "; the state was already 'reading' at the first Left, so the loading state was NOT tested here" }
     }
+    if ($run.Shown -and $Case.ExactPresses -and $run.Presses.Count -ne $Case.ExactPresses) { return "FAIL $($Case.Name): page 1 showed at press $($run.Presses.Count), not at press $($Case.ExactPresses): a press did not move exactly one page; $facts" }
     if ($run.Shown) { return "PASS $($Case.Name): page 1 showed $(Format-Seconds $run.TookMs) after the first press, at press $($run.Presses.Count); $facts" }
     $list = foreach ($press in $run.Presses) { "  press $($press.Number) at $(Format-Seconds $press.At): $(Format-Look $press.Look)" }
     return (@("FAIL $($Case.Name): page 1 never showed; $facts") + $list) -join [Environment]::NewLine
@@ -279,10 +278,10 @@ function Exit-Book {
 }
 
 $Cases = @(
-    @{ Name = 'reading, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; Enter = ${function:Set-ReadingOnPipPage} }
-    @{ Name = 'reading, presses 0.3 s apart'; SpacingMs = $QuickSpacingMs; Enter = ${function:Set-ReadingOnPipPage} }
-    @{ Name = 'paused, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; Enter = ${function:Set-PausedOnPipPage} }
-    @{ Name = 'just opened, presses 0.3 s apart, first Left while not yet reading'; SpacingMs = $QuickSpacingMs; EarlyFirst = $true; Enter = ${function:Set-JustOpenedOnPipPage} }
+    @{ Name = 'reading, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; Enter = ${function:Set-ReadingOnThirdPage} }
+    @{ Name = 'reading, presses 0.3 s apart'; SpacingMs = $QuickSpacingMs; Enter = ${function:Set-ReadingOnThirdPage} }
+    @{ Name = 'paused, presses 1.3 s apart'; SpacingMs = $SlowSpacingMs; ExactPresses = $PagesBack; Enter = ${function:Set-PausedOnThirdPage} }
+    @{ Name = 'just opened, presses 0.3 s apart, first Left while not yet reading'; SpacingMs = $QuickSpacingMs; EarlyFirst = $true; Enter = ${function:Set-JustOpenedOnThirdPage} }
 )
 
 Invoke-Check -ResultFile $ResultFile -Body {

@@ -1,11 +1,9 @@
 namespace DinoReader.Core;
 
 /// <summary>
-/// Slice 769 A7. While a story plays, a Left goes back one sentence and restarts the read there; the read then
-/// moves on one sentence before the next press, so presses a second or so apart only undid the read's own step
-/// and page 1 never showed. A Left pressed within <see cref="WindowMilliseconds"/> of the previous one steps back
-/// from where that previous Left landed. Pure: the time is passed in. The caller drops the memory with
-/// <see cref="Clear"/> (Next) and gives a <c>readToken</c> that changes whenever a read starts in any other way,
+/// Slice 769 A7, per page since Slice 814. While a story plays, a Left goes back one page and restarts the read there; a short page is read through before the next press, so presses a second or so
+/// apart only undid the read's own page turn and page 1 never showed. A Left pressed within <see cref="WindowMilliseconds"/> of the previous one steps back from the page that previous Left landed on.
+/// Pure: the time is passed in. The caller drops the memory with <see cref="Clear"/> (Next, a swipe) and gives a <c>readToken</c> that changes whenever a read starts in any other way,
 /// which also drops it.
 /// </summary>
 public sealed class LeftStepBack
@@ -17,24 +15,24 @@ public sealed class LeftStepBack
     private long _atMilliseconds;
     private int _readToken;
 
-    /// <summary>The sentence a Left steps back from: the previous landing when this press continues it, else the current sentence.</summary>
-    public int StartFrom(int currentSentence, long nowMilliseconds, bool playingOrLoading, int readToken)
+    /// <summary>The page a Left steps back from: the previous landing when this press continues it, else the page on screen.</summary>
+    public int StartFrom(int shownPage, long nowMilliseconds, bool playingOrLoading, int readToken)
     {
         bool continues = playingOrLoading && _landed >= 0 && readToken == _readToken
             && nowMilliseconds >= _atMilliseconds && nowMilliseconds - _atMilliseconds <= WindowMilliseconds;
         if (!continues)
         {
             Clear();
-            return currentSentence;
+            return shownPage;
         }
 
-        return currentSentence >= _landed ? _landed : currentSentence;
+        return shownPage >= _landed ? _landed : shownPage;
     }
 
-    /// <summary>Remember where a Left that restarted the read landed; <paramref name="readToken"/> is the token the read it starts will carry.</summary>
-    public void Landed(int targetSentence, long nowMilliseconds, int readToken)
+    /// <summary>Remember the page a Left that restarted the read landed on; <paramref name="readToken"/> is the token the read it starts will carry.</summary>
+    public void Landed(int targetPage, long nowMilliseconds, int readToken)
     {
-        _landed = targetSentence;
+        _landed = targetPage;
         _atMilliseconds = nowMilliseconds;
         _readToken = readToken;
     }

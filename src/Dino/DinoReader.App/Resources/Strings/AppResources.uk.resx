@@ -304,8 +304,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>Вибрано</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>Відтворити</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>Пауза</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>Попереднє речення</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>Наступне речення</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Попередня сторінка</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Наступна сторінка</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>Завантаження…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>Не вдалося прочитати цей текст</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>Під час читання щось пішло не так.</value></data>

@@ -279,8 +279,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>चुना हुआ</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>चलाएँ</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>रोकें</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>पिछला वाक्य</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>अगला वाक्य</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>पिछला पन्ना</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>अगला पन्ना</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>खुल रही है…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>यह लिखावट पढ़ी नहीं जा सकी</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>पढ़ते समय कुछ गड़बड़ हो गई।</value></data>

@@ -4,8 +4,8 @@ using Sirous.Reading.Application.Reading;
 namespace DinoReader;
 
 /// <summary>
-/// Slice 485: the narrator's title and ending lines as pieces of a read. The title clip plays before the first page only when the read starts from page 1 (over the cover page); the ending clip plays
-/// after the last story page, before the back cover. A read from the middle plays no title, and a line with no clip is skipped, so a book or language without the clips reads as it always did. The two
+/// Slice 485: the narrator's title and ending lines as pieces of a read. The title clip plays before the first page only when the read starts from page 1 (over the front cover, or page 1 of a book without one); the ending clip plays
+/// after the last story page, over the back cover (Slice 814). A read from the middle plays no title, and a line with no clip is skipped, so a book or language without the clips reads as it always did. The two
 /// lines sit outside the story's text (before its first character and after its last) so no highlight, take or recorded page ever claims them. Plain .NET, so the order is unit-tested.
 /// </summary>
 public static class SpokenTitleAndEnding

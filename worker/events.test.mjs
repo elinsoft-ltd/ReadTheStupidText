@@ -552,6 +552,25 @@ test("Dino takes the title and ending counts about a book, with closed two-part 
   assert.equal(parseEvent({ ...shelfEvent, name: "spoken_line", detail: "title:family", book: "none", source: "none" }), null);
 });
 
+test("Dino takes the cover, ending and read-again counts about a book, with closed details (Slice 814)", () => {
+  const allowed = {
+    cover_shown: ["title", "silent"],
+    cover_left: ["itself", "next", "swipe", "closed"],
+    back_cover_shown: ["itself", "next", "swipe"],
+    ending_done: ["whole", "left"],
+    read_again: [""],
+  };
+  for (const [name, details] of Object.entries(allowed)) {
+    for (const detail of details) {
+      assert.notEqual(parseEvent({ ...shelfEvent, name, detail }), null, `${name} ${detail}`);
+      assert.equal(parseEvent({ ...shelfEvent, name, detail, book: "none", source: "none" }), null, `${name} about no book`);
+    }
+    assert.equal(parseEvent({ ...shelfEvent, name, detail: "previous" }), null, name);
+  }
+  assert.equal(parseEvent({ ...shelfEvent, name: "back_cover_shown", detail: "closed" }), null);
+  assert.equal(parseEvent({ ...shelfEvent, name: "cover_shown", detail: "" }), null);
+});
+
 test("Dino takes the story-language counts with closed details (Slice 173)", () => {
   const noBook = { ...shelfEvent, book: "none", source: "none", language: "fa" };
   assert.notEqual(parseEvent({ ...noBook, name: "story_languages_set", detail: "2:settings" }), null);
