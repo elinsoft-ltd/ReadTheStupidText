@@ -339,8 +339,12 @@ internal sealed partial class CornerTabs : Grid
 	private double DrawnTipBottom() => (_tip!.Parent as View)?.Y + _tip.Y + _tip.Height ?? 0;
 
 	[System.Diagnostics.Conditional("DEBUG")]
-	private void LogTip(bool shown) =>
+	private void LogTip(bool shown)
+	{
+#if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Rail] tip height={_tip!.Height:0.#} bottom={DrawnTipBottom():0.#} rail={Height:0.#} shown={shown}");
+#endif
+	}
 
 	// The tip got its native side. During a build nothing is measured: the build's own Restyle asks when it is done. A replaced build's tip asks nothing.
 	private void AskTipFitOnceBuilt(Label tip)

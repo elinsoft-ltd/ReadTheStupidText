@@ -34,5 +34,6 @@ resume: part A stopped on 2027-01-02 after three cloud fix batches (PR #3087, he
 
 - [ ] **B1.** At 225% text size on Windows the gate, with every way to unlock that Slice 826 part D shows, is whole: nothing clipped, what does not fit scrolls.
 - [ ] **B2.** On a tall window the gate card is only as tall as its content.
+- [ ] **B3.** Android phone at font scale 2.0: the bottom bar's "Settings" and "Locked" do not touch (seen on the part A build, 2027-01-02); it does not hold part A's merge.
 
 **Verification:** Windows VM at 225% and 100% (shelf, gate); Android tablet emulator upright, and a phone at the largest text size.
