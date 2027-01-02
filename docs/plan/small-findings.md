@@ -6,6 +6,16 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 838: Dino: small faults people see in the app
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:342 the new Sonos sentence also shows above "See plans" and "Try again", not only above Connect (reviews/838-high.md #3)
+- src/Dino/DinoReader.App/Resources/Strings/Features/SonosPlus.ro.resx:10 `SonosPlus_DaysLeft` has two colons (reviews/838-high.md #6)
+- src/Dino/DinoReader.App/Resources/Strings/Features/SonosPlus.pl.resx:18 the Polish and Japanese `SonosPlus_OwnSonos` sentences are clumsy (reviews/838-high.md #6)
+- src/Dino/DinoReader.App/StagedBookUpdates.cs:80 a held-open `.failed` marker makes the bare delete throw out of `Stage` (reviews/838-medium.md #1)
+- tests/Dino/DinoReader.Tests/LocalizedUiCountWordsTests.cs:32 the named `FeatureSets` list skips a new feature set, and `File.Exists` hides a misspelled name (reviews/838-medium.md #2)
+- tests/Dino/DinoReader.Tests/SmallFaultsSourceTests.cs:76 the Sonos sentence test lists the 21 language codes itself, so a new language is not caught (reviews/838-medium.md #3)
+- tests/Dino/DinoReader.Tests/SmallFaultsSourceTests.cs:45 the `Stage` source slice is cut at a literal comment, so rewording it fails the test unclearly (reviews/838-medium.md #4)
+- tests/Dino/DinoReader.Tests/LocalizedUiLatinStartTests.cs:14 the test that nothing reads the unused `Language_Subtitle` was dropped for a hand check (reviews/838-medium.md #5)
+
 ### Slice 830: Dino: large system text and tall windows keep every word and button in view
 - src/Dino/DinoReader.App/CornerTabs.cs:123 the Slice 704e comment sits above `RefitLabels`, not the method it describes (reviews/s830a-medium.md #1)
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1095 Resumed and Activated both fire, so two quick events queue two passes (reviews/s830a-medium.md #2)
