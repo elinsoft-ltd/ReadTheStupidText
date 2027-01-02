@@ -39,7 +39,7 @@ public class SettingsRateRowTests
     {
         string host = Read("RateReminder", "RateReminderHost.cs");
         int start = host.IndexOf("public static async Task OpenFromSettingsAsync()", StringComparison.Ordinal);
-        string method = host[start..host.IndexOf("#if DEBUG", start, StringComparison.Ordinal)];
+        string method = host[start..host.IndexOf("Debug hook: make the next unlock", start, StringComparison.Ordinal)];
 
         int stop = method.IndexOf("Schedule.OnRate();", StringComparison.Ordinal);
         int guard = method.IndexOf("VisitGuard.WhileAsync", StringComparison.Ordinal);
