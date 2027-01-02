@@ -220,6 +220,12 @@ onFlowComplete:
       DEFAULT: sum
       CODE: clear
 # The ways stay saved (the sum only), so the page after the update is not due, with no test switch needed.
+# The hook saves in the background after it answers: give it time before the app is killed (a wait for an element that never shows).
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSaveNeverShown
+    timeout: 3000
+    optional: true
 - runFlow:
     file: helpers/restart-locked.yaml
 - runFlow:
