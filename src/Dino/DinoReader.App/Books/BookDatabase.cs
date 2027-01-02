@@ -150,6 +150,23 @@ public sealed class BookDatabase
     public void MarkFileHeld(string bookId, BookFileKind kind, string language, DateTimeOffset serverModified) =>
         Run(connection => connection.Execute("UPDATE book_file SET phone_modified = ? WHERE book_id = ? AND kind = ? AND language = ?", serverModified.UtcTicks, bookId, (int)kind, language));
 
+    /// <summary>
+    /// Slice 789 part D4: marks the files the phone already holds, found by the one comparison with the old list, in one transaction: the date of the copy becomes the date the list gave, and the file keeps
+    /// the version the phone holds (for the book file, the book's too), so nothing that is current is fetched again.
+    /// </summary>
+    public void MarkHeldAs(IReadOnlyList<LegacyMark> marks) =>
+        RunVoid(connection => connection.RunInTransaction(() =>
+        {
+            foreach (LegacyMark mark in marks)
+            {
+                connection.Execute("UPDATE book_file SET phone_modified = server_modified, version = ? WHERE book_id = ? AND kind = ? AND language = ?", mark.Version, mark.BookId, (int)mark.Kind, mark.Language);
+                if (mark.Kind == BookFileKind.Book)
+                {
+                    connection.Execute("UPDATE book SET version = ? WHERE id = ?", mark.Version, mark.BookId);
+                }
+            }
+        }));
+
     /// <summary>The query plan's text for <paramref name="sql"/>, one line per step (for the tests of the indexes).</summary>
     internal IReadOnlyList<string> Explain(string sql, params object[] args) =>
         Run(connection => connection.Query<PlanEntity>("EXPLAIN QUERY PLAN " + sql, args).Select(p => p.Detail).ToList());

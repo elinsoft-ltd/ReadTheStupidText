@@ -568,8 +568,9 @@ public sealed class BookListTests : IDisposable
         Assert.All(readers.Skip(2), file => Assert.DoesNotContain("BookDatabase", SourceText.Read(App + file), StringComparison.Ordinal)); // only the client's one owner of the list opens the database
 
         string list = SourceText.Read(App + "Books/BookList.cs");
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(list, @"_database\.ReadAll\(\)"));
-        Assert.Contains("_database.ReadAll()", SourceText.BodyOf(list, "Store")); // the write compares every column; no reader does
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Count(list, @"_database\.ReadAll\(\)")); // Slice 789 part D: the two writes compare every column (Store; WriteRead, before and after); no reader does
+        Assert.Contains("_database.ReadAll()", SourceText.BodyOf(list, "Store"));
+        Assert.Contains("_database.ReadAll()", SourceText.BodyOf(list, "WriteRead"));
         Assert.DoesNotContain("SELECT *", SourceText.Read(App + "Books/BookDatabase.cs"));
     }
 
@@ -731,9 +732,9 @@ public sealed class BookListTests : IDisposable
         string client = SourceText.Read("src/Dino/DinoReader.App/StoreClient.cs");
         string ask = SourceText.BodyOf(client, "AskListAsync");
 
-        string fromServer = ask[ask.IndexOf("SendResendingAsync(", StringComparison.Ordinal)..]; // after the fixture's branch, which sets the flag for its own list
+        string fromServer = ask[ask.IndexOf("await Sync.ReadAsync(", StringComparison.Ordinal)..]; // after the fixture's branch, which sets the flag for its own list (Slice 789 part D: the read of the books API)
 
-        int replaced = fromServer.IndexOf("await _books.ReplaceAsync(", StringComparison.Ordinal);
+        int replaced = fromServer.IndexOf("await _books.GetAsync()", StringComparison.Ordinal); // the list in view after the read
         int flagged = fromServer.IndexOf("_liveListingRead = true;", StringComparison.Ordinal); // the first place the server's branch sets it
 
         Assert.True(replaced > 0 && flagged > replaced, "a reader that sees LiveListingRead must find the live books in view (review s789c-high #1)");

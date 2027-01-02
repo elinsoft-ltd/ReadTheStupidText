@@ -68,7 +68,12 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	// Slice 789 C2: the store's list lives in the book database and BookList is its one owner on the phone. The synchronous asks below are served from the few columns it keeps in memory (read back off the UI
 	// thread, replaced only by a read back after a write); a page that can wait asks the database for the columns it shows (ShopAsync, DetailsAsync).
-	private readonly BookList _books = CreateBookList(fallbacks ?? NoFallbackSink.Instance);
+	private readonly (BookDatabase Database, BookList List) _store = CreateStore(fallbacks ?? NoFallbackSink.Instance);
+	private BookListSync? _sync; // Slice 789 part D1: the one read of the list, from the books API, shared by every caller
+
+	private BookList _books => _store.List;
+
+	private BookListSync Sync => LazyInitializer.EnsureInitialized(ref _sync, () => CreateListSync(_store.Database))!;
 	private readonly FirstLayoutGate _firstLayout = new(); // Slice 775 C1d: the start's background readers wait (at most FirstLayoutGate.DefaultWait) for the first page's first layout
 	private volatile bool _liveListingRead; // this launch has read the store's list (or the Debug test store's)
 
@@ -110,7 +115,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		}
 
 		ShopList read = await _books.ShopAsync();
-		return read.Items.Count > 0 ? read : new ShopList(answered, answered);
+		DateTimeOffset now = DateTimeOffset.UtcNow; // only for the "New" rule (the three newest, or added within 30 days); never for a read of the list
+		return read.Items.Count > 0 ? new ShopList(BookListPlan.WithNew(read.Items, now), BookListPlan.WithNew(read.Texts, now)) : new ShopList(answered, answered);
 	}
 
 	/// <summary>Slice 789 C2: what a book's page shows beyond its card, or null when the list has no such book.</summary>
@@ -179,8 +185,14 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	// Slice 789 C1 to C4: the book list's one owner. The database file is in the app's data folder; the two old files beside it are moved into it once and deleted (BookList). A database that fails is counted as a
 	// store fallback (the list of the server is then held in memory only, so the shop still works) and never stops the app from opening or the family's own books from being read.
-	private static BookList CreateBookList(IFallbackSink sink) =>
-		new(new BookDatabase(Path.Combine(FileSystem.AppDataDirectory, BookDatabaseFile)),
+	private static (BookDatabase Database, BookList List) CreateStore(IFallbackSink sink)
+	{
+		var database = new BookDatabase(Path.Combine(FileSystem.AppDataDirectory, BookDatabaseFile));
+		return (database, CreateBookList(database, sink));
+	}
+
+	private static BookList CreateBookList(BookDatabase database, IFallbackSink sink) =>
+		new(database,
 			Path.Combine(FileSystem.AppDataDirectory, LegacyListingFile), Path.Combine(FileSystem.AppDataDirectory, LegacyShelfIndexFile),
 			new BookListHooks(ex => ReportBookDatabaseFailed(sink, ex), () => sink.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, SavedListFailed), LogBookList));
 
@@ -317,7 +329,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	// An update is of a copy that is on the shelf by definition.
 	private string? HoldKeptForUpdate(string downloadUrl)
 	{
-		if (!Uri.TryCreate(new Uri("https://store.invalid"), downloadUrl, out Uri? uri) || StoreFileProof.BookIdOf(uri) is not { } id)
+		if (!Uri.TryCreate(new Uri("https://store.invalid"), downloadUrl, out Uri? uri) || (StoreFileProof.BookIdOf(uri) ?? StoreFileProof.BooksApiBookIdOf(uri)) is not { } id)
 		{
 			return null;
 		}
@@ -518,20 +530,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 #endif
 		try
 		{
-			using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-			timeout.CancelAfter(ListTimeout);
-			using GuardedResponse response = await SendResendingAsync(withProof => RequestFor(ListPath, withProof), timeout.Token, ListHttp);
-			response.Message.EnsureSuccessStatusCode();
-			string json = await ReadCappedTextAsync(response, timeout.Token);
-			IReadOnlyList<StoreItem> parsed = ParseListing(json, out int skipped, out int languagesCut);
-			if (skipped > 0 || languagesCut > 0)
-			{
-				Fallbacks.ReportStore(FallbackArea.Store, FallbackReason.StoreFailed, new StoreCallFacts(StoreCallSource.OurServer, StoreCallSite.BookList, (int)response.Message.StatusCode, ElapsedMs: MillisecondsSince(asked), Network: UsageCounter.NetworkKind())); // Slice 275: the listing lost books the server sent (malformed entries); Slice 717 B1: or languages past a limit; the rest is shown
-			}
-
-			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
-			await _books.ReplaceAsync(readable, json.Length); // Slice 789 C3: one transaction; an empty or over-the-cap answer never replaces the last good list, a book the server no longer lists leaves the database
-			_liveListingRead = true; // after ReplaceAsync, so a list that was taken is in view before the flag says so; a refused (empty) answer sets it too, and then the old list is what is in view
+			// Slice 789 part D1: one read at a time, shared by every caller (BookListSync): the first time every page, later only the changes; one transaction, so an empty, unreadable or half answer leaves the
+			// list the phone holds. The caller's token only ends its own wait.
+			await Sync.ReadAsync(cancel);
+			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(BookListPlan.WithNew(await _books.GetAsync(), DateTimeOffset.UtcNow)); // "New" is worked out here by the server's rule, never stored
+			_liveListingRead = true; // after the read, so the list that was taken is in view before the flag says so
 
 			await ReadPurchasesAsync(readable, cancel);
 			return new StoreListing(StoreLoadStatus.Ok, readable);
@@ -548,7 +551,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static string CoverFolderPath => Path.Combine(FileSystem.CacheDirectory, CoverFolder);
 
-	private static string CoverPathOf(StoreItem item) => Path.Combine(CoverFolderPath, $"{item.Id}-v{item.Version}{CoverExtension}");
+	// Slice 789 part D2: a cover is kept under its date (the list's address carries it), so a cover whose date differs is fetched and one whose date does not is never fetched again.
+	private static string CoverPathOf(StoreItem item) => Path.Combine(CoverFolderPath, $"{item.Id}-{BookListPlan.CoverKey(item.CoverUrl, item.Version)}{CoverExtension}");
 
 	/// <summary>The local file of the story's cover, downloaded once per version; null when it has none or cannot be fetched.</summary>
 	public async Task<string?> CoverPathAsync(StoreItem item, CancellationToken cancel)
@@ -1324,7 +1328,15 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			Write = WriteLocalAsync,
 			Tally = resume.Tally,
 		};
-		return ResumeRetry.RunAsync(() => ResumableDownload.FetchAsync(fetch, cancel), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, resume.Tally, cancel);
+		return ResumeRetry.RunAsync(() => FetchPartAsync(url, part, fetch, cancel), ex => ResumeRetry.IsDrop(ex, cancel.IsCancellationRequested), Task.Delay, BackOnline.WaitAsync, resume.Tally, cancel);
+	}
+
+	// Slice 789 part D3: every try first makes sure the part on disk belongs to the file the address leads to now, so a file that changed while the download was paused is fetched whole, never joined.
+	private static async Task FetchPartAsync(string url, string part, ResumeFetch fetch, CancellationToken cancel)
+	{
+		await AlignPartAsync(url, part, cancel);
+		await ResumableDownload.FetchAsync(fetch, cancel);
+		ForgetPartSource(part);
 	}
 
 	private static HttpRequestMessage DecoratedRequest(string url, Action<HttpRequestMessage> decorate, bool withProof = true)
@@ -1424,14 +1436,14 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	{
 		HttpClient http = client ?? Http; // Slice 789 part E: only the list call passes the compressed client
 		TimeSpan headerWait = StallGuardedRead.HeaderTimeout(StallTimeout);
-		GuardedResponse first = await StallGuardedRead.SendAsync(http, () => create(true), headerWait, cancel);
+		GuardedResponse first = await SendFollowingAsync(http, () => create(true), true, headerWait, cancel); // Slice 789 part D: a books address is followed to its story route in our own code
 		if (!ShouldResend(first, cancel))
 		{
 			return first;
 		}
 
 		first.Dispose();
-		return await StallGuardedRead.SendAsync(http, () => create(false), headerWait, cancel);
+		return await SendFollowingAsync(http, () => create(false), false, headerWait, cancel);
 	}
 
 	private static bool ShouldResend(GuardedResponse response, CancellationToken cancel) =>
@@ -1442,6 +1454,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	private static HttpRequestMessage RequestFor(string path, bool withProof = true)
 	{
 		Uri uri = Resolve(path);
+		if (IsBooksUri(uri))
+		{
+			return BooksRequestFor(uri); // Slice 789 part D: no proof to a books address; the story address it redirects to gets it (SendFollowingAsync)
+		}
+
 		var request = new HttpRequestMessage(HttpMethod.Get, uri);
 		Label.Apply(request); // Resolve above accepted only our own host; Apply checks it again
 		KeptFreeBooks.FileHeaders headers = KeptFreeBooks.RequestHeaders(KeptFreeFor(uri), ProofFor(uri), withProof);
@@ -1543,7 +1560,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	{
 		var uri = new Uri(new Uri(BaseAddress), path);
 		bool ownHost = uri.Host == new Uri(BaseAddress).Host && uri.Scheme == Uri.UriSchemeHttps;
-		bool ownPath = uri.AbsolutePath == ListPath || uri.AbsolutePath.StartsWith(StoryPathPrefix, StringComparison.Ordinal);
+		bool ownPath = uri.AbsolutePath == ListPath || uri.AbsolutePath.StartsWith(StoryPathPrefix, StringComparison.Ordinal) || IsBooksUri(uri); // Slice 789 part D: the books API, of the same host
 		return ownHost && ownPath ? uri : throw new HttpRequestException("The address is not one of the store's.");
 	}
 
@@ -1577,7 +1594,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	{
 		try
 		{
-			foreach (string old in Directory.EnumerateFiles(Path.GetDirectoryName(keep)!, $"{id}-v*{CoverExtension}"))
+			foreach (string old in Directory.EnumerateFiles(Path.GetDirectoryName(keep)!, $"{id}-*{CoverExtension}")) // the old name (-v<version>) and the date's (-d<date>)
 			{
 				if (!string.Equals(old, keep, StringComparison.Ordinal))
 				{
@@ -1623,7 +1640,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		ex is HttpRequestException or TimeoutException or OperationCanceledException or IOException { InnerException: System.Net.Sockets.SocketException };
 
 	private static bool IsNetworkFailure(Exception ex) =>
-		ex is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException or StoreListFormatException;
+		ex is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException or StoreListFormatException
+			or FormatException or InvalidDataException; // Slice 789 part D: a books answer that is no list, a half or empty one, a read that could not be written: the list the phone holds stays
 
 	// Slice 453: only the live listing's own parse failure is marked, so the page can tell it from a local read that threw JsonException.
 	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped, out int languagesCut)

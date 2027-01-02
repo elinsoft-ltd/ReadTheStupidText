@@ -143,6 +143,67 @@ public sealed class BookList
         return change;
     }
 
+    /// <summary>
+    /// Slice 789 part D1: puts one read of the books API in the database in one transaction (the changed books, the removed ones, the places and the state) and replaces the view with what the database then
+    /// holds. An exception of the database is thrown to the caller, who counts the read as failed; the old list stays. Returns which books changed, and tells the screens (<see cref="Changed"/>).
+    /// </summary>
+    public async Task<ListChange> ApplyAsync(BookListWrite write, Action? afterWrite = null)
+    {
+        await Begin().ConfigureAwait(false); // the old file is moved first, so the read's rows replace the moved ones
+        await _writes.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            ListChange change = await Task.Run(() => WriteReadOrHold(write, afterWrite)).ConfigureAwait(false);
+            if (!change.IsEmpty)
+            {
+                Changed?.Invoke(change);
+            }
+
+            return change;
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+
+    // A whole read whose database failed is held in memory only (the shop still works, as for the list of /api/stories before); a changes-only read cannot be held, so it fails and the next read tries again.
+    private ListChange WriteReadOrHold(BookListWrite write, Action? afterWrite)
+    {
+        try
+        {
+            return WriteRead(write, afterWrite);
+        }
+        catch (Exception ex) when (write.ReplaceAll)
+        {
+            // no-fallback: the owner's DatabaseFailed hook reports it; the whole list the server gave is held in memory and the next read from the server tries the database again
+            _hooks.DatabaseFailed(ex);
+            IReadOnlyList<StoreItem> before = (_current ?? Empty).Items;
+            IReadOnlyList<StoreItem> items = [.. write.Books.Select(BookItemMap.ToItem)];
+            _current = Of(items, SourceKind.Held);
+            _hooks.Log($"[StoreList] source=live held books={items.Count}");
+            return BookItemMap.DiffItems(before, items);
+        }
+    }
+
+    // afterWrite (the marks of the copies the phone holds, part D4) runs after the rows are in and before the view changes, so no screen or updater sees a book with a date and no mark.
+    private ListChange WriteRead(BookListWrite write, Action? afterWrite)
+    {
+        var clock = Stopwatch.StartNew();
+        IReadOnlyList<BookRow> before = _database.ReadAll();
+        if (!_database.Write(write))
+        {
+            throw new IOException("The books read was not written.");
+        }
+
+        afterWrite?.Invoke();
+        IReadOnlyList<BookRow> after = _database.ReadAll();
+        ListChange change = BookItemMap.Diff(before, after);
+        _current = FromRows(_database.ReadKnown());
+        _hooks.Log($"[BookDatabase] read write rows={write.Books.Count} changed={change.ChangedIds.Count} removed={change.RemovedIds.Count} ms={clock.ElapsedMilliseconds}");
+        return change;
+    }
+
     private async Task<ListChange> InTurnAsync(IReadOnlyList<StoreItem> items)
     {
         await _writes.WaitAsync().ConfigureAwait(false);
