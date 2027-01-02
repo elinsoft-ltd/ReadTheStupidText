@@ -171,7 +171,32 @@ internal sealed partial class CornerTabs : Grid
 		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
 		label.FontSize = full; // measured at full size each time, so a wider rail grows it back
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		label.FontSize = LabelFit.SizeFor(full, LabelFit.RailNeed(natural, label.Text, RailLabelLines), room);
+		double word = LongestWordWidth(label, full);
+		room = FitRailHint(i, label, room, full, word);
+		label.FontSize = LabelFit.RailSize(full, natural, word, RailLabelLines, room); // Slice 821 F1: the longest word stays whole, even below the usual floor
+	}
+
+	// Slice 821 F1: the width of the label's longest word at the given size (a word never splits, so the column must hold it).
+	private static double LongestWordWidth(Label label, double size)
+	{
+		string longest = (label.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).OrderByDescending(w => w.Length).FirstOrDefault() ?? "";
+		var probe = new Label { Text = longest, FontSize = size, FontAttributes = label.FontAttributes, FontFamily = label.FontFamily, LineBreakMode = LineBreakMode.NoWrap };
+		return longest.Length == 0 ? 0 : probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+	}
+
+	// Slice 821 F1: the "Ctrl+N" hint is drawn only when the longest word still fits beside it; else the hint goes (its tooltip stays) and the word gets the room. Returns the room the word has.
+	private double FitRailHint(int i, Label label, double room, double full, double word)
+	{
+		Label? hint = i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
+		if (hint is null)
+		{
+			return room;
+		}
+
+		double hintRoom = hint.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + _sizes.TabIconGap;
+		double withHint = hint.IsVisible ? room : room - hintRoom;
+		hint.IsVisible = LabelFit.RailShowsHint(full, word, withHint);
+		return hint.IsVisible ? withHint : withHint + hintRoom;
 	}
 
 	// Review 1 #2: the label's own width is known only after its arrangement, so the fit also runs when the label's width changes (once per width, so the font change cannot loop).
@@ -557,7 +582,8 @@ internal sealed partial class CornerTabs : Grid
 		row.Add(_hits[LockIndex], 0);
 		SetColumnSpan((BindableObject)_hits[LockIndex], 3);
 		root.Content = row;
-		root.HeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);
+		root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight); // Slice 821 F2: the row grows with its words
+		root.HeightRequest = -1;
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)

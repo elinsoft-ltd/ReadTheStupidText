@@ -31,6 +31,28 @@ public class CornerTabsLabelFitTests
     }
 
     [Fact]
+    public void A_side_menu_word_wider_than_its_room_shrinks_below_the_usual_floor_so_it_stays_whole()
+    {
+        Assert.Equal(12, LabelFit.RailSize(12, natural: 60, wordWidth: 60, lines: 2, room: 80)); // fits: full size
+        double tiny = LabelFit.RailSize(16, natural: 200, wordWidth: 200, lines: 2, room: 76); // the 0.75 floor leaves the word 150 wide: too wide
+        Assert.True(tiny < 12 && tiny >= 8, tiny.ToString()); // below the usual floor, never below half
+        Assert.Equal(16, LabelFit.RailSize(16, natural: 0, wordWidth: 0, lines: 2, room: 76)); // nothing measured yet
+    }
+
+    [Fact]
+    public void The_key_hint_is_drawn_only_while_the_longest_word_fits_beside_it()
+    {
+        Assert.True(LabelFit.RailShowsHint(16, wordWidth: 100, roomWithHint: 120)); // 75 fits in 120
+        Assert.False(LabelFit.RailShowsHint(16, wordWidth: 100, roomWithHint: 70)); // 75 does not fit in 70
+        Assert.True(LabelFit.RailShowsHint(16, wordWidth: 0, roomWithHint: 0)); // nothing measured
+    }
+
+    [Theory]
+    [InlineData("root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);")]
+    [InlineData("row.Children[2] as Label")]
+    public void The_lock_row_grows_with_its_words_and_the_hint_gives_way(string text) => Assert.Contains(text, Source()); // Slice 821 F1, F2
+
+    [Fact]
     public void A_label_that_fits_keeps_its_full_size()
     {
         Assert.Equal(12, LabelFit.SizeFor(12, natural: 60, room: 60));
