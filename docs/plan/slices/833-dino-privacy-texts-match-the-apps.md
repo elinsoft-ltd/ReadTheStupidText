@@ -27,3 +27,7 @@
 - **Item 4:** the texts already list the claim hash and both replaced hashes. Only the replaced code has a stored time (`prev_token_at`); the replaced proof key has none. The one change: "(and of the code Sonos has just replaced, which still plays for one hour)" becomes "(and, after a refresh, of the code Sonos has just replaced, which still plays for one hour, with the time it was replaced)".
 - **Item 7:** "(the lock, the store, the settings, the playlists, the end of a preview, or elsewhere)" stands in `PRIVACY.md` too and changes there as well. The app only sends `lock` and `other` (`GrownUpGate.RequestAsync` callers).
 - The newest words of PR #3083 (Sonos) stay. The elinsoft-site page (`src/pages/dino/privacy.astro`) is changed on the PC, not in a cloud run.
+
+**Built (2027-01-02):** items 1 to 7 in one cloud run (PR #3090), two `medium` reviews, and the same words in elinsoft-site. Changed from the items after the review: item 6 drops "and roughly when you saved them" for Alexa (`alexa_favourites` holds no time); the new request-record sentence says "book-reading format number" and "for some requests, the language asked for".
+
+**Small findings, not fixed** (`s833-site-medium.md`): a family with only the Alexa weekly-reminder row has no detail to name in a deletion request; the "Today it counts" list names no `paperback_shown` or `paperback_opened` count (older than this slice, all three texts); builds up to dino-v1.152.10 still send `preview_end` from the gate, which "or elsewhere" covers only loosely.
