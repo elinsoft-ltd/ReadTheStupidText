@@ -40,8 +40,10 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 - After batch 5, the Android and Windows Release builds compile.
 
 **B. The grown-ups' gate**
-**Touches, part B:** `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: gate layout tests) (over 20 lines)
+**Touches, part B:** `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.Ways.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.Keys.cs` (under 20 lines), `src/Dino/DinoReader.App/Lock/LockWayViews.cs` (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeEnterView.cs` (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (over 20 lines), `src/Dino/DinoReader.Core/OnboardingLayout.cs` (over 20 lines), `src/Dino/DinoReader.Core/GateLayout.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: gate layout tests) (over 20 lines)
 **Waits for:** none
+
+Built together with Slice 836 on top of Slice 826 part D's branch (2027-01-02), merged after PR #3080.
 
 - [ ] **B1.** At 225% text size on Windows the gate, with every way to unlock that Slice 826 part D shows, is whole: nothing clipped, what does not fit scrolls.
 - [ ] **B2.** On a tall window the gate card is only as tall as its content.
