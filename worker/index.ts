@@ -42,7 +42,7 @@ import type { TestSource } from "./entitlements/purchase-test";
 import type { EntitlementEnv } from "./entitlements/types";
 import { handleBookLink, isBookLinkPath } from "./book-links";
 import { CAMPAIGN_HOST, handleCampaignLink } from "./campaign-links";
-import { FILES_HOST, handleFilesProbe } from "./files-probe";
+import { FILES_HOST, handleFilesGate } from "./files-gate";
 import { LEGACY_REDIRECT_STATUS, legacyHostRedirect } from "./legacy-host-redirect.mjs";
 import { handleSonos, isSonosPath } from "./sonos";
 import { handleSonosReporting, isSonosReportingPath } from "./sonos-reporting";
@@ -281,8 +281,8 @@ function timingPlanFor(request: Request): RowPlan | null {
 
 export default {
   async fetch(request: Request, env: Env & StatsEnv & NinjalogEnv & ProofSealEnv & BookSyncEnv, ctx: ExecutionContext): Promise<Response> {
-    // Slice 806a: the files.elinsoft.co.uk route probe, answered by host before every other rule (no security headers, no timing, never counted).
-    if (new URL(request.url).hostname === FILES_HOST) return handleFilesProbe(request);
+    // Slice 806 B1: files.elinsoft.co.uk (the public bucket) is answered by host before every other rule, only for a listed free book (no security headers, no timing, never counted).
+    if (new URL(request.url).hostname === FILES_HOST) return handleFilesGate(request, env);
     const timing: RequestTiming = {};
     const serve = async (): Promise<Response> => withSecurityHeaders(await serveAsset(request, env, ctx, timing));
     const options = timerFor(env);

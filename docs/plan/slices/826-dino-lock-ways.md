@@ -1,13 +1,13 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*Planned (2027-01-01); the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part C merged as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; parts A, B and D to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
 **Priority:** 7 (owner, 2027-01-02: "these work are priority 7"); set in the night's `night-priorities.json`.
 
-**Starts after:** part A: Slice 819. Part D: Slice 818, Slice 819, Slice 825. Part A's Windows Hello box takes the window's focus away, which is the crash Slice 819 fixes, and both change `tools/desktop-vm/checks/dino-gate.ps1`. Part D changes the gate page after Slice 818's Persian Enter key, and keeps the hold-ring ids that Slice 825's scripts press.
+**Starts after:** part A: Slice 819. Part D: Slice 819. Part A's Windows Hello box takes the window's focus away, which is the crash Slice 819 fixes, and both change `tools/desktop-vm/checks/dino-gate.ps1`. Part D changes the gate page on top of Slice 818's Persian Enter key (merged, #3029), and keeps the hold-ring ids that Slice 825's scripts press (merged, #3036).
 
 **Untried:** the phone's own box on each system, none of which the repo has run before: (1) Android BiometricPrompt on API 28 and 29, where Google's reference says "`DEVICE_CREDENTIAL` alone is unsupported prior to API 30, and `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` is unsupported on API 28-29", so the phone's own code there needs the older `KeyguardManager.createConfirmDeviceCredentialIntent` screen (deprecated in API 29) or `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` (not listed as unsupported, not confirmed); (2) whether each system's box (BiometricPrompt, the old Android screen-lock screen, Face ID, the iPhone code sheet, Windows Hello) raises the window events that lock Dino again (`LockVisit`); (3) telling "a face or finger was added or changed": Android Keystore key with `setInvalidatedByBiometricEnrollment` (needs a strong biometric), iOS `evaluatedPolicyDomainState` (deprecated in iOS 18) and `domainState`; (4) iOS `LAError` codes for cancel, lockout and no code set, and the simulator's Face ID menu (Apple's pages could not be read on 2027-01-01); (5) Windows `UserConsentVerifierInterop.RequestVerificationForWindowAsync` in the packaged app; (6) the iOS Keychain outliving an uninstall (Microsoft's SecureStorage page: "uninstalling an iOS app does not remove its Keychain entries").
 
@@ -149,13 +149,46 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 *Batch 3 (cloud, fixes from the PC run):* the Android compile errors are fixed (`PasscodePad.cs` null `Shadow`, the `paramref` in `PasscodeMakePage.cs`); Windows opens the page through `passcode.request` (`FullShelfRequest.cs`, hooks compiled in test-book packages, `tools/desktop-vm/checks/dino-passcode.ps1`); iOS has `.maestro/dino/passcode-make.yaml` (runs on Android too). Batch 3 resend: the two pictures `826-passcode-ios-en` and `826-passcode-ios-fa` are now listed in `tools/emulator/screenshot-frames.json` (done; no shot line is held by PR 3040 any more) (frame PassMake); `lint-flows.ps1` on `passcode-make.yaml` reports 0 findings. Small review findings (not fixed): both shots point at the English PassMake frame (the Farsi one is right-to-left and neither shows the setup step bar); the names say "ios" though the flow also runs on Android; the `mock` text differs in form from neighbouring rows. Not yet verified: the VM check and both flows have not run anywhere.
 
 **C. One of our pages per unlock**
-**Touches, part C:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateCardLifecycle.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UnlockQueueTests.cs` (new), `tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs`, `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.claude/test-map.json` (generated)
+
+*Built 2027-01-02, merged as PR #3057 (e6f8fea); not yet fully verified (see below).*
+
+**Touches, part C:** `src/Dino/DinoReader.Core/NewBooksPush.cs` (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UnlockQueueHost.cs` (new) (under 20 lines), `src/Dino/DinoReader.App/GrownUpMode.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs` (new), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (over 20 lines), `src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs` (under 20 lines), `src/Dino/DinoReader.App/RateReminder/RateCardLifecycle.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/NewBooksPushTests.cs`, `tests/Dino/DinoReader.Tests/UnlockQueueTests.cs` (new), `tests/Dino/DinoReader.Tests/RateReminder/RateCardLifecycleTests.cs`, `.maestro/dino/ios-notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-unlock.yaml` (under 20 lines), `.maestro/dino/notify-ask-blocked-unlock.yaml` (under 20 lines), `.maestro/dino/lock-store.yaml` (under 20 lines), `.claude/test-map.json` (generated)
 **Waits for:** none
 
-- [ ] **C1.** Tests first: after one unlock at most one of our pages or cards shows; the order is the choose-your-ways page, then at a later unlock the notifications question with the old-install tour as today (those two stay together), then the message, then the rating card; a step that is not ready (the message waiting for the free list, the rating card before its 14 days and 10 opens) is passed over and never holds back the ones after it.
-- [ ] **C2.** The queue in Core, with empty places for the choose-your-ways page (part G) and the message (Slice 828); `GalleryPage.NotifyAsk.cs` runs one step per unlock; the rating card (today outside the queue, on every unlock) joins it and keeps its own words and timing (Slice 503).
-- [ ] **C4.** The scripted flows that expect the notifications question (or the rating card) right after an unlock follow the new order: `ios-notify-ask-unlock`, `notify-ask-unlock`, `notify-ask-blocked-unlock`, `lock-store`.
-- [ ] **C3.** No new event: `notify_ask`, `tour_step` and the rating card's events still fire, with a test that they do.
+- [x] **C1.** Tests first: after one unlock at most one of our pages or cards shows; the order is the choose-your-ways page, then at a later unlock the notifications question with the old-install tour as today (those two stay together), then the message, then the rating card; a step that is not ready (the message waiting for the free list, the rating card before its 14 days and 10 opens) is passed over and never holds back the ones after it.
+- [x] **C2.** The queue in Core, with empty places for the choose-your-ways page (part G) and the message (Slice 828); `GalleryPage.NotifyAsk.cs` runs one step per unlock; the rating card (today outside the queue, on every unlock) joins it and keeps its own words and timing (Slice 503).
+- [x] **C4.** The scripted flows that expect the notifications question (or the rating card) right after an unlock follow the new order: `ios-notify-ask-unlock`, `notify-ask-unlock`, `notify-ask-blocked-unlock`, `lock-store`.
+- [x] **C3.** No new event: `notify_ask`, `tour_step` and the rating card's events still fire, with a test that they do.
+
+*Built:*
+- The queue is `UnlockQueue` in Core (`src/Dino/DinoReader.Core/UnlockQueue.cs`), in the order `ChooseWays` (empty place), `NotifyAsk` (with the old-install tour), `Message` (empty place), `RateCard`.
+- `UnlockQueueHost` in the App holds the one queue. The later choose-your-ways page and message each add a step by returning its readiness in `IsReady` and calling `TryTake` from their host.
+- `GrownUpMode.Enter` begins a new unlock.
+- The notifications step is ready only while the gallery is the top page.
+- C4: the four flows needed no step change (the question still comes first); each got a comment line only.
+
+*Checked 2027-01-02:*
+- Android emulator: `notify-ask-blocked-unlock` passed, `lock-store` passed.
+- Android emulator: every step and marker of `notify-ask-unlock` passed, but its layout check failed (by inference from the runner).
+- Android emulator, temporary hook flows: the question only and no card on the same unlock; the card on the next unlock; the card when the question was already answered; the card on an unlock from the reading page's playlist lock.
+- Dino Windows and Android Debug builds were OK.
+
+*From review:* the one important finding was fixed; the small ones are listed under *Small review findings (not fixed)*.
+- review read: reviews/s826c-high.md findings 6/6 "A due rate card is held back by a notifications step that will not start this unlock."
+- review read: reviews/s826c-medium.md findings 3/3 "The first window is where the gallery lives"
+- Applied #1 (`reviews/s826c-high.md`): a rate card that was due was held back by a notifications step that would not start from the reading page; the step now counts as ready only while the gallery is the top page (commit c7731f5e, checked by the medium pass, `reviews/s826c-medium.md`, 0 important findings).
+
+#### Small review findings (not fixed)
+- 8 lines, moved to docs/plan/small-findings.md
+
+#### Not yet verified
+- [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).
+- [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
+- [phone] Part C: nothing was run on the S21.
+- [session] Part C: nothing was run on the Windows VM.
+
+#### For CLAUDE.md (lifted 2027-01-02)
+- Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
 
 **D. The lock opens by the ways that are on**
 **Touches, part D:** `src/Dino/DinoReader.Core/LockWays.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/LockFlow.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/LockWaysStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/GrownUpGate.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.Keys.cs` (under 20 lines), `src/Dino/DinoReader.App/GatePage.Ways.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeEnterView.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/Gate*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Testing/GatePage.GateSolve.cs` (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate.yaml` (under 20 lines), `.maestro/dino/helpers/pass-grown-up-gate-ios.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-gate.ps1` (under 20 lines), `tests/Dino/DinoReader.Tests/LockWaysTests.cs` (new), `tests/Dino/DinoReader.Tests/LockFlowTests.cs` (new), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs`, `.claude/test-map.json` (generated)

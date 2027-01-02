@@ -184,7 +184,11 @@ public partial class StorePage
 		return [shown, .. StoryLanguages.Current().All.Where(language => !string.Equals(language, shown, StringComparison.Ordinal))];
 	}
 
-	private IReadOnlyList<StoreItem> SearchItems() => [.. _allRows.Select(row => row.Item)];
+	// Slice 789 C2: the titles and writers' names of every listed book, read from the database with the rows; a key press asks nothing.
+	private IReadOnlyList<StoreItem> SearchItems() => _searchTexts;
+
+	// One row's own words: its writers' names are not among the columns of the row.
+	private IEnumerable<StoreItem> WordsOf(StoreRow row) => _searchTexts.Where(item => item.Id == row.Item.Id);
 
 	// One count per search, when typing stops: found or nothing, never the words.
 	private void CountSettledSearch()

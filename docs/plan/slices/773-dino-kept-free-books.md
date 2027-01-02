@@ -3,7 +3,7 @@
 
 *2026-12-31 cleanup check (its verdict, keep open for A6 only, came before A6 was built). The free list change waits on the owner's go and is not this slice's work (moved to *Outstanding work* in `plan.md`). The "no release holds part A" blocker of 2026-12-30 is over in part: `dino-v1.152.3` holds A and B and Microsoft serves 1.152.3.0; the App Store (1.150.6) and the Google Play page (1.150.18) do not have it. Minimum versions are not raised (android and ios 1.140.4, windows 1.149.0), the 4 books are still free on the live list, and their products are missing on Google Play and the App Store (Microsoft unverified; Play's answer for X Marks was HTTP 503).*
 
-*Part A is complete: A6 merged as PR #2912 (e954ab3a9). Parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged. Left: the checks under Not yet verified, and the owner's go for the free list change (C3), which is in Outstanding work.*
+*Part A is complete: A6 merged as PR #2912 (e954ab3a9), and A7 is done (2027-01-02, PR #3067). Parts A (PR #2818, 23b95abed), B (PR #2815, 2bfa43bed) and C (PR #2814, 7c444253a) are merged. Left: the checks under Not yet verified, and the owner's go for the free list change (C3), which is in Outstanding work.*
 
 split-ok: the owner asked on 2026-12-30 to "split the work into slices"; this one must be released before the free list changes, the five others need not wait for that.
 
@@ -66,7 +66,9 @@ Decided by this session, shown in the plan the owner answered with "plan it":
     - PC: `test-map.mjs run` PASS, 9 groups, 2991 test cases; the Android Debug and Windows Debug app builds had 0 errors.
     - Logs: `D:/ReadTheStupidText-worktrees/reviews/s773a-a6-device`, `D:/ReadTheStupidText-worktrees/reviews/s773a-device`; the tablet pass is in `D:/ReadTheStupidText-worktrees/reviews/s773a-2-highres.log`.
   - Analytics, A6: none: the hook exists only in Debug builds, which never send analytics.
-- [ ] **A7.** (added 2027-01-01 by Slice 815, from board card `slice-773/part-A/bug-a6-highres-flow`) `.maestro/dino/high-res-limited-then-wifi.yaml` waits 60 s for the first book on the shelf (`StoryTile`), likely too short on a busy PC. Raise the wait, then run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi` to a pass. Logs of the failed tries: `D:/ReadTheStupidText-worktrees/reviews/slice-773-a6-highres-20261231.log`, `slice-773-a6-highres-rerun-runner.log`.
+- [x] **A7.** (added 2027-01-01 by Slice 815, from board card `slice-773/part-A/bug-a6-highres-flow`) `.maestro/dino/high-res-limited-then-wifi.yaml` waits 60 s for the first book on the shelf (`StoryTile`), likely too short on a busy PC. Raise the wait, then run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi` to a pass. Logs of the failed tries: `D:/ReadTheStupidText-worktrees/reviews/slice-773-a6-highres-20261231.log`, `slice-773-a6-highres-rerun-runner.log`.
+  - Built (2027-01-02): the first `StoryTile` wait in `high-res-limited-then-wifi.yaml` is 180 s instead of 60 s. Cause, read from the old logs: a slow emulator on the first start after `clearState` (2026-12-31: first frame after 31 s, the books on the shelf after more than 60 s; the screenshot at the failure showed the shelf filled; the same build and flow passed that wait in the rerun, which was cut only by the run's time budget). No app bug.
+  - Checked (2027-01-02, tablet emulator): `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi` PASS 2 of 2 (39.9 s, 42.9 s); log `D:/ReadTheStupidText-worktrees/reviews/s773a7-device.log`.
   - Analytics, A7: none: a test flow only.
 
 *Changed while building (part A, device checks):*
@@ -98,6 +100,8 @@ Decided by this session, shown in the plan the owner answered with "plan it":
 - Skipped #1, #2, #3, #4, #5 and #6 (`D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md`): "Step 7 cannot see whether a kept book would lose its Buy button" - all six rated small, so left in the phone check.
 - review read: `D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md` findings 1/1 "but they are never requested"
 - Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md`): "but they are never requested" - rated small: a comment only, no effect when the flow runs, and the 402 wording is older than this change.
+- review read: `D:/ReadTheStupidText-worktrees/reviews/s773a7-medium.md` findings 1/1 "Sibling flows still wait only 60 s for StoryTile after clearState"
+- Skipped #1 (`D:/ReadTheStupidText-worktrees/reviews/s773a7-medium.md`): "Sibling flows still wait only 60 s for StoryTile after clearState" - rated small, so not fixed in A7's pull request and listed under *Small review findings*.
 
 **B. The Worker lets the kept books download**
 
@@ -217,7 +221,7 @@ The products of The Little Red Hen and The Tortoise and the Hare stay on sale: n
 **Not yet verified (part C)**
 
 - iPhone simulator (`dinoreader-ios-sim.yml`), the seven store flows named above, first on today's list: each passes as before. Then on the new list with the part A build: each still passes, and the shelf shows a book at the start.
-- Android emulator, `high-res-choice-phone.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml` then `high-res-swap-on-wifi.yaml`. Run on the emulators on 2026-12-30 on today's list: the first three pass (Lion downloads and opens, the Hen is refused, Lion stays on screen). `high-res-swap-on-wifi` first failed 2 of 2 on a missing `fetching the high-res pack of` line, because the limited flow left the app alive and that process fetched as Wi-Fi came back; the limited flow now ends with `stopApp`. After that the swap flow's own process logs the fetch and the swap of three packs, but the 10-minute budget ended the run in its last wait. Still to do: one complete pass of the pair, `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`. The four flows on the new list (Hen downloads, Lion is refused): not run, only possible after the list change.
+- Android emulator, `high-res-choice-phone.yaml`, `high-res-choice-tablet.yaml`, `high-res-limited-then-wifi.yaml` then `high-res-swap-on-wifi.yaml`. Run on the emulators on 2026-12-30 on today's list: the first three pass (Lion downloads and opens, the Hen is refused, Lion stays on screen). `high-res-swap-on-wifi` first failed 2 of 2 on a missing `fetching the high-res pack of` line, because the limited flow left the app alive and that process fetched as Wi-Fi came back; the limited flow now ends with `stopApp`. After that the swap flow's own process logs the fetch and the swap of three packs, but the 10-minute budget ended the run in its last wait. The complete pass of the pair is done (2027-01-02, item A7: PASS 2 of 2). The four flows on the new list (Hen downloads, Lion is refused): not run, only possible after the list change.
 - `premade-audio-past-roar`, `reel-prep`, `reel-lion`: not changed or run by part C; carried by A6 (`premade-audio-past-roar` passed on 2026-12-31, the two reel flows are listed under part A).
 - The C3 commands as a sequence: not run. Only step 3's proof line was run alone (2026-12-30, read-only, from this worktree): exit 1, all four `missing` on Play and the App Store, as expected before step 3.
 - Android emulator and S21, `.maestro/dino/store-home.yaml`, `store-preview.yaml`, `dino-plus-page.yaml`, `ios-preview-language.yaml` (iOS): open as before (their only change is a comment).
@@ -263,6 +267,7 @@ Part A:
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-2.md` (level medium, batch 3): 0 important, 7 small, none fixed in code.
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-medium-3.md` (level medium, the phone check scripts): 0 important, 6 small, none fixed.
 - `D:/ReadTheStupidText-worktrees/reviews/s773a-2-medium.md` (level medium, item A6): 0 important, 1 small, not fixed.
+- `D:/ReadTheStupidText-worktrees/reviews/s773a7-medium.md` (level medium, item A7): 0 important, 1 small, not fixed.
 
 Part B.
 
@@ -277,7 +282,6 @@ Part B.
 - [phone] Part A: the Worker download with the `X-Kept-Free` header was not exercised on a device.
 - [phone] Part A: the Buy button of a kept book on a new phone was not pressed by the new check.
 - (2026-12-31: PR #2816 merged on 2026-12-30, so the claim named here is gone; this is stale comment text, not a check, and is carried in `docs/plan/small-findings.md`.) [session] Part A, left for the PC: `BookSales.Kept.cs` (`IsKeptForRequest` and the `IsKeptAndSold` comment no longer describe the request-time answer) and `StoreFileProof.cs` (the `IsKeptRequest` comment still says "no proof") are claimed by open PR #2816's glob and were not edited; only their comments are stale.
-- [phone] Part A, A6: `high-res-limited-then-wifi` then `high-res-swap-on-wifi` have not finished, and the first of them was changed by A6. Three tries on 2026-12-31 were cut by the 10-minute limit or refused because another session held the emulator or the PC lock; no flow step failed. Run `run-flows.ps1 -App dino -Instance tablet -Flow high-res-limited-then-wifi,high-res-swap-on-wifi`.
 - [phone] Part A, A6: `text-card-cut-lines` was not started (the PC lock was held). Run `run-flows.ps1 -App dino -Flow text-card-cut-lines` on the phone emulator.
 - [phone] Part A, A6: `reel-prep`, `reel-lion` and `reel-pigs-read` were not started (the PC lock was held); A6 changed only comments in the first two and nothing in the third. Run them through `tools/emulator/record-reel.ps1`, `reel-prep` with `-PushFrom` a folder of the paid books' packages (fetched by `.github/scripts/fetch-shelf-packages.mjs <folder>`).
 - [phone] Part A, A6: every A6 flow again after the free list changes (the owner's go, C3, in *Outstanding work* of `plan.md`); until then the `Free` record the hook writes is not what lets the download through. `full-shelf` downloads kept books through the store client without this hook and may need the same record then (not in A6's Touches, not changed).
@@ -286,3 +290,4 @@ Part B.
 
 - 20 lines, moved to docs/plan/small-findings.md (19 of parts A and B, and one for the stale comments in `BookSales.Kept.cs` named under *Not yet verified*). Two more lines were fixed by item A4 and not moved: `PRIVACY.md` now names `kept_free`, and `KeptFreeBooksTests.cs` ties the app's 4 ids to `worker/kept-free.ts`.
 - 1 line (item A6), moved to docs/plan/small-findings.md
+- 1 line (item A7), moved to docs/plan/small-findings.md

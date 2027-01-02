@@ -76,7 +76,7 @@ public partial class StorePage
 		string language = StoryLanguages.ShopContentLanguage();
 		foreach (string writer in BookPageRows.Writers(row.Item))
 		{
-			string name = StoreSearch.NameIn([row.Item], writer, language);
+			string name = StoreSearch.NameIn(WordsOf(row), writer, language);
 			string own = writer;
 			var link = new Label { Text = name, AutomationId = "StoreBookAuthorLink", FontSize = 13.5, FontAttributes = FontAttributes.Bold, TextColor = Link, TextDecorations = TextDecorations.Underline, HeightRequest = TouchTarget, VerticalTextAlignment = TextAlignment.Center, Padding = new Thickness(0, 0, 14, 0), FlowDirection = UiFlow.ForText(name) };
 			link.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);
@@ -192,6 +192,7 @@ public partial class StorePage
 		FillBookRows(row);
 		StartBookPictures(row, visit);
 		RefreshBookPage();
+		LoadBookDetails(row); // Slice 789 C2: what only this page shows; the card's own columns are drawn already
 	}
 
 	// Two panes: the right screen scrolls on its own. The same book opened again (the right pane's first book rebuilt, or back after a fold) keeps its place there.
@@ -736,7 +737,7 @@ public partial class StorePage
 			return; // no writer with other books: the row is hidden by FillBookRow
 		}
 
-		string name = StoreSearch.NameIn([row.Item], writer, StoryLanguages.ShopContentLanguage());
+		string name = StoreSearch.NameIn(WordsOf(row), writer, StoryLanguages.ShopContentLanguage());
 		BookAuthorTitle.Text = AppResources.Format(AppResources.BookPage_MoreBy, name);
 		BookAuthorTitle.FlowDirection = UiFlow.ForText(BookAuthorTitle.Text);
 		BookAuthorTitle.FontFamily = DinoFonts.ForText(name, DinoFonts.Ui);

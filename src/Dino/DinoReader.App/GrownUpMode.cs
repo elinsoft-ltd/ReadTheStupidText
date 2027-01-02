@@ -28,6 +28,7 @@ public sealed class GrownUpMode : INotifyPropertyChanged
 		ResetTab();
 		_pendingMessage = null;
 		Visit.Open();
+		UnlockQueueHost.Queue.BeginUnlock(); // Slice 826 part C: a new unlock, so one of our pages or cards may show again
 		RaiseIsGrownUp();
 		RateReminderHost.OnUnlocked(); // Slice 503: the rate card, only right after a passed grown-up gate and only when due
 	}

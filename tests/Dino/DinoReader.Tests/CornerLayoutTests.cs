@@ -261,4 +261,27 @@ public class CornerLayoutTests
         Assert.True(CornerLayout.RailTipFits(needed, sizes, LockRow, ThreeLineTip));
         Assert.False(CornerLayout.RailTipFits(needed - 0.5, sizes, LockRow, ThreeLineTip));
     }
+
+    // Slice 821: a side-menu name on two lines grows its row, so the tip rule counts the rows as tall as they are.
+    [Fact]
+    public void A_row_grown_by_a_two_line_name_leaves_less_height_for_the_lock_tip()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.CornerChromeOf(1280, 800, windows: true, foldable: false));
+        double row = sizes.TabHeight;
+        double needed = (4 * row) + (5 * sizes.RailGap) + 1 + (3 * CornerLayout.RailFootGap) + LockRow + ThreeLineTip;
+
+        Assert.False(CornerLayout.RailTipFits(needed + 29.5, sizes, LockRow, ThreeLineTip, row, row + 30, row, row));
+        Assert.True(CornerLayout.RailTipFits(needed + 30, sizes, LockRow, ThreeLineTip, row, row + 30, row, row));
+        Assert.False(CornerLayout.RailTipFits(needed + 59.5, sizes, LockRow, ThreeLineTip, row, row + 30, row + 30, row));
+    }
+
+    [Fact]
+    public void A_row_not_laid_out_yet_counts_at_its_least_height()
+    {
+        CornerSizes sizes = CornerLayout.SizesOf(CornerLayout.ChromeOf(852, 411, windows: false));
+        double needed = (4 * sizes.TabHeight) + (5 * sizes.RailGap) + 1 + (3 * CornerLayout.RailFootGap) + LockRow + ThreeLineTip;
+
+        Assert.True(CornerLayout.RailTipFits(needed, sizes, LockRow, ThreeLineTip, -1, -1, 0, sizes.TabHeight - 1));
+        Assert.False(CornerLayout.RailTipFits(needed - 0.5, sizes, LockRow, ThreeLineTip, -1, -1, 0, sizes.TabHeight - 1));
+    }
 }

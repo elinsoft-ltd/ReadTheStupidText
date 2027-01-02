@@ -176,6 +176,23 @@ public class FoldLayoutTests
     }
 
     [Theory]
+    [InlineData(0, 220)]
+    [InlineData(77, 297)]
+    [InlineData(-5, 220)]
+    public void The_inner_shelf_rail_is_its_content_plus_the_left_cutout(double inset, double expected)
+    {
+        Assert.Equal(expected, FoldLayout.ShelfRailWidth(867, DuoInner, inset));
+        Assert.Equal(expected, FoldLayout.ShelfRailWidth(800, UltraInner, inset));
+    }
+
+    [Fact]
+    public void The_shelf_rail_with_a_cutout_is_null_off_an_inner_screen()
+    {
+        Assert.Null(FoldLayout.ShelfRailWidth(433, DuoOuter, 77));
+        Assert.Null(FoldLayout.ShelfRailWidth(867, FoldScreen.None, 77));
+    }
+
+    [Theory]
     [MemberData(nameof(SettingsCases))]
     public void The_settings_columns_follow_the_mock(FoldScreen screen, double w, int columns) =>
         Assert.Equal(columns, SettingsLayout.SettingsColumns(w, screen));

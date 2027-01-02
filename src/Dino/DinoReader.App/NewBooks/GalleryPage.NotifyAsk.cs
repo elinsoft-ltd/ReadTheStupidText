@@ -19,9 +19,9 @@ public partial class GalleryPage
 	private void AfterFirstUnlock()
 	{
 		var steps = NewBooksPushRules.UnlockSteps(NewBooksPushController.Available, NewBooksPushController.Prefs.Choice, NewBooksPushController.Prefs.OldPlayAsked, TourSession.NeverStarted);
-		if (steps.Count == 0)
+		if (steps.Count == 0 || !UnlockQueueHost.TryTake(UnlockQueueStep.NotifyAsk))
 		{
-			return;
+			return; // nothing due, or an earlier step of the queue has this unlock: one of our pages per unlock (Slice 826 part C)
 		}
 
 		_ = BackgroundWork.Run(FallbackArea.Store, () => RunUnlockStepsAsync(steps), FallbackReason.StoreFailed);
