@@ -21,7 +21,7 @@ $script:DinoCheckGroups = [ordered]@{
 
 # Worst measured seconds on the VM, so a group is filled by time and not by count (the self-test adds them up). A new default check needs a line here, and a check that grew needs its new time.
 # Measured 2027-01-02 unless a line says otherwise. Start: from the script's first line to the first check (108 to 177 s).
-$script:DinoGroupLimitSeconds = 540   # one minute under the 10 minute limit of a run
+$script:DinoGroupLimitSeconds = 570   # half a minute under the 10 minute limit of a run; the sums add the worst start to the worst time of every check, real runs took 90 to 110 s less
 $script:DinoStartSeconds = 177
 $script:DinoCheckSeconds = [ordered]@{
     'dino-onboarding-keys' = 87
@@ -30,11 +30,11 @@ $script:DinoCheckSeconds = [ordered]@{
     'dino-open-book'       = 14
     'dino-page-turn'       = 22
     'dino-settings'        = 25
-    'dino-keyboard'        = 200   # estimate: never seen to finish on this version (still running after about 210 s when its run was cut); finished runs of older versions took 91 to 132 s
-    'dino-gate'            = 17    # 2026-12-29
-    'dino-record'          = 47    # before it waited for the reopened sheet, which adds a few seconds
+    'dino-keyboard'        = 227
+    'dino-gate'            = 21
+    'dino-record'          = 51
     'dino-window'          = 16    # 2026-12-29
-    'dino-desktop-polish'  = 31    # 2026-12-29
+    'dino-desktop-polish'  = 60    # estimate: 31 on 2026-12-29, before it passed the gate a second time (Slice 825)
     'dino-reorder'         = 166
     'dino-playlists'       = 30
     'dino-lock-touch'      = 151
