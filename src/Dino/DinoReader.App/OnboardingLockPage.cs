@@ -60,6 +60,7 @@ internal sealed class OnboardingLockPage : ContentPage, IDinoKeyTarget
 		_session = new LockWaysSession(services.GetRequiredService<IDeviceUnlock>(), LockWaysWhere.Setup, saveAtOnce: false, firstShown: true, how => PasscodeMaker.MakeAsync(Navigation, mode, how, PasscodeWhere.Setup, step, steps), _events);
 		_control = new LockWaysControl(_session, belowCards: null, extraWarning: AppResources.LockWays_ChangeAnyTime);
 		_body.FontFamily = DinoFonts.ForText(_body.Text, DinoFonts.Ui);
+		_heading.FlowDirection = UiFlow.ForText(_heading.Text); // a wrapped Persian title ends on the side its words start, as the line under it
 		_heading.LineHeight = DesktopTips.LineHeight(_heading.LineHeight); // grows with the text size set in Windows (Slice 746)
 		_body.LineHeight = DesktopTips.LineHeight(_body.LineHeight);
 		UiUsage.Press(_continue, UiControls.Continue, () => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync));

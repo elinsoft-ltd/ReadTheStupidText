@@ -342,6 +342,8 @@ public sealed class OnboardingLockStepTests
         string page = App("OnboardingLockPage.cs");
         string place = page[page.IndexOf("private void Place", StringComparison.Ordinal)..page.IndexOf("// Continue: the session asks", StringComparison.Ordinal)];
 
+        Assert.Contains("_heading.FlowDirection = UiFlow.ForText(_heading.Text);", page);
+
         foreach (string label in new[] { "_heading", "_body" })
         {
             Assert.Contains($"{label}.LineHeight = DesktopTips.LineHeight({label}.LineHeight);", page);
