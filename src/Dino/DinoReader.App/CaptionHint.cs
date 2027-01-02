@@ -20,7 +20,8 @@ public sealed class CaptionHint : ContentView
 	private const string KeyCapEdge = "#e2dacb";
 	private static readonly Color KeyCapFill = Colors.White;
 
-	private readonly FlexLayout _flow = new() { Direction = FlexDirection.Row, Wrap = FlexWrap.Wrap, JustifyContent = FlexJustify.Center, AlignItems = FlexAlignItems.Center, AlignContent = FlexAlignContent.Center };
+	// AlignContent Start, never Center: MAUI reports a FlexLayout's height as its lowest child's bottom, so with a bounded height (the hold card) centred lines made the hint take (free height + its own) / 2.
+	private readonly FlexLayout _flow = new() { Direction = FlexDirection.Row, Wrap = FlexWrap.Wrap, JustifyContent = FlexJustify.Center, AlignItems = FlexAlignItems.Center, AlignContent = FlexAlignContent.Start };
 
 	public static readonly BindableProperty FontSizeProperty = BindableProperty.Create(nameof(FontSize), typeof(double), typeof(CaptionHint), 15d);
 	public static readonly BindableProperty TextColorProperty = BindableProperty.Create(nameof(TextColor), typeof(Color), typeof(CaptionHint), Colors.Black);

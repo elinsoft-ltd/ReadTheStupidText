@@ -92,6 +92,15 @@ public sealed class UiUsageGatePageTests
         Assert.DoesNotMatch(@"(BackButton|BackHost|CardBack|CardBackHost)\.IsVisible", Page); // no step hides it
     }
 
+    // Slice 818: on the hold card the sentence gets a bounded height, and MAUI reports a FlexLayout's height as its lowest child's bottom: centred lines then take (free height + their own) / 2.
+    [Fact]
+    public void The_captions_lines_are_packed_at_the_top_so_it_takes_only_its_own_height()
+    {
+        string hint = SourceText.Read(App + "CaptionHint.cs");
+        Assert.Contains("AlignContent = FlexAlignContent.Start", hint);
+        Assert.DoesNotContain("FlexAlignContent.Center", hint);
+    }
+
     // Slice 818: the key is its own bordered cap in a wrapping sentence, never a filled text span (which Windows drew away from its word in a right-to-left line).
     [Fact]
     public void The_keys_cap_is_its_own_bordered_element_and_the_touch_hint_stays_plain_text()

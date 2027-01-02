@@ -9,7 +9,7 @@
 
 **Analytics:** none: a drawing fix on an existing screen.
 
-**Touches:** `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/CaptionHint.cs` (new, over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/GatePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/GatePage.xaml` (under 20 lines), `src/Dino/DinoReader.App/CaptionHint.cs` (new, over 20 lines), `src/Dino/DinoReader.Core/GateKeypad.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/GateKeypadTests.cs` (under 50 lines), `tests/Dino/DinoReader.Tests/UiUsageGatePageTests.cs` (under 20 lines), `tools/desktop-vm/checks/dino-gate-languages.ps1` (new, over 20 lines), `tools/desktop-vm/README.md` (under 20 lines)
 
 **Kind:** bug
 
