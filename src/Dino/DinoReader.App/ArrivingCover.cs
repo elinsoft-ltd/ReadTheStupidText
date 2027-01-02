@@ -215,7 +215,7 @@ internal sealed class ArrivingCover : Grid
 			return;
 		}
 
-		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
+		_face = new FaceView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
 		_words = NewUpdateWords(AppResources.Update_Title);
 		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
@@ -321,6 +321,16 @@ internal sealed class ArrivingCover : Grid
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[ShelfArriving] id={bookId} state={state} percent={_clock.Percent}{(reason is { } why ? $" reason={BookDoor.Word(why)}" : string.Empty)}");
 #endif
+	}
+
+	/// <summary>Slice 832 item 3: the dark face asks for no size (as <c>SentenceMarkerView</c> does). An iOS view answers a measure with the frame it already has, which kept the grid's star row at that height, so the face stayed taller than the picture; Fill still stretches it over the cover.</summary>
+	private sealed class FaceView : GraphicsView
+	{
+		protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+		{
+			base.MeasureOverride(widthConstraint, heightConstraint); // the platform view is still measured, as WinUI expects before an arrange
+			return Size.Zero;
+		}
 	}
 
 	// The mock darkens the cover itself (brightness .35, saturate .7). No head can filter a picture live, so the dark part is a near-black layer that lets the same share of the picture's light through.
