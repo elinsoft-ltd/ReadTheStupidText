@@ -14,14 +14,16 @@
 
 **Analytics:** none: the same pages play other sound files, nothing new to see or tap.
 
-- [ ] 1. Probe: the Farsi and English songs are made first; a refusal stops the run and names how many songs are left.
-- [ ] 1b. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
-- [ ] 2. X Marks the Treasure!, pages 5, 12 and 16: the three short lines of Izzy, Billy and Pancake Polly are one verse, "everybody sang" (the wording Happy Birthday Seagull already has in every language), because three separate clips would be three unrelated tunes.
-- [ ] 3. `songs.py list` prints the lyrics one row per line of the verse under `[Verse]` and ends the prompt with "Sings the lines once each ...". Clip names do not change, so the songs of the newer books stay. (A verse sent as one row had its first line sung three times and the second left out: Hans in Luck.)
-- [ ] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
+- [x] 1. Probe: the Farsi and English songs are made first; a refusal stops the run and names how many songs are left.
+- [x] 1b. A verse that was read as two clips is one piece: its first sentence end becomes a comma in English (`"Heave-ho, off we go, one more grain before the snow!"`), and each translation keeps its own words and punctuation, joined. No narration changes.
+- [x] 2. X Marks the Treasure!, pages 5, 12 and 16: the three short lines of Izzy, Billy and Pancake Polly are one verse, "everybody sang" (the wording Happy Birthday Seagull already has in every language), because three separate clips would be three unrelated tunes.
+- [x] 3. `songs.py list` prints the lyrics one row per line of the verse under `[Verse]` and ends the prompt with "Sings the lines once each ...". Clip names do not change, so the songs of the newer books stay. (A verse sent as one row had its first line sung three times and the second left out: Hans in Luck.)
+- [x] 4. The songs are made, added, and every language rendered, with listening tracks; `check-audio` prints no gap.
 - [ ] 5. The books are live with the songs.
 
 **Review (medium, 2027-01-01):** 0 important, 4 small, not fixed: `songs.py` gives "!!", "?!", a closing quote, an abbreviation or "..." its own lyrics row (none of the 704 shipped sung texts has one); *Sung lines* step 4 does not say that parallel sessions share the credit and that `songs.py add` runs one at a time; *Touches* leaves out `fa-glossary.md`.
+
+**Review of the books (medium, 2027-01-02):** 3 important, all fixed: the whole Farsi and Arabic lines of Ant page 5 and X Marks the Treasure! pages 5, 12 and 16 were written again for the joined verses (`speaker-first-lines`), and `StoreStoryTests` no longer expects Izzy in the cast, since she speaks no line now. Small, not fixed: «گم‌شده» is written with a half-space in the two sung verses of X Marks the Treasure! and as one word elsewhere in the book.
 
 **Tool gaps found while making the songs, not built:** `check --stage text` passes when a piece has no translation; the first `render_all.py` after `songs.py add` leaves sung lines out until a second run; `songs.py add` takes about 4 seconds a song (396 took 25 minutes); in Farsi and Arabic a sung line right after another paragraph of the same speaker moves "X sang." in front of both.
 
