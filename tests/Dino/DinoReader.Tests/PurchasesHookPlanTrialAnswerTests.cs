@@ -14,7 +14,7 @@ public class PurchasesHookPlanTrialAnswerTests
         int forget = hook.IndexOf("ForgetTrialAnswerForTest()", StringComparison.Ordinal);
         int modeCheck = hook.IndexOf("command.Get(ModeKey", StringComparison.Ordinal);
         Assert.True(forget >= 0 && forget < modeCheck, "the hook forgets the trial answer before it branches on on/off");
-        Assert.Matches(new Regex(@"#if DEBUG[\s\S]*ForgetTrialAnswerForTest\(\) => _snapshot = _snapshot with \{ TrialAvailable = null \};[\s\S]*#endif"), purchases);
+        Assert.Matches(new Regex(@"#if\s+DEBUG[\s\S]*ForgetTrialAnswerForTest\(\) => _snapshot = _snapshot with \{ TrialAvailable = null \};[\s\S]*#endif"), purchases);
     }
 
     private static string RepoRoot()
