@@ -55,6 +55,7 @@ internal sealed partial class CornerTabs : Grid
 	private Label? _lockLabel;
 	private Label? _tip;
 	private Label? _lockHint;
+	private readonly double[] _hintWidths = new double[LockIndex + 1]; // the rail hints' drawn widths, kept for after a hint is hidden (0 = not known yet)
 	private Border? _lockBox;
 
 	public CornerTabs()
@@ -169,40 +170,43 @@ internal sealed partial class CornerTabs : Grid
 		}
 
 		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
+		Label? hint = RailHintOf(i);
 		label.FontSize = full; // measured at full size each time, so a wider rail grows it back
-		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		double word = LongestWordWidth(label, full);
-		room = FitRailHint(i, label, room, full, word);
-		label.FontSize = LabelFit.RailSize(full, natural, word, RailLabelLines, room); // Slice 821 F1: the longest word stays whole, even below the usual floor
-	}
-
-	// Slice 821 F1: the width of the label's longest word at the given size (a word never splits, so the column must hold it).
-	private static double LongestWordWidth(Label label, double size)
-	{
-		string longest = (label.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).OrderByDescending(w => w.Length).FirstOrDefault() ?? "";
-		var probe = new Label { Text = longest, FontSize = size, FontAttributes = label.FontAttributes, FontFamily = label.FontFamily, LineBreakMode = LineBreakMode.NoWrap };
-		return longest.Length == 0 ? 0 : probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-	}
-
-	// Slice 821 F1: the "Ctrl+N" hint is drawn only when the longest word still fits beside it; else the hint goes (its tooltip stays) and the word gets the room. Returns the room the word has.
-	private double FitRailHint(int i, Label label, double room, double full, double word)
-	{
-		Label? hint = i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
-		if (hint is null)
+		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width; // the ATTACHED label: a view never attached measures 0 on a device
+		RememberRailHint(i, hint);
+		var fit = LabelFit.RailFit(full, natural, label.Text, RailLabelLines, room, hint is not null, hint?.IsVisible ?? false, _hintWidths[i], _sizes.TabIconGap);
+		if (!fit.Known)
 		{
-			return room;
+			return; // not known yet (a size of 0): the label's or the hint's SizeChanged fits again
 		}
 
-		var probe = new Label { Text = hint.Text, FontSize = hint.FontSize }; // a hidden view measures 0: the hint's width comes from a copy that is never hidden (review 1 #1)
-		double hintRoom = probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width + _sizes.TabIconGap;
-		double withHint = hint.IsVisible ? room : room - hintRoom;
-		hint.IsVisible = LabelFit.RailShowsHint(full, word, withHint);
-		if (!hint.IsVisible && DesktopTips.IsWindows)
+		label.FontSize = fit.FontSize; // Slice 821 F1: the longest word stays whole, even below the usual floor
+		ApplyRailHint(i, label, hint, fit.ShowHint);
+	}
+
+	private Label? RailHintOf(int i) => i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
+
+	// The hint's width is taken while it is drawn (an attached, visible view) and kept for after it is hidden; 0 stays "not known".
+	private void RememberRailHint(int i, Label? hint)
+	{
+		if (hint is { IsVisible: true } && hint.Width > 0)
+		{
+			_hintWidths[i] = hint.Width;
+		}
+	}
+
+	private void ApplyRailHint(int i, Label label, Label? hint, bool show)
+	{
+		if (hint is null || hint.IsVisible == show)
+		{
+			return;
+		}
+
+		hint.IsVisible = show;
+		if (!show && DesktopTips.IsWindows)
 		{
 			DesktopTips.Set(_hits[i], $"{label.Text} ({hint.Text})"); // the key stays findable in the tooltip (review 1 #2)
 		}
-
-		return hint.IsVisible ? withHint : withHint + hintRoom;
 	}
 
 	// Review 1 #2: the label's own width is known only after its arrangement, so the fit also runs when the label's width changes (once per width, so the font change cannot loop).
@@ -217,6 +221,20 @@ internal sealed partial class CornerTabs : Grid
 				FitRailLabel(i);
 			}
 		};
+	}
+
+	// The hint's width is known only once it is drawn: the fit runs again then (only when the width is new, so it cannot loop).
+	private Label WatchRailHint(int i, Label hint)
+	{
+		hint.SizeChanged += (_, _) =>
+		{
+			if (IsCurrent(i, _roots[i]) && hint.IsVisible && hint.Width > 0 && Math.Abs(hint.Width - _hintWidths[i]) > 0.5)
+			{
+				_hintWidths[i] = hint.Width;
+				FitRailLabel(i);
+			}
+		};
+		return hint;
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -406,6 +424,7 @@ internal sealed partial class CornerTabs : Grid
 
 		Children.Clear();
 		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind
+		Array.Clear(_hintWidths);
 		NewItems();
 		bool railShape = _rail || _sizes.TabStacked;
 		RowDefinitions = [new RowDefinition(railShape ? GridLength.Star : GridLength.Auto)]; // the rail fills its column, the bar is as high as its items
@@ -559,7 +578,7 @@ internal sealed partial class CornerTabs : Grid
 		row.Add(label, 1);
 		if (_sizes.TabHints)
 		{
-			row.Add(new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }, 2);
+			row.Add(WatchRailHint(i, new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }), 2);
 		}
 
 		row.Add(_hits[i], 0);
@@ -579,7 +598,7 @@ internal sealed partial class CornerTabs : Grid
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
 		row.Add(_lockBox, 0);
 		row.Add(_lockLabel, 1);
-		_lockHint = _sizes.TabHints ? new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center } : null;
+		_lockHint = _sizes.TabHints ? WatchRailHint(LockIndex, new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }) : null;
 		if (_lockHint is not null)
 		{
 			row.Add(_lockHint, 2);

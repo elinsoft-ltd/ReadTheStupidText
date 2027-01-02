@@ -39,18 +39,78 @@ public class CornerTabsLabelFitTests
         Assert.Equal(16, LabelFit.RailSize(16, natural: 0, wordWidth: 0, lines: 2, room: 76)); // nothing measured yet
     }
 
-    [Fact]
-    public void The_key_hint_is_drawn_only_while_the_longest_word_fits_beside_it()
+    // Slice 821 batch 3b: the failing numbers of Windows at 225% text size: the label's column is 76 wide with the hint drawn, the hint about 74 wide, a gap of 10.
+    private const double HintWidth = 74;
+    private const double Gap = 10;
+
+    private static LabelFit.RailFitResult Fit(string text, double natural, double labelRoom, bool hintShown, double hintWidth = HintWidth) =>
+        LabelFit.RailFit(full: 16, natural, text, lines: 2, labelRoom, hasHint: true, hintShown, hintWidth, Gap);
+
+    [Theory]
+    [InlineData("Locked", 110)]
+    [InlineData("Settings", 120)]
+    [InlineData("Playlists", 104)]
+    [InlineData("Unlocked", 130)]
+    public void At_225_percent_a_word_that_does_not_fit_beside_the_hint_drops_the_hint_and_stays_whole(string word, double natural)
     {
-        Assert.True(LabelFit.RailShowsHint(16, wordWidth: 100, roomWithHint: 120)); // 75 fits in 120
-        Assert.False(LabelFit.RailShowsHint(16, wordWidth: 100, roomWithHint: 70)); // 75 does not fit in 70
-        Assert.True(LabelFit.RailShowsHint(16, wordWidth: 0, roomWithHint: 0)); // nothing measured
+        var fit = Fit(word, natural, labelRoom: 76, hintShown: true); // the word at its floor (0.75 x 100 or more) is wider than 76 - 1
+        Assert.True(fit.Known);
+        Assert.False(fit.ShowHint);
+        Assert.Equal(16, fit.FontSize); // 76 + 74 + 10 = 160 is room for the word at full size
+    }
+
+    [Fact]
+    public void A_word_that_fits_beside_the_hint_keeps_the_hint_and_shrinks_only_as_far_as_it_needs()
+    {
+        var fit = Fit("Unlocked", natural: 130, labelRoom: 112, hintShown: true); // 0.75 x 130 = 97.5 fits in 111
+        Assert.True(fit.ShowHint);
+        Assert.InRange(fit.FontSize, 12, 16 * 112.0 / 130);
+    }
+
+    [Fact]
+    public void The_decision_is_the_same_before_and_after_the_hint_is_hidden_so_it_cannot_flip_back_and_forth()
+    {
+        var shown = Fit("Locked", 110, labelRoom: 76, hintShown: true);
+        var hidden = Fit("Locked", 110, labelRoom: 160, hintShown: false); // the label grew by the hint and its gap
+        Assert.Equal(shown, hidden);
+        var keep = Fit("Unlocked", 130, labelRoom: 112, hintShown: true);
+        Assert.Equal(keep.FontSize, Fit("Unlocked", 130, labelRoom: 112 + HintWidth + Gap, hintShown: false).FontSize); // the same row seen with the hint hidden: the same size
+    }
+
+    [Theory]
+    [InlineData(0, 76, 74)] // the label has no width yet
+    [InlineData(110, 0, 74)] // the column has no width yet
+    [InlineData(110, 76, 0)] // the hint was never measured: 0 is "not known", never "fits"
+    public void A_measurement_of_zero_is_not_known_yet_and_never_means_it_fits(double natural, double labelRoom, double hintWidth)
+    {
+        var fit = Fit("Locked", natural, labelRoom, hintShown: true, hintWidth);
+        Assert.False(fit.Known);
+        Assert.True(fit.ShowHint); // the hint stays as it is
+        Assert.Equal(16, fit.FontSize);
+    }
+
+    [Fact]
+    public void A_row_without_a_hint_is_fitted_from_its_label_alone_and_a_fitting_word_changes_nothing()
+    {
+        var none = LabelFit.RailFit(16, 110, "Locked", 2, 76, hasHint: false, hintShown: false, hintWidth: 0, Gap);
+        Assert.True(none.Known);
+        Assert.False(none.ShowHint);
+        Assert.True(none.FontSize < 16 && none.FontSize >= 8);
+        Assert.Equal(16, Fit("Books", 60, labelRoom: 120, hintShown: true).FontSize); // at 100% everything stays as it was
+        Assert.True(Fit("Books", 60, labelRoom: 120, hintShown: true).ShowHint);
+    }
+
+    [Fact]
+    public void A_two_word_name_takes_the_longest_words_share_of_the_label_width()
+    {
+        var fit = Fit("Aaaaaaaa Bb", natural: 110, labelRoom: 60, hintShown: false); // word = 110 x 8 / 11 = 80 wide, wider than 60: shrinks, stays whole
+        Assert.True(fit.FontSize < 16);
+        Assert.False(fit.ShowHint);
     }
 
     [Theory]
     [InlineData("root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);")]
     [InlineData("row.Children[2] as Label")]
-    [InlineData("var probe = new Label { Text = hint.Text, FontSize = hint.FontSize };")] // review 1 #1: measured on a copy, never on the hidden hint
     [InlineData("DesktopTips.Set(_hits[i], $\"{label.Text} ({hint.Text})\");")] // review 1 #2: a hidden hint keeps its tooltip
     public void The_lock_row_grows_with_its_words_and_the_hint_gives_way(string text) => Assert.Contains(text, Source()); // Slice 821 F1, F2
 

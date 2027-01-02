@@ -53,9 +53,29 @@ public static class LabelFit
         return Math.Max(whole, Math.Floor(full * WordFloorShare * 10) / 10);
     }
 
-    /// <summary>Slice 821 F1: whether the key hint ("Ctrl+1") is drawn beside a side-menu word: only when the longest word, at the smallest usual size, still fits in the room that is left with the hint (the hint's tooltip names the key otherwise).</summary>
-    public static bool RailShowsHint(double full, double wordWidth, double roomWithHint, double spare = DefaultSpare) =>
-        !(wordWidth > 0) || !(roomWithHint > 0) || wordWidth * FloorShare <= roomWithHint - spare;
+    /// <summary>The decision for one side-menu row (Slice 821 batch 3b): whether the inputs were known, whether the key hint is drawn, and the label's font size.</summary>
+    public readonly record struct RailFitResult(bool Known, bool ShowHint, double FontSize);
+
+    /// <summary>
+    /// Slice 821 batch 3b: the whole fit of one side-menu row from measurements of views that are attached and visible. <paramref name="natural"/> is the attached label's one-line width at <paramref name="full"/> size;
+    /// <paramref name="labelRoom"/> its current column width, measured while the hint was (<paramref name="hintShown"/>) or was not drawn; <paramref name="hintWidth"/> the hint's own width, remembered from when it was visible
+    /// (0 = never measured). A measurement of 0 means "not known yet", never "fits": the result is then not <see cref="RailFitResult.Known"/> and the caller keeps what it has and fits again when the views get their sizes.
+    /// The longest word's width is the label's natural width times its share of the letters (exact for a one-word name). The hint is drawn only when that word, at the smallest usual size, fits beside it.
+    /// </summary>
+    public static RailFitResult RailFit(double full, double natural, string? text, int lines, double labelRoom, bool hasHint, bool hintShown, double hintWidth, double hintGap, double spare = DefaultSpare)
+    {
+        if (!(full > 0) || !(natural > 0) || !(labelRoom > 0) || string.IsNullOrWhiteSpace(text) || (hasHint && !(hintWidth > 0)))
+        {
+            return new RailFitResult(false, hintShown, full);
+        }
+
+        double word = RailNeed(natural, text, int.MaxValue); // lines huge: only the longest word's share is left
+        double hintSpace = hasHint ? hintWidth + hintGap : 0;
+        double withHint = hintShown ? labelRoom : labelRoom - hintSpace;
+        double withoutHint = hintShown ? labelRoom + hintSpace : labelRoom;
+        bool show = hasHint && word * FloorShare <= withHint - spare;
+        return new RailFitResult(true, show, RailSize(full, natural, word, lines, show ? withHint : withoutHint, spare));
+    }
 
     /// <summary>
     /// The size for a label whose text is <paramref name="natural"/> wide at <paramref name="full"/> size in a column <paramref name="room"/> wide. The full size when the text fits, when nothing was measured yet
