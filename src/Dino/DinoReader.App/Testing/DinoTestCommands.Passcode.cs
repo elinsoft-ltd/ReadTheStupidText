@@ -30,7 +30,7 @@ internal static partial class DinoTestCommands
 	// Called once from DinoApp's constructor (inside #if DEBUG): chains onto the app's commands, as ChainGateSolveHooks does.
 	internal static void ChainPasscodeHooks()
 	{
-		TestHookDispatcher.AppLaunchKeys = TestHookDispatcher.AppLaunchKeys.Concat([WhereKey, HowKey, StepKey, StepsKey]).Distinct().ToList();
+		TestHookDispatcher.AppLaunchKeys = TestHookDispatcher.AppLaunchKeys.Concat([WhereKey, HowKey, StepKey, StepsKey, WaysOnKey, WaysDefaultKey, WaysCodeKey, GateSolveWayKey]).Distinct().ToList();
 		Func<TestHookCommand, string?>? previous = TestHookDispatcher.AppCommands;
 		TestHookDispatcher.AppCommands = command => RunPasscodeRequest(command.Name, key => command.Get(key, string.Empty)) ?? previous?.Invoke(command);
 	}
@@ -51,7 +51,7 @@ internal static partial class DinoTestCommands
 				BackgroundWork.Run(FallbackArea.Ui, PasscodeStore.ClearAsync);
 				return $"{HookOk} cleared";
 			default:
-				return null;
+				return RunLockWaysRequest(name, get); // Slice 826 part D: lock-ways
 		}
 	}
 

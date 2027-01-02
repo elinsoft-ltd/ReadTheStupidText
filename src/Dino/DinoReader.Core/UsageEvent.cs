@@ -137,6 +137,11 @@ public static class UsageEventName
     public const string GateWrongAnswer = "gate_wrong_answer";
     public const string GateLeft = "gate_left";
 
+    // Slice 826 part D: gate_passed and gate_wrong_answer carry "<origin>:<method>" (LockDoors: face, passcode, sum, phone_code). Two more, about no book: gate_face_failed (LockWayCounts.FaceNexts, what was done next) and
+    // passcode_forgot (LockWayCounts.ForgotEnds). Never the passcode, and nothing about a face or a finger.
+    public const string GateFaceFailed = "gate_face_failed";
+    public const string PasscodeForgot = "passcode_forgot";
+
     // Slice 604: the shelf's reorder mode. All are about no book. reorder_entered: ReorderUsage.BookBucket, reorder_left: ReorderUsage.LeftDetail, reorder_moved and reorder_slow carry no detail
     // (reorder_slow: the first 3 seconds of the mode, the open phase, dropped more than a quarter of their frames; sent once those 3 seconds have passed, even when the mode is left before the steady phase ends).
     public const string ReorderEntered = "reorder_entered";

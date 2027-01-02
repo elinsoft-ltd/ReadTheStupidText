@@ -1,0 +1,244 @@
+# Slice 826 part D: the grown-up lock opens by the ways that are on, in English, on Android and the iPhone simulator. Nothing a user can reach saves the ways before part E, so the Debug hook lock-ways does, and device-unlock answers for the phone's own box (helpers/set-lock-ways.yaml).
+# 1 face or fingerprint asks by itself (the box stays open: picture), the other ways are offered, "Back to my books" closes it. 2 It fails: "Try ... again" and the other ways (picture); the passcode screen (picture); a wrong passcode says so (picture) and the fifth starts the 30-second wait (picture).
+# 3 During the wait "A sum" still opens the hold screen with the other ways under it (picture), and "Forgot the passcode?" still asks the phone's code, then Make a passcode, which opens the lock (picture). 4 After a restart the passcode opens it. 5 Face opens it with no touch. 6 No passcode: the phone's own code asks (picture). 7 No phone code either: the hold and the sum.
+# The screenshots are also the look check against the boards LockFace, LockFaceNo, PassEnter, Lock and PassMake. Typed numbers never reach the log.
+# Ends with no ways saved, no passcode and the real phone back, in onFlowComplete (after pass or fail).
+# expect-log: HOOK lock-ways saved v1|face,passcode,sum|face code=set
+# expect-log: [Lock] opens on face, others passcode,sum
+# expect-log: [LockUsage] gate_face_failed passcode
+# expect-log: [LockUsage] gate_wrong_answer lock:passcode
+# expect-log: [Lock] passcode WaitStarted
+# expect-log: [LockUsage] passcode_forgot phone_code
+# expect-log: [LockUsage] gate_passed lock:phone_code
+# expect-log: [LockUsage] gate_passed lock:passcode
+# expect-log: [LockUsage] gate_passed lock:face
+# expect-log: [Lock] opens on phone_code
+# expect-log: [Lock] opens on sum
+appId: uk.sirous.dinoreader.dbg
+name: The lock opens by the ways that are on, in English
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only opens the lock.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# 1 The phone's box is open and has not answered yet.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "Look at your phone|Unlock with your face or fingerprint"
+- assertVisible:
+    id: GateWay_passcode
+- assertVisible:
+    id: GateWay_sum
+- takeScreenshot: 826d-face-en
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateWayAsk
+    timeout: 15000
+# 2 The face does not match; the phone's own code would.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: notmatched
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- assertVisible: "(Face ID|Face or fingerprint) didn.t work"
+- assertVisible: Try again, or unlock another way.
+- takeScreenshot: 826d-face-failed-en
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Enter your passcode
+    timeout: 15000
+- takeScreenshot: 826d-passcode-en
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: PasscodeKey9
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Not the right passcode. Try again.
+    timeout: 15000
+- takeScreenshot: 826d-passcode-wrong-en
+- repeat:
+    times: 4
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - tapOn:
+                id: PasscodeKey9
+                waitToSettleTimeoutMs: 300
+      # fixed-wait: the try is checked (a slow hash on purpose); the keys do nothing meanwhile. Nothing on screen tells two wrong tries apart.
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: "Wait [0-9]+ s, then try again."
+    timeout: 15000
+- takeScreenshot: 826d-passcode-wait-en
+# 3 The wait stops only the keys.
+- tapOn:
+    id: GateWay_sum
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateHoldRing|GateCardHoldRing
+    timeout: 15000
+- assertVisible:
+    id: GateWay_face
+- takeScreenshot: 826d-hold-en
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateForgot
+    timeout: 15000
+- tapOn:
+    id: GateForgot
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- assertVisible: Make a passcode
+- takeScreenshot: 826d-forgot-new-en
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey2
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey4
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey6
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey8
+          waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+# 4 The new passcode and the ways outlive a restart, and the passcode opens the lock.
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: face,passcode,sum
+      DEFAULT: passcode
+      CODE: keep
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GatePasscodeDots
+- tapOn:
+    id: PasscodeKey2
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey4
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey6
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey8
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+# 5 A face that matches opens the lock with no touch.
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: matched
+      ON: face,sum
+      DEFAULT: face
+      CODE: clear
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+# 6 Only the passcode is on and there is none: nobody is locked out, the phone's own code asks.
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: passcode
+      DEFAULT: passcode
+      CODE: clear
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "Enter your phone.s own code to show it.s you"
+- takeScreenshot: 826d-phone-code-en
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateWayAsk
+    timeout: 15000
+# 7 And the phone has no code: the hold and the sum.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: nocode
+      ON: passcode
+      DEFAULT: passcode
+      CODE: clear
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateHoldRing|GateCardHoldRing
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300

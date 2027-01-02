@@ -12,7 +12,7 @@ import { delistGone, withdrawnMetaText } from './publish-store-books.mjs';
 import { md5FromEtag, audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
-import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf } from './publish-store-books.mjs';
+import { accessOf, applyAccessToBuiltMetas, refuseSharedProductIds, withAccess, paidSwitchOn, storeSafeOf, fetchLiveBody } from './publish-store-books.mjs';
 
 import { FREE_BUCKET_NAME, accessOfMeta, blockUnknownAccess, builtMetaOf, knownPublicKeys, knownStateOfMeta, freeWranglerArgs, isPublicCopy, nextCursorOf, withPublicCopy } from './publish-store-books.mjs';
 
@@ -182,6 +182,51 @@ test('Slice 346 check3: a read that fails twice then succeeds decides on the suc
     const flaky = async () => { if (++calls < 3) throw new Error('blip'); return { ok: true, json: async () => ({ paidBooks: { enabled: true } }) }; };
     assert.equal(await paidSwitchOn({}, flaky, noWait), true);
     assert.equal(calls, 3);
+});
+
+const liveAnswer = (body, ok = true) => async () => ({ ok, status: ok ? 200 : 502, json: async () => body });
+
+test('Slice 837: the live list is read again after a thrown fetch, a non-200 and a body that is not JSON, and the pause is injected', async () => {
+    const steps = [
+        async () => { throw new Error('timed out'); },
+        liveAnswer(null, false),
+        async () => ({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } }),
+    ];
+    for (const failing of steps) {
+        let calls = 0;
+        const waits = [];
+        const fetchFn = async (...a) => { calls++; return calls === 1 ? failing(...a) : liveAnswer({ stories: [] })(...a); };
+        assert.deepEqual(await fetchLiveBody([], {}, fetchFn, async (ms) => { waits.push(ms); }), { stories: [] });
+        assert.equal(calls, 2);
+        assert.equal(waits.length, 1);
+    }
+});
+
+test('Slice 837: after three failed tries the live list read throws with the address, the tries and the last error, never a partial list', async () => {
+    let calls = 0;
+    const down = async () => { calls++; throw new Error(`blip ${calls}`); };
+    await assert.rejects(() => fetchLiveBody([], { STORE_API_URL: 'https://example.test/api/stories' }, down, noWait), /example\.test\/api\/stories.*failed after 3 tries \(blip 3\)/);
+    assert.equal(calls, 3);
+    calls = 0;
+    await assert.rejects(() => fetchLiveBody([], {}, async () => { calls++; return { ok: false, status: 503 }; }, noWait), /answered 503/);
+    assert.equal(calls, 3);
+});
+
+test('Slice 837: every try carries its own time limit, and --live-file is read without any fetch', async () => {
+    const signals = [];
+    const fetchFn = async (_url, init) => { signals.push(init.signal); return signals.length < 3 ? { ok: false, status: 500 } : { ok: true, json: async () => [] }; };
+    await fetchLiveBody([], {}, fetchFn, noWait);
+    assert.equal(signals.length, 3);
+    assert.ok(signals.every((signal) => signal instanceof AbortSignal));
+    assert.equal(new Set(signals).size, 3);
+    const root = mkdtempSync(join(tmpdir(), 'live-837-'));
+    try {
+        const file = join(root, 'live.json');
+        writeFileSync(file, '{"stories":[1]}');
+        assert.deepEqual(await fetchLiveBody(['--live-file', file], {}, async () => { throw new Error('no fetch'); }, noWait), { stories: [1] });
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test('Slice 346 check3 #1/#2: two runs read the same live config and write the same ids; only the local flag can force on', async () => {

@@ -1,6 +1,6 @@
 using DinoReader.Core;
+using DinoReader.Core;
 using DinoReader.Resources.Strings;
-using Microsoft.Maui.Controls.Shapes;
 
 namespace DinoReader;
 
@@ -12,6 +12,8 @@ internal sealed class PasscodePad : Grid
 {
 	private const double KeyHeight = 54;
 	private const double KeyGap = 9;
+	private const int Columns = 3;
+	private const int DigitsBeforeZero = 9;
 	private const double KeyCorner = 16;
 	private const double KeyEdge = 2;
 	private const string EdgeColour = "#e6e0d4";
@@ -21,23 +23,33 @@ internal sealed class PasscodePad : Grid
 		FlowDirection = UiFlow.Screen;
 		ColumnSpacing = KeyGap;
 		RowSpacing = KeyGap;
-		for (int i = 0; i < 3; i++)
-		{
-			ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-		}
-
-		for (int i = 0; i < 4; i++)
-		{
-			RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-		}
-
 		for (int n = 1; n <= 9; n++)
 		{
-			this.Add(DigitKey(n), (n - 1) % 3, (n - 1) / 3);
+			this.Add(DigitKey(n));
 		}
 
-		this.Add(DigitKey(0), 1, 3);
-		this.Add(DeleteKey(), 2, 3);
+		this.Add(DigitKey(0));
+		this.Add(DeleteKey());
+		Arrange(Columns, KeyGap, KeyHeight);
+	}
+
+	/// <summary>Slice 826 D5: the keys in this many columns, so the lock can keep an open foldable's crease in a gap and fit a phone held sideways. In three columns 0 stands in the middle, as the board draws it.</summary>
+	public void Arrange(int columns, double gap, double keyHeight)
+	{
+		ColumnDefinitions = [.. Enumerable.Range(0, columns).Select(_ => new ColumnDefinition(GridLength.Star))];
+		ColumnSpacing = gap;
+		RowSpacing = Math.Min(gap, KeyGap);
+		int skipped = columns == Columns ? 1 : 0; // the empty cell before 0
+		RowDefinitions = [.. Enumerable.Range(0, OnboardingLayout.RowsFor(Children.Count + skipped, columns)).Select(_ => new RowDefinition(GridLength.Auto))];
+		for (int i = 0; i < Children.Count; i++)
+		{
+			var key = (Button)Children[i];
+			GridCell cell = OnboardingLayout.CellOf(i < DigitsBeforeZero ? i : i + skipped, columns);
+			SetRow((BindableObject)key, cell.Row);
+			SetColumn((BindableObject)key, cell.Column);
+			key.HeightRequest = keyHeight;
+			key.MinimumHeightRequest = keyHeight;
+		}
 	}
 
 	/// <summary>A digit key was pressed: '0' to '9', never the language's own shape.</summary>

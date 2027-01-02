@@ -1,0 +1,160 @@
+# Slice 826 part D: the words and the look of every lock screen in Persian, on Android and the iPhone simulator (what each way does is lock-ways.yaml, in English). The layout is the English one, never mirrored (Decision 100); the pad and the seconds are in Persian digits (Slice 803).
+# The Debug hook lock-ways saves the ways and device-unlock answers for the phone's own box (helpers/set-lock-ways.yaml). Ends in English with no ways saved, no passcode and the real phone back, in onFlowComplete (after pass or fail).
+# expect-log: HOOK lock-ways saved v1|face,passcode,sum|face code=set
+# expect-log: [Lock] shows face failed
+# expect-log: [Lock] shows passcode
+# expect-log: [Lock] opens on phone_code
+appId: uk.sirous.dinoreader.dbg
+name: The lock's ways in Persian
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only opens the lock.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "به گوشی نگاه کنید|قفل را با چهره یا اثر انگشت باز کنید"
+- takeScreenshot: 826d-face-fa
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateWayAsk
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: notmatched
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- assertVisible: "دوباره امتحان کنید، یا قفل را جور دیگری باز کنید."
+- takeScreenshot: 826d-face-failed-fa
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "رمز خود را وارد کنید"
+    timeout: 15000
+- takeScreenshot: 826d-passcode-fa
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: PasscodeKey9
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "رمز درست نبود. دوباره امتحان کنید."
+    timeout: 15000
+- takeScreenshot: 826d-passcode-wrong-fa
+- repeat:
+    times: 4
+    commands:
+      - repeat:
+          times: 4
+          commands:
+            - tapOn:
+                id: PasscodeKey9
+                waitToSettleTimeoutMs: 300
+      # fixed-wait: the try is checked (a slow hash on purpose); the keys do nothing meanwhile. Nothing on screen tells two wrong tries apart.
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible: ".*ثانیه صبر کنید، بعد دوباره امتحان کنید."
+    timeout: 15000
+- takeScreenshot: 826d-passcode-wait-fa
+- tapOn:
+    id: GateWay_sum
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateHoldRing|GateCardHoldRing
+    timeout: 15000
+- takeScreenshot: 826d-hold-fa
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateForgot
+    timeout: 15000
+- tapOn:
+    id: GateForgot
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- takeScreenshot: 826d-forgot-new-fa
+# Skipping after the phone's code turns the passcode off and opens the lock.
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: passcode
+      DEFAULT: passcode
+      CODE: clear
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "رمز خود گوشی را وارد کنید تا معلوم شود شمایید"
+- takeScreenshot: 826d-phone-code-fa
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300

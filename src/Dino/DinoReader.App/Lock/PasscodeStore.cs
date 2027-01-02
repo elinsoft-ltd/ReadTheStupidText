@@ -41,6 +41,13 @@ internal static class PasscodeStore
 		return await Gate.CheckAsync(digits);
 	}
 
+	/// <summary>Seconds left of the 30-second wait, 0 when none runs (also after a restart of the app).</summary>
+	public static async Task<int> WaitLeftAsync()
+	{
+		await _fresh;
+		return await Gate.WaitLeftAsync();
+	}
+
 	/// <summary>A reinstall starts clean, also on iPhone where the Keychain outlives the app: on the first run of an install the lock's own entries are cleared and read back (called once at start; it never blocks the start, and every call here waits for it).</summary>
 	public static void ResetOnFreshInstall() => _fresh = ResetAsync();
 

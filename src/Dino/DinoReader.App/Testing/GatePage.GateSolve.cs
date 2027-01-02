@@ -15,17 +15,58 @@ public partial class GatePage
 	// Long enough for the finger that held the ring to be lifted before the gate closes under it.
 	private static readonly TimeSpan SolveDelay = TimeSpan.FromMilliseconds(1500);
 
-	internal static bool SolveNextSum { get; set; }
+	/// <summary>The way the next gate is opened by; null when nothing is armed.</summary>
+	internal static LockDoor? SolveNext { get; set; }
 
 	partial void SumStepShown()
 	{
-		if (!SolveNextSum)
+		if (SolveNext != LockDoor.Sum)
 		{
 			return;
 		}
 
-		SolveNextSum = false;
+		SolveNext = null;
 		Dispatcher.DispatchDelayed(SolveDelay, SolveSum);
+	}
+
+	// Slice 826: a gate that opened on another way goes to the armed one; there the passcode is typed on the pad's own path. A face, a finger and the phone's code are answered by the device-unlock hook.
+	partial void DoorShown()
+	{
+		if (SolveNext is not { } way)
+		{
+			return;
+		}
+
+		if (_flow!.Door != way)
+		{
+			Dispatcher.DispatchDelayed(SolveDelay, () => OpenArmed(way));
+		}
+		else if (way != LockDoor.Sum)
+		{
+			SolveNext = null;
+			Dispatcher.DispatchDelayed(SolveDelay, () => SolveWay(way));
+		}
+	}
+
+	private void OpenArmed(LockDoor way)
+	{
+		if (!_closing && _flow!.Door != way)
+		{
+			OpenDoor(way);
+		}
+	}
+
+	private void SolveWay(LockDoor way)
+	{
+		if (way == LockDoor.Passcode)
+		{
+			foreach (char digit in DinoReader.Testing.DinoTestCommands.TestPasscode)
+			{
+				PressPasscodeKey(digit.ToString());
+			}
+		}
+
+		Dispatcher.DispatchDelayed(SolveDelay, () => TestHookLog.Write($"{TestHookLog.HookPrefix} gate-solve {(_closing ? "passed" : $"{TestHookDispatcher.Failed} {LockDoors.NameOf(way)} refused")}"));
 	}
 
 	private void SolveSum()

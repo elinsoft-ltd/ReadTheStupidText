@@ -1,4 +1,5 @@
 using DinoReader.Core;
+using DinoReader.Resources.Strings;
 using Foundation;
 using LocalAuthentication;
 using Security;
@@ -9,8 +10,6 @@ namespace DinoReader;
 // the phone's own code asks with a DevicePasscode access control, so a newly added face cannot stand in for the code (slice file, A1 design).
 internal sealed partial class DeviceUnlockService
 {
-	private const string Reason = "Unlock Dino";
-
 	private partial Task<DeviceUnlockState> PlatformStateAsync()
 	{
 		using var context = new LAContext();
@@ -31,17 +30,17 @@ internal sealed partial class DeviceUnlockService
 
 	private partial async Task<DeviceUnlockResult> PlatformAskBiometricAsync()
 	{
-		using var context = new LAContext { LocalizedFallbackTitle = string.Empty, LocalizedCancelTitle = "Cancel" };
+		using var context = new LAContext { LocalizedFallbackTitle = string.Empty, LocalizedCancelTitle = AppResources.Common_Cancel };
 		if (!context.CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, out NSError? error))
 		{
 			return DeviceUnlockRules.FromAppleError((int)(error?.Code ?? (nint)(-6)));
 		}
 
-		(bool ok, NSError? failure) = await context.EvaluatePolicyAsync(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, Reason);
+		(bool ok, NSError? failure) = await context.EvaluatePolicyAsync(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, FaceTitle);
 		return ok ? DeviceUnlockResult.Matched : DeviceUnlockRules.FromAppleError((int)(failure?.Code ?? (nint)(-1000)));
 	}
 
-	private partial async Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync()
+	private partial async Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync(string title)
 	{
 		using var control = new SecAccessControl(SecAccessible.WhenPasscodeSetThisDeviceOnly, SecAccessControlCreateFlags.DevicePasscode);
 		using var context = new LAContext();
@@ -52,7 +51,7 @@ internal sealed partial class DeviceUnlockService
 
 		// the binding has no Async form of this call; the reply comes on a queue of the framework's own
 		var done = new TaskCompletionSource<DeviceUnlockResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-		context.EvaluateAccessControl(control, LAAccessControlOperation.UseItem, Reason, (ok, failure) =>
+		context.EvaluateAccessControl(control, LAAccessControlOperation.UseItem, title, (ok, failure) =>
 			done.TrySetResult(ok ? DeviceUnlockResult.Matched : DeviceUnlockRules.FromAppleError((int)(failure?.Code ?? (nint)(-1000)))));
 		return await done.Task;
 	}

@@ -48,6 +48,7 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
     public const int MaxWrong = 5;
     public const int WaitSeconds = 30;
     private const long WaitMs = WaitSeconds * 1000L;
+    private PasscodeTriesState? _unsaved; // the state a store that refuses to write would have lost: the tries still count until the app closes
 
     /// <summary>Seconds left of a running wait, 0 when none; a finished wait is cleared.</summary>
     public async Task<int> SecondsLeftAsync()
@@ -94,7 +95,7 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
         return true;
     }
 
-    public Task RecordRightAsync() => PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+    public Task RecordRightAsync() => SaveAsync(default);
 
     public async Task<int> TriesLeftAsync() => Math.Max(0, MaxWrong - (await LoadAsync()).Wrong);
 
@@ -117,6 +118,11 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
 
     private async Task<PasscodeTriesState> LoadAsync()
     {
+        if (_unsaved is { } unsaved)
+        {
+            return unsaved;
+        }
+
         try
         {
             return PasscodeTriesState.Read(await secrets.GetAsync(PasscodeKeys.Tries));
@@ -132,11 +138,20 @@ public sealed class PasscodeTries(IPasscodeSecrets secrets, IPasscodeClock clock
     {
         if (state == default)
         {
-            await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+            _unsaved = await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries) ? null : state;
             return;
         }
 
-        await secrets.SetAsync(PasscodeKeys.Tries, PasscodeTriesState.Write(state));
+        try
+        {
+            await secrets.SetAsync(PasscodeKeys.Tries, PasscodeTriesState.Write(state));
+            _unsaved = null;
+        }
+        catch (Exception)
+        {
+            // no-fallback: a store that cannot write must not stop the lock from answering; the count is kept here until the app closes
+            _unsaved = state;
+        }
     }
 }
 
@@ -162,10 +177,33 @@ public enum PasscodeOutcome
 /// <summary>The answer to one try: its outcome, the seconds of wait left and the tries left before a wait.</summary>
 public readonly record struct PasscodeCheck(PasscodeOutcome Outcome, int SecondsLeft, int TriesLeft);
 
-/// <summary>The one place a try of the passcode is judged (Slice 826 B1): the vault says right or wrong, the tries count and keep the wait.</summary>
+/// <summary>
+/// The one place a try of the passcode is judged (Slice 826 B1): the vault says right or wrong, the tries count and keep the wait.
+/// One try at a time (part D): two at once would both read the same count, and a wrong one would go uncounted.
+/// </summary>
 public sealed class PasscodeLock(PasscodeVault vault, PasscodeTries tries)
 {
-    public async Task<PasscodeCheck> CheckAsync(string digits)
+    private readonly SemaphoreSlim _one = new(1, 1);
+
+    public Task<PasscodeCheck> CheckAsync(string digits) => AloneAsync(() => JudgeAsync(digits));
+
+    /// <summary>Seconds left of a running wait, 0 when none: what the passcode screen shows when it opens.</summary>
+    public Task<int> WaitLeftAsync() => AloneAsync(tries.SecondsLeftAsync);
+
+    private async Task<T> AloneAsync<T>(Func<Task<T>> work)
+    {
+        await _one.WaitAsync();
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            _one.Release();
+        }
+    }
+
+    private async Task<PasscodeCheck> JudgeAsync(string digits)
     {
         if (!await vault.ExistsAsync())
         {

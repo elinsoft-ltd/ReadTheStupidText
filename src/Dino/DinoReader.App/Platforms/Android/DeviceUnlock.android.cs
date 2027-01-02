@@ -7,6 +7,7 @@ using AndroidX.Biometric;
 using AndroidX.Core.Content;
 using AndroidX.Fragment.App;
 using DinoReader.Core;
+using DinoReader.Resources.Strings;
 using Java.Security;
 using Javax.Crypto;
 
@@ -57,23 +58,24 @@ internal sealed partial class DeviceUnlockService
 	private partial Task<DeviceUnlockResult> PlatformAskBiometricAsync()
 	{
 		BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-			.SetTitle("Unlock Dino")!
-			.SetNegativeButtonText("Cancel")!
+			.SetTitle(FaceTitle)!
+			.SetNegativeButtonText(AppResources.Common_Cancel)!
 			.SetAllowedAuthenticators(BiometricManager.Authenticators.BiometricWeak)!
 			.SetConfirmationRequired(false)!
 			.Build();
 		return PromptAsync(info);
 	}
 
-	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync()
+	private partial Task<DeviceUnlockResult> PlatformAskPhoneCodeAsync(string title)
 	{
 		if (DeviceUnlockRules.CodeCallFor(Api) == DeviceUnlockRules.AndroidCodeCall.ConfirmCredentialScreen)
 		{
-			return ConfirmCredentialAsync();
+			return ConfirmCredentialAsync(title);
 		}
 
 		BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-			.SetTitle("Unlock Dino")!
+			.SetTitle(title)!
+			.SetSubtitle(CodeLine)!
 			.SetAllowedAuthenticators(BiometricManager.Authenticators.DeviceCredential)!
 			.Build();
 		return PromptAsync(info);
@@ -112,11 +114,11 @@ internal sealed partial class DeviceUnlockService
 		}
 	}
 
-	private static async Task<DeviceUnlockResult> ConfirmCredentialAsync()
+	private static async Task<DeviceUnlockResult> ConfirmCredentialAsync(string title)
 	{
 		Activity? activity = Platform.CurrentActivity;
 #pragma warning disable CA1422 // obsoleted from API 29, but the probe chose this screen for the phone's code on API 28 and 29; only reached there
-		Intent? intent = (activity?.GetSystemService(Context.KeyguardService) as KeyguardManager)?.CreateConfirmDeviceCredentialIntent("Unlock Dino", null);
+		Intent? intent = (activity?.GetSystemService(Context.KeyguardService) as KeyguardManager)?.CreateConfirmDeviceCredentialIntent(title, CodeLine);
 #pragma warning restore CA1422
 		if (activity is null || intent is null)
 		{

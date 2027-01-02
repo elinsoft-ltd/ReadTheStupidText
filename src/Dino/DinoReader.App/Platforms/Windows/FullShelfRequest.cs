@@ -36,10 +36,10 @@ internal static class FullShelfRequest
 	/// <summary>The request file of the day-5 reminder's probe (Slice 777 part B): <c>set-ahead &lt;minutes&gt;</c>, <c>state</c> or <c>cancel</c>, through the same platform calls as the real reminder.</summary>
 	internal const string TrialReminderFileName = "trial-reminder.request";
 
-	/// <summary>The request file of the passcode hooks (Slice 826 part B): its text is <c>passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]</c>, <c>passcode-state</c> or <c>passcode-clear</c>.</summary>
+	/// <summary>The request file of the passcode hooks (Slice 826 part B): its text is <c>passcode-make [where=setup|update|settings] [how=made|changed|reset] [step=5 steps=6]</c>, <c>passcode-state</c>, <c>passcode-clear</c> or (part D) <c>lock-ways on=... default=... [code=set|clear]</c>.</summary>
 	internal const string PasscodeFileName = "passcode.request";
 
-	/// <summary>The request file of the device-unlock hook's real modes (Slice 826 part A): <c>state</c>, <c>ask-face</c>, <c>ask-code</c>, <c>ask-changed</c> or <c>trust</c>, read in Debug and test packages alike (the Windows head has no hook dispatcher).</summary>
+	/// <summary>The request file of the device-unlock hook's real modes (Slice 826 part A): <c>state</c>, <c>ask-face</c>, <c>ask-code</c>, <c>ask-changed</c> or <c>trust</c>, and (part D) the fake modes <c>matched</c>, <c>notmatched</c>, <c>cancelled</c>, <c>none</c>, <c>changed</c>, <c>nocode</c> and <c>off</c>, read in Debug and test packages alike (the Windows head has no hook dispatcher).</summary>
 	internal const string DeviceUnlockFileName = "device-unlock.request";
 
 	private const string FullScreenHookName = "fullscreen";
@@ -122,7 +122,7 @@ internal static class FullShelfRequest
 			if (TakeRequest(DeviceUnlockFileName) is { } unlockMode)
 			{
 				string word = unlockMode.Trim();
-				bool started = DinoTestCommands.TryRunRealUnlock(word, WindowTrace.Write); // runs on the UI thread and writes its answer when the box closes
+				bool started = DinoTestCommands.TrySetFakeUnlock(word) || DinoTestCommands.TryRunRealUnlock(word, WindowTrace.Write); // runs on the UI thread and writes its answer when the box closes
 				WindowTrace.Write($"HOOK {DinoTestCommands.DeviceUnlockName} {(started ? "ok" : "failed bad mode")} {word}");
 			}
 

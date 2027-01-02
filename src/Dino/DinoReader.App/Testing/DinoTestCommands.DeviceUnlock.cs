@@ -11,7 +11,7 @@ using FallbackReason = Sirous.Reading.Application.Usage.FallbackReason;
 namespace DinoReader.Testing;
 
 /// <summary>
-/// Slice 826 part A item A5: the Debug hook <c>device-unlock mode=matched|notmatched|cancelled|none|changed|nocode|off</c> drives <see cref="IDeviceUnlock"/> with a fake answer (<see cref="FakeDeviceUnlock"/>), for the scripted flows of the later parts.
+/// Slice 826 part A item A5: the Debug hook <c>device-unlock mode=matched|notmatched|cancelled|none|changed|nocode|waits|off</c> drives <see cref="IDeviceUnlock"/> with a fake answer (<see cref="FakeDeviceUnlock"/>), for the scripted flows of the later parts.
 /// <c>off</c> puts the real phone back. Outcome: <c>HOOK device-unlock ok &lt;mode&gt;</c>, or <c>failed bad mode &lt;word&gt;</c>. Every ask logs <c>[DeviceUnlock] ask biometric|code result=...</c> (RTST-TEST tag).
 /// <c>mode=state|ask-face|ask-code|ask-changed|trust</c> calls the registered <see cref="IDeviceUnlock"/> (the real phone unless a fake is set): <c>ok</c> at once, then <c>[DeviceUnlock] &lt;mode&gt; ...</c> with the answer's values when the call ends, or <c>fault ...</c>.
 /// These five are also reachable on Windows through the head's <c>device-unlock.request</c> file (<c>Platforms/Windows/FullShelfRequest.cs</c>), which writes the same lines to <c>window-trace.log</c>.
@@ -31,6 +31,21 @@ internal static partial class DinoTestCommands
 		_ = BackgroundWork.Run(FallbackArea.Ui, () => MainThread.InvokeOnMainThreadAsync(() => WriteRealUnlockAsync(word, call, write)), FallbackReason.TapFailed); // WriteRealUnlockAsync catches everything itself and logs it
 		return true;
 	}
+
+	/// <summary>A fake mode is set (<c>off</c>: the real phone again); false when the word is none. Slice 826 part D: also in the Windows test package, whose device checks have no camera and no PIN.</summary>
+	internal static bool TrySetFakeUnlock(string word)
+	{
+		if (FakeUnlockModes.Parse(word) is not { } mode)
+		{
+			return false;
+		}
+
+		TestableDeviceUnlock.Fake = mode == FakeUnlockMode.Off ? null : new FakeDeviceUnlock(mode, FakeName);
+		return true;
+	}
+
+	// The name the real phone would give, so a screenshot shows the words people see.
+	private static BiometricName FakeName => DeviceInfo.Platform == DevicePlatform.Android ? BiometricName.FaceOrFingerprint : DeviceInfo.Platform == DevicePlatform.WinUI ? BiometricName.WindowsHello : BiometricName.FaceId;
 
 	// Values only: never the trusted stamp, nothing about the person.
 	private static Func<IDeviceUnlock, Task<string>>? RealUnlockCall(string word) => word switch
@@ -86,19 +101,22 @@ internal static partial class DinoTestCommands
 			return $"{TestHookDispatcher.Ok} {word}";
 		}
 
-		if (FakeUnlockModes.Parse(word) is not { } mode)
-		{
-			return $"{TestHookDispatcher.Failed} bad mode {word}";
-		}
-
-		TestableDeviceUnlock.Fake = mode == FakeUnlockMode.Off ? null : new FakeDeviceUnlock(mode);
-		return $"{TestHookDispatcher.Ok} {word}";
+		return TrySetFakeUnlock(word) ? $"{TestHookDispatcher.Ok} {word}" : $"{TestHookDispatcher.Failed} bad mode {word}";
 	}
 #endif
+
+	/// <summary>One line with no HOOK prefix: the device log in Debug, window-trace.log in the Windows test package.</summary>
+	internal static void LogLine(string line)
+	{
+#if DEBUG
+		TestHookLog.Write(line);
+#else
+		ReleaseSink(line);
+#endif
+	}
 }
 
-#if DEBUG
-/// <summary>The one <see cref="IDeviceUnlock"/> the app registers in a Debug build: the fake while the hook has one set, else the real phone.</summary>
+/// <summary>The one <see cref="IDeviceUnlock"/> the app registers in a Debug build and in a test package: the fake while the hook has one set, else the real phone.</summary>
 internal sealed class TestableDeviceUnlock(IDeviceUnlock real) : IDeviceUnlock
 {
 	internal static IDeviceUnlock? Fake { get; set; }
@@ -109,7 +127,7 @@ internal sealed class TestableDeviceUnlock(IDeviceUnlock real) : IDeviceUnlock
 
 	public Task<DeviceUnlockResult> AskBiometricAsync() => LogAsync("biometric", Current.AskBiometricAsync());
 
-	public Task<DeviceUnlockResult> AskPhoneCodeAsync() => LogAsync("code", Current.AskPhoneCodeAsync());
+	public Task<DeviceUnlockResult> AskPhoneCodeAsync(bool newPasscode = false) => LogAsync("code", Current.AskPhoneCodeAsync(newPasscode));
 
 	public Task<bool> ChangedSinceTrustedAsync() => Current.ChangedSinceTrustedAsync();
 
@@ -118,9 +136,8 @@ internal sealed class TestableDeviceUnlock(IDeviceUnlock real) : IDeviceUnlock
 	private static async Task<DeviceUnlockResult> LogAsync(string kind, Task<DeviceUnlockResult> ask)
 	{
 		DeviceUnlockResult result = await ask;
-		TestHookLog.Write($"[DeviceUnlock] ask {kind} result={result}");
+		DinoTestCommands.LogLine($"[DeviceUnlock] ask {kind} result={result}");
 		return result;
 	}
 }
-#endif
 #endif

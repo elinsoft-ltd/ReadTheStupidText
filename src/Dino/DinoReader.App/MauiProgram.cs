@@ -131,11 +131,11 @@ public static class MauiProgram
 		return app;
 	}
 
-	// Slice 826 part A: the phone's own box; a Debug build wraps it so the device-unlock hook can give a fake answer.
+	// Slice 826 part A: the phone's own box; a Debug build, and the Windows test package (part D), wraps it so the device-unlock hook can give a fake answer.
 	private static DinoReader.Core.IDeviceUnlock MakeDeviceUnlock(ExternalActivityGuard guard)
 	{
 		DinoReader.Core.IDeviceUnlock real = new DeviceUnlockService(guard);
-#if DEBUG
+#if DEBUG || DINO_TEST_BOOKS
 		return new DinoReader.Testing.TestableDeviceUnlock(real);
 #else
 		return real;

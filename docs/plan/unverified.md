@@ -38,6 +38,21 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 837: Dino: server errors, slow answers and the second Sonos account ([slice](slices/837-dino-server-errors-slow-answers-second-sonos-account.md))
+- [phone] On real Sonos, both accounts of one household browse after one is reauthorized.
+
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part D) ([slice](slices/826-dino-lock-ways.md))
+- [owner] Part D: the passcode's Keychain write on a real iPhone (the simulator uses a simulator-only entitlement).
+- [phone] Part D: no picture of the sum screen in Farsi or on Android was taken.
+- [phone] Part D: a real finger on the S21.
+- [phone] Part D: the phone's code screen on Android 9 and 10.
+- [owner] Part D: real Face ID, Touch ID and phone code on an iPhone.
+- [session] Part D: a real Windows Hello PIN box on the lock.
+- [phone] Part D: tablet, foldable and bedtime pictures of the lock screens.
+- [owner] Part D: a native read of the new Persian and English words.
+- [owner] Part D: TalkBack and VoiceOver on the lock screens, by ear (D7 was checked only through the automation names).
+- [session] Part D, release order: the Worker with the new words (`worker/events/dino.ts`) must be deployed, through the release pipeline only, before an app that sends them is released: an older Worker drops `gate_passed` and `gate_wrong_answer` with a method, `gate_face_failed`, `passcode_forgot` and the passcode place `lock`.
+
 ### Slice 830: Dino: large system text and tall windows keep every word and button in view ([slice](slices/830-dino-large-text-and-tall-windows.md))
 
 - [phone] Part A: Android tablet upright after the last changes (it passed before the last title change and was not rerun).
@@ -69,7 +84,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The exact count of `dino_plus_opened` after one reminder tap.
 - [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
 - [session] B4 on iOS: only a source-level unit test covers it.
-- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
 
 ### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
 
@@ -110,7 +124,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part A: the iOS code was never run through the Debug hook on a device or the iOS simulator.
 - [phone] Part A: real fingers and faces, and whether an added finger is detected, on a real Android phone (the S21 was not run).
 - [phone] Part A: the ask on an Android API 28 emulator.
-- [owner] **You:** Once Dino on your Windows PC has the new lock screens, check its window is in front after the Windows Hello box | When a Dino build with the lock screens (Slice 826 parts D and E, not built yet) is on your PC: choose Windows Hello as the way to open the grown-up lock, open the lock, pass Hello, and say whether the Dino window is in front without clicking it. No Debug build is needed. Slice: https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/826-dino-lock-ways.md
+- [owner] **You:** Once Dino on your Windows PC has the new lock screens, check its window is in front after the Windows Hello box | When a Dino build with the lock screens (Slice 826 part D is merged; part E, which lets you choose the way, is not built yet) is on your PC: choose Windows Hello as the way to open the grown-up lock, open the lock, pass Hello, and say whether the Dino window is in front without clicking it. No Debug build is needed. Slice: https://github.com/elinsoft-ltd/ReadTheStupidText/blob/main/docs/plan/slices/826-dino-lock-ways.md
 
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C) ([slice](slices/826-dino-lock-ways.md))
 - [session] Part C: `ios-notify-ask-unlock` on the iOS simulator (the iOS build and flows did not run).

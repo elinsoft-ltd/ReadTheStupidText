@@ -31,7 +31,7 @@ public partial class GatePage
 	private NativeView? _keyRoot;
 
 	/// <summary>The system's font size, as MAUI draws the words.</summary>
-	private static double TextScale() => Platform.AppContext.Resources?.Configuration?.FontScale ?? 1;
+	internal static double TextScale() => Platform.AppContext.Resources?.Configuration?.FontScale ?? 1;
 
 	// The first key press gives the focus to the page's one focusable button, Back, so its keys are read there; a key no view took is read on the page.
 	private void TakeKeyboard()
@@ -83,7 +83,7 @@ public partial class GatePage
 
 		if (pressed.KeyCode is Keycode.Tab or Keycode.DpadUp or Keycode.DpadDown or Keycode.DpadLeft or Keycode.DpadRight)
 		{
-			_focusMovedByUser = true; // Enter now belongs to the button the user went to
+			_focusMovedByUser = _focusWalked = true; // Enter now belongs to the button the user went to
 			return false;
 		}
 
@@ -113,7 +113,7 @@ public partial class GatePage
 	private KeyCatcher? _keyCatcher;
 
 	/// <summary>The system's text size, as MAUI draws the words.</summary>
-	private static double TextScale()
+	internal static double TextScale()
 	{
 		const int Sample = 100;
 		return UIFontMetrics.DefaultMetrics.GetScaledValue(Sample) / Sample;
@@ -190,7 +190,7 @@ public partial class GatePage
 		}
 	}
 #else
-	private static double TextScale() => DesktopTips.TextScale;
+	internal static double TextScale() => DesktopTips.TextScale;
 
 	private void TakeKeyboard()
 	{

@@ -243,5 +243,21 @@
   { "shot": "preview-chip-fa", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Farsi (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "preview-chip-uk", "flow": "preview-chip-one-line", "label": "Free preview chip on one line, Ukrainian (Slice 820)", "mock": "none (language evidence, no design frame)", "frame": "none" },
   { "shot": "826-passcode-ios-en", "flow": "passcode-make", "label": "Make a passcode on the iPhone simulator, English (Slice 826 part B)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
-  { "shot": "826-passcode-ios-fa", "flow": "passcode-make", "label": "Make a passcode on the iPhone simulator, Farsi (Slice 826 part B)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" }
+  { "shot": "826-passcode-ios-fa", "flow": "passcode-make", "label": "Make a passcode on the iPhone simulator, Farsi (Slice 826 part B)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
+  { "shot": "826d-face-en", "flow": "lock-ways", "label": "The lock asks for face or fingerprint, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" },
+  { "shot": "826d-face-failed-en", "flow": "lock-ways", "label": "Face or fingerprint did not work, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFaceNo.dc.html", "frame": "LockFaceNo" },
+  { "shot": "826d-passcode-en", "flow": "lock-ways", "label": "The lock asks for the passcode, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-passcode-wrong-en", "flow": "lock-ways", "label": "A wrong passcode, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-passcode-wait-en", "flow": "lock-ways", "label": "The 30-second wait after five wrong passcodes, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-hold-en", "flow": "lock-ways", "label": "The hold with the other ways under it, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock Lock.dc.html", "frame": "Lock" },
+  { "shot": "826d-forgot-new-en", "flow": "lock-ways", "label": "Make a passcode after Forgot the passcode, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
+  { "shot": "826d-phone-code-en", "flow": "lock-ways", "label": "The phone code opens the lock when no way is left, English (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" },
+  { "shot": "826d-face-fa", "flow": "lock-ways-fa", "label": "The lock asks for face or fingerprint, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" },
+  { "shot": "826d-face-failed-fa", "flow": "lock-ways-fa", "label": "Face or fingerprint did not work, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFaceNo.dc.html", "frame": "LockFaceNo" },
+  { "shot": "826d-passcode-fa", "flow": "lock-ways-fa", "label": "The lock asks for the passcode, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-passcode-wrong-fa", "flow": "lock-ways-fa", "label": "A wrong passcode, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-passcode-wait-fa", "flow": "lock-ways-fa", "label": "The 30-second wait after five wrong passcodes, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassEnter.dc.html", "frame": "PassEnter" },
+  { "shot": "826d-hold-fa", "flow": "lock-ways-fa", "label": "The hold with the other ways under it, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock Lock.dc.html", "frame": "Lock" },
+  { "shot": "826d-forgot-new-fa", "flow": "lock-ways-fa", "label": "Make a passcode after Forgot the passcode, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
+  { "shot": "826d-phone-code-fa", "flow": "lock-ways-fa", "label": "The phone code opens the lock when no way is left, Farsi (Slice 826 part D)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" }
 ]

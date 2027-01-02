@@ -61,6 +61,9 @@ public static class Passcode
         return CryptographicOperations.FixedTimeEquals(Derive(digits, salt, iterations, expected.Length), expected);
     }
 
+    /// <summary>False for a damaged or foreign stored text: no number can ever match it, so it is not a passcode.</summary>
+    public static bool IsReadable(string stored) => TryParse(stored, out _, out _, out _);
+
     private static byte[] Derive(string digits, byte[] salt, int iterations, int bytes) =>
         Rfc2898DeriveBytes.Pbkdf2(System.Text.Encoding.ASCII.GetBytes(digits), salt, iterations, HashAlgorithmName.SHA256, bytes);
 
@@ -171,7 +174,8 @@ public sealed class PasscodeEntry
 /// <summary>The passcode's place in the secure storage: exists, save, verify, clear (Slice 826 B2). An unreadable store counts as "no passcode", so the lock offers the other ways and nobody is locked out.</summary>
 public sealed class PasscodeVault(IPasscodeSecrets secrets)
 {
-    public async Task<bool> ExistsAsync() => await ReadAsync() is not null;
+    /// <summary>A passcode that can open the lock: a damaged stored text is none (Slice 826 part D), or a family whose only way is the passcode would be asked for numbers that can never be right.</summary>
+    public async Task<bool> ExistsAsync() => await ReadAsync() is { } stored && Passcode.IsReadable(stored);
 
     public Task SaveAsync(string digits) => SaveAsync(digits, Passcode.Iterations);
 

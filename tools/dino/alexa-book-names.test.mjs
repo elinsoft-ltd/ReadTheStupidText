@@ -82,7 +82,7 @@ test("slice 457 item 9: every distinctive single title word is a synonym; stop w
     ["The Ugly Duckling", ["duckling"]],
   ]) for (const word of words) assert.ok(synonymsOf(type, title).includes(word), `${title}: ${word}`);
   const all = type.values.flatMap((value) => value.name.synonyms);
-  for (const word of ["the", "and", "from", ...GENERIC_WORDS]) assert.ok(!all.includes(word), `stop or generic word: ${word}`);
+  for (const word of ["the", "and", "from", "his", "who", "cried", ...GENERIC_WORDS]) assert.ok(!all.includes(word), `stop or generic word: ${word}`);
   assert.deepEqual(titleWords("The Lion and the Mouse"), ["lion", "mouse"]);
   assert.deepEqual(titleWords("Good Enough"), [], "generic words are kept only inside longer names");
   assert.ok(synonymsOf(type, "Little Red Riding Hood").includes("red riding hood"));

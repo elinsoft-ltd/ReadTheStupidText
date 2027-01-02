@@ -1,0 +1,16 @@
+# Slice 826 part D: taps the shelf's lock and waits for the lock to ask by one of its other ways (a helper, run only through `runFlow: file: helpers/open-lock.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# env: ID, an element only the expected screen has: GateWayAsk (face, fingerprint or the phone's code), GateFaceAgain (it failed), GatePasscodeDots (the passcode) or GateWay_face (also on the hold screen).
+appId: uk.sirous.dinoreader.dbg
+name: Open the lock on one of its ways (helper)
+---
+- extendedWaitUntil:
+    visible:
+      id: GalleryLock
+    timeout: 15000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: ${ID}
+    timeout: 15000

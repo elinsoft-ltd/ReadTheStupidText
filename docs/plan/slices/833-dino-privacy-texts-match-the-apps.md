@@ -32,12 +32,14 @@
 
 **Built (2027-01-02):** items 1 to 7 in one cloud run (PR #3090), two `medium` reviews, and the same words in elinsoft-site. Changed from the items after the review: item 6 drops "and roughly when you saved them" for Alexa (`alexa_favourites` holds no time); the new request-record sentence says "book-reading format number" and "for some requests, the language asked for".
 
-**Small findings, not fixed** (`s833-site-medium.md`): a family with only the Alexa weekly-reminder row has no detail to name in a deletion request; the "Today it counts" list names no `paperback_shown` or `paperback_opened` count (older than this slice, all three texts); builds up to dino-v1.152.10 still send `preview_end` from the gate, which "or elsewhere" covers only loosely.
+**Small findings** (from the reviews). Fixed 2027-01-02, merged as PR #3122 (9370a4231) and elinsoft-site PR #41 (4d3cc2e), with the live page check saying in step (56 paragraphs): the "Today it counts" list names the `paperback_shown` and `paperback_opened` counts; the deletion text says what a family with only the Alexa weekly-reminder row can name; the header comment of `worker/api-timing.ts` no longer says "no book id"; "from fixed lists);whether" no longer lacks its space.
+
+**Small finding, not fixed** (`s833-site-medium.md`): builds up to dino-v1.152.10 still send `preview_end` from the gate, which "or elsewhere" covers only loosely.
 
 *From review:* (written at the index pass from the three findings files)
 
 - Applied #1, #2, #3 and the wording part of #4 of `reviews/s833-medium.md`; the check pass `reviews/s833-medium-2.md` found nothing.
-- Skipped #4, the header comment only (`reviews/s833-medium.md`): "is now stale" - the slice touches only the privacy texts, not `worker/api-timing.ts`; listed under *Outstanding work* in `plan.md`.
-- Skipped #1 (`reviews/s833-site-medium.md`): "a family with only the weekly-reminder row gets no detail" - small, so not fixed in this slice; listed under *Outstanding work* in `plan.md`.
-- Skipped #2 (`reviews/s833-site-medium.md`): "the counts list does not name the paperback row" - small and older than this slice; listed under *Outstanding work* in `plan.md`.
+- Skipped #4, the header comment only (`reviews/s833-medium.md`): "is now stale" - the slice touches only the privacy texts, not `worker/api-timing.ts`; fixed afterwards in PR #3122.
+- Skipped #1 (`reviews/s833-site-medium.md`): "a family with only the weekly-reminder row gets no detail" - small, so not fixed in this slice; fixed afterwards in PR #3122.
+- Skipped #2 (`reviews/s833-site-medium.md`): "the counts list does not name the paperback row" - small and older than this slice; fixed afterwards in PR #3122.
 - Skipped #3 (`reviews/s833-site-medium.md`): "is looser than what older builds send" - small, so not fixed in this slice.

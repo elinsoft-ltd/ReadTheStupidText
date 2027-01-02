@@ -1,7 +1,7 @@
 ### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing
 **Product:** Dino
 
-*In progress: parts A, B and C built 2027-01-02, merged as PR #3091 (ab66edff0); part D built 2027-01-02 (PR #3110, not yet merged). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed then and passes with part D (see part D); other iOS checks are open (see Not yet verified).*
+*Built 2027-01-02: parts A, B and C merged as PR #3091 (ab66edff0), part D merged as PR #3110 (b258f7320). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed then and passes with part D (see part D); other iOS checks are open (see Not yet verified).*
 
 **Untried:** none
 
@@ -81,10 +81,7 @@ Run 53314509400 (2027-01-02): the simulator's real store had already answered "a
 
 #### Small review findings (not fixed)
 
-- 6 lines, moved to docs/plan/small-findings.md
-- tests/Dino/DinoReader.Tests/PurchasesHookPlanTrialAnswerTests.cs:13 The test checks source text, not behaviour: it would pass if the method set `TrialAvailable` to true (reviews/s829d-medium.md #1)
-- src/Dino/DinoReader.App/Purchases/BookPurchases.cs:78 `ForgetTrialAnswerForTest` writes `_snapshot` outside the read gate, so a read still running from the earlier store could re-apply the old answer; Debug test hook only (reviews/s829d-medium.md #2)
-- src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs:92 The trial answer is also cleared when the hook switches the pretend store off, so the real store's answer is gone until its next read; Debug flows only (reviews/s829d-medium.md #3)
+- 9 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
