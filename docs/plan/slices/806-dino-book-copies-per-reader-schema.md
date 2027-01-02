@@ -90,6 +90,9 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 *Changed while building (part A):* also built beyond the list: `check-schema` accepts an old pack record that only omits reader 1; Sonos, Alexa and the scripts ask `schema=latest`.
 
 **B. No script deletes, and a closed book is blocked at once**
+
+*In progress (2027-01-02), draft PR.*
+
 **Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/r2-wrangler.mjs` (under 20 lines), `.github/scripts/check-no-store-deletes.mjs` (new) (over 20 lines), `.github/scripts/check-no-store-deletes.test.mjs` (new) (over 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories-cdn.test.mjs` (over 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
