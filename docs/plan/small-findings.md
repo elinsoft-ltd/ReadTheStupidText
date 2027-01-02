@@ -6,6 +6,14 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing
+- src/Dino/DinoReader.App/StorePage.xaml.cs:853 The comment says an Ended card shows no trial and the sheet starts none, which A1 made untrue for a trial-eligible answer; the `FakePurchases.cs:127` comment needs the same rewording, and a buy from an Ended record has not been confirmed on a device to start the promised trial (reviews/s829-high.md #2)
+- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:485 The date row's caption is found as the first `Label` child, so it depends on the XAML child order (a named caption label would be safer); the next line has a spacing typo, `Text =sheet` (reviews/s829-high.md #3)
+- tests/Dino/DinoReader.Tests/TrialReminderTests.cs:238 The B1, B2, B4 and C1 tests match source text and regexes, not behaviour (reviews/s829-high.md #4)
+- src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:226 After a failed schedule the saved set is dropped whenever nothing is pending, also for a first-time set or a reminder that already fired, not only for a move (reviews/s829-high.md #5)
+- src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.resx:8 The trial notice says to cancel before the payment date, while the Dino Plus page terms (`DinoPlus.resx`) say at least 24 hours before the trial ends (device run 2027-01-02)
+- .maestro/dino/dino-plus-page.yaml:143 The flow fails on the "About £1.25 a month" line, likely because it is behind the bottom tab bar and the flow does not scroll to it (the app logged the line, and this slice changes no page layout); the flow's member badge and sheet steps after it did not run (device run 2027-01-02)
+
 ### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover
 - src/Dino/DinoReader.App/Reading/ReadingPage.Covers.cs:306 Next on the last page while playing counts the book as finished; the owner's call (reviews/s814-high.md #1)
 - src/Dino/DinoReader.App/Reading/ReadingSession.Lines.cs:165 an ending-only or silent-beat read counts as a new `read_started` (reviews/s814-high.md #2)

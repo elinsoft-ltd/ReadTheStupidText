@@ -1,7 +1,7 @@
 ### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing
 **Product:** Dino
 
-*Built 2027-01-02 on `feat/s829` (PR #3091), not merged. Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed and the iOS checks are open (see Not yet verified).*
+*Built 2027-01-02, merged as PR #3091 (ab66edff0). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held. On a device, A1, A2, B1, B2 and B3 passed on the Android emulator and C1 on the S21; the `dino-plus-page` flow failed and the iOS checks are open (see Not yet verified).*
 
 **Untried:** none
 
@@ -61,12 +61,7 @@ Evidence, read in the code on main, 2027-01-02: an Ended card with a trial-eligi
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/StorePage.xaml.cs:853 The comment says an Ended card shows no trial and the sheet starts none, which A1 made untrue for a trial-eligible answer; the `FakePurchases.cs:127` comment needs the same rewording, and a buy from an Ended record has not been confirmed on a device to start the promised trial (reviews/s829-high.md #2)
-- src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:485 The date row's caption is found as the first `Label` child, so it depends on the XAML child order (a named caption label would be safer); the next line has a spacing typo, `Text =sheet` (reviews/s829-high.md #3)
-- tests/Dino/DinoReader.Tests/TrialReminderTests.cs:238 The B1, B2, B4 and C1 tests match source text and regexes, not behaviour (reviews/s829-high.md #4)
-- src/Dino/DinoReader.App/Purchases/TrialReminderHost.cs:226 After a failed schedule the saved set is dropped whenever nothing is pending, also for a first-time set or a reminder that already fired, not only for a move (reviews/s829-high.md #5)
-- src/Dino/DinoReader.App/Resources/Strings/Features/TrialReminder.resx:8 The trial notice says to cancel before the payment date, while the Dino Plus page terms (`DinoPlus.resx`) say at least 24 hours before the trial ends (device run 2027-01-02)
-- .maestro/dino/dino-plus-page.yaml:143 The flow fails on the "About £1.25 a month" line, likely because it is behind the bottom tab bar and the flow does not scroll to it (the app logged the line, and this slice changes no page layout); the flow's member badge and sheet steps after it did not run (device run 2027-01-02)
+- 6 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified
 
@@ -74,4 +69,4 @@ Evidence, read in the code on main, 2027-01-02: an Ended card with a trial-eligi
 - [phone] The exact count of `dino_plus_opened` after one reminder tap.
 - [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
 - [session] B4 on iOS: only a source-level unit test covers it.
-- [session] The queued iOS run of the `dino-plus-page` flow on `feat/s829` (queue entry #163) has not run yet.
+- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
