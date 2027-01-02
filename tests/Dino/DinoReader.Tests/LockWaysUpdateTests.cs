@@ -210,12 +210,13 @@ public sealed class LockWaysUpdateTests
     [Fact]
     public void Every_language_has_the_two_new_words()
     {
-        string features = Path.Combine(Root, "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features");
-        string[] files = Directory.GetFiles(features, "LockWays*.resx");
-        Assert.Equal(22, files.Length);
-        foreach (string file in files)
+        // The 21 language files and the English one, named one by one (this test lists no folder).
+        string[] codes = ["ar", "da", "de", "es", "fa", "fi", "fr", "hi", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "tr", "uk", "zh"];
+        string[] names = ["LockWays.resx", .. codes.Select(code => $"LockWays.{code}.resx")];
+        Assert.Equal(22, names.Length);
+        foreach (string name in names)
         {
-            string text = File.ReadAllText(file);
+            string text = File.ReadAllText(Path.Combine(Root, "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", name));
             Assert.Contains("name=\"LockWays_UpdateTitle\"", text);
             Assert.Contains("name=\"LockWays_UpdateIntro\"", text);
         }
