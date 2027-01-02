@@ -111,6 +111,20 @@ public sealed class LockWaysUpdateTests
         Assert.Contains("page.Leave()", gallery); // a lock closes the page and calls ForgetUnlock first
     }
 
+    [Fact]
+    public void A_lock_that_closes_while_the_page_is_made_or_while_Make_a_passcode_is_over_it_leaves_no_page_up()
+    {
+        string gallery = App("NewBooks", "GalleryPage.NotifyAsk.cs");
+        int subscribed = gallery.IndexOf("_mode.PropertyChanged += CloseOnLock;", gallery.IndexOf("ShowChooseWaysAsync()", StringComparison.Ordinal), StringComparison.Ordinal);
+        int push = gallery.IndexOf("PushModalAsync(page)", subscribed, StringComparison.Ordinal);
+        Assert.True(subscribed > 0 && push > subscribed);
+        Assert.Contains("!_mode.IsGrownUp", gallery[subscribed..push]); // checked after subscribing: a lock before the push is not lost
+        Assert.Contains("ClosePageAsync(page)", gallery);
+        string close = gallery[gallery.IndexOf("Task ClosePageAsync", StringComparison.Ordinal)..];
+        Assert.Contains("ModalStack.LastOrDefault() == page", close); // the page is popped only when it is on top; the passcode page above it closes itself first
+        Assert.Contains("ChooseWaysCloseTries", close);
+    }
+
     // ---- The counts -----------------------------------------------------------------------------------------------------------------
 
     [Fact]

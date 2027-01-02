@@ -451,6 +451,12 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Debug hook `seed-old-install [mode=old|skip]` (`Testing/DinoTestCommands.SeedOldInstall.cs`; Android launch argument, iOS `dino-test://`, Windows `passcode.request`): `old` clears ways and the passcode and lifts the suppress switch; `skip` sets it. `skip-first-run` (`CompleteFirstRun`, `ClearPendingOnboarding`) sets it, and `UnlockQueueHost` reads it only inside `#if DEBUG || DINO_TEST_BOOKS`. No ways are saved to suppress the page (the lock flows clear ways with `lock-ways on=none`).
 - Flows that reach an unlock: all `skip-first-run` flows are covered by the switch; the flows that walk the real setup call `helpers/tour-done.yaml`, which now also sends `seed-old-install mode=skip`; `onboarding-tour.yaml` and `ios-onboarding-tour.yaml` (they unlock after the tour, with no tour-done) got the same call; on Windows `dino-onboarding-keys.ps1` sends it (`Set-LockUpdateMode` in `_lib.ps1`), and every later check of the chain inherits it. `ios-release-stall-spans.yaml` is a Release build with no hook: it relies on part F's setup saving the ways. Checks written, not run: `lock-update.yaml`, `lock-update-fa.yaml`, `helpers/seed-old-install.yaml`, `helpers/pass-gate-any.yaml`, `tools/desktop-vm/checks/dino-lock-update.ps1` (English only; the Persian gate's digits are not read by `Get-GateAnswerOf`), and their shots in `tools/emulator/screenshot-frames.json`.
 
+*Small review findings of part G (not fixed; reviews/s826g-1-high.md):*
+- `LockWaysUpdatePage.Leave()` does not stop a running `ContinueAsync`, so `left` can be counted and the ways still saved (#3).
+- No `ModalPopped` handler: `_chooseWaysOpen` can stay true after a root rebuild (#4).
+- Two stale comments in `UnlockQueueHost.cs` (#5).
+- Fixed: #1 (a lock while Make a passcode is over the page left the page up: `ClosePageAsync` pops only when the page is on top, waiting for the passcode page to close) and #2 (no `IsGrownUp` check between the free shelf and the push: checked after subscribing).
+
 *Not yet verified (part G):*
 - [phone] `lock-update` and `lock-update-fa` on the S21 and the iPhone simulator, and the picture against the board UpgradeLock and PassMake.
 - [session] `dino-lock-update` on the Windows VM; its Esc key and the Hello pretend box.

@@ -15,6 +15,7 @@ public partial class GalleryPage
 	private const int NotifyAskRetryMilliseconds = 400;
 	private const int NotifyAskMaxWaitMilliseconds = 10 * 60 * 1000; // a modal that stays up this long gives the offer up until the next unlock
 	private bool _notifyAskOpen;
+	private const int ChooseWaysCloseTries = 15; // about 6 seconds for a Make a passcode page over the update page to close
 	private bool _chooseWaysOpen;
 
 	private void AfterFirstUnlock()
@@ -174,19 +175,47 @@ public partial class GalleryPage
 		_mode.PropertyChanged += CloseOnLock;
 		try
 		{
+			if (!_mode.IsGrownUp)
+			{
+				ForgetUnlock(); // the lock closed while the page was made (review s826g-1 #2): nothing is pushed, the next unlock asks again
+				return;
+			}
+
 			await Navigation.PushModalAsync(page);
 			await page.Ended;
-			await MainThread.InvokeOnMainThreadAsync(async () =>
-			{
-				if (Navigation.ModalStack.Contains(page))
-				{
-					await Navigation.PopModalAsync();
-				}
-			});
+			await ClosePageAsync(page);
 		}
 		finally
 		{
 			_mode.PropertyChanged -= CloseOnLock;
+		}
+	}
+
+	// Make a passcode may be open over the page when the lock closes (it dismisses itself): wait for it, then pop until the page itself is gone (review s826g-1 #1).
+	private async Task ClosePageAsync(LockWaysUpdatePage page)
+	{
+		for (int tries = 0; tries < ChooseWaysCloseTries; tries++)
+		{
+			bool gone = await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				if (!Navigation.ModalStack.Contains(page))
+				{
+					return true;
+				}
+
+				if (Navigation.ModalStack.LastOrDefault() == page)
+				{
+					await Navigation.PopModalAsync();
+				}
+
+				return !Navigation.ModalStack.Contains(page);
+			});
+			if (gone)
+			{
+				return;
+			}
+
+			await Task.Delay(NotifyAskRetryMilliseconds); // the passcode page above it is still closing
 		}
 	}
 }
