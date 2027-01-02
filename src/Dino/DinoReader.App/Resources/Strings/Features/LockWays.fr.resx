@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} est par défaut</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Un instant…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Vous pouvez changer cela à tout moment dans Réglages.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Comment voulez-vous déverrouiller Dino ?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>La boutique, les réglages et l’enregistrement sont réservés aux adultes, derrière un verrou.</value></data>
 </root>

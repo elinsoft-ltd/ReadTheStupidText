@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}이(가) 기본이에요</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>잠시만요…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>이 설정은 언제든지 설정에서 바꿀 수 있어요.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Dino를 어떻게 잠금 해제할까요?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>스토어, 설정, 녹음은 어른을 위한 것이며 잠금 뒤에 있어요.</value></data>
 </root>

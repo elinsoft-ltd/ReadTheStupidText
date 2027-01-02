@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} är standard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Ett ögonblick…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan ändra det när som helst i Inställningar.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Hur vill du låsa upp Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Butiken, inställningarna och inspelningen är för vuxna, bakom ett lås.</value></data>
 </root>

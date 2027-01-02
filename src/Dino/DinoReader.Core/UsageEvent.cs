@@ -587,8 +587,11 @@ public static class IntroSteps
     public const string Corner = "corner";
     public const string Notifications = "notifications";
 
-    /// <summary>The names of the first run's steps (Slice 362; Slice 629 added notifications; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
-    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Notifications, Corner];
+    /// <summary>Slice 826 F: the lock step, between voice and notifications.</summary>
+    public const string Lock = "lock";
+
+    /// <summary>The names of the first run's steps in path order (Slice 362; Slice 629 added notifications, Slice 826 the lock; Corner is retired but kept), which the Worker lists next to the wizard's. The Worker also keeps the retired "books" (Slice 701) for apps that still send it.</summary>
+    public static readonly IReadOnlyList<string> Onboarding = [Language, StoryLanguages, Listen, Voice, Lock, Notifications, Corner];
 
     /// <summary>The retired add-your-own-book step (Slice 278): no longer shown, but apps released before it still send <c>add:tried</c> and <c>add:skipped</c>, so the Worker keeps the name.</summary>
     public const string Add = "add";

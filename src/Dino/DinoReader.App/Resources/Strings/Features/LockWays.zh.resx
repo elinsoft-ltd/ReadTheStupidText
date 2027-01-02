@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}是默认方式</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>请稍等…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>你可以随时在“设置”中更改。</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>你想怎样解锁 Dino？</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>商店、设置和录音是给大人用的，在锁的后面。</value></data>
 </root>

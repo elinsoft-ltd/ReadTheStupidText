@@ -603,8 +603,8 @@ test("the intro counts take the story-languages step (Slice 173)", () => {
 
 test("the intro counts take the six steps of the new first run (Slice 362)", () => {
   const intro = { ...shelfEvent, book: "none", source: "none", language: "en", name: "intro_step" };
-  for (const step of ["language", "story_languages", "books", "listen", "voice", "corner", "notifications"]) {
-    assert.notEqual(parseEvent({ ...intro, detail: `${step}:tried` }), null, step);
+  for (const step of ["language", "story_languages", "books", "listen", "voice", "lock", "corner", "notifications"]) {
+    assert.notEqual(parseEvent({ ...intro, detail: `${step}:tried` }), null, step); // Slice 826 F: the lock step sits between voice and notifications
   }
   assert.notEqual(parseEvent({ ...intro, detail: "voice:skipped" }), null); // Continue without recording
   assert.equal(parseEvent({ ...intro, detail: "story:tried" }), null);

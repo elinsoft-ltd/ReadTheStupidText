@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} jest domyślny</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Chwileczkę…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Możesz to zmienić w dowolnej chwili w Ustawieniach.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Jak chcesz odblokować Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Sklep, ustawienia i nagrywanie są dla dorosłych, za blokadą.</value></data>
 </root>

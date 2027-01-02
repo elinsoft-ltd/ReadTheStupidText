@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} è predefinito</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Un momento…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Puoi cambiarlo quando vuoi in Impostazioni.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Come vuoi sbloccare Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Il negozio, le impostazioni e la registrazione sono per gli adulti, dietro un blocco.</value></data>
 </root>

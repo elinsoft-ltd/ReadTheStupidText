@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} ist der Standard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Einen Moment…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kannst das jederzeit in den Einstellungen ändern.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Wie möchtest du Dino entsperren?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Der Shop, die Einstellungen und die Aufnahme sind für Erwachsene, hinter einer Sperre.</value></data>
 </root>

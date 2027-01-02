@@ -34,4 +34,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} is the default</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>One moment…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>You can change this any time in Settings.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>How do you want to unlock Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>The store, settings and recording are for grown-ups, behind a lock.</value></data>
 </root>

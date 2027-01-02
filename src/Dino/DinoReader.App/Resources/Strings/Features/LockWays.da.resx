@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} er standard</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Et øjeblik…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Du kan ændre det når som helst i Indstillinger.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Hvordan vil du låse Dino op?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Butikken, indstillinger og optagelse er for voksne, bag en lås.</value></data>
 </root>

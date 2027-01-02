@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}: типовий спосіб</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Хвилинку…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Це можна змінити будь-коли в Налаштуваннях.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Як ви хочете розблокувати Dino?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Магазин, налаштування та запис призначені для дорослих і закриті замком.</value></data>
 </root>

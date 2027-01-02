@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} on oletus</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Hetki…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Voit muuttaa tämän milloin tahansa Asetuksissa.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Miten haluat avata Dinon lukituksen?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Kauppa, asetukset ja äänitys ovat aikuisille, lukon takana.</value></data>
 </root>

@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} varsayılandır</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>Bir saniye…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>Bunu istediğin zaman Ayarlar’dan değiştirebilirsin.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Dino’nun kilidini nasıl açmak istersin?</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>Mağaza, ayarlar ve kayıt yetişkinler içindir, bir kilidin arkasındadır.</value></data>
 </root>

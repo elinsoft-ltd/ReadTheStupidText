@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} پیش‌فرض است</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>یک لحظه…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>هر وقت خواستید می‌توانید این را در تنظیمات تغییر دهید.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>چطور می‌خواهید قفل Dino را باز کنید؟</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>فروشگاه، تنظیمات و ضبط صدا مخصوص بزرگ‌ترهاست و پشت یک قفل است.</value></data>
 </root>

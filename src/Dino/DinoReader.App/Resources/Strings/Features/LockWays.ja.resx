@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0}が標準です</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>しばらくおまちください…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>これはいつでも「設定」で変更できます。</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>Dinoをどうやってロック解除しますか？</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>ストア、設定、録音は大人向けで、ロックの後ろにあります。</value></data>
 </root>

@@ -32,4 +32,6 @@
   <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} هو الافتراضي</value></data>
   <data name="LockWays_Working" xml:space="preserve"><value>لحظة…</value></data>
   <data name="LockWays_ChangeAnyTime" xml:space="preserve"><value>يمكنك تغيير ذلك في أي وقت من الإعدادات.</value></data>
+  <data name="LockWays_SetupTitle" xml:space="preserve"><value>كيف تريد فتح قفل Dino؟</value></data>
+  <data name="LockWays_SetupSub" xml:space="preserve"><value>المتجر والإعدادات والتسجيل للكبار فقط، خلف قفل.</value></data>
 </root>
