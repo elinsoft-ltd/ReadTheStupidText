@@ -219,6 +219,18 @@ public static class CornerLayout
         return tabs + foot <= railHeight;
     }
 
+    /// <summary>What the rail's tip was drawn with when it was found cut off: the rail's height, the tip's measured height (it follows the text size) and the lock state.</summary>
+    public readonly record struct TipKey(double RailHeight, double TipHeight, bool Locked);
+
+    /// <summary>Slice 830 F1: a tip found cut off stays hidden only while nothing that changes the room has happened: the rail locking or a row changing its height forgets it (the tip is asked again once the foot is arranged).</summary>
+    public static TipKey? CutAfter(TipKey? cutAt, bool lockChanged, bool rowHeightChanged) => lockChanged || rowHeightChanged ? null : cutAt;
+
+    /// <summary>Slice 830 D3: whether the tip, as drawn, ends below the rail's own height (a half dp of rounding is allowed).</summary>
+    public static bool TipIsCut(double tipBottom, double railHeight) => railHeight > 0 && tipBottom > railHeight + 0.5;
+
+    /// <summary>Slice 830 D3: the tip shows when the forecast says it fits and it was not found cut off under this same key; a new rail height, text size or lock state asks again (no show and hide loop: one hide per key).</summary>
+    public static bool TipShown(bool forecastFits, TipKey? cutAt, TipKey now) => forecastFits && cutAt != now;
+
     /// <summary>The columns of the Books grid (decision 3): phone portrait 3, phone landscape up to 5, tablet portrait up to 3, tablet landscape 4, Windows 4 and more on a wide window.</summary>
     public static int BookColumns(ChromeShape shape, double width)
     {

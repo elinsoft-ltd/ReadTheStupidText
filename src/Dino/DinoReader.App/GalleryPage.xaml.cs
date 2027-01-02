@@ -77,6 +77,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		using var buildSpan = MainThreadSpans.Measure("GalleryPage.Build"); // Slice 606: the constructor on the main thread (app start: item e)
 		InitializeComponent();
+		FitTitleLabel.WordProbe = WordProbeLabel;
+		WordProbeLabel.HandlerChanged += (_, _) => FitTitleLabel.RefitAll();
 		_passes = new LatestWinsQueue<UiWork>((a, b) => a | b, new ShelfUiPass(_pending, () => Handler is not null, RunnableUiWork, RunShelfPassAsync, ui => PostToUiThreadAsync(() => ApplyChromeAndTab(ui))).RunAsync, ReportPassFailure);
 		_library = library;
 		_gate = gate;
@@ -461,6 +463,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnAppearing();
 		_appeared = true;
+		WatchTextScale();
 		AttachTour(); // Slice 701 part D: this page carries the tour while it is on screen
 		FoldState.Changed -= OnFoldChanged;
 		FoldState.Changed += OnFoldChanged;
@@ -553,6 +556,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		base.OnDisappearing();
 		_appeared = false;
+		UnwatchTextScale();
 #if DEBUG
 		ForgetTabSettled(); // Slice 704 A6: a later visit to the same tab writes its settled line again
 #endif
@@ -1054,6 +1058,51 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 	private Size _windowSize;
 	private string? _shapeKey; // what the last layout pass built, so a pass that changes nothing does nothing
+	private double _textScale = 1; // Slice 830 A1: the system's text size at the last layout pass; a larger one gives the titles more lines (ShelfTitleRules.ExtraTitleLines)
+	private Window? _resumeWindow;
+
+	/// <summary>The system's text size as the words are drawn: Windows' setting, Android's font scale, iOS' preferred size against its 16 pt body; 1 when unknown.</summary>
+	private static double SystemTextScale()
+	{
+#if ANDROID
+		return Platform.AppContext.Resources?.Configuration?.FontScale ?? 1;
+#elif IOS || MACCATALYST
+		return UIKit.UIFontMetrics.DefaultMetrics.GetScaledValue(16) / 16;
+#else
+		return DesktopTips.TextScale;
+#endif
+	}
+
+	// Slice 830 A1/A2: no platform tells the page that the text size changed while the app is open, but the settings are changed outside the app, so the app comes back to the front afterwards: the shape is asked again then.
+	private void WatchTextScale()
+	{
+		UnwatchTextScale();
+		_resumeWindow = Window;
+		if (_resumeWindow is not null)
+		{
+			_resumeWindow.Resumed += OnWindowBackInFront;
+			_resumeWindow.Activated += OnWindowBackInFront;
+		}
+	}
+
+	private void UnwatchTextScale()
+	{
+		if (_resumeWindow is not null)
+		{
+			_resumeWindow.Resumed -= OnWindowBackInFront;
+			_resumeWindow.Activated -= OnWindowBackInFront;
+			_resumeWindow = null;
+		}
+	}
+
+	private void OnWindowBackInFront(object? sender, EventArgs e)
+	{
+		if (_appeared && Math.Abs(SystemTextScale() - _textScale) > 0.01)
+		{
+			RequestChrome();
+			_tabs.RefitLabels(); // A2: the side menu's names grow back too
+		}
+	}
 	private string? _anchorBookId; // the first book on screen (its id, not an index), kept across a rotation; null means the first book
 	private ScrollSwapPhase _swapPhase; // the list raises Scrolled itself when its layout is replaced and for the ScrollTo that follows; those events are not the user scrolling
 	private int _swapGeneration; // bumped by every layout swap, so a swap's timeout never ends a newer swap
@@ -1115,7 +1164,8 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		bool rail = chrome.IsRail;
 		int columns = ShelfColumns(chrome, grownUp, fold);
 		_fullWidth = FoldLayout.ShelfIsFullWidth(fold, rail, FoldState.FillsDisplay);
-		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}|{TourPages() is null}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
+		_textScale = SystemTextScale();
+		string key = $"{chrome}|{columns}|{fold}|{_fullWidth}|{TourShapeKey(chrome)}|{TourPages() is null}|{ShelfTitleRules.ExtraTitleLines(_textScale)}"; // Slice 714: the closed Duo and a half of its inner screen differ only in whether the window fills the display
 		_reorder.SetReach(FoldLayout.ShelfHeaderReach(fold, rail, FoldState.FillsDisplay, CornerTab.Books));
 		_shelfGeometry = ShelfTitleRules.Geometry(chrome, columns, fold, FoldState.FillsDisplay);
 		if (rail)
@@ -1137,6 +1187,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		if (key == _shapeKey)
 		{
+			if (ShelfTitleRules.TextScaleMoved(_titlesScale, _textScale))
+			{
+				ApplyTileSizes(chrome, columns, fold); // Slice 830 F2: a text size change inside one line band keeps the key but not the titles' line height and box
+			}
+
 			ApplyTabShape(); // the same chrome at another width: the Store tab's columns follow the content width
 			return;
 		}
@@ -1508,7 +1563,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	{
 		using var span = MainThreadSpans.Measure(nameof(ApplyTileSizes));
 		ShelfSizes s = TourTiles(chrome, ShelfTitleRules.SizesOf(chrome, fold, FoldState.FillsDisplay));
-		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay);
+		_tileSizes = ShelfTitleRules.TileSizesOf(chrome, columns, fold, FoldState.FillsDisplay, _textScale);
 		_tileSizes = chrome.Narrow ? _tileSizes with { TitleSize = s.TileTitle } : _tileSizes;
 		SetResourceIfChanged(TileCoverRadiusKey, new CornerRadius(s.CoverRadius));
 		SetResourceIfChanged(TileTitleSizeKey, _tileSizes.TitleSize);
@@ -1517,6 +1572,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		SetResourceIfChanged(TileMenuRadiusKey, new CornerRadius(_tileSizes.MenuCircle / 2));
 		SetResourceIfChanged(TileMenuMarginKey, new Thickness(0, _tileSizes.MenuInset, _tileSizes.MenuInset, 0));
 		SetResourceIfChanged(TileMenuGlyphKey, _tileSizes.MenuGlyph);
+		ConfigureTitles();
 		TitleProbe.Text = string.Join('\n', Enumerable.Repeat(ProbeLine, _tileSizes.TitleLines)); // another line count (a fold or unfold) measures again: OnTitleProbeSizeChanged
 		SetResourceIfChanged(TileSpacingKey, s.TileGap);
 		SetResourceIfChanged(TileShadowOpacityKey, ShelfCoverShadowOpacity);
@@ -2506,12 +2562,23 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
+	// Slice 830 F1-F3: every tile title fits its words to its lines (FitTitleLabel) from these sizes.
+	private double _titlesScale = 1; // the text size the titles were last set up with (Slice 830 F2)
+
+	private void ConfigureTitles()
+	{
+		_titlesScale = _textScale;
+		// The word probe is declared in the XAML (a child before any layout pass); this only sets values, never the page's children, as ApplyTileSizes and OnTitleProbeSizeChanged can run inside an arrange pass.
+		FitTitleLabel.Configure(new FitTitleLabel.Setup(_tileSizes.TitleSize, _tileSizes.TitleLines, _textScale, (double)Resources[TileTitleHeightKey]));
+	}
+
 	private void OnTitleProbeSizeChanged(object? sender, EventArgs e)
 	{
 		if (TitleProbe.Height > 0 && Math.Abs(TitleProbe.Height - (double)Resources[TileTitleHeightKey]) > 0.5)
 		{
 			double height = Math.Ceiling(TitleProbe.Height);
 			Resources[TileTitleHeightKey] = height;
+			ConfigureTitles();
 			_reorder.ResizeTitles(height, _tileSizes.TitleLines); // folded or unfolded while the mode is open
 		}
 	}
@@ -3003,4 +3070,136 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		}
 	}
 
+}
+
+/// <summary>
+/// Slice 830 F1/F2/F3: a shelf tile's title, wrapped at word boundaries within its lines and never ended in dots. It is measured on the attached label (<see cref="ShelfTitleRules.TitleSizeFor"/>): the full size with the
+/// system's text size when it fits, else the largest size, drawn without the system's scale, at which every word is whole. On Windows the line height and the box are scaled by the text size by hand, because MAUI
+/// makes <c>LineHeight</c> a fixed multiple of the unscaled font size (<see cref="DesktopTips.LineHeight"/>), so lines at 225% drew over each other.
+/// </summary>
+internal sealed class FitTitleLabel : Label
+{
+	/// <summary>What the shelf tells every title: the full size and lines of a tile, the system's text size and the height of the unscaled title box (from the probe).</summary>
+	internal readonly record struct Setup(double FullSize, int Lines, double TextScale, double BoxHeight);
+
+	private const double LineHeightMultiplier = 1.25; // the TileTitleFont style's
+	private static Setup _setup = new(14, 2, 1, 0);
+	private string? _key;
+	private bool _measuring;
+
+	public FitTitleLabel() => SizeChanged += (_, _) => Fit();
+
+	private static event Action? SetupChanged;
+
+	/// <summary>Called by the shelf page whenever its tile sizes, the system's text size or the probe's height change; every title fits again.</summary>
+	public static void Configure(Setup setup)
+	{
+		if (setup != _setup)
+		{
+			_setup = setup;
+			SetupChanged?.Invoke();
+		}
+	}
+
+	/// <summary>Every title fits again (the word probe got its native side).</summary>
+	public static void RefitAll() => SetupChanged?.Invoke();
+
+	protected override void OnHandlerChanged()
+	{
+		base.OnHandlerChanged();
+		SetupChanged -= OnSetupChanged;
+		if (Handler is not null)
+		{
+			SetupChanged += OnSetupChanged;
+			Fit();
+		}
+	}
+
+	protected override void OnPropertyChanged(string? propertyName = null)
+	{
+		base.OnPropertyChanged(propertyName);
+		if (!_measuring && (propertyName == nameof(Text) || propertyName == nameof(FontFamily)))
+		{
+			Fit(); // a recycled tile gets another title; its width may not change
+		}
+	}
+
+	private void OnSetupChanged()
+	{
+		_key = null;
+		Fit();
+	}
+
+	private void Fit()
+	{
+		if (_measuring || Handler is null || Width <= 0 || string.IsNullOrWhiteSpace(Text) || WordProbe?.Handler is null)
+		{
+			return; // nothing is remembered: the probe's own HandlerChanged (RefitAll) fits every title once it can measure
+		}
+
+		Setup s = _setup;
+		string text = Text;
+		string key = $"{text}|{FontFamily}|{Width:0.#}|{s}";
+		if (key == _key)
+		{
+			return;
+		}
+
+		_key = key;
+		_measuring = true;
+		try
+		{
+			string word = ShelfTitleRules.WordToKeepWhole(text); // Slice 830 F3: kana and Han wrap anywhere: only the line count limits them
+			ShelfTitleRules.TitleSize pick = ShelfTitleRules.TitleSizeFor(s.FullSize, s.TextScale, (size, follow) => Fits(size, follow, word, s));
+			Draw(pick.Size, pick.FollowSystem, s);
+			MaxLines = s.Lines;
+			LineBreakMode = LineBreakMode.WordWrap;
+			HeightRequest = s.BoxHeight > 0 ? Math.Ceiling(s.BoxHeight * (DesktopTips.IsWindows ? s.TextScale : 1)) : -1;
+		}
+		finally
+		{
+			_measuring = false;
+		}
+	}
+
+	private void Draw(double size, bool follow, Setup s)
+	{
+		FontSize = size;
+		FontAutoScalingEnabled = follow;
+		LineHeight = follow && DesktopTips.IsWindows ? LineHeightMultiplier * s.TextScale : LineHeightMultiplier;
+		Handler?.UpdateValue(nameof(Label.LineHeight)); // a FontSize set after the line height needs it again (Windows)
+	}
+
+	// The title drawn at this size: on one line, or wrapped to the page's lines with its longest word whole. Always measured on this attached label, with the box and the line limit lifted.
+	private bool Fits(double size, bool follow, string word, Setup s)
+	{
+		HeightRequest = -1;
+		MaxLines = -1;
+		LineBreakMode = LineBreakMode.WordWrap;
+		Draw(size, follow, s);
+		Size one = Measure(double.PositiveInfinity, double.PositiveInfinity);
+		if (one.Width <= Width)
+		{
+			return true;
+		}
+
+		double wrapped = Measure(Width, double.PositiveInfinity).Height;
+		return WordWidth(word, size, follow) <= Width && wrapped <= one.Height * (s.Lines + 0.5);
+	}
+
+	// Review 1 #1: the bound label's Text is never written. The word is measured on the page's own unbound, attached probe, in this label's font (a view never attached measures 0 on a device).
+	private double WordWidth(string word, double size, bool follow)
+	{
+		Label? probe = WordProbe;
+		if (probe is null)
+		{
+			return 0;
+		}
+
+		(probe.Text, probe.FontFamily, probe.FontAttributes, probe.FontSize, probe.FontAutoScalingEnabled) = (word, FontFamily, FontAttributes, size, follow);
+		return probe.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+	}
+
+	/// <summary>An invisible, unbound label attached to the shelf page, for measuring a title's longest word; the page sets it.</summary>
+	internal static Label? WordProbe { get; set; }
 }
