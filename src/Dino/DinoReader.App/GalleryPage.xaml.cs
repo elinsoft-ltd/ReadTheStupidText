@@ -954,6 +954,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		IReadOnlyList<Story> shown = _mode.IsGrownUp ? stories : [.. stories.Where(story => !sales.IsLocked(story))]; // Slice 384: a lapsed subscription's books are removed from the child's shelf, greyed on the parents'; their files stay
 #if DEBUG
 		DinoReader.Testing.LayoutPassTrace.Note($"[Subscription] shelf total={stories.Count} shown={shown.Count} lapsed={stories.Count(story => sales.IsLocked(story))} grownUp={_mode.IsGrownUp}"); // the subscription flow's expect-log markers
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Shelf] built total={stories.Count} onShelf={shown.Count} grownUp={_mode.IsGrownUp}"); // Slice 834 A2: the iPhone run prints [Shelf] lines, which say whether an imported book reached this shelf
 #endif
 		List<StoryTile> built;
 		using (MainThreadSpans.Measure("GalleryItems.Build"))

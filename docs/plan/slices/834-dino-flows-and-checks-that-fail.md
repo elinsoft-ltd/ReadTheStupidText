@@ -7,7 +7,7 @@
 
 **Analytics:** none: test scripts and test groups only
 
-**Touches:** `.maestro/dino/after-onboarding-shelf-store.yaml` (under 20 lines), `.maestro/dino/ios-shelf-new-books.yaml` (under 20 lines), `.maestro/dino/ios-store-story-language.yaml` (under 20 lines), `.maestro/dino/high-res-choice-phone.yaml` (under 20 lines), `.maestro/dino/high-res-choice-tablet.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding-keys.ps1` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines). Open now in the same files: Slice 806 part D, Slice 826 part D and Slice 828 all regenerate .claude/test-map.json; merge it after theirs.
+**Touches:** `.maestro/dino/after-onboarding-shelf-store.yaml` (under 20 lines), `.maestro/dino/ios-shelf-new-books.yaml` (under 20 lines), `.maestro/dino/ios-store-story-language.yaml` (under 20 lines), `.maestro/dino/high-res-choice-phone.yaml` (under 20 lines), `.maestro/dino/high-res-choice-tablet.yaml` (under 20 lines), `tools/desktop-vm/checks/dino-onboarding-keys.ps1` (under 20 lines), `src/Dino/DinoReader.App/OnboardingVoicePage.cs` (under 20 lines), `.claude/test-map.json` (under 20 lines), `src/Dino/DinoReader.App/GalleryPage.xaml.cs` (under 20 lines; A2's log line). Open now in the same files: Slice 806 part D, Slice 826 part D and Slice 828 all regenerate .claude/test-map.json; merge it after theirs.
 
 **A. The flows**
 **Touches, part A:** `.maestro/dino/after-onboarding-shelf-store.yaml` (under 20 lines), `.maestro/dino/ios-shelf-new-books.yaml` (under 20 lines), `.maestro/dino/ios-store-story-language.yaml` (under 20 lines), `.maestro/dino/high-res-choice-phone.yaml` (under 20 lines), `.maestro/dino/high-res-choice-tablet.yaml` (under 20 lines)
