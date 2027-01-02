@@ -1,0 +1,259 @@
+# Slice 826 part B: "Make a passcode" in English and Persian, on Android and the iPhone simulator. Nothing a user can reach opens the page yet, so the Debug hook passcode-make opens it (where=setup step=5 steps=6 shows the setup step bar).
+# English: the title, a picture, 1357 typed shows "Type it once more", 2468 shows the mismatch message and starts again, 1357 twice and Continue saves (passcode-state set). Skip saves nothing (passcode-state none).
+# Persian: the same words in Persian (the title, and the mismatch message), a picture. The hooks log only their outcome, never a typed number.
+# Android sends each hook as launch arguments with stopApp false; iOS sends it as openLink through helpers/ios-hook.yaml (the first launch passes the arguments, a later one is read only on a new launch).
+# Ends in English with no passcode saved, in onFlowComplete (after pass or fail), so the next flow finds the app as it was.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK passcode-make ok
+# expect-log: HOOK passcode-make ended made
+# expect-log: HOOK passcode-make ended skipped
+# expect-log: HOOK passcode-state set
+# expect-log: HOOK passcode-state none
+appId: uk.sirous.dinoreader.dbg
+name: Make a passcode in English and Persian, mismatch, made and skipped
+onFlowComplete:
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: passcode-clear
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://passcode-clear"
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only opens its own page over the shelf.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# English, with the setup step bar.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-make
+            where: setup
+            step: "5"
+            steps: "6"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-make?where=setup&step=5&steps=6"
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 30000
+- assertVisible: Make a passcode
+- takeScreenshot: 826-passcode-ios-en
+- tapOn:
+    id: PasscodeKey1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey3
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey5
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey7
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Type it once more
+    timeout: 10000
+- tapOn:
+    id: PasscodeKey2
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey4
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey6
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey8
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "The two didn.t match. Start again."
+    timeout: 10000
+- assertVisible: Make a passcode
+# The same four typed twice, then Continue.
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey3
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey5
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey7
+          waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-state
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-state"
+# Skip saves nothing.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-clear
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-make
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-clear"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-make"
+- extendedWaitUntil:
+    visible:
+      id: PasscodeSkip
+    timeout: 30000
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 15000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-state
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-state"
+# Persian.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: set-language
+            lang: fa
+            voice: "0"
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: passcode-make
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://set-language?lang=fa&voice=0"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://passcode-make"
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 30000
+- assertVisible: "یک رمز بسازید"
+- takeScreenshot: 826-passcode-ios-fa
+- tapOn:
+    id: PasscodeKey1
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey3
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey5
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey7
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey2
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey4
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey6
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: PasscodeKey8
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: "این دو یکی نبودند.*"
+    timeout: 10000

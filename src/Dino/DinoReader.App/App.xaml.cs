@@ -45,6 +45,10 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		ApplyScriptFonts();
 		_services = services;
 		_config = config;
+		PasscodeStore.ResetOnFreshInstall(); // Slice 826 B3: a reinstall starts clean, also where the iPhone Keychain outlived the app
+#if DEBUG
+		DinoReader.Testing.DinoTestCommands.ChainPasscodeHooks(); // Slice 826 B4: the Debug hook that opens Make a passcode
+#endif
 		NewBooksFlow.Usage = services.GetRequiredService<UsageCounter>(); // Slice 712: the pop-up's count
 		NewBooksPushRouter.AttachUsage(services.GetRequiredService<UsageCounter>()); // Slice 712: a tap that started the app is counted now
 		services.GetRequiredService<PictureSizeSource>().InitializeDevice(); // Slice 375 C: the display is read once here, on the main thread, never blocking later

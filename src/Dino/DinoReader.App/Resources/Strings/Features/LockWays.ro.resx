@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Passcode_Title" xml:space="preserve"><value>Creează un cod</value></data>
+  <data name="Passcode_TitleAgain" xml:space="preserve"><value>Scrie-l încă o dată</value></data>
+  <data name="Passcode_TitleSaved" xml:space="preserve"><value>Cod salvat</value></data>
+  <data name="Passcode_Sub" xml:space="preserve"><value>{0} cifre pe care copilul tău nu le știe.</value></data>
+  <data name="Passcode_SubAgain" xml:space="preserve"><value>Aceleași {0} cifre, încă o dată.</value></data>
+  <data name="Passcode_SubSaved" xml:space="preserve"><value>Folosește-l oricând pentru a debloca Dino.</value></data>
+  <data name="Passcode_Mismatch" xml:space="preserve"><value>Cele două nu se potrivesc. Începe din nou.</value></data>
+  <data name="Passcode_Typed" xml:space="preserve"><value>{0} din {1} cifre scrise</value></data>
+  <data name="Passcode_Skip" xml:space="preserve"><value>Sari peste cod</value></data>
+</root>
