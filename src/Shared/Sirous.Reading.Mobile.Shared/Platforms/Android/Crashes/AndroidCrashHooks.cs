@@ -74,6 +74,44 @@ internal static class AndroidCrashHooks
         }
     }
 
+    /// <summary>
+    /// Slice 840 A: the reason name of the dead launch's exit record when a person or the system ended the app on purpose (see <see cref="Sirous.Reading.Application.Crashes.CrashReportBuilder.AndroidEndedOnPurpose"/>),
+    /// else null. Same rule as <see cref="LastExitDescription"/>: only a record not older than the dead launch's start counts; no known start, no record, below API 30 or any failure: null, so the death is still reported.
+    /// </summary>
+    public static string? EndedOnPurposeReason(DateTimeOffset? since)
+    {
+        try
+        {
+            if (!OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                return null;
+            }
+
+            var manager = (ActivityManager?)Microsoft.Maui.ApplicationModel.Platform.AppContext.GetSystemService(Context.ActivityService);
+            IList<ApplicationExitInfo>? exits = manager?.GetHistoricalProcessExitReasons(null, 0, MaxExitReasons);
+            ApplicationExitInfo? own = exits is null ? null : NewestOfMainProcess(exits);
+            return own is null ? null : PurposeReason(own, since);
+        }
+        catch (Exception ex)
+        {
+            // no-fallback: crash-hook code; an unreadable exit record only means the death is reported as before
+            System.Diagnostics.Debug.WriteLine($"Last exit purpose unreadable: {ex.Message}");
+            return null;
+        }
+    }
+
+    [SupportedOSPlatform("android30.0")]
+    private static string? PurposeReason(ApplicationExitInfo info, DateTimeOffset? since)
+    {
+        if (since is not { } start || DateTimeOffset.FromUnixTimeMilliseconds(info.Timestamp) < start)
+        {
+            return null; // no known start for the dead launch, or an older launch's record: not known to be on purpose
+        }
+
+        int reason = (int)info.Reason;
+        return Sirous.Reading.Application.Crashes.CrashReportBuilder.AndroidEndedOnPurpose(reason) ? Sirous.Reading.Application.Crashes.CrashReportBuilder.AndroidExitReasonName(reason) : null;
+    }
+
     // Newest first. Helper processes (a WebView sandbox, a ":service" process) also leave records: only the main process's record (ProcessName equals the package name) is the dead launch's.
     [SupportedOSPlatform("android30.0")]
     private static ApplicationExitInfo? NewestOfMainProcess(IList<ApplicationExitInfo> exits)

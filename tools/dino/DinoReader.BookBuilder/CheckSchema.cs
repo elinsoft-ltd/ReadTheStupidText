@@ -13,7 +13,7 @@ internal sealed record PackReaders(string Stem, string Id, string Language, int 
 /// </summary>
 internal static class CheckSchema
 {
-    public static int Run(IReadOnlyList<string> stems, string? language, string? reader, string? verdictPath = null)
+    public static int Run(IReadOnlyList<string> stems, string? language, string? reader, string? verdictPath = null, bool exact = false)
     {
         WriteVerdict(verdictPath, []); // a crash leaves a file that lists nothing, which the publisher refuses
         IReadOnlyList<BookFolder> books = stems.Count == 0 ? Books.All : [.. stems.Select(Books.Folder)];
@@ -24,7 +24,7 @@ internal static class CheckSchema
             IReadOnlyDictionary<string, AudioPackRecord> records = AudioPacks.RecordsIn(book.Dir);
             foreach (string code in records.Keys.Where(k => language is null || k == language).Order(StringComparer.Ordinal))
             {
-                bool passed = reader is null ? Written(book, code, records[code], verdictPath is null ? null : verdict) : Probed(book, code, reader);
+                bool passed = reader is null ? Written(book, code, records[code], verdictPath is null ? null : verdict, exact) : Probed(book, code, reader);
                 failed += passed ? 0 : 1;
             }
         }
@@ -58,7 +58,7 @@ internal static class CheckSchema
     }
 
     // What the app is told (the pack record, which meta.json is made from) and what book.json says must both be what the probe finds.
-    private static bool Written(BookFolder book, string language, AudioPackRecord record, List<PackReaders>? verdict)
+    private static bool Written(BookFolder book, string language, AudioPackRecord record, List<PackReaders>? verdict, bool exact)
     {
         string clips = AudioPacks.ClipsFolderOf(book, language);
         var probes = new Dictionary<int, ProbeResult>();
@@ -71,6 +71,12 @@ internal static class CheckSchema
         bool passed = ReaderCompatibility.WrittenMatches(probed, packed) && (inBook is null || ReaderCompatibility.WrittenMatches(probed, inBook));
         Console.WriteLine($"{book.Stem} {language}: {(passed ? "passes" : "FAILS")}, reader {probed.SchemaVersion}, older [{string.Join(',', probed.CompatibleVersions)}]" +
             (passed ? string.Empty : $"; written: reader {packed.SchemaVersion}, older [{string.Join(',', packed.CompatibleVersions)}]; run build-audio and commit the result"));
+        if (passed && exact && ExactProblem(language, record, probed, clips) is { } problem)
+        {
+            Console.WriteLine($"{book.Stem} {language}: FAILS, {problem}; run reader-fields {book.Stem}, push the content, commit content.lock"); // stem and language only: the log of a pull request run is public
+            return false;
+        }
+
         if (passed && verdict is not null)
         {
             var pack = new PackReaders(book.Stem, book.Info.Id, language, record.Version, record.Bytes, ReaderCompatibility.ReadersOfTheStory(readers, Probe));
@@ -80,6 +86,23 @@ internal static class CheckSchema
 
         return passed;
     }
+
+    /// <summary>
+    /// Slice 840 C, <c>--exact</c>: the record is not what <c>build-audio</c> would write (the publisher then holds the book back as <c>&lt;book&gt;/record</c>), or the sound no longer matches it
+    /// (pointer stubs are fine). Null when the record is exact. The text names no sentence.
+    /// </summary>
+    internal static string? ExactProblem(string language, AudioPackRecord record, BookSchema probed, string clips)
+    {
+        if (!ListedAsWritten(record, probed))
+        {
+            return "the pack record lists other readers than the frozen readers find";
+        }
+
+        return ReaderFields.SoundProblem(language, record, clips);
+    }
+
+    /// <summary>Whether listing <paramref name="record"/> with what the frozen readers find (<paramref name="probed"/>) changes nothing, as <c>build-audio</c> would write it. Pure.</summary>
+    internal static bool ListedAsWritten(AudioPackRecord record, BookSchema probed) => record.Listed(probed).Equals(record);
 
     // Numbers only: the log of the publish job is public.
     private static string StoryLine(PackReaders pack, IReadOnlyDictionary<int, ProbeResult> probes)

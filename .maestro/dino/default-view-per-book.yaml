@@ -1,13 +1,15 @@
 # Slice 196 (fixed by Slice 386): a picture book opens in Picture + text, a view the reader picks is kept per book, and another book is unaffected.
 # The segment labels come from ModeSwitch (SemanticProperties description = label, hint "Selected" on the active one); the device stage confirms how Maestro sees the pair
-# on Android. Good Enough has opened in Picture + text since Slice 350, so that is the asserted default here.
+# on Android.
+# Slice 840 D: since Slice 805 the shelf holds only the family's books, so the flow uses the two books a fresh install holds with their sound (The Gingerbread Man and The Three Little Pigs).
+# A locked or added book does not open here: open-book waits for a sound that never comes ("failed closed reason=coming"). If Gingerbread stops being free, put another free book in its place.
 # expect-log: HOOK skip-first-run ok
 # expect-log: HOOK open-book opened page=1
 appId: uk.sirous.dinoreader.dbg
 name: Default view per book
 ---
 - launchApp:
-    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow opens only starter books, speaks nothing, and sets its own view choices from a clean state.
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow opens only the shelf's free books, speaks nothing, and sets its own view choices from a clean state.
     clearState: true
     arguments:
       cmd: skip-first-run
@@ -16,14 +18,13 @@ name: Default view per book
     visible:
       id: StoryTile
     timeout: 60000
-# Good Enough has had text-free pictures since Slice 350 (textInPictures dropped from its book.json and the test-store asset), so it opens in Picture + text like any picture book (Slice 386);
-# a book that opens in Picture only is covered by the Story.Mode unit tests, since no test-store book carries the flag.
-# Good Enough: Picture + text is the active segment, Picture only is not.
+# A book that opens in Picture only is covered by the Story.Mode unit tests, since no test-store book carries the flag.
+# Gingerbread: Picture + text is the active segment, Picture only is not.
 - launchApp:
     stopApp: false
     arguments:
       cmd: open-book
-      id: good-enough
+      id: gingerbread-man
       page: "1"
 - extendedWaitUntil:
     visible:
@@ -48,7 +49,7 @@ name: Default view per book
     # launchApp-restart: the flow proves the saved view survives a restart of the app.
     arguments:
       cmd: open-book
-      id: good-enough
+      id: gingerbread-man
       page: "1"
 - extendedWaitUntil:
     visible:
@@ -56,7 +57,7 @@ name: Default view per book
     timeout: 90000
 - assertVisible:
     text: "Picture only.*Selected"
-# Another starter opens in Picture + text (the pick above belongs to Good Enough only).
+# Another book opens in Picture + text (the pick above belongs to Gingerbread only).
 - launchApp:
     # launchApp-restart: a fresh start from the shelf, so the second book opens with no book left open.
     arguments:

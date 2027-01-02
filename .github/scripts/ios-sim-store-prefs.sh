@@ -13,7 +13,7 @@
 # Slice 760 item 3: STORE_PREFS_SCHEME_ONLY=1 writes only the URL-scheme approval (the plain flow runs need no Reduce Motion), so every simulator, also a replacement one, never shows "Open in Dino?".
 #
 # Usage: ios-sim-store-prefs.sh <udid> [bundle id]   (bundle id default: $STORE_BUNDLE_ID)
-# Prints both entries; exits 1 when either does not read back from its file.
+# Prints every entry (both URL schemes, dino-test and dinoreader, and Reduce Motion); exits 1 when any does not read back from its file.
 set -uo pipefail
 
 UDID="${1:?simulator udid}"
@@ -22,6 +22,8 @@ BUNDLE_ID="${2:-${STORE_BUNDLE_ID:-}}"
 PREFS="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences"
 # The URL scheme the flows open with openLink (every openLink in .maestro/dino/store-shot-ios-*.yaml is dino-test://) and the bridge that holds the approval.
 SCHEME_KEY="com.apple.CoreSimulator.CoreSimulatorBridge-->dino-test"
+# Slice 840 E: the app's own dinoreader:// link is approved the same way (run 52684531820 asked "Open in Dino?" for a dinoreader:// link that was not approved).
+SCHEME_KEY_APP="com.apple.CoreSimulator.CoreSimulatorBridge-->dinoreader"
 SCHEME_PLIST="$PREFS/com.apple.launchservices.schemeapproval.plist"
 MOTION_PLIST="$PREFS/com.apple.Accessibility.plist"
 
@@ -38,6 +40,9 @@ rc=0
 scheme="$(set_key "$SCHEME_PLIST" "$SCHEME_KEY" string "$BUNDLE_ID")"
 echo "scheme approval in $SCHEME_PLIST: $SCHEME_KEY = $scheme"
 [ "$scheme" = "$BUNDLE_ID" ] || { echo "::warning::the URL scheme approval did not take: '$scheme', expected '$BUNDLE_ID'"; rc=1; }
+scheme_app="$(set_key "$SCHEME_PLIST" "$SCHEME_KEY_APP" string "$BUNDLE_ID")"
+echo "scheme approval in $SCHEME_PLIST: $SCHEME_KEY_APP = $scheme_app"
+[ "$scheme_app" = "$BUNDLE_ID" ] || { echo "::warning::the dinoreader URL scheme approval did not take: '$scheme_app', expected '$BUNDLE_ID'"; rc=1; }
 if [ "${STORE_PREFS_SCHEME_ONLY:-}" = "1" ]; then exit "$rc"; fi
 motion="$(set_key "$MOTION_PLIST" ReduceMotionEnabled integer 1)"
 echo "Reduce Motion in $MOTION_PLIST: ReduceMotionEnabled = $motion"

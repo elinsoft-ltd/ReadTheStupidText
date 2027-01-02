@@ -46,8 +46,17 @@
 		     stays shared on purpose: it is the same package set for both (PrivateAssets keeps the extras from flowing on). -->
 		<MobileSharedVariant Condition="'$(SharedSpeechEngines)' == 'false' Or '$(SharedMlKit)' == 'false'">lean</MobileSharedVariant>
 		<MobileSharedPlatformSegment Condition="'$(MobileSharedVariant)' != '' And '$(Platform)' != '' And '$(Platform)' != 'AnyCPU'">$(Platform)\</MobileSharedPlatformSegment>
-		<IntermediateOutputPath Condition="'$(MobileSharedVariant)' != ''">obj\$(MobileSharedVariant)\$(MobileSharedPlatformSegment)$(Configuration)\</IntermediateOutputPath>
-		<OutputPath Condition="'$(MobileSharedVariant)' != ''">bin\$(MobileSharedVariant)\$(MobileSharedPlatformSegment)$(Configuration)\</OutputPath>
+		<IntermediateOutputPath Condition="'$(MobileSharedVariant)' != '' And '$(UseArtifactsOutput)' != 'true'">obj\$(MobileSharedVariant)\$(MobileSharedPlatformSegment)$(Configuration)\</IntermediateOutputPath>
+		<OutputPath Condition="'$(MobileSharedVariant)' != '' And '$(UseArtifactsOutput)' != 'true'">bin\$(MobileSharedVariant)\$(MobileSharedPlatformSegment)$(Configuration)\</OutputPath>
+		<!-- Slice 840 G: with an artifacts path (UseArtifactsOutput=true) the two paths above overrode the artifacts folder, so two builds with their own artifacts paths shared obj\lean\<Configuration>.
+		     The SDK then builds under $(ArtifactsPath)\obj and \bin by project name; the lean variant takes its own project name there, so it stays apart from the full variant. Without the switch the paths above are unchanged.
+		     ArtifactsProjectName set here reaches bin only (the SDK fixed the obj folder before this file is read), so the intermediate folder is written out with the SDK's own pivots
+		     (Microsoft.NET.DefaultOutputPaths.targets: lower-case configuration, the target framework when the project multi-targets, the runtime identifier when one was given). The restore assets file stays in the shared obj folder on purpose. -->
+		<ArtifactsProjectName Condition="'$(MobileSharedVariant)' != '' And '$(UseArtifactsOutput)' == 'true'">$(MSBuildProjectName).$(MobileSharedVariant)</ArtifactsProjectName>
+		<MobileSharedPivots Condition="'$(MobileSharedVariant)' != '' And '$(UseArtifactsOutput)' == 'true'">$(Configuration.ToLowerInvariant())</MobileSharedPivots>
+		<MobileSharedPivots Condition="'$(MobileSharedPivots)' != '' And '$(TargetFrameworks)' != '' And '$(TargetFramework)' != ''">$(MobileSharedPivots)_$(TargetFramework.ToLowerInvariant())</MobileSharedPivots>
+		<MobileSharedPivots Condition="'$(MobileSharedPivots)' != '' And '$(RuntimeIdentifier)' != ''">$(MobileSharedPivots)_$(RuntimeIdentifier.ToLowerInvariant())</MobileSharedPivots>
+		<IntermediateOutputPath Condition="'$(MobileSharedPivots)' != ''">$(ArtifactsPath)\obj\$(MSBuildProjectName).$(MobileSharedVariant)\$(MobileSharedPivots)\</IntermediateOutputPath>
 
 		<RootNamespace>Sirous.Reading.Mobile.Shared</RootNamespace>
 		<UseMaui>true</UseMaui>

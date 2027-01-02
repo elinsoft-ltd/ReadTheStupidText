@@ -13,6 +13,7 @@ const string ReaderFlag = "--reader";
 const string VersionFlag = "--version";
 const string PacksFlag = "--packs";
 const string PackageFlag = "--package";
+const string ExactFlag = "--exact";
 const string Usage = """
     usage: DinoReader.BookBuilder <command> [<stem>...]
       build [<stem>...] [--out <folder>] [--live <file>]   write artifacts/store/<id>/ for each book and rewrite committed starters whose content changed;
@@ -44,9 +45,11 @@ const string Usage = """
                                            artifacts/store/<id>/ (or --out); writes no book file and no meta.json, so a failed preview never holds back a book. The pack versions must be the committed audioPacks records
       reader-fields [<stem>...]          (Slice 800) after ReaderSchema.Version was raised: write the listed reader fields of every pack record and book.json from the manifests alone (no clip fetched, no zip or track built;
                                            no version, hash, size, listening length or take changes). A language whose sentences or spoken lines lack a clip, or whose sound no longer matches its record, is refused by name and its fields are not written (exit 1)
-      check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>] [--verdict <file>]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
+      check-schema [<stem>...] [--lang <code>] [--reader <commit|tag>] [--verdict <file>] [--exact]   (Slice 641) fail when a book language's written compatibility list is not what the frozen readers of the two previous schema versions
                                            (tools/dino/reader-schema/versions.json) find; --reader instead says how many clips that one reader finds (needs the manifests pulled with content.mjs pull). --verdict (Slice 801) also
-                                           writes which readers of versions.json read the whole story of each pack (only a title or ending line may be missed), for publish-store-books.mjs
+                                           writes which readers of versions.json read the whole story of each pack (only a title or ending line may be missed), for publish-store-books.mjs.
+                                           --exact (Slice 840 C) also fails a language whose pack record is not what build-audio would write (the publisher would hold the book back as <book>/record) or whose sound
+                                           no longer matches the record (pointer stubs are fine); the fix is reader-fields <stem>, content push, commit content.lock. Without it nothing changes
     """;
 
 string[] arguments = args;
@@ -98,7 +101,7 @@ try
                 ? Fail("build-preview needs one book and --version <story version>")
                 : await PreviewCommands.BuildAsync(stems[0], storyVersion, packs, arguments.Contains(PackageFlag));
         case "check-schema":
-            return CheckSchema.Run(stems, language, reader, verdictPath);
+            return CheckSchema.Run(stems, language, reader, verdictPath, arguments.Contains(ExactFlag));
         case "reader-fields":
             return ReaderFields.Run(stems);
         case "check-audio":

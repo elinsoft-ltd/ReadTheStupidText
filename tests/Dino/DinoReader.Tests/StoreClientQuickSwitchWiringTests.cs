@@ -13,14 +13,16 @@ public sealed class StoreClientQuickSwitchWiringTests
     private const long StandardBytes = 4_140_000;
     private const long HdBytes = 40_000_000;
     private static readonly TimeSpan Check = TimeSpan.FromMilliseconds(40);
-    private const double BytesPerSecond = 2_500_000;
+    private static readonly TimeSpan FarCheck = TimeSpan.FromSeconds(60); // Slice 840 F: the real timer of a watch with this check time never fires in a test
+    private static readonly TimeSpan JudgedAt = FarCheck; // what the fake clock reads at the one Observe
+    private const long ReceivedBytes = 4_000_000;
 
     private enum Landed { StandardKept, QuickSwitched, Cancelled }
 
     private static StoreItem Item(string? quickUrl, long? listedBytes = null, long? bytes = StandardBytes, long? hdBytes = null) =>
         new("lion", "The Lion and the Mouse", "en", 1, 1, null, null, null, "/d", Bytes: bytes, ListedBytes: listedBytes, QuickDownloadUrl: quickUrl, QuickBytes: quickUrl is null ? null : 1_500_000, HdBytes: hdBytes);
 
-    private static async Task<(Landed Landed, bool Watched)> RunAsync(StoreItem item, PictureSize size, bool allowQuick, CancellationToken cancel, Func<SlowLinkWatch?, CancellationToken, Task> download, TimeSpan? checkAfter = null)
+    private static async Task<(Landed Landed, bool Watched)> RunAsync(StoreItem item, PictureSize size, bool allowQuick, CancellationToken cancel, Func<SlowLinkWatch?, CancellationToken, Task> download, TimeSpan? checkAfter = null, Func<TimeSpan>? clock = null)
     {
         bool watched = false;
         try
@@ -33,7 +35,7 @@ public sealed class StoreClientQuickSwitchWiringTests
                     return size;
                 },
                 _ => Task.FromResult(PictureSize.Quick),
-                checkAfter: checkAfter ?? Check);
+                checkAfter: checkAfter ?? Check, clock: clock);
             return (result == PictureSize.Quick ? Landed.QuickSwitched : Landed.StandardKept, watched);
         }
         catch (OperationCanceledException)
@@ -72,11 +74,14 @@ public sealed class StoreClientQuickSwitchWiringTests
     [Fact]
     public async Task AFastDownload_IsKept_EvenWithAQuickPackage()
     {
+        // Slice 840 F: the same fake clock as below, so the real 40 ms timer cannot judge (zero bytes, a switch) before this callback has run on a loaded machine.
+        TimeSpan now = TimeSpan.Zero;
         var (landed, _) = await RunAsync(Item("/d?quick"), PictureSize.Standard, allowQuick: true, CancellationToken.None, async (watch, token) =>
         {
+            now = JudgedAt;
             watch!.Observe(StandardBytes); // everything is already here when the check time comes
             await Task.Delay(Check * 3, token);
-        });
+        }, checkAfter: FarCheck, clock: () => now);
 
         Assert.Equal(Landed.StandardKept, landed);
     }
@@ -124,22 +129,23 @@ public sealed class StoreClientQuickSwitchWiringTests
     public async Task TheWatchIsSizedByThePackageFetched_NotByTheRewrittenListedBytes(PictureSize size) // Slice 474 item 1
     {
         // the first-books list rewrote Bytes to the size line of the pack this device fetches; the watch is sized by BytesFor(size), not by Bytes.
-        // 100 kB in 40 ms is 2.5 MB/s: the right total leaves about 1.6 s (kept) for 4.14 MB, a wrong 40 MB total about 16 s (switch). Standard: Bytes is 40 MB (wrong), ListedBytes 4.14 MB (right). High: Bytes is 4.14 MB (wrong), HdBytes 40 MB (right: judged slow).
+        // Slice 840 F: no real time is involved. The watch's real timer is set a minute away (it never fires) and a fake clock reads 60 s when one byte count is fed, so the one judgement is made by that Observe:
+        // 4,000,000 bytes in 60 s is 66.7 kB/s: the right total (4.14 MB) leaves about 2.1 s (keep), a wrong 40 MB total about 540 s (switch). Standard: Bytes is 40 MB (wrong), ListedBytes 4.14 MB (right). High: Bytes is 4.14 MB (wrong), HdBytes 40 MB (right: judged slow).
+        Assert.Equal(FirstBookChoice.Keep, FirstBookSwitch.Decide(ReceivedBytes, JudgedAt, StandardBytes, FarCheck));
+        Assert.Equal(FirstBookChoice.Switch, FirstBookSwitch.Decide(ReceivedBytes, JudgedAt, HdBytes, FarCheck));
         StoreItem shown = size == PictureSize.Standard
             ? Item("/d?quick", listedBytes: StandardBytes, bytes: HdBytes)
             : Item("/d?quick", listedBytes: StandardBytes, bytes: StandardBytes, hdBytes: HdBytes);
         Landed expected = size == PictureSize.Standard ? Landed.StandardKept : Landed.QuickSwitched;
 
-        // Slice 654 item 11: the bytes follow the real elapsed time (2.5 MB/s), so a delay that runs late on a busy machine cannot change the measured speed (a fixed 100 kB after a late delay read as slow and switched Standard).
+        // Slice 654 item 11 made the bytes follow real time; the real 40 ms timer could still judge before a late loop fed any (Slice 840 F, shown with a 100 ms loop delay: Standard switched). Now nothing waits on the clock.
+        TimeSpan now = TimeSpan.Zero;
         var (landed, _) = await RunAsync(shown, size, allowQuick: true, CancellationToken.None, async (watch, token) =>
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (clock.Elapsed < Check * 6)
-            {
-                watch!.Observe((long)(clock.Elapsed.TotalSeconds * BytesPerSecond));
-                await Task.Delay(TimeSpan.FromMilliseconds(5), token);
-            }
-        });
+            now = JudgedAt; // the check time has come, by the fake clock
+            watch!.Observe(ReceivedBytes); // the one judgement: keep ends this callback, a switch cancels the token and the delay throws
+            await Task.Delay(Check, token);
+        }, checkAfter: FarCheck, clock: () => now);
 
         Assert.Equal(expected, landed);
     }
