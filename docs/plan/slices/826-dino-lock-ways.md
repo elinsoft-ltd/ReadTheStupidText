@@ -1,7 +1,7 @@
 ### Slice 826 — Dino: the parent chooses how the grown-up lock opens (face or fingerprint, passcode, or hold and a sum)
 **Product:** Dino
 
-*In progress: part A merged as PR #3058 (017c826), part B as PR #3056 and part C as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; part D merged as PR #3080 (f5b644979) on 2027-01-02 with `[skip ci]`, so neither the app release nor the Worker deploy has run from it (not yet fully verified, see part D); parts E to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
+*In progress: part A merged as PR #3058 (017c826), part B as PR #3056 and part C as PR #3057 (e6f8fea) on 2027-01-02, not yet fully verified; part D merged as PR #3080 (f5b644979) on 2027-01-02 with `[skip ci]`, so neither the app release nor the Worker deploy has run from it (not yet fully verified, see part D); part E built 2027-01-02 (PR #3107; not yet fully verified, see part E); parts F to H not built. Planned 2027-01-01; the owner saw the slices the same day. A planned slice is approved: the waves build it like any other.*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; the Rate Dino row (Slice 827) and the message (Slice 828) are each useful without this lock.
 
@@ -378,13 +378,63 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Never give up on a pending phone box by a time limit or a press: the abandoned ask keeps the visit guard held, so Dino no longer locks on leaving the app (`GatePage.Ways.cs`, `ExternalActivityGuard.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
 
 **E. The shared choose-your-ways control, and Settings**
-**Touches, part E:** `src/Dino/DinoReader.App/Lock/LockWaysControl.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs` (new), `.claude/test-map.json` (generated)
+**Touches, part E:** `src/Dino/DinoReader.App/Lock/LockWaysControl.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs` (new), `.claude/test-map.json` (generated); added while building: `src/Dino/DinoReader.Core/LockWaysPlan.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/Passcode.cs` (under 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.LockWays.cs` (over 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events-ui.test.mjs` (over 20 lines), `docs/analytics/events/slice-826e.md` (new), `.maestro/dino/lock-settings.yaml` (new) (over 20 lines), `.maestro/dino/lock-settings-fa.yaml` (new) (over 20 lines), `tools/desktop-vm/checks/dino-lock-settings.ps1` (new) (over 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines)
 **Waits for:** D (the lock must open by the saved ways before anyone can save them), A (asks the phone's box when the switch turns on), B (opens Make a passcode)
 
-- [ ] **E1.** The control of the boards, built once: three cards, each with a switch and "Make default"; the last switch left on is disabled; the face or fingerprint card is left out when none is saved; the phone's own name on the card; the warning line under the cards.
-- [ ] **E2.** Settings, "This phone": the "Grown-up lock" row first, showing the default way; its page (LockSettings) holds the control and "Change passcode", only when passcode is on. Turning face or fingerprint on asks for it once in the phone's own box, Cancel leaves it off; turning passcode on opens Make a passcode, "Skip the passcode" leaves it off.
-- [ ] **E3.** Switches and the default work with a screen reader (state said, "Make default" said as pressed or not); every app language; Persian and Arabic.
-- [ ] **E4.** Events: `lock_method_set` (`where` = settings), `lock_ways_page`, `settings_row` (`grown_up_lock`), each with its test.
+- [x] **E1.** The control of the boards, built once: three cards, each with a switch and "Make default"; the last switch left on is disabled; the face or fingerprint card is left out when none is saved; the phone's own name on the card; the warning line under the cards.
+- [x] **E2.** Settings, "This phone": the "Grown-up lock" row first, showing the default way; its page (LockSettings) holds the control and "Change passcode", only when passcode is on. Turning face or fingerprint on asks for it once in the phone's own box, Cancel leaves it off; turning passcode on opens Make a passcode, "Skip the passcode" leaves it off.
+- [x] **E3.** Switches and the default work with a screen reader (state said, "Make default" said as pressed or not); every app language; Persian and Arabic.
+- [x] **E4.** Events: `lock_method_set` (`where` = settings), `lock_ways_page`, `settings_row` (`grown_up_lock`), each with its test.
+
+*Built (cloud batch s826e-batch1, 2027-01-02; the app heads were not built there):*
+- The decisions are pure, in `src/Dino/DinoReader.Core/LockWaysPlan.cs` (start state, cards, what a box answer or Make a passcode does, the counts' words); `Lock/LockWaysSession.cs` asks the phone's box once, opens Make a passcode (dismissed if the lock closes), saves at once in Settings or at `Save()` for parts F and G; `Lock/LockWaysControl.cs` is built once and only sets properties; `Lock/GrownUpLockPage.cs` is the page; the row is `GrownUpLockRow` in `SettingsPage.cs` (first row of "This phone" and "This computer"), its value from `LockWaysRow`.
+- Nothing is saved because the page was opened. Nothing saved is the hold and the sum; `LockWaysSession(... firstShown: true ...)` gives parts F and G the all-on start and `saveAtOnce: false`.
+- Part B's small finding is done: `PasscodeVault.ClearAsync` and `PasscodeTries.RecordRightAsync` return whether the erase read back, and a code that could not be erased opens nothing until a new one is made.
+- Events and the new screen name `grown_up_lock` are in the app and `worker/events/dino.ts`, `worker/events/lists.ts` ([catalogue](../../analytics/events/slice-826e.md)). Strings: `LockWays_*` in all 22 files.
+- Checks: `.maestro/dino/lock-settings.yaml`, `lock-settings-fa.yaml`, `tools/desktop-vm/checks/dino-lock-settings.ps1`, their shots in `tools/emulator/screenshot-frames.json` (written in the cloud session, run afterwards, below).
+- Not built in the cloud session: the Android, iOS and Windows app heads (no MAUI workload there).
+
+*Changed while building (after the cloud batch):*
+- Found by the Android device run, fixed: the warning line under the cards now has the board's rounded box (commit 6adec3768).
+- The Windows check was fixed: the switches stand for the cards, and the last switch is pressed and must stay On (commit f59d912b5).
+- The iPhone flows were fixed: they sent `enter-grown-up` with `launchApp` `stopApp: false`, which a running iOS app does not read; the hook now goes as a link (commit 479bdef98).
+
+*Checked 2027-01-02:*
+- Android emulator: `lock-settings`, `lock-settings-fa`, `lock-ways`, `report-problem-reaches-stub`, `user-report-not-kept-usage-off` and `dino-wait-overlay` passed.
+- Windows VM: `dino-lock-settings` (English and Persian) and `dino-lock-ways` passed, on a build that held commit 6adec3768, before `main` was merged in.
+- iPhone simulator: the first run (53324415260) failed on the flows' `enter-grown-up` step; the flows were fixed and both passed in run 53340015911 (2027-01-02).
+
+#### From review
+- review read: reviews/s826e-high.md findings 7/7 "The Settings row can show the wrong default after Make a passcode or after a passcode erase"
+- review read: reviews/s826e-medium.md findings 2/2 "the new Windows-only line is never built or run here"
+- review read: reviews/s826e-2-medium.md findings 0/0 "returned no findings."
+- Applied #1, #3 (`reviews/s826e-high.md`; no fixer report file was given: commit 23a4204ec, checked by `reviews/s826e-medium.md`): the Settings row follows a passcode made or switched off, and the switches set only what changed, with on or off in the Windows switch's name.
+- Skipped #2 (`reviews/s826e-high.md`): "the result is thrown away, so Skip changes nothing and the old code stays on" - on purpose, by the batch brief: Skip or Left at "Change passcode" keeps the old code and the way on.
+- The check pass on the device fix (`reviews/s826e-2-medium.md`) found nothing.
+
+#### Small review findings (not fixed)
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs:121` `LoadAsync`: an unreadable phone state or passcode store reads as "nothing", and a later save in Settings keeps only the reduced ways (reviews/s826e-high.md #4)
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs:176` `AskFaceAsync`: a failed or cancelled phone box gives no message and no count (reviews/s826e-high.md #5)
+- `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs:42` if the Make a passcode modal raises `OnAppearing`/`OnDisappearing` on the Settings tab, one visit counts `lock_ways_page` `left` then `shown` again (reviews/s826e-high.md #6)
+- `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs:394` the page, row and event wiring are tested by source text, not behaviour (reviews/s826e-high.md #7)
+- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs:131` the `#if WINDOWS` name with "on" or "off" is tested only as source text, and a check that finds the switch by its name sees the suffix (reviews/s826e-medium.md #1)
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs:282` `Commit`: "the passcode way is on" stands for "a passcode exists"; it could drift if a later part lets the way be on with no stored code (reviews/s826e-medium.md #2)
+- `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays.resx:21` `LockWays_FaceSub` says "Quick, the way you unlock your phone" under Windows Hello too, in every language (device run 2027-01-02)
+- `src/Dino/DinoReader.App/ToggleSwitch.cs:96` on Windows a disabled switch reads as enabled to UI Automation and shows as a Pane with no toggle action (device run 2027-01-02)
+- `src/Dino/DinoReader.App/Lock/LockWaysControl.cs:110` `Show`: in Persian the "Windows Hello" card title sits left while its other text is right; Persian Settings rows are also not mirrored on Windows (all rows, likely older) (device run 2027-01-02)
+- `src/Dino/DinoReader.App/SettingsPage.cs:61` on Android the Settings page turns Sand after returning from the passcode screen; this is the page's existing design, while the board shows cream (device run 2027-01-02)
+
+#### Not yet verified
+- [phone] Part E: `lock-settings` and `lock-settings-fa` on the S21 (passed on an Android emulator only).
+- [session] Part E: the contact sheet of every platform against the boards LockSettings, Settings and PassMake is not recorded as done.
+- [phone] Part E: the face or fingerprint card left out when no face or finger is saved, on Android.
+- [session] Part E: the same card left out on Windows with no Windows Hello set up.
+- [session] Part E: the usage log lines on Windows (a Release build writes none).
+- [phone] Part E: a real finger match from the switch.
+- [owner] Part E: a real Face ID match from the switch on an iPhone.
+- [owner] Part E: TalkBack and VoiceOver on the switches and "Make default", by ear.
+- [owner] Part E: a native read of the new Persian and English words.
+- [session] Part E, release order: the Worker with the new words must be deployed, through the release pipeline only, before an app that sends them is released.
 
 **F. New installs: the setup step**
 **Touches, part F:** `src/Dino/DinoReader.Core/OnboardingDemo.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.cs` (over 20 lines), `src/Dino/DinoReader.App/OnboardingSteps.Route.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingLockPage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (under 20 lines), `tests/Dino/DinoReader.Tests/OnboardingDemoTests.cs`, `tests/Dino/DinoReader.Tests/OnboardingLockStepTests.cs` (new), `.maestro/dino/` (whole folder: the setup flows that count steps) (under 20 lines), `.claude/test-map.json` (generated)

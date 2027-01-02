@@ -37,6 +37,9 @@ public static class UiScreens
     // Slice 724 part D
     public const string SonosLink = "sonos_link";
 
+    /// <summary>Slice 826 part E: the Settings page "Grown-up lock".</summary>
+    public const string GrownUpLock = "grown_up_lock";
+
     /// <summary>Slice 724 part A: the new-books pop-up. Only a name for the presses on it and the lock's "beneath" rule: no <c>screen new_books:shown</c> is sent (Slice 712's <c>new_books_shown</c> counts the pop-up being shown).</summary>
     public const string NewBooks = "new_books";
 
@@ -51,7 +54,7 @@ public static class UiScreens
     [
         Intro1, Intro2, Intro3, Intro4, FirstRun, Shelf, Reading, CornerBooks, CornerStore, CornerSettings, CornerPlaylists, Gate, StoryLanguages, Language, ReadingSpeed, AnimalSounds, Music,
         RecordIntro, Record, Backup, UsageCounts, About, ReportProblem, Update, CloseQuestion, DropLanguage, RatePopup,
-        SonosLink, NewBooks, SlowPopup,
+        SonosLink, NewBooks, SlowPopup, GrownUpLock,
     ];
 
     /// <summary>Slice 724 part A: a screen that is only a name for the counts (the rate popup, the new-books pop-up, the slow-internet pop-up); the grown-up lock reads the screen beneath it.</summary>

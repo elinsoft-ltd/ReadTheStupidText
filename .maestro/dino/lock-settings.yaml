@@ -1,0 +1,245 @@
+# Slice 826 part E: the Settings page "Grown-up lock" in English, on Android and the iPhone simulator. Written in a cloud session that could not run it: the first run is the PC's.
+# The Debug hooks lock-ways (saves the ways) and device-unlock (answers for the phone's own box) are helpers/set-lock-ways.yaml; the shelf is on screen when they run, never the lock.
+# 1 Nothing is saved: the row shows "Hold and a sum" and the page shows only that way on (picture of the page), and opening the page saves nothing. 2 Face or fingerprint: a cancelled box leaves it off, a match turns it on.
+# 3 Passcode: Make a passcode opens (picture), Skip leaves it off, made turns it on; "Change passcode" shows only then and Skip there keeps the way on. 4 Make default. 5 The last switch left on is disabled.
+# 6 Back in the list the row shows the new default, and the lock then opens by it. The pictures are also the look check against the boards LockSettings, Settings and PassMake.
+# Ends with no ways saved, no passcode and the real phone back, in onFlowComplete (after pass or fail). The typed numbers never reach the log.
+# expect-log: [LockUsage] lock_ways_page settings:shown
+# expect-log: [LockUsage] settings_row grown_up_lock
+# expect-log: [LockUsage] lock_method_set face-sum:sum:settings
+# expect-log: [LockUsage] lock_method_set face-passcode-sum:sum:settings
+# expect-log: [LockUsage] lock_method_set face-passcode-sum:face:settings
+# expect-log: [LockUsage] lock_method_set face-sum:face:settings
+# expect-log: [LockUsage] lock_method_set sum:sum:settings
+# expect-log: [LockUsage] lock_ways_page settings:left
+# expect-log: [Lock] opens on face
+appId: uk.sirous.dinoreader.dbg
+name: Settings, Grown-up lock, in English
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only opens Settings.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# 1 Nothing saved yet, a face is saved on the phone.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: cancelled
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+# On iOS a running app reads no new launch arguments (helpers/ios-hook.yaml), so the hook goes as a link there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: enter-grown-up
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://enter-grown-up"
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GallerySettings
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsGrownUpLockRow
+    timeout: 15000
+- assertVisible: Grown-up lock
+- assertVisible: Hold and a sum
+- takeScreenshot: 826e-settings-row-en
+- tapOn:
+    id: SettingsGrownUpLockRow
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+    timeout: 15000
+- assertVisible: How you open the store, settings and recording.
+- assertVisible:
+    id: LockWaysCard_face
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible: Default
+- assertVisible: Turned off
+- assertVisible:
+    id: LockWaysSwitch_sum
+    enabled: false
+- assertNotVisible:
+    id: LockWaysChangePasscode
+- takeScreenshot: 826e-lock-ways-en
+# 2 The box is cancelled: face or fingerprint stays off. Then it matches.
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+      enabled: false
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: matched
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+# The hook above saved nothing on purpose (ON none), so the page still starts from the hold and the sum.
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+      enabled: true
+    timeout: 15000
+# 3 Passcode: Make a passcode opens; Skip leaves it off.
+- tapOn:
+    id: LockWaysSwitch_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Make a passcode
+    timeout: 15000
+- takeScreenshot: 826e-passcode-make-en
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_passcode
+    timeout: 15000
+- assertNotVisible:
+    id: LockWaysChangePasscode
+# Made: 1 2 3 4, then 1 2 3 4 again, then Continue.
+- tapOn:
+    id: LockWaysSwitch_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Make a passcode
+    timeout: 15000
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey2
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey3
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey4
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeContinue
+    timeout: 15000
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysChangePasscode
+    timeout: 15000
+- takeScreenshot: 826e-lock-ways-all-on-en
+# "Change passcode": Skip there keeps the old code and the way on.
+- tapOn:
+    id: LockWaysChangePasscode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible: Make a passcode
+    timeout: 15000
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysChangePasscode
+    timeout: 15000
+# 4 Make default: face or fingerprint.
+- tapOn:
+    id: LockWaysDefault_face
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: 826e-lock-ways-default-en
+# 5 Turn the passcode and face off: the hold and the sum is the last one left on, its switch is disabled.
+- tapOn:
+    id: LockWaysSwitch_passcode
+    waitToSettleTimeoutMs: 300
+- assertNotVisible:
+    id: LockWaysChangePasscode
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: LockWaysSwitch_sum
+      enabled: false
+    timeout: 15000
+- takeScreenshot: 826e-lock-ways-last-en
+# 6 Face on again and the default; back in the list the row shows it; the lock opens by it.
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: LockWaysDefault_face
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: GrownUpBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: SettingsGrownUpLockRow
+    timeout: 15000
+- assertVisible: "(Face ID|Touch ID|Face or fingerprint)"
+# The saved ways outlive a restart; only the phone's fake answer is set again (no lock-ways call, which would save other ways).
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: device-unlock
+            mode: waits
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://device-unlock?mode=waits"
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "Look at your phone|Unlock with your face or fingerprint"

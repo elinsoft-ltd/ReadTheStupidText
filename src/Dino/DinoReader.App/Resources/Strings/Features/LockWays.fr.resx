@@ -13,4 +13,22 @@
   <data name="Passcode_Mismatch" xml:space="preserve"><value>Les deux ne correspondent pas. Recommencez.</value></data>
   <data name="Passcode_Typed" xml:space="preserve"><value>{0} chiffres saisis sur {1}</value></data>
   <data name="Passcode_Skip" xml:space="preserve"><value>Ignorer le code</value></data>
+  <data name="LockWays_Title" xml:space="preserve"><value>Verrou parent</value></data>
+  <data name="LockWays_Intro" xml:space="preserve"><value>Comment vous ouvrez la boutique, les réglages et l’enregistrement.</value></data>
+  <data name="LockWays_SumName" xml:space="preserve"><value>Appui long et un calcul</value></data>
+  <data name="LockWays_FaceSub" xml:space="preserve"><value>Rapide, comme pour déverrouiller votre téléphone</value></data>
+  <data name="LockWays_PasscodeSub" xml:space="preserve"><value>Un code chiffré que seuls les adultes connaissent</value></data>
+  <data name="LockWays_SumSub" xml:space="preserve"><value>Appuyez 1 seconde, puis répondez à un petit calcul</value></data>
+  <data name="LockWays_Default" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="LockWays_MakeDefault" xml:space="preserve"><value>Mettre par défaut</value></data>
+  <data name="LockWays_TurnedOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="LockWays_Change" xml:space="preserve"><value>Changer le code</value></data>
+  <data name="LockWays_WarnFace" xml:space="preserve"><value>Tout visage enregistré sur ce téléphone ouvre le verrou. Si celui de votre enfant l’est, désactivez {0}.</value></data>
+  <data name="LockWays_WarnFinger" xml:space="preserve"><value>Toute empreinte enregistrée sur ce téléphone ouvre le verrou. Si celle de votre enfant l’est, désactivez {0}.</value></data>
+  <data name="LockWays_WarnEither" xml:space="preserve"><value>Tout visage ou toute empreinte enregistré sur ce téléphone ouvre le verrou. Si ceux de votre enfant le sont, désactivez {0}.</value></data>
+  <data name="LockWays_WarnHello" xml:space="preserve"><value>Toute personne pouvant ouvrir une session sur cet ordinateur avec {0} ouvre le verrou. Si votre enfant le peut, désactivez {0}.</value></data>
+  <data name="LockWays_Allow" xml:space="preserve"><value>Autoriser {0}</value></data>
+  <data name="LockWays_MakeDefaultFor" xml:space="preserve"><value>Mettre {0} par défaut</value></data>
+  <data name="LockWays_DefaultFor" xml:space="preserve"><value>{0} est par défaut</value></data>
+  <data name="LockWays_Working" xml:space="preserve"><value>Un instant…</value></data>
 </root>

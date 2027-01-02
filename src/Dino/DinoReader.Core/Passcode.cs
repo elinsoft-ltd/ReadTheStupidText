@@ -174,8 +174,10 @@ public sealed class PasscodeEntry
 /// <summary>The passcode's place in the secure storage: exists, save, verify, clear (Slice 826 B2). An unreadable store counts as "no passcode", so the lock offers the other ways and nobody is locked out.</summary>
 public sealed class PasscodeVault(IPasscodeSecrets secrets)
 {
-    /// <summary>A passcode that can open the lock: a damaged stored text is none (Slice 826 part D), or a family whose only way is the passcode would be asked for numbers that can never be right.</summary>
-    public async Task<bool> ExistsAsync() => await ReadAsync() is { } stored && Passcode.IsReadable(stored);
+    private volatile bool _unerased; // a clear that could not be read back (Slice 826 E): the old code opens nothing until a new one is saved
+
+    /// <summary>A passcode that can open the lock: a damaged stored text is none (Slice 826 part D), or a family whose only way is the passcode would be asked for numbers that can never be right. A code that could not be erased is none too.</summary>
+    public async Task<bool> ExistsAsync() => !_unerased && await ReadAsync() is { } stored && Passcode.IsReadable(stored);
 
     public Task SaveAsync(string digits) => SaveAsync(digits, Passcode.Iterations);
 
@@ -183,16 +185,22 @@ public sealed class PasscodeVault(IPasscodeSecrets secrets)
     public async Task SaveAsync(string digits, int iterations)
     {
         await secrets.SetAsync(PasscodeKeys.Hash, Passcode.Make(digits, iterations));
+        _unerased = false; // the new code is the one kept now
         await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
     }
 
-    public async Task<bool> VerifyAsync(string digits) => await ReadAsync() is { } stored && Passcode.Verify(stored, digits);
+    public async Task<bool> VerifyAsync(string digits) => !_unerased && await ReadAsync() is { } stored && Passcode.Verify(stored, digits);
 
-    /// <summary>Removes the passcode and its try count (reset, Skip after a passcode was made).</summary>
-    public async Task ClearAsync()
+    /// <summary>
+    /// Removes the passcode and its try count (reset, Skip after a passcode was made, the Settings switch turned off). True when both read back as cleared. False when the code could not be erased: the caller sees it, and until a new code is saved
+    /// the old one opens nothing (<see cref="ExistsAsync"/> and <see cref="VerifyAsync"/> say no), so a passcode that was switched off never opens the lock.
+    /// </summary>
+    public async Task<bool> ClearAsync()
     {
-        await PasscodeErase.AskAsync(secrets, PasscodeKeys.Hash);
-        await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+        bool hash = await PasscodeErase.AskAsync(secrets, PasscodeKeys.Hash);
+        bool tries = await PasscodeErase.AskAsync(secrets, PasscodeKeys.Tries);
+        _unerased = !hash;
+        return hash && tries;
     }
 
     // An empty text is a removal that the store would not finish (see PasscodeErase): it counts as no passcode.
