@@ -9,10 +9,14 @@ import { paperbacksOf } from "./paperbacks.ts";
 import type { PaperbackRow } from "./paperbacks.ts";
 import { AUTHOR_NAMES_SQL, authorNamesOf, OTHER_WRITER_NAMES_SQL } from "./author-names.ts";
 import type { AuthorNameRow, AuthorNames } from "./author-names.ts";
+import { parseEdition } from "./book-editions.ts";
+import type { Edition } from "./book-editions.ts";
 import type { AudioPackInfo, StoreTheme, StoryEntry, StoryMeta } from "./stories.ts";
 
-/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A). */
-export const SHARED_SCHEMA_VERSION = 8;
+/** Raised when a StoryEntry field changes (a stored copy of an older shape is then never read). 6: the list comes from the tables (Slice 786 B); 7: adds `paperbacks` (Slice 775 E); 8: adds `authorNames` and the stored `writers` (Slice 776 A); 9: adds `editions` (Slice 806 A). */
+export const SHARED_SCHEMA_VERSION = 9;
+/** Slice 806 A: the kept file the Worker before editions writes. Its entries lack only the optional `editions`, so it still answers when the tables can't be read, until the first book update rewrites it. */
+const KEPT_BEFORE_EDITIONS_VERSION = 8;
 
 // The names of the writers with no listed book belong to the list they were read with, and every cache hands that list's array on, so they travel with it.
 const otherWriters = new WeakMap<readonly StoryEntry[], AuthorNames>();
@@ -161,6 +165,43 @@ export function tableListOf(answers: readonly (readonly Row[])[]): TableList {
   return { entries, saved: savedTagsOf(marker, bookTags, storeTags), writers };
 }
 
+/**
+ * Slice 806 A: the entries with their editions (table `book_editions`). Read on its own and never throws: a database without the table, a failed read or a body that is not an edition
+ * leaves every book exactly as its meta.json says (an edition is also left out when it is newer than the listed version: its meta.json is not live yet).
+ */
+export async function withTableEditions(db: D1Database, entries: StoryEntry[], constraint: ReadConstraint = ReadFrom.AnyCopy): Promise<StoryEntry[]> {
+  let rows: readonly Row[];
+  try {
+    const session = db.withSession(constraint);
+    rows = (await session.prepare("SELECT book_id AS b, edition_id AS e, body FROM book_editions ORDER BY book_id, edition_id DESC").all<Row>()).results;
+  } catch (error) {
+    console.warn(`book editions: not read, the books are listed as their meta.json says (${error instanceof Error ? error.name : "error"})`);
+    return entries;
+  }
+  return editionsPut(entries, rows);
+}
+
+/** The entries with the editions of `rows` (newest first per book) put on. Pure. */
+export function editionsPut(entries: StoryEntry[], rows: readonly Row[]): StoryEntry[] {
+  const byBook = new Map<string, Edition[]>();
+  for (const row of rows) {
+    const edition = editionOfRow(row);
+    if (edition !== null) byBook.set(row["b"] as string, [...(byBook.get(row["b"] as string) ?? []), edition]);
+  }
+  return entries.map((entry) => {
+    const editions = byBook.get(entry.id)?.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+    return editions === undefined ? entry : { ...entry, editions };
+  });
+}
+
+function editionOfRow(row: Row): Edition | null {
+  try {
+    return parseEdition(`edition-${row["e"] as string}.json`, JSON.parse(row["body"] as string));
+  } catch {
+    return null; // no-fallback: a stored body that is not an edition is skipped; the book is listed as its meta.json says
+  }
+}
+
 /** One batch in one D1 session (read copies answer where switched on). Throws when the database does; an empty table is an error, never an empty store. */
 export async function readTableList(db: D1Database, constraint: ReadConstraint = ReadFrom.AnyCopy): Promise<TableList> {
   const session = db.withSession(constraint);
@@ -190,12 +231,12 @@ export interface ListFile {
   readonly entries: readonly StoryEntry[];
 }
 
-/** The file's list, or null when it is missing, of another schema version, empty or broken. Never throws. Any age is fine. */
-export async function readListFile(bucket: R2Bucket): Promise<ListFile | null> {
+/** The file's list, or null when it is missing, of an unreadable schema version, empty or broken. `currentOnly` also refuses the older readable one. Never throws. Any age is fine. */
+export async function readListFile(bucket: R2Bucket, currentOnly = false): Promise<ListFile | null> {
   try {
     const object = await bucket.get(LIST_FILE_KEY);
     const body = object === null ? null : ((await object.json()) as { v?: unknown; at?: unknown; entries?: unknown; writers?: AuthorNames } | null);
-    if (body === null || typeof body !== "object" || body.v !== SHARED_SCHEMA_VERSION || typeof body.at !== "number" || !Array.isArray(body.entries)) return null;
+    if (body === null || typeof body !== "object" || !(body.v === SHARED_SCHEMA_VERSION || (!currentOnly && body.v === KEPT_BEFORE_EDITIONS_VERSION)) || typeof body.at !== "number" || !Array.isArray(body.entries)) return null;
     return body.entries.length > 0 && body.entries.every(isEntryShape) ? { at: body.at, entries: carryWriterNames(body.entries, body.writers) } : null;
   } catch {
     return null; // no-fallback: an unreadable kept file is the same as none; the caller says so in its own line

@@ -146,6 +146,15 @@ CREATE TABLE IF NOT EXISTS paperbacks (
   PRIMARY KEY (book_id, language_code)
 ) WITHOUT ROWID;
 
+-- Slice 806 part A: the editions of a book (worker/book-editions.ts). New table only. The book update stores each good `edition-<time>.json` of a book's folder here as it is checked
+-- (never deleted); the list reads it on its own, so a Worker deployed before this table exists lists every book exactly as before.
+CREATE TABLE IF NOT EXISTS book_editions (
+  book_id    TEXT NOT NULL REFERENCES books ON DELETE CASCADE,
+  edition_id TEXT NOT NULL,                     -- '20270101T211330Z', the time in the file's name
+  body       TEXT NOT NULL,                     -- the checked edition as JSON
+  PRIMARY KEY (book_id, edition_id)
+) WITHOUT ROWID;
+
 -- The closed lists, filled "insert or ignore" on every run. worker/book-tables.test.mjs compares them with the lists in the code.
 -- Languages: the 20 older apps read first (OLDER_APP_LANGUAGES), then the newer ones (NEWER_APP_LANGUAGES), in that order.
 INSERT OR IGNORE INTO languages (language_code, list_order) VALUES

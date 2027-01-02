@@ -1,7 +1,7 @@
 ### Slice 813 — Dino: an alarm when people get no sound, a fallback or a crash
 **Product:** Dino
 
-*In progress (claimed).*
+*Built 2027-01-01, merged as PR #3020 (6079772f5). The crash row is live only after the next Worker deploy.*
 
 **Untried:** how a Ninjalog alert reaches the owner (where the three existing `api-health` alerts are delivered, and whether they arrive on the phone), and whether an alert can compare one hour with a usual level
 
@@ -82,6 +82,11 @@ Backtest over the last 7 days (the longest Ninjalog allows), 24 hour window: no 
 - **Item 5.** `docs/analytics/ninjalog-queries.md`, *App alarms (Slice 813)*, and `worker/CLAUDE.md`.
 - **Not live at the merge:** the crash row needs a Worker deploy. Workers Builds skips a merge marked `[skip ci]`, so the two crash alerts read an empty index until the next merge without that marker.
 - **Seen on the way:** `store:prices_missing:none` is rising, 39 in 30 days, most of them in the last 3 days (iOS in the US 21, Android in Germany 7).
+- **Seen on the way:** three older server alerts were firing at 2027-01-01 22:52Z: `api-errors-24h`, `api-timeouts-24h` and `api-server-5xx-24h` (the last is Slice 816).
+
+#### Small review findings (not fixed)
+
+- 1 line, moved to docs/plan/small-findings.md
 
 ## Review
 

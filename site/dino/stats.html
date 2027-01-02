@@ -578,7 +578,7 @@
   // over short ids) and say "Loading books…" in their own place once the numbers are drawn; the chart overlay belongs to the numbers only. On failure the rows keep short ids and the footer says titles didn't load.
   function loadStories() {
     var storiesCtl = new AbortController(), storiesAbort = setTimeout(function () { storiesCtl.abort(); }, TIMEOUT_MS);
-    return fetch(PREFIX + "/api/stories", { signal: storiesCtl.signal }).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    return fetch(PREFIX + "/api/stories?schema=latest", { signal: storiesCtl.signal }).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then(function (b) { stories = (b.stories || []).map(function (s) { return { id: s.id, title: typeof s.title === "string" ? s.title : "Book " + String(s.id).slice(0, 8), cover: s.coverUrl }; }); })
       .catch(function (e) { console.error("stats: book titles failed to load", e); stories = []; storiesFailed = true; })
       .then(function () { clearTimeout(storiesAbort); storiesPending = false; paint(); });

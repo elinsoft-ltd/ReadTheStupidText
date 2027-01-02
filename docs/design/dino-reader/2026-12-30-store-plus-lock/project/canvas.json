@@ -121,6 +121,118 @@
    "h": 915,
    "title": "Tour, Store (your approved stop)",
    "is_interactive": true
+  },
+  "SetupLock.dc.html": {
+   "x": 0,
+   "y": 5060,
+   "w": 412,
+   "h": 915,
+   "title": "Setup, new step before notifications",
+   "is_interactive": true
+  },
+  "SetupFinger.dc.html": {
+   "x": 492,
+   "y": 5060,
+   "w": 412,
+   "h": 915,
+   "title": "The phone's own fingerprint box",
+   "is_interactive": true
+  },
+  "LockFace.dc.html": {
+   "x": 984,
+   "y": 5060,
+   "w": 390,
+   "h": 844,
+   "title": "Lock with Face ID",
+   "is_interactive": true
+  },
+  "LockFaceNo.dc.html": {
+   "x": 1454,
+   "y": 5060,
+   "w": 390,
+   "h": 844,
+   "title": "Lock, Face ID didn't work",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 1924,
+   "y": 5060,
+   "w": 390,
+   "h": 960,
+   "title": "Settings, 2 new rows",
+   "is_interactive": true
+  },
+  "LockSettings.dc.html": {
+   "x": 2394,
+   "y": 5060,
+   "w": 390,
+   "h": 844,
+   "title": "Settings, Grown-up lock",
+   "is_interactive": true
+  },
+  "RateIphone.dc.html": {
+   "x": 0,
+   "y": 6560,
+   "w": 390,
+   "h": 844,
+   "title": "Rate Dino, iPhone",
+   "is_interactive": true
+  },
+  "RateAndroid.dc.html": {
+   "x": 470,
+   "y": 6560,
+   "w": 390,
+   "h": 844,
+   "title": "Rate Dino, Android",
+   "is_interactive": true
+  },
+  "NewsBooks.dc.html": {
+   "x": 1100,
+   "y": 6560,
+   "w": 390,
+   "h": 844,
+   "title": "Has old free books",
+   "is_interactive": true
+  },
+  "NewsPlus.dc.html": {
+   "x": 1570,
+   "y": 6560,
+   "w": 390,
+   "h": 844,
+   "title": "Has Dino Plus",
+   "is_interactive": true
+  },
+  "UpgradeLock.dc.html": {
+   "x": 2864,
+   "y": 5060,
+   "w": 412,
+   "h": 915,
+   "title": "After the update, first unlock",
+   "is_interactive": true
+  },
+  "PassMake.dc.html": {
+   "x": 3356,
+   "y": 5060,
+   "w": 412,
+   "h": 915,
+   "title": "Make a passcode",
+   "is_interactive": true
+  },
+  "PassEnter.dc.html": {
+   "x": 3848,
+   "y": 5060,
+   "w": 390,
+   "h": 844,
+   "title": "Lock with the passcode",
+   "is_interactive": true
+  },
+  "PassForgot.dc.html": {
+   "x": 4318,
+   "y": 5060,
+   "w": 390,
+   "h": 844,
+   "title": "Forgot the passcode",
+   "is_interactive": true
   }
  },
  "order": [
@@ -137,7 +249,21 @@
   "PlusVoice.dc.html",
   "OnbNotify.dc.html",
   "OnbStore.dc.html",
-  "OnbMenu.dc.html"
+  "OnbMenu.dc.html",
+  "SetupLock.dc.html",
+  "SetupFinger.dc.html",
+  "LockFace.dc.html",
+  "LockFaceNo.dc.html",
+  "Settings.dc.html",
+  "LockSettings.dc.html",
+  "RateIphone.dc.html",
+  "RateAndroid.dc.html",
+  "NewsBooks.dc.html",
+  "NewsPlus.dc.html",
+  "UpgradeLock.dc.html",
+  "PassMake.dc.html",
+  "PassEnter.dc.html",
+  "PassForgot.dc.html"
  ],
  "notes": {
   "n0": {
@@ -270,6 +396,139 @@
    "y": 4415,
    "w": 412,
    "text": "Your approved ending: setup opens the Store, and a tap on a free book puts it on the shelf. Only the free books and prices follow the new offer.\nMeasure: tour_step, then store_download.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "t4": {
+   "x": 0,
+   "y": 4800,
+   "text": "Grown-up lock: Face ID or fingerprint, or the sum",
+   "kind": "title1",
+   "maxW": 2900
+  },
+  "b0": {
+   "x": 0,
+   "y": 6015,
+   "w": 412,
+   "text": "New step: choose which ways are allowed and which is the default. All on, face or fingerprint is the default. At least one stays on. With no face or finger saved on the phone, that card is left out. Notifications becomes step 6.\nMeasure: intro_step, plus a new lock_method_set event.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b1": {
+   "x": 492,
+   "y": 6015,
+   "w": 412,
+   "text": "Drawn by the phone, not by us. Cancel goes back to the two choices.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b2": {
+   "x": 984,
+   "y": 5944,
+   "w": 390,
+   "text": "Face ID starts by itself. The black box is the phone's own.\nMeasure: gate_passed with a new method detail.\nThe two buttons show only the ways that are on.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b3": {
+   "x": 1454,
+   "y": 5944,
+   "w": 390,
+   "text": "Also shown after Cancel. Only the ways that are on are offered. If Face ID is the only one, the phone's own code opens it, so nobody is locked out.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b4": {
+   "x": 1924,
+   "y": 6060,
+   "w": 390,
+   "text": "New: Grown-up lock, and Rate Dino. The other rows are today's rows.\nMeasure: a tap on each new row.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b5": {
+   "x": 2394,
+   "y": 5944,
+   "w": 390,
+   "text": "The same control as in setup. Turning Face ID on asks for it once.\nMeasure: lock_method_set.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "t5": {
+   "x": 0,
+   "y": 6300,
+   "text": "Rate Dino: your agreed card and words",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "r0": {
+   "x": 0,
+   "y": 7444,
+   "w": 390,
+   "text": "The card you agreed on 4 December, same words. Only for a parent, right after unlocking, after 14 days and 10 opens. Rate Dino opens the App Store's review page. Not now waits again. Don't ask again stops it for good.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "r1": {
+   "x": 470,
+   "y": 7444,
+   "w": 390,
+   "text": "Same card. Rate Dino opens Dino's page on Google Play. Windows keeps its own version of this card.\nThe Rate Dino row in Settings opens the same store page.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "t6": {
+   "x": 1100,
+   "y": 6300,
+   "text": "Message to people who already have the app",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "m0": {
+   "x": 1100,
+   "y": 7444,
+   "w": 390,
+   "text": "Shown once, at the unlock after the lock question, so a parent never gets two pages in a row. New users never see it. The covers are the family's own old free books.\nMeasure: a new changes_message event: ok or backup.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "m1": {
+   "x": 1570,
+   "y": 7444,
+   "w": 390,
+   "text": "Same message for a Dino Plus member, with no prices.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b6": {
+   "x": 2864,
+   "y": 6015,
+   "w": 412,
+   "size": "s",
+   "fill": "purple",
+   "text": "For people who already have the app. Shown once, right after their first hold and sum on the new version. Same control as setup and Settings. Left without Continue: the sum stays, and it asks again at the next unlock.\nMeasure: lock_method_set, with where = update."
+  },
+  "b7": {
+   "x": 3356,
+   "y": 6015,
+   "w": 412,
+   "text": "After the phone's own box, if passcode is on. 4 numbers, typed twice. Skip turns passcode off. The same page is used after the update and for Change passcode, without the step bar. Works here: type 4 numbers twice.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b8": {
+   "x": 3848,
+   "y": 5944,
+   "w": 390,
+   "text": "First if passcode is the default. The two buttons show only the other ways that are on. After 5 wrong tries, wait 30 seconds.\nMeasure: gate_passed and gate_wrong_answer with the method. Never the numbers.",
+   "size": "s",
+   "fill": "purple"
+  },
+  "b9": {
+   "x": 4318,
+   "y": 5944,
+   "w": 390,
+   "text": "The phone's own box asks for the phone's code, then the parent makes a new passcode. With no code on the phone, the hold and the sum is asked instead.",
    "size": "s",
    "fill": "purple"
   }

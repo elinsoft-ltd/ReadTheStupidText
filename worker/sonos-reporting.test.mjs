@@ -243,10 +243,77 @@ for (const [kind, address] of [
   });
 }
 
-test("Slice 771 G2: Sonos's own address form is not read into a book", async () => {
+test("Slice 771 G2: Sonos's HLS address form is not read into a book", async () => {
   const { points, usage } = usageOf();
   await report({ items: [played(`x-sonosapi-hls-static:track%3aen%3a${ID_A}?sid=253`)] }, usage);
   assert.deepEqual(points.map((point) => point.blobs[8]), ["report_skipped:no_id"]);
+});
+
+// Slice 771 G3: the form the real speaker holds (made-up ids and numbers).
+const sonosHttp = (id = `track%3aen%3a${ID_A}`, tail = ".mp4?sid=1812&flags=8232&sn=9") => `x-sonos-http:${id}${tail}`;
+const skippedAs = (points) => points.map((point) => [point.blobs[0], point.blobs[8]]);
+
+test("Slice 771 G3: the real x-sonos-http form counts one book_listened row with the right book, language and seconds", async () => {
+  const { points, usage } = usageOf();
+  await report({ items: [played(sonosHttp())] }, usage);
+  assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[1], point.blobs[2], point.blobs[8], point.doubles[4]]), [["book_listened", ID_A, "en", "reported", 48]]);
+});
+
+test("Slice 771 G3: capital and small hex in the escapes both count; an item id in the report wins", async () => {
+  for (const id of [`track%3Aen%3A${ID_A}`, `track%3aen%3a${ID_A}`]) {
+    const { points, usage } = usageOf();
+    await report({ items: [played(sonosHttp(id))] }, usage);
+    assert.deepEqual(points.map((point) => [point.blobs[0], point.blobs[1]]), [["book_listened", ID_A]], id);
+  }
+  const { points, usage } = usageOf();
+  await report({ items: [played(sonosHttp("track%3aen%3a" + "0".repeat(32)), { objectId: `track:en:${ID_A}` })] }, usage);
+  assert.deepEqual(points.map((point) => point.blobs[1]), [ID_A], "objectId wins over the address");
+});
+
+test("Slice 771 G3: a repeat with the same play marks is one row; under 30 s and over the book's length", async () => {
+  const kept = new Map();
+  globalThis.caches = { default: { match: async (key) => kept.get(key.url), put: async (key, response) => void kept.set(key.url, response) } };
+  try {
+    const { points, usage } = usageOf();
+    await report({ items: [played(sonosHttp()), played(sonosHttp())] }, usage);
+    await report({ items: [played(sonosHttp())] }, usage);
+    assert.equal(points.length, 1, "a repeat");
+    await report({ items: [played(sonosHttp(), { durationPlayedMillis: 29_000 })] }, usage);
+    assert.deepEqual(skippedAs(points.slice(1)), [["sonos_fault", "report_skipped:too_short"]]);
+    await report({ items: [played(sonosHttp(), { durationPlayedMillis: 900_000 })] }, usage);
+    assert.equal(points.at(-1).doubles[4], 540, "capped at the book's length");
+  } finally {
+    delete globalThis.caches;
+  }
+});
+
+for (const [why, address] of [
+  ["a broken escape", sonosHttp("track%3aen%3a%E0%A4%A")],
+  ["another service's id", sonosHttp("spotify%3atrack%3a" + ID_A)],
+  ["no .mp4", `x-sonos-http:track%3aen%3a${ID_A}?sid=1812`],
+  ["an extra path part", `x-sonos-http:extra/track%3aen%3a${ID_A}.mp4?sid=1812`],
+  ["the HLS form", `x-sonosapi-hls-static:track%3aen%3a${ID_A}?sid=253&flags=32800&sn=46`],
+]) {
+  test(`Slice 771 G3: ${why} is skipped as no_id`, async () => {
+    const { points, usage } = usageOf();
+    assert.equal((await report({ items: [played(address)] }, usage)).status, 200);
+    assert.deepEqual(skippedAs(points), [["sonos_fault", "report_skipped:no_id"]]);
+  });
+}
+
+test("Slice 771 G3: a track of ours that is no listed book is skipped as unknown_book", async () => {
+  const { points, usage } = usageOf();
+  await report({ items: [played(sonosHttp("track%3aen%3a" + "0".repeat(32)))] }, usage);
+  assert.deepEqual(skippedAs(points), [["sonos_fault", "report_skipped:unknown_book"]]);
+});
+
+test("Slice 771 G3: the log holds no id, sid or sn for the counted form", async (t) => {
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(line));
+  await report({ items: [played(sonosHttp())] }, usageOf().usage);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /media=sonos_scheme$/);
+  assert.doesNotMatch(lines[0], new RegExp(`${ID_A}|1812|8232|sn=|x-sonos|track`));
 });
 
 test("Slice 771 G2: a play sent twice with no reportId is one row, for as long as the play lasted; another play is a row of its own", async () => {

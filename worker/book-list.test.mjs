@@ -144,12 +144,27 @@ test("a kept file of another schema version, or an empty or broken one, is no fi
   const bucket = bucketOf();
   await filledTables(bucket);
   const file = JSON.parse(bucket.objects.get(LIST_FILE_KEY));
-  for (const body of [{ ...file, v: SHARED_SCHEMA_VERSION - 1 }, { ...file, entries: [] }, { ...file, entries: [{}] }, "not json"]) {
+  for (const body of [{ ...file, v: SHARED_SCHEMA_VERSION - 2 }, { ...file, entries: [] }, { ...file, entries: [{}] }, "not json"]) {
     bucket.objects.set(LIST_FILE_KEY, typeof body === "string" ? body : JSON.stringify(body));
     assert.equal(await readListFile(bucket), null);
   }
   bucket.failGet = true;
   assert.equal(await readListFile(bucket), null, "a throwing bucket is no file either");
+});
+
+test("after the deploy, before the first book update, the kept file written before editions (version 8) answers an outage; the next update rewrites it", async () => {
+  const bucket = bucketOf();
+  const db = await filledTables(bucket);
+  const before = await list({ DOWNLOADS: bucket, STATS: db });
+  bucket.objects.set(LIST_FILE_KEY, JSON.stringify({ ...JSON.parse(bucket.objects.get(LIST_FILE_KEY)), v: 8 }));
+  db.state.failRead = true;
+  const cold = Object.assign(bucketOf(), { objects: bucket.objects });
+  const { value } = await quietly(() => list({ DOWNLOADS: cold, STATS: db }));
+  assert.equal(value.status, 200);
+  assert.deepEqual(value.stories, before.stories);
+  db.state.failRead = false;
+  await quietly(() => runBookSync({ DOWNLOADS: bucket, STATS: db }, () => T2));
+  assert.equal(JSON.parse(bucket.objects.get(LIST_FILE_KEY)).v, SHARED_SCHEMA_VERSION);
 });
 
 test("the kept file is written after a change, when it is missing, and after the daily tags; never from an empty list", async () => {
@@ -177,13 +192,13 @@ test("the kept file is read from the primary after a write, a customer's list fr
   const bucket = bucketOf();
   const db = sqliteD1();
   await quietly(() => runBookSync({ DOWNLOADS: bucket, STATS: db }, () => T1));
-  assert.deepEqual(db.state.constraints, ["first-primary"], "the update's own read for the file");
+  assert.deepEqual(db.state.constraints, ["first-primary", "first-primary"], "the update's own read for the file (the books, then their editions, Slice 806)");
   db.state.constraints.length = 0;
   await list({ DOWNLOADS: bucket, STATS: db });
-  assert.deepEqual(db.state.constraints, ["first-unconstrained"]);
+  assert.deepEqual(db.state.constraints, ["first-unconstrained", "first-unconstrained"]);
   db.state.constraints.length = 0;
   await quietly(() => refreshStoreTags({ DOWNLOADS: bucket, STATS: db }, Date.parse("2026-12-31T04:17:00Z")));
-  assert.deepEqual(db.state.constraints, ["first-primary"], "and after the daily tags");
+  assert.deepEqual(db.state.constraints, ["first-primary", "first-primary"], "and after the daily tags");
 });
 
 test("the kept file sits outside the stories folder: no listing, verify or delisting reads it as a book", async () => {
