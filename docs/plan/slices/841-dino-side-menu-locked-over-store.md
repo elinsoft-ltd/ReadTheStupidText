@@ -16,7 +16,7 @@ Slice 821 made the names whole by width; this is about height.
 
 ## Work items
 
-- [ ] **1.** The side menu never draws one row over another: when its rows and the "Locked" foot do not fit the window's height, the rows above the foot scroll (or the menu shrinks them by the same pure rule the labels use), and every row, Settings included, is reachable. Android and iOS; the Windows head uses the same menu and keeps its look when everything fits.
-- [ ] **2.** The same menu while unlocked (the open lock is bigger) and in reorder mode.
+- [x] **1.** The side menu never draws one row over another: when its rows and the "Locked" foot do not fit the window's height, the rows above the foot scroll (or the menu shrinks them by the same pure rule the labels use), and every row, Settings included, is reachable. Android and iOS; the Windows head uses the same menu and keeps its look when everything fits.
+- [x] **2.** The same menu while unlocked (the open lock is bigger) and in reorder mode.
 
 **Verification:** on a phone sideways at the largest text size, Persian and English, Books, Playlists, Store, Settings and the lock are each whole (after a scroll at most) and none overlaps another; at normal text size the menu looks as before.
