@@ -68,7 +68,9 @@ These five are also in `docs/plan/small-findings.md`.
 
 *Built (PR #3039, 2027-01-02): iPhone installs are read as `apple-ads` or `organic`. A token from a real iPhone is not read yet.*
 
-third review: the 13 deleted lines of `AppleAdsClientTests.cs` (two tests that read source files) came after the check pass and no review covers them
+third review: the 13 deleted lines of `AppleAdsClientTests.cs` (two tests that read source files) came after the check pass and no review covered them; then the privacy texts were fixed after the website copy's review
+
+Fixed finding #1 (s756b-privacy-fix-medium.md): PRIVACY.md - the "no other server" sentence names the Apple ad check, as `site/dino/privacy.html` does
 **Touches, part B:** `src/Dino/DinoReader.App/Platforms/iOS/AppleAdsSource.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageLaunch.cs` (under 20 lines), `worker/apple-ads-source.ts` (new) (over 20 lines), `worker/apple-ads-source.test.mjs` (new) (over 20 lines), `worker/index.ts` (under 20 lines), `site/dino/privacy.html` (under 20 lines), `src/Dino/DinoReader.Core/AppleAdsClient.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `src/Dino/DinoReader.App/Platforms/iOS/Resources/PrivacyInfo.xcprivacy` (under 20 lines), `STORE.md` (under 20 lines), `PRIVACY.md` (under 20 lines), `docs/analytics/events/slice-756b.md` (new) (under 20 lines), `tests/Dino/DinoReader.Tests/AppleAdsClientTests.cs` (new) (over 20 lines)
 **Waits for:** A (uses its field, its stored value and its Worker check)
 
