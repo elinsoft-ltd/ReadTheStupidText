@@ -14,7 +14,7 @@ public partial class ReadingPage
 	private bool _endingDue; // the child went to the back cover by Next with nothing playing: Play says the ending line there
 	private bool _endTurnDone; // the turn to the back cover at the end of this read was decided
 	private bool _backShownForEnd; // the book ended with no ending line and turned to its back cover: a playlist holds it for a beat
-	private BookPlace _place = BookPlace.StoryPage;
+	private CoverPlace _place = CoverPlace.StoryPage;
 	private string _turnedBy = UsageDetail.CoverItself;
 
 	private bool OnFrontCoverPage => _hasFrontCover && Surface.CurrentPage == FrontCoverPages.FrontPage;
@@ -168,8 +168,8 @@ public partial class ReadingPage
 			return;
 		}
 
-		BookPlace place = OnFrontCoverPage ? BookPlace.FrontCover : OnBackCoverPage ? BookPlace.BackCover : BookPlace.StoryPage;
-		if (_place == BookPlace.FrontCover && place != BookPlace.FrontCover)
+		CoverPlace place = OnFrontCoverPage ? CoverPlace.FrontCover : OnBackCoverPage ? CoverPlace.BackCover : CoverPlace.StoryPage;
+		if (_place == CoverPlace.FrontCover && place != CoverPlace.FrontCover)
 		{
 			_opening.Over();
 		}

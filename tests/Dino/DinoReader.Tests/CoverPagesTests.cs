@@ -173,11 +173,11 @@ public sealed class CoverPagesTests
     {
         var recorded = new Recorded();
         CoverCounts counts = recorded.Counts();
-        counts.Shown(BookPlace.FrontCover, "itself");
-        counts.Shown(BookPlace.FrontCover, "itself"); // a redraw or a rotation
-        counts.Shown(BookPlace.StoryPage, "itself");
-        counts.Shown(BookPlace.StoryPage, "itself");
-        counts.Shown(BookPlace.BackCover, "itself");
+        counts.Shown(CoverPlace.FrontCover, "itself");
+        counts.Shown(CoverPlace.FrontCover, "itself"); // a redraw or a rotation
+        counts.Shown(CoverPlace.StoryPage, "itself");
+        counts.Shown(CoverPlace.StoryPage, "itself");
+        counts.Shown(CoverPlace.BackCover, "itself");
         counts.EndingStarted();
         counts.EndingStopped(whole: true);
         counts.EndingStopped(whole: true);
@@ -195,11 +195,11 @@ public sealed class CoverPagesTests
     {
         var recorded = new Recorded();
         CoverCounts counts = recorded.Counts(titleSound: false);
-        counts.Shown(BookPlace.FrontCover, "itself");
-        counts.Shown(BookPlace.StoryPage, how);
-        counts.Shown(BookPlace.FrontCover, "next"); // the same opening: no second showing
-        counts.Shown(BookPlace.StoryPage, how);
-        counts.Shown(BookPlace.BackCover, how);
+        counts.Shown(CoverPlace.FrontCover, "itself");
+        counts.Shown(CoverPlace.StoryPage, how);
+        counts.Shown(CoverPlace.FrontCover, "next"); // the same opening: no second showing
+        counts.Shown(CoverPlace.StoryPage, how);
+        counts.Shown(CoverPlace.BackCover, how);
 
         Assert.Equal(["cover_shown:silent", $"cover_left:{how}", $"back_cover_shown:{how}"], recorded.Rows);
     }
@@ -209,7 +209,7 @@ public sealed class CoverPagesTests
     {
         var recorded = new Recorded();
         CoverCounts counts = recorded.Counts();
-        counts.Shown(BookPlace.FrontCover, "itself");
+        counts.Shown(CoverPlace.FrontCover, "itself");
         counts.Closed();
         counts.Closed();
         Assert.Equal(["cover_shown:title", "cover_left:closed"], recorded.Rows);

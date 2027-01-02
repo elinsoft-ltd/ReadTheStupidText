@@ -1,7 +1,7 @@
 namespace DinoReader.Core;
 
 /// <summary>Slice 814: what kind of page the reading screen shows.</summary>
-public enum BookPlace
+public enum CoverPlace
 {
     StoryPage,
     FrontCover,
@@ -16,32 +16,32 @@ public enum BookPlace
 /// <param name="titleSound">Whether the title is said over the front cover; asked once, when the cover is first shown.</param>
 public sealed class CoverCounts(Action<string, string> record, Func<bool> titleSound)
 {
-    private BookPlace _place = BookPlace.StoryPage;
+    private CoverPlace _place = CoverPlace.StoryPage;
     private bool _frontShown;
     private bool _frontLeft;
     private bool _endingPlays;
 
     /// <summary>The place now on screen; a repeat of the same place (a redraw, a rotation) counts nothing. <paramref name="how"/> is one of <see cref="UsageDetail.CoverTurns"/>.</summary>
-    public void Shown(BookPlace place, string how)
+    public void Shown(CoverPlace place, string how)
     {
         if (place == _place)
         {
             return;
         }
 
-        bool leftFront = _place == BookPlace.FrontCover;
+        bool leftFront = _place == CoverPlace.FrontCover;
         _place = place;
         if (leftFront)
         {
             LeaveFront(how);
         }
 
-        if (place == BookPlace.FrontCover && !_frontShown)
+        if (place == CoverPlace.FrontCover && !_frontShown)
         {
             _frontShown = true;
             record(UsageEventName.CoverShown, titleSound() ? UsageDetail.CoverWithTitle : UsageDetail.CoverSilent);
         }
-        else if (place == BookPlace.BackCover)
+        else if (place == CoverPlace.BackCover)
         {
             record(UsageEventName.BackCoverShown, how);
         }
@@ -50,12 +50,12 @@ public sealed class CoverCounts(Action<string, string> record, Func<bool> titleS
     /// <summary>The book was closed.</summary>
     public void Closed()
     {
-        if (_place == BookPlace.FrontCover)
+        if (_place == CoverPlace.FrontCover)
         {
             LeaveFront(UsageDetail.CoverClosed);
         }
 
-        _place = BookPlace.StoryPage;
+        _place = CoverPlace.StoryPage;
     }
 
     /// <summary>The ending line is heard.</summary>
