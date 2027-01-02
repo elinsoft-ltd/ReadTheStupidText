@@ -90,15 +90,20 @@ resume: only A6's live write is left (command under A6), and it needs the owner'
 *Changed while building (part A):* also built beyond the list: `check-schema` accepts an old pack record that only omits reader 1; Sonos, Alexa and the scripts ask `schema=latest`.
 
 **B. No script deletes, and a closed book is blocked at once**
-**Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/r2-wrangler.mjs` (under 20 lines), `.github/scripts/check-no-store-deletes.mjs` (new) (over 20 lines), `.github/scripts/check-no-store-deletes.test.mjs` (new) (over 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories-cdn.test.mjs` (over 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
+
+*In progress: B1 and B2 built (PR #3055, 2027-01-02); B3 and B4 open.*
+
+resume: B3 needs the owner's go in their own words: on 2027-01-02 auto mode ([Undermining Oversight]) refused a cloud session's edit that removed the delete code from `publish-store-books.mjs`, and it was not retried another way. Then B4 is wired into `pr-gate.yml`.
+
+**Touches, part B:** `.github/scripts/publish-store-books.mjs` (over 20 lines), `.github/scripts/publish-store-books.test.mjs` (over 20 lines), `.github/scripts/r2-wrangler.mjs` (under 20 lines), `.github/scripts/check-no-store-deletes.mjs` (new) (over 20 lines), `.github/scripts/check-no-store-deletes.test.mjs` (new) (over 20 lines), `.github/workflows/pr-gate.yml` (under 20 lines), `tools/dino/upload-store-story.ps1` (over 20 lines), `worker/stories.ts` (over 20 lines), `worker/index.ts` (under 20 lines), `worker/stories-cdn.test.mjs` (over 20 lines), `worker/files-gate.ts` (new) (over 20 lines), `worker/files-gate.test.mjs` (new) (over 20 lines), `worker/files-probe.ts` (removed), `worker/files-probe.test.mjs` (removed), `worker/stories-withdrawn.test.mjs` (new) (over 20 lines), `wrangler.jsonc` (under 20 lines), `wrangler.workers-dev.jsonc` (under 20 lines), `worker/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
 *Part B may start (2027-01-02): what it waited for was the result of A's probe, which is known (the route works, see A1). A6's live fill does not hold it.*
 
-- [ ] **B1.** The public host answers only for a book that is listed and free; anything else is a 404 at once, also when the file is still in the bucket or the cache. If A1's probe failed: our Worker reads free files from the public bucket by a binding, keeps them in its own cache, and the public address is switched off. Tests: free, paid, withdrawn, unknown; a resumed download.
-- [ ] **B2.** A withdrawn book gets `withdrawn` in its `meta.json` instead of losing the file, and is then a 404 everywhere, as today. The limits on how many books one run may withdraw stay. A book that comes back is listed again by an ordinary publish.
-- [ ] **B3.** Every delete in the publisher and the PC script goes (the five named in *Found*), after B1 and B2 work. The Watch line of Slice 570 in `plan.md` (the purge path of `deletePaidPublicFiles`) is dropped in the index pass after this merges: the function is gone.
-- [ ] **B4.** A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
+- [x] **B1.** *(Built in PR #3055, batch 1: `worker/files-gate.ts` replaces the probe; the route is now `files.elinsoft.co.uk/*`. The host serves only `story-v<n>[.hd|.quick].dino`, `audio-<lang>-v<n>.zip`, `cover.jpg` and `inside-1..9.jpg` of a book whose meta.json parses, is free and is not withdrawn; everything else, a paid or withdrawn or unknown book, an encoded or odd path, is a 404 with `no-store`; a lookup that fails is a 503 for every book, free too (fail closed; the Worker's own reads do not pass through the route, so apps still get free files; only direct downloads from the public host wait for the lookup). Kinds found in the public bucket: package, high-res, quick, audio packs, cover, inside pictures (every upload path); nothing else (meta.json, editions, listening tracks, previews are private; a paid book's cover and pictures are served by the Worker from the private bucket, not by this host). Tests: `worker/files-gate.test.mjs`. Live check: not yet verified, after the deploy.)* The public host answers only for a book that is listed and free; anything else is a 404 at once, also when the file is still in the bucket or the cache. If A1's probe failed: our Worker reads free files from the public bucket by a binding, keeps them in its own cache, and the public address is switched off. Tests: free, paid, withdrawn, unknown; a resumed download.
+- [x] **B2.** *(Built in PR #3055, batch 1: `withdrawnMetaText` and `withdrawInBucket` in the publisher rewrite the live meta.json with `withdrawn: true` and `withdrawnAt`; `runDeletions` takes `withdraw(id)` and removes no preview file; the Worker reads any `withdrawn` value but absent, null or false as withdrawn (`isWithdrawnMeta`), offers nothing of it and does not count it as unreadable for the book update. The limits (`MAX_DELETIONS`, half the list) are unchanged. Tests: `publish-store-books.test.mjs`, `worker/stories-withdrawn.test.mjs`.)* A withdrawn book gets `withdrawn` in its `meta.json` instead of losing the file, and is then a 404 everywhere, as today. The limits on how many books one run may withdraw stay. A book that comes back is listed again by an ordinary publish.
+- [ ] **B3.** *(Not done in batch 1: auto mode refused the edit that removes `freeBucketApi`, `deletePublicBook`, `deletePaidPublicFiles`, `deleteBeforeDelisting`, `planPaidCleanup`, `removeFromBucket`, `wranglerDeleteArgs` and `Remove-PublicBook`; left for a session that may make it. `check-no-store-deletes.mjs` lists what is left: `publish-store-books.mjs` 71, 1406, 1611; `r2-wrangler.mjs` 21, 22; `upload-store-story.ps1` 160.)* Every delete in the publisher and the PC script goes (the five named in *Found*), after B1 and B2 work. The Watch line of Slice 570 in `plan.md` (the purge path of `deletePaidPublicFiles`) is dropped in the index pass after this merges: the function is gone.
+- [ ] **B4.** *(Script and tests built: `.github/scripts/check-no-store-deletes.mjs`, `.test.mjs`; not yet in `pr-gate.yml`, because it fails until B3 removes the deletes above.)* A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
@@ -130,6 +135,18 @@ Android, iPhone and Windows share all of part D.
 Part A:
 
 - [phone] The test-book break on the Android emulator, apps 1.150.18 and 1.152.5; needs a test book published to a store.
+
+Part B (after the release's deploy; all read-only, nothing here writes). `FREE=bee62232085d4c1ab50cdf574530f473` is a free book; take a paid id from `curl -s 'https://dinoreader.sirous.uk/api/stories?schema=latest'` (an item with `"access":"paid"`).
+
+- `curl -s -o /dev/null -w '%{http_code}\n' -I https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 200.
+- `curl -s -o /dev/null -w '%{http_code}\n' -r 100-199 https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 206 (resumed download).
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/$FREE/meta.json` gives 404.
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/00000000000000000000000000000000/story-v1.dino` gives 404 (unknown book).
+- `curl -s -o /dev/null -w '%{http_code}\n' https://files.elinsoft.co.uk/dinoreader/stories/<PAID id>/story-v1.dino` gives 404.
+- `curl --path-as-is -s -o /dev/null -w '%{http_code}\n' "https://files.elinsoft.co.uk/dinoreader/stories/$FREE/%2e%2e/<PAID id>/story-v1.dino"` gives 404.
+- `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://files.elinsoft.co.uk/dinoreader/stories/$FREE/story-v36.dino` gives 405.
+- `curl -s -o /dev/null -w '%{http_code}\n' -I "https://dinoreader.sirous.uk/api/stories/$FREE/download?v=36"` gives 200, with no `free_files fallback` line in the Worker log.
+- After the first publish run that withdraws a book `W`: `curl -s 'https://dinoreader.sirous.uk/api/stories?schema=latest' | grep -c "<W>"` gives 0, `https://dinoreader.sirous.uk/api/stories/<W>/cover` and `https://files.elinsoft.co.uk/dinoreader/stories/<W>/story-v<n>.dino` give 404.
 #### Small review findings (not fixed)
 
 Part A:
@@ -146,6 +163,13 @@ Part A:
 - `.github/scripts/older-editions.test.mjs:143` the integration test of an older id below an existing edition is now a direct `olderIds` assertion; the early-return and order cases the finding also named were added in `395b0438f` (reviews/s806a-fill-medium.md #4)
 
 #### From review
+
+Part B, batch 1 (PR #3055). No fixer report file was read; the fix was read in the commit.
+
+- review read: reviews/s806b-high.md findings 7/7 "Withdrawal still deletes public files first and depends on that delete succeeding"
+- review read: reviews/s806b-medium.md findings 3/3 "a failed public cleanup of a withdrawn book is reported once and never retried"
+- Applied: reviews/s806b-high.md #1 in `611870195` (withdraw first, the public cleanup only reports), confirmed by reviews/s806b-medium.md (0 important).
+- Small, not fixed: s806b-high.md #2 to #7 and s806b-medium.md #1 to #3 (the CLAUDE.md wording before B3 and B4 are done, `withdrawnAt` rewritten by a second withdrawal, no cache of the not-found verdict in `files-gate.ts`, a broad skip regex in `check-no-store-deletes.mjs`, the cleanup error text "retried next run" and a missing mixed-failure test; B3 removes the cleanup).
 
 Part A. Every important finding was applied; no fixer report file was read.
 
