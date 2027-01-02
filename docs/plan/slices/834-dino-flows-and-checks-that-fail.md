@@ -1,7 +1,7 @@
 ### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail
 **Product:** Dino
 
-*Built 2027-01-02 on PR #3086, not merged. Planned the same day from bugs the helpers of that run found and no slice held.*
+*Built 2027-01-02, merged as PR #3086 (dc209170c); not yet verified on a real phone. Planned the same day from bugs the helpers of that run found and no slice held.*
 
 **Untried:** none
 
@@ -43,7 +43,7 @@
 - A5 was added (see above).
 - B2: no split by class was enough, as `PremadeAudioTests` alone took 475 s one case after another. `dino-tests-2` is now that class alone with `--parallel all`, `dino-tests-3` every class the other two leave out.
 
-*From review:* no important finding, so nothing was applied. The cloud review (PR #3086 comment, commit c778615db) had no findings; the second medium review, of the later fixes, had 4 small ones, none fixed.
+*From review:* no important finding, so nothing was applied. The cloud review (PR #3086 comment, commit c778615db) had no findings; the second medium review, of the later fixes, had 4 small ones, none fixed. The high review of the whole diff (reviews/s834-high.md) had 0 important and 5 small, none fixed.
 - review read: D:/ReadTheStupidText-worktrees/reviews/s834-medium.md findings 4/4 "Read from code only, not run. Reach: test flow only, no user."
 - Skipped #1 (`reviews/s834-medium.md`): "depends on the book it leaves pending" - small, and the review gate fixes only important findings
 - Skipped #2 (`reviews/s834-medium.md`): "holds only until a live read still in flight lands" - small, and the review gate fixes only important findings
@@ -57,12 +57,6 @@
 - [session] `high-res-limited-then-wifi.yaml` was not run.
 
 #### Small review findings (not fixed)
-- .maestro/dino/high-res-limited-then-wifi.yaml:36 still fetches the `fa` pack and likely fails the same way (read, not run) (reviews/s834-medium.md #1)
-- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 a late live read could still replace the fixtures (reviews/s834-medium.md #2)
-- src/Dino/DinoReader.App/Testing/TestStore.Books.cs:73 the list call also runs in `offline` and `liststall` modes, once per book (reviews/s834-medium.md #3)
-- .claude/test-map.json:10 `dino-own` still runs `PremadeAudioTests` one case at a time (reviews/s834-medium.md #4)
-- src/Dino/DinoReader.App/OnboardingVoicePage.cs:235 the Stop path and a dropped press write no trace line (reviews/s834-high.md #3)
-- src/Dino/DinoReader.App/OnboardingVoicePage.cs:182 `StartAsync` is 35 lines; tools/test-test-targets.ps1:60 comment is stale (reviews/s834-high.md #5)
-
+- 6 lines, moved to docs/plan/small-findings.md
 
 **Verification:** each flow passes twice; the Windows check passes 10 times in a row; three `test-map.mjs run` of the Dino groups end inside the limit, and GitHub's `suite` job still runs every test.
