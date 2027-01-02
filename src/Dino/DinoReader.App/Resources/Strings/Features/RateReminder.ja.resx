@@ -9,6 +9,7 @@
   <data name="RateReminder_Rate" xml:space="preserve"><value>Dino を評価する</value></data>
   <data name="RateReminder_NotNow" xml:space="preserve"><value>あとで</value></data>
   <data name="RateReminder_Never" xml:space="preserve"><value>今後は表示しない</value></data>
+  <data name="RateReminder_SettingsLine" xml:space="preserve"><value>{0}を開きます</value></data>
   <data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data>
   <data name="RateReminder_StoreAppStore" xml:space="preserve"><value>App Store</value></data>
   <data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>Microsoft Store</value></data>
