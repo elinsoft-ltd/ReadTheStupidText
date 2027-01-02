@@ -139,6 +139,7 @@ function Test-UpdatePage {
     # The box matches now; Hello on again, then Continue: Make a passcode (1 2 3 4 twice), then it is saved.
     Set-Lock 'matched' 'none' 'sum' 'clear'
     Click-Id 'LockWaysSwitch_face' 'FAIL no Windows Hello switch'
+    Click-Id 'LockWaysDefault_face' 'FAIL Windows Hello cannot be made the default again'
     Click-Id $ContinueId 'FAIL no Continue on the page'
     Wait-VisibleId 'PasscodeTitle' 20 'FAIL Make a passcode did not open after Continue' | Out-Null
     Save-Shot 'update-passcode-make'

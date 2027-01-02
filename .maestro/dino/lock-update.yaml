@@ -38,16 +38,33 @@ onFlowComplete:
       id: StoryTile
     timeout: 300000
 # The push stand-in makes the notifications question possible and the tour reset makes this an old-app install that the question and the tour apply to (as notify-ask-unlock.yaml).
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: new-books
-      mode: push-allow
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: tour
-      mode: reset
+# Launch arguments do not reach a running app on iOS: there the same hooks go as links (helpers/ios-hook.yaml).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: new-books
+            mode: push-allow
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: tour
+            mode: reset
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://new-books?mode=push-allow"
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://tour?mode=reset"
 # An install that already had the app; a face is saved on the phone, and its box will be cancelled.
 - runFlow:
     file: helpers/seed-old-install.yaml
@@ -127,6 +144,10 @@ onFlowComplete:
 - tapOn:
     id: LockWaysSwitch_face
     waitToSettleTimeoutMs: 300
+# The cancelled box moved the default to the passcode, and switching face on again does not move it back (as on the board).
+- tapOn:
+    id: LockWaysDefault_face
+    waitToSettleTimeoutMs: 300
 - tapOn:
     id: LockWaysUpdateContinue
     waitToSettleTimeoutMs: 800
@@ -205,11 +226,23 @@ onFlowComplete:
       MODE: skip
 - runFlow:
     file: helpers/restart-locked.yaml
-- launchApp:
-    stopApp: false
-    arguments:
-      cmd: new-books
-      mode: push-allow
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: new-books
+            mode: push-allow
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://new-books?mode=push-allow"
 - runFlow:
     file: helpers/pass-gate-any.yaml
 - extendedWaitUntil:
