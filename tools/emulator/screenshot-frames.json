@@ -275,5 +275,8 @@
   { "shot": "826f-setup-lock-opens-by-face-en", "flow": "lock-setup", "label": "The lock opens by the default saved in setup, English (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" },
   { "shot": "826f-setup-lock-fa", "flow": "lock-setup-fa", "label": "Setup, how to unlock Dino, with every way on, Farsi (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock SetupLock.dc.html", "frame": "SetupLock" },
   { "shot": "826f-setup-passcode-fa", "flow": "lock-setup-fa", "label": "Make a passcode in setup with the step bar, Farsi (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
-  { "shot": "826f-setup-lock-opens-by-face-fa", "flow": "lock-setup-fa", "label": "The lock opens by the default saved in setup, Farsi (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" }
+  { "shot": "826f-setup-lock-opens-by-face-fa", "flow": "lock-setup-fa", "label": "The lock opens by the default saved in setup, Farsi (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock LockFace.dc.html", "frame": "LockFace" },
+  { "shot": "shot-N7-lock", "flow": "onboarding-phone", "label": "Setup, the lock step on a phone, step 5 of 5, English (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock SetupLock.dc.html", "frame": "SetupLock" },
+  { "shot": "shot-fold-lock", "flow": "dino-fold-onboarding-setup", "label": "Setup, the lock step on an open foldable, English (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock SetupLock.dc.html", "frame": "SetupLock" },
+  { "shot": "shot-ios-fold-lock", "flow": "ios-fold-onboarding-setup", "label": "Setup, the lock step on an open foldable, iPhone (Slice 826 part F)", "mock": "2026-12-30-store-plus-lock SetupLock.dc.html", "frame": "SetupLock" }
 ]
