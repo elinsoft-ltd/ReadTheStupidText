@@ -1,7 +1,7 @@
 ### Slice 831: Dino: the Store price notice and the author and book pages behave
 **Product:** Dino
 
-*Built 2027-01-02, not merged; some checks are open (Not yet verified below). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
+*Built 2027-01-02, merged as PR #3088 (4c861ec81); some checks are open (Not yet verified below). Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
 
 **Untried:** none
 
@@ -37,17 +37,7 @@ Evidence: on the emulator without billing, a layout check found the price notice
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
-- `src/Dino/DinoReader.App/Store/KeyboardTap.cs:50` `Ring` puts back a hard-coded resting look (reviews/s831-high.md #4)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:159` the kept place is a list index, so a changed list can land on another book (reviews/s831-high.md #6)
-- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:133` stray blank line at the end of `RedrawSearchPages` (reviews/s831-high.md #7)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:115` the author-list retry runs all 10 tries when the list never reports the asked index (reviews/s831-medium.md #1)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:97` `_authorFirstIndex` is 0 until a Scrolled event arrives after a restore (reviews/s831-medium.md #2)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:107` the retry chains have no generation token (reviews/s831-medium.md #3)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:74` the book-page restore scrolls even if the user has scrolled meanwhile (reviews/s831-medium.md #4)
-- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:66` no fallback signal when a restore gives up after 10 tries (reviews/s831-medium.md #5)
-- `tests/Dino/DinoReader.Tests/BookPageNewerAppTests.cs:17` the new test covers only one of the Plus-offering states (reviews/s831-high-2.md #1)
-- `tests/Dino/DinoReader.Tests/AuthorPagesPlaceTests.cs:1` no test that `Back` and `Open` keep the place of the page under (reviews/s831-high-2.md #2)
+- 11 lines, moved to docs/plan/small-findings.md
 
 *From review:* cloud reviews of batch 1 (high), of its fixes (medium) and of batch 2 (high). The 2 important findings were fixed; no other pass found an important one.
 

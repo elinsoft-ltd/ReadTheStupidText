@@ -6,6 +6,19 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 831: Dino: the Store price notice and the author and book pages behave
+- `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
+- `src/Dino/DinoReader.App/Store/KeyboardTap.cs:50` `Ring` puts back a hard-coded resting look (reviews/s831-high.md #4)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:159` the kept place is a list index, so a changed list can land on another book (reviews/s831-high.md #6)
+- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:133` stray blank line at the end of `RedrawSearchPages` (reviews/s831-high.md #7)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:115` the author-list retry runs all 10 tries when the list never reports the asked index (reviews/s831-medium.md #1)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:97` `_authorFirstIndex` is 0 until a Scrolled event arrives after a restore (reviews/s831-medium.md #2)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:107` the retry chains have no generation token (reviews/s831-medium.md #3)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:74` the book-page restore scrolls even if the user has scrolled meanwhile (reviews/s831-medium.md #4)
+- `src/Dino/DinoReader.App/Store/StorePage.Author.cs:66` no fallback signal when a restore gives up after 10 tries (reviews/s831-medium.md #5)
+- `tests/Dino/DinoReader.Tests/BookPageNewerAppTests.cs:17` the new test covers only one of the Plus-offering states (reviews/s831-high-2.md #1)
+- `tests/Dino/DinoReader.Tests/AuthorPagesPlaceTests.cs:1` no test that `Back` and `Open` keep the place of the page under (reviews/s831-high-2.md #2)
+
 ### Slice 829: Dino: Dino Plus, the trial reminder and "Rate Dino" say and do the right thing
 - src/Dino/DinoReader.App/StorePage.xaml.cs:853 The comment says an Ended card shows no trial and the sheet starts none, which A1 made untrue for a trial-eligible answer; the `FakePurchases.cs:127` comment needs the same rewording, and a buy from an Ended record has not been confirmed on a device to start the promised trial (reviews/s829-high.md #2)
 - src/Dino/DinoReader.App/Store/StorePage.DinoPlus.cs:485 The date row's caption is found as the first `Label` child, so it depends on the XAML child order (a named caption label would be safer); the next line has a spacing typo, `Text =sheet` (reviews/s829-high.md #3)

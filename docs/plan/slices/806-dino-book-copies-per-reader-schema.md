@@ -1,7 +1,7 @@
 ### Slice 806 — Dino: every app version you still allow keeps the newest books, sounds and previews it can read
 **Product:** Dino
 
-*Built 2027-01-02, not yet fully verified: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D done (D1 to D5), merged as PR #3071 (1381204e2). What is left to check is under Not yet verified, and one question is under Waiting on the user. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
+*Built 2027-01-02, not yet fully verified: part A merged (#3009, probe #3015, A6's code #3031), A1 to A6 done (the live fill ran 2027-01-02); part B done (B1 to B4), merged as PR #3055 (ba9b2d13f) and PR #3070 (ba57ed9e8); part D done (D1 to D5), merged as PR #3071 (1381204e2). What is left to check is under Not yet verified. Planned 2027-01-01, refined with the owner the same day. Later that day the owner took the daily cleanup (part C) out; there is no part C.*
 
 **Untried:** none (the Worker route on `files.elinsoft.co.uk`, the R2 custom domain of the public bucket, was read live on 2027-01-02: see A1)
 
@@ -126,6 +126,8 @@ The server half of D2 (`/api/books` marks a sound or preview sound this reader c
 
 Android, iPhone and Windows share all of part D.
 
+*The Dino Plus button (answered 2027-01-02):* part D left it live on a book only a newer app can read. It is now hidden there, *decided by the coordinator (2027-01-02) as obvious behaviour, not an owner decision*, and built in [Slice 831](831-dino-store-notice-author-page-keyboard.md) item 5 (PR #3088).
+
 ## Changes to other slices
 
 - **Slice 789:** its file addresses gave "always the newest", which an older app may not be able to read. They take `schema` and give the newest that schema can read (its B1 to B4 are changed in that file).
@@ -138,10 +140,6 @@ Android, iPhone and Windows share all of part D.
 - Live after part A: `/api/stories` without a schema, and with 1, 2, 3 and 4: every book each of them had before is there, with sound in the same languages. Compared by script with the list saved just before the deploy; a difference is explained here.
 - Android (S21 or emulator), iPhone simulator and Windows VM: a test book that needs a newer app shows the cover text, the disabled Get and the text beside it in English and Farsi; nothing downloads; the tap opens the store page.
 - `check-no-store-deletes` passes on `main`.
-
-#### Waiting on the user
-
-- The Dino Plus button stays live on a book only a newer app can read (`src/Dino/DinoReader.Core/BookPagePlan.cs:132-133`). Should it be hidden there?
 
 #### Not yet verified
 
@@ -235,7 +233,7 @@ Part D (PR #3071).
 - Applied: reviews/s806d-high.md #1, #4, #7 and #11 in `f8b0bbcde` (no fixer report file was read), checked by reviews/s806d-medium.md (0 important).
 - Device fix: the Windows dark layer in `75b539cfd`, checked by reviews/s806d-device-medium.md (0 important).
 - Skipped #2 (`reviews/s806d-high.md`): "Buy is held still for a lapsed or unbought book" - triage rule: only important findings go to a fixer.
-- Skipped #3 (`reviews/s806d-high.md`): "The Dino Plus button stays live on a book only a newer app reads" - owner question, under Waiting on the user.
+- Skipped #3 (`reviews/s806d-high.md`): "The Dino Plus button stays live on a book only a newer app reads" - left as a question when reviewed; since decided by the coordinator and built in Slice 831 item 5 (hidden).
 - Skipped #5 (`reviews/s806d-high.md`): "A Store search result shows the cover with no update words" - triage rule: only important findings go to a fixer.
 - Skipped #6 (`reviews/s806d-high.md`): "A card counts as shown when it is loaded" - triage rule: only important findings go to a fixer.
 - Skipped #8 (`reviews/s806d-high.md`): "Only the first caller after an update drops what it planned from the old list" - triage rule: only important findings go to a fixer.
