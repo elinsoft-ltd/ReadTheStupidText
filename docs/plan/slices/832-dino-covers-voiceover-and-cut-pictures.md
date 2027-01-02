@@ -49,3 +49,48 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 #### Not yet verified
 - [owner] Hearing VoiceOver activate "Try again" on a real iPhone (already listed under Slice 801).
 - [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
+
+## Part B: back cover without its picture, and "not listed" shown offline (coordinator, 2027-01-02)
+
+Two faults left as small findings after part A that a reader would see.
+
+**Analytics, part B:** none: nothing new is shown or tapped; `book_closed` already carries the reason (`offline` or `not_listed`) and the fallback `back_cover_missing` already counts a missing picture.
+
+**Touches, part B:** `src/Dino/DinoReader.Core/BookDoor.cs` (under 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (under 20 lines), `src/Dino/DinoReader.App/Books/BookList.cs` (under 20 lines), `src/Dino/DinoReader.App/ReadingPage.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookDoorTests.cs` (over 20 lines), `tests/Dino/DinoReader.Tests/BookListTests.cs` (under 20 lines), `.maestro/dino/ios-back-cover.yaml` (over 20 lines), `.github/workflows/dinoreader-ios-sim.yml` (under 20 lines), `tools/emulator/screenshot-frames.json` (under 20 lines; also claimed by PR #3114, one added row).
+
+- [ ] **B1.** Find why the English back cover showed the plain credits page with no picture in run 53317562797 (a fresh simulator, `ios-back-cover` alone), when fa and ja in the same run and English in run 53303825216 drew it. Known: the screenshot shows the live page (no card, no title), so `DrawnBackCover` gave no file (`ReadingPage.xaml.cs`), and the small cover picture is blank too; `three-little-pigs.dino` holds `back-cover.jpg`; the run's app log keeps only its last lines, so it says nothing about the English step. Not established: whether the files were missing at that moment (the launch's book text update runs then). Add one trace line `BACKCOVER live why=<book_names_none|file_missing> cover=<present|missing>` where the picture is dropped, print every `BACKCOVER` line in the iOS job for `back-cover` flows, add an English step after the Japanese one to `ios-back-cover`, then repeat the flow on iOS and the same order on Android. Fix only a cause the trace or the code shows; say plainly if it is the test's state.
+- [x] **B2.** (built in cloud batch s832b-batch1: `BookDoorLook.ListRead`, `BookList.ReadFor` from `list_state` languages, `StoreClient.ListReadFor`, one extra list read when a joined read asked for fewer languages; tests in `BookDoorTests` and `BookListTests`; the app was not built here) A family that changes the language offline sees the closed covers as "not listed" (the update words) instead of offline: the store list is read only for the family's languages (`BookListPlan`, decision 19), so a new language looks like a book with no sound until the list is read again. Rule: when the held list was not read for the language, the door answers `Offline` without a network and `Coming` with one; `NotListed` only when a list read for that language has no sound. The Debug test store's held list counts as read for every language. Proven by a failing test first. Android, iOS and Windows.
+
+**B1 state (2027-01-02, open):** the cause is not shown by the code. `DrawnBackCover` gives no path only when the story names no picture (`book_names_none`) or its file is missing (`file_missing`); nothing read plainly removes the files for a moment, so no fix was made. Added: the Debug line `BACKCOVER live why=... cover=present|missing` (`ReadingPage.xaml.cs`), a second English step `ios-back-cover-en-again` in `ios-back-cover.yaml`, and `BACKCOVER` lines in the iOS job log for `back-cover` flows.
+- iOS simulator, `ios-back-cover`, PASS, head fcc25cdb7: run https://github.com/elinsoft-ltd/ReadTheStupidText/actions/runs/53328901657 (attempt 4). The app logged `BACKCOVER shown lines=4 picture=drawn card=300` for all four openings and no `BACKCOVER live why=` line. The fa, ja and English-again openings are as before. The first English screenshot shows the credits card with no picture behind it; the English-again screenshot shows the picture.
+- So the picture was in the book and not dropped by a language change: the app took the drawn path, and the first screenshot was taken a few seconds after opening on a fresh install. Whether it paints late or never on a first opening is not known.
+- Android, S21 real phone: `back-cover`, `back-cover-fa`, then `back-cover` again, 3 of 3 PASS, the picture drawn each time, no `live why=` line. Limit: `back-cover.yaml` clears state, so the third run is not "English after a language change" on kept data.
+- Next check, already in the flow (commit 8c631875d, not yet run): a second shot `ios-back-cover-en-later` 20 s after the first, on the next run of `ios-back-cover`. Picture there: it loads late (then decide about a loading state, the 500 ms rule). Picture missing: it never paints.
+
+**Verification, part B:** the new tests; `ios-back-cover` on the simulator; the Android `back-cover`, `back-cover-fa`, then `back-cover` again.
+
+**Changed while building:**
+- After review, `StoreClient.AskListAsync` reads the list one more time when the read it joined asked for fewer languages than the family now has.
+- The Android flows ran on the S21, not the emulator.
+- `tools/emulator/screenshot-frames.json` got a row for `ios-back-cover-en-again`, and one for `ios-back-cover-en-later`.
+
+#### From review
+- Applied #1 of `reviews/s832b-high.md` (a list read joined across a language change left books `Coming` or `Offline`; commit 23286e9c9), confirmed in `reviews/s832b-medium.md`.
+- The other findings of the two passes are small and listed under *Small review findings*.
+- review read: `reviews/s832b-high.md` findings 5/5 "nothing starts a second read"
+- review read: `reviews/s832b-medium.md` findings 3/3 "A failed extra read reports the whole listing Offline"
+
+#### Small review findings (not fixed)
+- src/Dino/DinoReader.App/Books/BookList.cs:192 `_current` and `_readLanguages` are set one after the other, so one redraw can judge a new list against the old languages (reviews/s832b-high.md #2)
+- src/Dino/DinoReader.App/Books/BookList.cs:267 `ReadState()` sits in the `try` of `LoadOnce`, so an unreadable state table alone would drop good rows (reviews/s832b-high.md #3)
+- src/Dino/DinoReader.App/Books/BookList.cs:152 the legacy `ReplaceAsync` clears the languages in memory only, so a restart reads the old `list_state` again (reviews/s832b-high.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:384 no test holds the `listRead` wiring beyond a source check in `BookListTests` (reviews/s832b-high.md #5, reviews/s832b-medium.md #3)
+- src/Dino/DinoReader.App/StoreClient.cs:541 a failed extra read reports the whole listing Offline although the first read succeeded (reviews/s832b-medium.md #1)
+- src/Dino/DinoReader.App/StoreClient.cs:539 the extra read is a full sync run with its own `book_list_sync` report, so one screen load counts two reads (reviews/s832b-medium.md #2)
+
+#### For CLAUDE.md
+- `listRead` (`StoreClient.ListReadFor`) goes to both `BookDoor.OwnLanguageReads` and `BookDoorLook` in `ShelfAudioPacks.DoorOfBook`: both default to `true`, so a dropped argument compiles and a list never read for the language reads as "not listed" again. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
+
+#### Not yet verified
+- [phone] B2: changing the language offline was not run on a device; it has unit tests only.
+- [phone] B1: the back cover in English after a language change on kept data was not run on Android (`back-cover.yaml` clears state).

@@ -95,6 +95,26 @@ public sealed class BookDoorTests
         Assert.False(BookDoor.OwnLanguageReads(null, "en", WithPack("de"), listKnown: true));
     }
 
+    [Fact]
+    public void A_language_the_list_was_not_read_for_is_offline_without_a_network_and_coming_with_one_never_not_listed()
+    {
+        StoreItem held = WithPack("en"); // the family's list was read for English only; the language was just changed to German
+        BookDoorAnswer offline = BookDoor.Of(Look(held, "de", online: false) with { ListRead = false });
+        BookDoorAnswer online = BookDoor.Of(Look(held, "de", online: true) with { ListRead = false });
+        Assert.Equal(BookDoorReason.Offline, offline.Reason);
+        Assert.Equal(BookDoorReason.Coming, online.Reason);
+        Assert.True(offline.CanArrive);
+        Assert.True(online.CanArrive);
+        Assert.Equal(BookDoorReason.NotListed, BookDoor.Of(Look(held, "de") with { ListRead = true }).Reason); // a list read for German with no German sound
+    }
+
+    [Fact]
+    public void A_book_never_opens_silently_in_its_own_language_on_a_list_not_read_for_that_language()
+    {
+        Assert.True(BookDoor.OwnLanguageReads("en", "en", null, listKnown: true, listRead: true));
+        Assert.False(BookDoor.OwnLanguageReads("en", "en", WithPack("de"), listKnown: true, listRead: false));
+    }
+
     private static Story Recorded(params StoryClipKey[] clips) =>
         new("id", "Pigs", "en", DateTimeOffset.UnixEpoch, [new StoryPage("One. And more."), new StoryPage("Two. And more.")], [], CoverStyle.Colour, 0, string.Empty, UseRecordings: true,
             PieceRecordings: clips.ToDictionary(key => key, key => new PageRecording(key.Language, 1, StoryRecordings.FileNameOf(key))));

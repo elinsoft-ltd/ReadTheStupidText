@@ -67,6 +67,13 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
 - assertNotVisible:
     id: ReadingModes
 - takeScreenshot: ios-back-cover-en
+# Slice 832 part B: a second picture 20 s later tells a picture that loads late from one that never paints (nothing on screen says when it is painted).
+- extendedWaitUntil:
+    visible:
+      id: ShelfAudioNeverShown
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-back-cover-en-later
 - tapOn:
     id: ReadingBack
     waitToSettleTimeoutMs: 300
@@ -224,8 +231,8 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     visible:
       id: GalleryTitle
     timeout: 15000
-# Put the screens back in English for later flows of a batch.
-- openLink: "dino-test://set-language?lang=en"
+# Slice 832 B1: English again after the other languages, the order in which the first English shot once showed the live page; the BACKCOVER lines of the job log say which picture was missing.
+- openLink: "dino-test://set-language?lang=en&voice=0"
 - extendedWaitUntil:
     visible: ".*Open in.*"
     timeout: 20000
@@ -236,7 +243,47 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
     commands:
       - tapOn:
           text: Open
-# set-language rebuilds the root: wait for the shelf before the next flow of a batch launches.
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 30000
+- openLink: "dino-test://open-book?id=three-little-pigs&page=16"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: ReadingSurface
+    timeout: 120000
+- openLink: "dino-test://turn-page?dir=next"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 20000
+- assertNotVisible:
+    id: StoryText
+- takeScreenshot: ios-back-cover-en-again
+- tapOn:
+    id: ReadingBack
+    waitToSettleTimeoutMs: 300
+# The screens are in English at the flow's end (set above); wait for the shelf before the next flow of a batch launches.
 - extendedWaitUntil:
     visible:
       id: GalleryTitle

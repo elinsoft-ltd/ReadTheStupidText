@@ -381,12 +381,13 @@ public sealed class ShelfAudioPacks
 		string key = BundledTranslations.Key(language);
 		StoreItem? listed = _store.ListedItem(id);
 		bool listKnown = listed is not null || _store.LiveListingRead || _store.HasKnownListing;
-		bool ownLanguage = BookDoor.OwnLanguageReads(_opened.OwnLanguageOf(id) ?? book?.Language ?? listed?.Language, language, listed, listKnown);
+		bool listRead = _store.ListReadFor(key);
+		bool ownLanguage = BookDoor.OwnLanguageReads(_opened.OwnLanguageOf(id) ?? book?.Language ?? listed?.Language, language, listed, listKnown, listRead);
 		bool recorded = book is not null && _recorded.IsWhole(book, language);
 		bool onPhone = soundOnPhone ?? HasPack(language, id);
 		bool rejected = listed?.AudioIn(language) is { } pack && PackFitCheck.IsRejected(id, key, pack.Version);
 		bool failed = Repair.EntryOf(id, language)?.LastOutcome is PackOutcome.Failed or PackOutcome.Missing404;
-		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, HasNetwork(id, language)));
+		return BookDoor.Of(new BookDoorLook(true, recorded, onPhone || ownLanguage, listKnown, listed, key, rejected, failed, HasNetwork(id, language), listRead));
 	}
 
 	// Slice 801: whether every line of a store book is a family recording in this language, counted as the Record screen counts them, in the background.

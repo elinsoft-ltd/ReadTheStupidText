@@ -628,6 +628,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		if (cover.PictureFile is not { } name)
 		{
+			TraceLiveBackCover(story, "book_names_none");
 			return null;
 		}
 
@@ -648,7 +649,18 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			_usage.RecordFallback(story, FallbackArea.Library, FallbackReason.BackCoverMissing);
 		}
 
+		TraceLiveBackCover(story, "file_missing");
 		return null;
+	}
+
+	// Slice 832 B1: the one Debug line where the drawn back cover is dropped for the live page, with whether the small cover picture resolves, so a run's log says which of the two files was missing at that moment.
+	[Conditional("DEBUG")]
+	private void TraceLiveBackCover(Story story, string why)
+	{
+#if DEBUG
+		string? cover = story.CoverImageFile is { } file ? _library.TryResolveFile(story.Id, file) : null;
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"BACKCOVER live why={why} cover={(cover is not null && File.Exists(cover) ? "present" : "missing")}");
+#endif
 	}
 
 	// A page that plays a parent's recording has no sentence timings, so the whole page gets one soft highlight (Slice 111, mock frame 46).

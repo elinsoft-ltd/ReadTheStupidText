@@ -93,6 +93,9 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return _books.Find(bookId);
 	}
 
+	/// <summary>Slice 832 B2: the list in memory was read for this language (it holds that language's sound when the store has any); false after a language change until the list is read again. Never waits.</summary>
+	public bool ListReadFor(string languageKey) => _books.ReadFor(languageKey);
+
 	/// <summary>Slice 801: asking for a book's entry does not wait for the list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
 	public bool ListReadyNow => _liveListingRead || _books.IsSettled;
 
@@ -533,6 +536,11 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			// Slice 789 part D1: one read at a time, shared by every caller (BookListSync): the first time every page, later only the changes; one transaction, so an empty, unreadable or half answer leaves the
 			// list the phone holds. The caller's token only ends its own wait.
 			await Sync.ReadAsync(cancel);
+			if (FamilyLanguages().Any(language => !_books.ReadFor(language)))
+			{
+				await Sync.ReadAsync(cancel); // Slice 832 B2: the read this call joined began before a language change and asked for fewer languages: one more read asks for the family's present ones
+			}
+
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(BookListPlan.WithNew(await _books.GetAsync(), DateTimeOffset.UtcNow)); // "New" is worked out here by the server's rule, never stored
 			_liveListingRead = true; // after the read, so the list that was taken is in view before the flag says so
 
