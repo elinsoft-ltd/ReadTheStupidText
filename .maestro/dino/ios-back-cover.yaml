@@ -67,6 +67,13 @@ name: iOS back cover after the last page (English, Farsi, Japanese)
 - assertNotVisible:
     id: ReadingModes
 - takeScreenshot: ios-back-cover-en
+# Slice 832 part B: a second picture 20 s later tells a picture that loads late from one that never paints (nothing on screen says when it is painted).
+- extendedWaitUntil:
+    visible:
+      id: ShelfAudioNeverShown
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-back-cover-en-later
 - tapOn:
     id: ReadingBack
     waitToSettleTimeoutMs: 300

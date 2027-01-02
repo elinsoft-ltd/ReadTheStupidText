@@ -58,6 +58,7 @@
   { "shot": "ios810-4-fisher-en-sideways", "flow": "ios-preview-sideways", "label": "iOS free preview, The Fisherman and His Wife, English, sideways (Slice 810)", "mock": "none (Slice 810 evidence)", "frame": "none" },
   { "shot": "ios810-5-fisher-fa-sideways", "flow": "ios-preview-sideways", "label": "iOS free preview, The Fisherman and His Wife, Farsi, sideways (Slice 810)", "mock": "none (Slice 810 evidence)", "frame": "none" },
   { "shot": "ios-back-cover-en","flow": "ios-back-cover", "label": "iOS back cover, English (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
+  { "shot": "ios-back-cover-en-later", "flow": "ios-back-cover", "label": "iOS back cover, English, 20 seconds after it opens (Slice 832 part B)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-fa", "flow": "ios-back-cover", "label": "iOS back cover, Farsi (right to left; no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-ja", "flow": "ios-back-cover", "label": "iOS back cover, Japanese (no mock frame; Slice 561)", "mock": "none (no design frame for the back cover)", "frame": "none" },
   { "shot": "ios-back-cover-en-again", "flow": "ios-back-cover", "label": "iOS back cover, English again after two language changes (Slice 832 part B)", "mock": "none (no design frame for the back cover)", "frame": "none" },
