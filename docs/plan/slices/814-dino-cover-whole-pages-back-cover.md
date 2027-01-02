@@ -153,7 +153,7 @@ For `src/Dino/DinoReader.App/CLAUDE.md`:
 
 #### Not yet verified
 
-- [session] iPhone simulator: the flow was running when this was written; no result is recorded.
+- [session] iPhone simulator: `ios-page-buttons-and-front-cover.yaml` passed on 7a6a87336 (run 53244093056, silent cover in English only); Persian, the title and ending sound and "Read again" were not run on iPhone.
 - [phone] No device run on the code after the last merge of main (7a6a87336); its build and GitHub checks are green.
 - [session] Windows VM: the title and ending sound; Persian on Windows.
 - [phone] Leaving the front cover by a swipe and by closing the book.
