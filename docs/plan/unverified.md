@@ -513,7 +513,9 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] iPhone: "Purchases are turned off on this device" has unit tests only, never seen on a device. (live check 2026-12-29: release not live)
 - [session] Windows: no run of the part D or E states is recorded; the Release package build passed before the part D review. (live check 2026-12-29: release not live)
 
-### Slice 756: Dino: usage counts say which campaign an install came from (part A) ([slice](slices/756-dino-install-campaign.md))
+### Slice 756: Dino: usage counts say which campaign an install came from ([slice](slices/756-dino-install-campaign.md))
+- [owner] **You:** **(after release)** Part B: a token read from a real iPhone. Once a Dino release holds PR #3039, install it from [TestFlight](https://testflight.apple.com/v1/app/6825053435) with usage counts on; an agent then reads `install_source` (`apple-ads` or `organic`) in Ninjalog. Nothing of part B has run on an iPhone or a simulator.
+- [cloud] Part B: the usage flow on an iOS simulator (one `install_source` and the field on the next count) was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
 - [phone] **(after release)** The text from a real campaign link, which needs the public Play version: install once from `https://go.elinsoft.co.uk/play/test-install-en-2701` on a phone that has never had the app; Ninjalog shows that campaign on `install_source` and on a later `book_opened`. (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 - [session] **(after release)** What a Google ad and a Facebook ad send: it can only be read from a real ad, on the first day of the ad test in the private marketing repo (read `install_source` in Ninjalog). (live check 2026-12-31: Play production and the public page serve 1.150.18, which holds part A; not yet run)
 
