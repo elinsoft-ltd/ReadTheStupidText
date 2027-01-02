@@ -733,6 +733,13 @@ test("slice 457 matching: a word that is an exact match beats a spelling-slack m
   assert.deepEqual(findBooks(tracks, "hood").map((track) => track.storyId), [BOOK_B]);
 });
 
+test("slice 839 A matching: 'his', 'who' and 'cried' alone pick no book, a title that holds them is still found", () => {
+  const tracks = [trackFor(BOOK_A, "The Boy Who Cried Wolf", 300), trackFor(BOOK_B, "The Fisherman and His Wife", 300), trackFor(BOOK_C, "The Gingerbread Man", 120)];
+  for (const spoken of ["his", "who", "cried"]) assert.deepEqual(findBooks(tracks, spoken), [], spoken);
+  for (const spoken of ["the boy who cried wolf", "cried wolf", "boy who cried wolf"]) assert.deepEqual(findBooks(tracks, spoken).map((track) => track.storyId), [BOOK_A], spoken);
+  for (const spoken of ["the fisherman and his wife", "his wife"]) assert.deepEqual(findBooks(tracks, spoken).map((track) => track.storyId), [BOOK_B], spoken);
+});
+
 function metaFor(title, access) {
   return { ...withTrack(300), title, ...(access === "paid" ? { access: "paid", productId: "dino.book.test" } : {}) };
 }
