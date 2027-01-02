@@ -1,7 +1,7 @@
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover
 **Product:** Dino
 
-*Built 2027-01-02, merged as PR #3089 (1e4c02059), items 1-4 done on the iOS simulator; not yet verified: see below. Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
+*In progress: part A (items 1-4, done on the iOS simulator) merged as PR #3089 (1e4c02059) and part B as PR #3116 (7d6588e8f), both 2027-01-02, not yet fully verified; B1 is not fixed and stays open; part C (B1 continued, and the writer's name splitting over two lines on the back cover) being claimed on branch `feat/s832c`. Planned the same day from bugs the helpers of the 2027-01-02 run found and no slice held.*
 
 **Untried:** how iOS exposes a button that sits inside a view with its own spoken description (Apple's rule is that VoiceOver then does not reach it; not run here)
 
@@ -40,7 +40,7 @@ Evidence: a cover carries its own description and "Try again" is its child (`Arr
 - review read: `reviews/s832-high.md` findings 5/5 "the new test only scans source text"
 
 #### Small review findings (not fixed)
-- 16 lines, moved to docs/plan/small-findings.md
+- 14 lines, moved to docs/plan/small-findings.md (2 more were removed there after part B: the offline language change is fixed by B2, and the English back cover without its picture is item B1)
 
 #### For CLAUDE.md (lifted 2027-01-02)
 - In `src/Dino/DinoReader.App`, never put a spoken description on a view that holds a button (VoiceOver then does not reach the button); put it on a child layer, as `ArrivingCover` does on its dark face. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
@@ -81,14 +81,9 @@ Two faults left as small findings after part A that a reader would see.
 - review read: `reviews/s832b-medium.md` findings 3/3 "A failed extra read reports the whole listing Offline"
 
 #### Small review findings (not fixed)
-- src/Dino/DinoReader.App/Books/BookList.cs:192 `_current` and `_readLanguages` are set one after the other, so one redraw can judge a new list against the old languages (reviews/s832b-high.md #2)
-- src/Dino/DinoReader.App/Books/BookList.cs:267 `ReadState()` sits in the `try` of `LoadOnce`, so an unreadable state table alone would drop good rows (reviews/s832b-high.md #3)
-- src/Dino/DinoReader.App/Books/BookList.cs:152 the legacy `ReplaceAsync` clears the languages in memory only, so a restart reads the old `list_state` again (reviews/s832b-high.md #4)
-- src/Dino/DinoReader.App/ShelfAudioPacks.cs:384 no test holds the `listRead` wiring beyond a source check in `BookListTests` (reviews/s832b-high.md #5, reviews/s832b-medium.md #3)
-- src/Dino/DinoReader.App/StoreClient.cs:541 a failed extra read reports the whole listing Offline although the first read succeeded (reviews/s832b-medium.md #1)
-- src/Dino/DinoReader.App/StoreClient.cs:539 the extra read is a full sync run with its own `book_list_sync` report, so one screen load counts two reads (reviews/s832b-medium.md #2)
+- 6 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 - `listRead` (`StoreClient.ListReadFor`) goes to both `BookDoor.OwnLanguageReads` and `BookDoorLook` in `ShelfAudioPacks.DoorOfBook`: both default to `true`, so a dropped argument compiles and a list never read for the language reads as "not listed" again. (Slice 832: docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md)
 
 #### Not yet verified

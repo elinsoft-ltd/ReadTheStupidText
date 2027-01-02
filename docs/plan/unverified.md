@@ -77,6 +77,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover ([slice](slices/832-dino-covers-voiceover-and-cut-pictures.md))
 
 - [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
+- [phone] B2: changing the language offline was not run on a device; it has unit tests only.
+- [phone] B1: the back cover in English after a language change on kept data was not run on Android (`back-cover.yaml` clears state).
 
 ### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
 

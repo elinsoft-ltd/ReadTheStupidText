@@ -61,9 +61,13 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `src/Dino/DinoReader.App/ArrivingCover.cs:218` the zero-size face applies on Android and Windows too, with no screenshot of a dark cover after batch 3 (reviews/s832-high.md #4)
 - `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:14` the Evidence paragraph's "no cause visible in code" was stale; reworded in the docs pass (reviews/s832-high.md #5)
 - Not from a review: pink slivers at the back cover stage corners, seen on the iOS simulator and not compared with main.
-- Not from a review: in run 53317562797 the English back cover on the fresh simulator showed the plain credits page with no drawn picture, while Farsi and Japanese in the same run and English in run 53303825216 drew it; cause not known.
-- `src/Dino/DinoReader.Core/BookDoor.cs:88` by reading code (not run): a family that switches language while offline sees covers closed as `not_listed` (the update words) instead of offline, because the store list holds only the languages it was read for and `NotListed` is answered before the network is looked at (not from a review).
 - Not from a review: the back cover card covers part of the wolf's face and the pigs' heads, and the Farsi author name wraps over two lines.
+- src/Dino/DinoReader.App/Books/BookList.cs:192 `_current` and `_readLanguages` are set one after the other, so one redraw can judge a new list against the old languages (reviews/s832b-high.md #2)
+- src/Dino/DinoReader.App/Books/BookList.cs:267 `ReadState()` sits in the `try` of `LoadOnce`, so an unreadable state table alone would drop good rows (reviews/s832b-high.md #3)
+- src/Dino/DinoReader.App/Books/BookList.cs:152 the legacy `ReplaceAsync` clears the languages in memory only, so a restart reads the old `list_state` again (reviews/s832b-high.md #4)
+- src/Dino/DinoReader.App/ShelfAudioPacks.cs:384 no test holds the `listRead` wiring beyond a source check in `BookListTests` (reviews/s832b-high.md #5, reviews/s832b-medium.md #3)
+- src/Dino/DinoReader.App/StoreClient.cs:541 a failed extra read reports the whole listing Offline although the first read succeeded (reviews/s832b-medium.md #1)
+- src/Dino/DinoReader.App/StoreClient.cs:539 the extra read is a full sync run with its own `book_list_sync` report, so one screen load counts two reads (reviews/s832b-medium.md #2)
 
 ### Slice 831: Dino: the Store price notice and the author and book pages behave
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
