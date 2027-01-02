@@ -299,8 +299,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>valittu</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>Toista</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>Tauko</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>Edellinen lause</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>Seuraava lause</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Edellinen sivu</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Seuraava sivu</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>Ladataan…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>Tekstiä ei voitu lukea</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>Lukemisessa tapahtui virhe.</value></data>

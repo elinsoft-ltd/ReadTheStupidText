@@ -302,8 +302,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>Selected</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>Play</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>Pause</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>Previous sentence</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>Next sentence</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>Previous page</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>Next page</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>Loading…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>Couldn't read that text</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>Something went wrong while reading.</value></data>

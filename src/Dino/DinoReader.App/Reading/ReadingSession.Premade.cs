@@ -164,6 +164,7 @@ public sealed partial class ReadingSession
 	private void SkipSpokenLine(StepRead read)
 	{
 		AudioPackLog.Write("spoken title or ending clip failed while playing, skipped");
+		_lineBroke = true; // Slice 814: not heard to its end
 		bool wasPaused = _recorded == RecordedPlay.Paused;
 		_player.Stop();
 		_recorded = RecordedPlay.None;

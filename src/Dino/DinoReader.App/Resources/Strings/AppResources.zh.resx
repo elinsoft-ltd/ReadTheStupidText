@@ -300,8 +300,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>已选择</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>播放</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>暂停</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>上一句</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>下一句</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>上一页</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>下一页</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>加载中…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>无法朗读这段文字</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>朗读时出了点问题。</value></data>

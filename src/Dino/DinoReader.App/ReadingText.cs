@@ -14,8 +14,8 @@ public static class ReadingText
 	public static string Play => AppResources.Reading_Play;
 	public static string Pause => AppResources.Reading_Pause;
 	public static string ReadAgain => AppResources.Reading_ReadAgain;
-	public static string PreviousSentence => AppResources.Reading_Previous;
-	public static string NextSentence => AppResources.Reading_Next;
+	public static string PreviousPage => AppResources.Reading_Previous;
+	public static string NextPage => AppResources.Reading_Next;
 	public static string Loading => AppResources.Reading_Loading;
 	public static string CouldntRead => AppResources.Reading_CouldntRead;
 	public static string ReadFailed => AppResources.Reading_ReadFailed;

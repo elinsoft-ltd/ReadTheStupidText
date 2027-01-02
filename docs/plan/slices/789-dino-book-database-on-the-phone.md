@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*Planned (2026-12-31; 5 parts, refined with the owner the same day). Order: A and B, then C, then D; E waits for nothing.*
+*Built 2027-01-02: all five parts merged (E PR #2923, A #3006, B #3043, C #3028, D #3062, 41863199b, `[skip ci]`), not yet fully verified. Planned 2026-12-31 in 5 parts, refined with the owner the same day. Order: A and B, then C, then D; E waits for nothing.*
 
 The owner, 2026-12-31:
 
@@ -132,7 +132,7 @@ By the planning session:
 
 **D. The app uses the books API and file dates**
 
-*In progress (claimed).*
+*Built 2027-01-02, PR #3062.*
 **Touches, part D:** `src/Dino/DinoReader.App/Books/BookListSync.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/BookListPlan.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookListPlanTests.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.App/BookUpdater.cs` (over 20 lines), `src/Dino/DinoReader.App/AudioPackStore.cs` (over 20 lines), `src/Dino/DinoReader.App/ShelfAudioPacks.cs` (over 20 lines), `src/Dino/DinoReader.App/StagedBookUpdates.cs` (over 20 lines), `src/Dino/DinoReader.App/HighResUpgradeRunner.cs` (over 20 lines), `src/Dino/DinoReader.App/HighResUpgrades.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/PreviewStore.cs` (over 20 lines), `src/Dino/DinoReader.App/NewBooks/NewBooksFlow.cs` (under 20 lines), `src/Dino/DinoReader.App/OnboardingNotifyPage.cs` (under 20 lines), `src/Dino/DinoReader.App/BackupPage.xaml.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `docs/analytics/events.md` (under 20 lines), `src/Dino/DinoReader.App/CLAUDE.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines), `src/Dino/DinoReader.App/Books/BookList.cs` (over 20 lines), `src/Dino/DinoReader.App/Books/BookDatabase.cs` (under 20 lines), `src/Dino/DinoReader.Core/StoreFileProof.cs` (under 20 lines), `src/Dino/DinoReader.App/StoreClient.ListStart.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/BookListSyncTests.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/DinoReader.Tests.csproj` (under 20 lines), `worker/book-list-sync-event.test.mjs` (new) (under 20 lines), `src/Dino/DinoReader.App/StoreClient.Redirect.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/BookListTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/ListCompressionTests.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreUsageWiringTests.cs` (under 20 lines), `src/Dino/DinoReader.Core/BookRow.cs` (under 20 lines), `src/Dino/DinoReader.App/StarterStories.cs` (under 20 lines)
 **Waits for:** B (calls its addresses), C (writes to the database its screens read)
 
@@ -144,8 +144,6 @@ By the planning session:
 - [x] **D6.** Tests: the 5 minutes are taken off the server's time; a phone clock a day wrong changes nothing; the same book twice changes nothing; a removed book goes; a changed sound of a book that is not on the phone downloads nothing; an added language; D4 with equal, older and missing versions.
 
 **E. Windows asks for the list compressed**
-
-*In progress: parts E (PR #2923), A (PR #3006), B (PR #3043) and C (PR #3028) are merged, with the unverified checks under each part; part D is being built (draft PR #3062).*
 
 ## Built (part D, batch 1, 2027-01-02, cloud)
 
@@ -220,13 +218,7 @@ Dead code removed: `BookListPlan.FilesToFetch`, `FileToFetch` and `Readable` wit
 
 #### Small findings (not fixed)
 
-- `BookFileRow.NeedsDownload`, `BookDatabase.MarkFileHeld` and `FilesToFetchSql` (part A/B) have no caller in the app, only tests (second run); removing them touches the merged part A schema tests, so it is left to a later part.
-- From the D3 reviews (`D:/ReadTheStupidText-worktrees/reviews/s789d-high-2.md`, `D:/ReadTheStupidText-worktrees/reviews/s789d-medium-2.md`): a number can go to two different files when the server goes back to the copy's date and then to a third, earlier date (three moves of one file); a `PreviewSound` row is bridged against the full sound's installed number; every list read scans the library and pack folders for the copies (`HeldFromBeforeAsync`) and a failed scan fails the read; one D3 test reads source text for the recorded number; `Bridged`'s `date is not null` check is now always true after the no-date early return; the no-files test's last `Fetches` compares a number with itself; a book that loses its book file and gets it back at the same date is fetched once more.
-- A book re-listed or a row lost, whose copy has no recorded number that equals the number of its date, is fetched once (the date of the copy is not known).
-
-- `StoreClient.AlignPartAsync` costs one extra request per try of a books download (a first download too).
-- A crash between the write of a read and the marks of D4 leaves the rows with date versions and no marks until the next read (a re-read compares the phone's records again, so it is repaired then).
-- `WithNew` uses the phone's clock for the 30-day rule, as the slice says "worked out on the phone by the server's rule"; a phone with a wrong clock shows "New" on other books. The read itself never uses the clock.
+- 6 lines, moved to docs/plan/small-findings.md
 
 #### Device checks (part D), 2027-01-02, at 8071ffbbc
 
@@ -349,14 +341,7 @@ review read: `reviews/s789a-comment-medium.md` findings 0/0 "the YAML parses and
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/Books/BookDatabase.cs:86` `Reset()` deletes the files with no check for other live connections and no catch of `IOException`, which Windows throws while another connection is open (`reviews/s789a-high.md` #5)
-- `src/Dino/DinoReader.App/Books/BookDatabase.cs:145` creating the tables is a check-then-create race between two instances on a fresh path (`reviews/s789a-high.md` #6)
-- `src/Dino/DinoReader.App/Books/BookDatabase.cs:193` table names, PRAGMA texts and the language codes are repeated magic strings (`reviews/s789a-high.md` #7)
-- `src/Dino/DinoReader.App/Testing/DinoTestCommands.BookDatabase.cs:47` a failed probe leaves its database file on the device, because `Reset()` runs only on success (`reviews/s789a-high.md` #8)
-- `src/Dino/DinoReader.App/Books/BookDatabase.cs:202` a changes-only write into a list with no state is dropped with no signal; settle before part C (`reviews/s789a-medium.md` #2)
-- `tests/Dino/DinoReader.Tests/BookDatabaseTests.cs:182` no test that `Open()` disposes the connection when the WAL pragma fails, and none that drives the damage retry into the no-state guard; the third gap of that finding, a whole write over held copies, now has a test (`reviews/s789a-medium.md` #3)
-- `.github/workflows/dinoreader-ios-sim.yml:1306` `book_database_probe` without `release_spans` builds Debug, where the probe is compiled out, yet the step still runs and fails the run (`reviews/s789a-tooling-medium.md` #1)
-- `.github/workflows/dinoreader-ios-sim.yml:1305` the probe step runs after the crash-report collection, so a native crash during the probe's launch loses its report (`reviews/s789a-tooling-medium.md` #2)
+- 8 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part A)
 
@@ -456,16 +441,7 @@ review read: `D:/ReadTheStupidText-worktrees/reviews/s789b-medium.md` findings 3
 
 #### Small review findings (not fixed)
 
-- `worker/books-api.ts:150` a reader schema the minimums no longer allow has no file dates, so each file of such a request falls back to the book's own date (only apps below the minimum ask) (`reviews/s789b-high.md` #2)
-- `worker/store-tags.ts:112` the tag save and its date stamp are two steps: if the isolate stops between them the tag change is never dated (`reviews/s789b-high.md` #3)
-- `tools/dino/authors/author-names.mjs:88` the data write and its stamp are two statements in one `wrangler d1 execute --command`, also in `tools/dino/paperbacks/paperbacks.mjs` (`reviews/s789b-high.md` #4)
-- `worker/book-dates.ts:52` inside pictures and the preview are dated by the book version only, though the story routes' comments say they may be replaced at the same version (the address now carries their marker, the date does not) (`reviews/s789b-high.md` #5)
-- `worker/books-api.ts:254` every list page re-reads all tables, the reader plan from R2 and all date rows (`reviews/s789b-high.md` #6)
-- `worker/books-api.ts:84` `modified-after=2027-02-30T00:00:00Z` is accepted and moved to 2 March instead of a 400 (`reviews/s789b-high.md` #7)
-- `worker/books-api.ts:229` the order uses `localeCompare`, and "New" is a magic string (`reviews/s789b-high.md` #8)
-- `worker/books-api.test.mjs:249` the "review finding 1" test proves only the size branch and the cover and inside keys; the etag branch, the preview key, a throwing `head` and the stripping are untested, because the fake `head` returns `{ size }` only (`reviews/s789b-medium.md` #1)
-- `worker/books-api.ts:329` `??` keeps an empty etag, so no marker is added (R2 never gives one) (`reviews/s789b-medium.md` #2)
-- `worker/books-api.ts:329` each cover, inside or preview redirect now costs one extra `head`, and a failed `head` is silent; the answer is never wrong (`reviews/s789b-medium.md` #3)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### Not yet verified (part B)
 

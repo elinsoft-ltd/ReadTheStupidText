@@ -6,7 +6,7 @@
 # account a Dino Plus member, through the same pretend store as the Debug fake-purchases and fake-subscription hooks. No network is used.
 # Screens photographed (store-<nn>-<name>.png in the results folder): 01 home, 02 All books with no filter, 03 All books with two filters, 04 the book page, 05 the Dino Plus page, 06 the free preview with its rail,
 # 07 the end-of-preview pop-up, 08 the member sheet, 09 All books at 1024 wide. Asserted: the rail's Store row is selected on the home and in the preview; the filter panel (345 wide) is docked with no "Add filter" chip, at 1280 and at 1024;
-# two chips pressed change the count line; a book with a free preview shows its button (a card without one is a FAIL, never skipped); Next sentence through the two preview pages shows the end pop-up, which has its two
+# two chips pressed change the count line; a book with a free preview shows its button (a card without one is a FAIL, never skipped); Next page through the two preview pages shows the end pop-up, which has its two
 # buttons and no Buy, Dino Plus or price (Slice 775 C3), and Esc closes it; a press on the rail's Books row closes the preview and shows the Books tab.
 # Slice 775 C3, the two exits of the preview's end pop-up, both back to the book page the preview was opened from: "Back to my books" ten times in a row (five from All books, five from the store home), each round on a book page
 # with cards in its "If you like this one" row, and the book page's own Back then leaves the store (Slice 720 part A: the pops that killed the app); "For grown-ups" once.
@@ -123,8 +123,8 @@ $SellingName = '^[^:]+:Buy\b|Dino Plus|[$\u00a3\u20ac]\s?\d'   # escapes: Window
 $MaxNames = 500
 
 function Find-Preview {
-    # The free preview's page: the only one with a "Next sentence" button.
-    return Find-UiaByName -Root (Get-DinoWindow) -Name 'Next sentence'
+    # The free preview's page: the only one with a "Next page" button.
+    return Find-UiaByName -Root (Get-DinoWindow) -Name 'Next page'
 }
 
 function Wait-StoreHome {
@@ -362,11 +362,11 @@ function Open-Preview {
 }
 
 function Step-ToPreviewEnd {
-    # Presses Next sentence until the end pop-up shows; returns the number of presses.
+    # Presses Next page until the end pop-up shows; returns the number of presses.
     $presses = 0
     while (-not (Find-UiaVisibleById (Get-DinoWindow) $PreviewEndMark)) {
-        if ($presses -ge $MaxNext) { throw "FAIL no end pop-up after $MaxNext presses of Next sentence" }
-        $next = Find-UiaByName -Root (Get-DinoWindow) -Name 'Next sentence'
+        if ($presses -ge $MaxNext) { throw "FAIL no end pop-up after $MaxNext presses of Next page" }
+        $next = Find-UiaByName -Root (Get-DinoWindow) -Name 'Next page'
         if ($next -and $next.Current.IsEnabled) { Invoke-Uia $next }
         $presses++
         Start-Sleep -Milliseconds 400   # fixed-wait: the page turns
@@ -409,7 +409,7 @@ function Test-BooksRow {
 }
 
 function Invoke-EndExit {
-    # Walks the open book page's preview to its end sheet and leaves by one of the sheet's buttons; the reading page must be gone and the app the same live process. Returns the presses of Next sentence.
+    # Walks the open book page's preview to its end sheet and leaves by one of the sheet's buttons; the reading page must be gone and the app the same live process. Returns the presses of Next page.
     param([string] $ButtonId)
     Open-Preview
     $presses = Step-ToPreviewEnd

@@ -13,10 +13,11 @@ public partial class ReadingPage
 {
 	// Slice 403 item 2 (mocks DI5, FI5, UI5, DI7). On a foldable's inner screen with a fold in the window the page is an open book: the picture on the left page and everything else on the right
 	// (the page lays itself out as the upright phone on the right half); picture only spans both pages, text only is a two-page spread the surface draws itself (SpreadPages: one pagination at a column's width, the page index is a spread); the back cover goes right with "The end" left.
+	// The front cover (Slice 814) is one picture across both pages with nothing over it: the back button floats in the top start corner with no title, the controls stand under it.
 	// ReadingLayoutRules never sees the fold: LayoutFor answers Upright while a book is open, and Core FoldLayout decides everything else.
 	private BookPages? _book;
 	private ReadingContent? _content;
-	private (OpenBookView View, bool BackCover)? _bookArranged;
+	private (OpenBookView View, bool BackCover, bool FrontCover)? _bookArranged;
 	private Size _bookArrangedFor; // the window size the open book was last arranged for (review 2 #10)
 	private Action? _foldChanged;
 
@@ -90,18 +91,25 @@ public partial class ReadingPage
 		}
 
 		OpenBookView view = FoldLayout.ViewOf(_mode);
+		bool cover = OnFrontCoverPage;
+		if (cover && view == OpenBookView.PictureLeftWordsRight)
+		{
+			view = OpenBookView.PictureAcross; // Slice 814: one front cover in the middle of both pages
+		}
+
 		bool back = OnBackCoverPage;
-		if (_bookArranged == (view, back))
+		if (_bookArranged == (view, back, cover))
 		{
 			return;
 		}
 
-		_bookArranged = (view, back);
+		_bookArranged = (view, back, cover);
 		Root.ColumnDefinitions = [new ColumnDefinition(new GridLength(Math.Max(1, pages.Right.X))), new ColumnDefinition(GridLength.Star)];
 		bool spread = view == OpenBookView.WordsAcross;
 		ApplyPreviewDuo(pages);
-		PlaceBookControls(back, spread && !back);
-		PlaceBookPicture(view, back, spread);
+		ApplyHeaderLayout(); // Slice 814: a floating back button with no title on the front cover, the usual header on every other page
+		PlaceBookControls(pages, back, spread && !back, cover);
+		PlaceBookPicture(view, back, spread, cover);
 		PlaceBookWords(view, back);
 		ShowBackCoverText(back);
 		RefreshOpenBook();
@@ -110,24 +118,26 @@ public partial class ReadingPage
 #endif
 	}
 
-	// Header, transport, status and dots: the right page, both pages in text only, the left page on the back cover.
-	private void PlaceBookControls(bool back, bool across)
+	// Header, transport, status and dots: the right page, both pages in text only, the left page on the back cover. On the front cover (Slice 814) the header keeps the top start corner and the rest stands under the picture.
+	private void PlaceBookControls(BookPages pages, bool back, bool across, bool cover)
 	{
-		int controls = back || across ? 0 : 1;
-		int span = across ? 2 : 1;
-		Place(Header, controls, span);
-		Place(Transport, controls, span);
-		Place(StatusPill, controls, span);
-		Place(Dots, controls, span);
+		(int column, int span) = cover ? FoldLayout.CoverControlsOf(pages) : (back || across ? 0 : 1, across ? 2 : 1);
+		Place(Header, cover ? 0 : column, cover ? 1 : span);
+		Place(Transport, column, span);
+		Place(StatusPill, column, span);
+		Place(Dots, column, span);
+		Place(PlaylistLockHost, cover ? column : 0, cover ? span : 1);
 	}
 
-	// Text only (<paramref name="spread"/>): the surface spans both pages at one size on every page, the back cover included, so leaving the back cover never repaginates (review 2 #4).
-	private void PlaceBookPicture(OpenBookView view, bool back, bool spread)
+	// Text only (<paramref name="spread"/>): the surface spans both pages at one size on every story page and the back cover, so leaving the back cover never repaginates (review 2 #4).
+	// The front cover (Slice 814) ends above the controls and starts at the top, its corner the back button's; under the header's row while the playlist's line is there, so nothing is over the picture.
+	private void PlaceBookPicture(OpenBookView view, bool back, bool spread, bool cover)
 	{
 		Place(SurfaceHost, spread ? 0 : back ? 1 : 0, spread || (view == OpenBookView.PictureAcross && !back) ? 2 : 1);
-		Grid.SetRow(SurfaceHost, spread ? 1 : 0);
-		Grid.SetRowSpan(SurfaceHost, spread ? 1 : 5);
-		SurfaceHost.Margin = spread ? new Thickness(0) : SurfaceHostMargin();
+		(int row, int rows) = cover ? PlaylistMode is null ? (0, 2) : (1, 1) : spread ? (1, 1) : (0, 5);
+		Grid.SetRow(SurfaceHost, row);
+		Grid.SetRowSpan(SurfaceHost, rows);
+		SurfaceHost.Margin = spread && !cover ? new Thickness(0) : SurfaceHostMargin();
 	}
 
 	// The words' swipe turns the page the way the surface's own swipe does, zoom guard included (review 2 #9).
@@ -153,6 +163,7 @@ public partial class ReadingPage
 		BookEndLabel.Text = AppResources.Reading_TheEnd;
 		BookEndTitle.Text = TitleLabel.Text;
 		BookEndAgain.Text = ReadingText.ReadAgain;
+		BookEndAgain.IsVisible = ReadAgainOffered; // Slice 814: only after the ending line
 	}
 
 	private static void Place(View element, int column, int span)
@@ -214,7 +225,7 @@ public partial class ReadingPage
 		BookWords.IsVisible = false;
 		BookEnd.IsVisible = false;
 		SurfaceHost.Margin = SurfaceHostMargin();
-		foreach (View element in new View[] { Header, StatusPill, Dots, SurfaceHost, BookWords, BookEnd })
+		foreach (View element in new View[] { Header, StatusPill, Dots, SurfaceHost, BookWords, BookEnd, PlaylistLockHost })
 		{
 			Place(element, 0, 1);
 		}

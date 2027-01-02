@@ -88,7 +88,7 @@ onFlowComplete:
     timeout: 60000
 - assertNotVisible: "Press and hold for 1 second.*"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
     visible:

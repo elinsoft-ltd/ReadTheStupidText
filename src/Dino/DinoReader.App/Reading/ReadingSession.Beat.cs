@@ -80,7 +80,11 @@ public sealed partial class ReadingSession
 		NoteFirstSound("silent piece", read.ReadId);
 		bool timerRuns = _silent.Begin(); // before ClearPending, so the state is Playing (never Loading) the moment the pending marker goes
 		RunOnMain(() => MarkPiece(read, piece));
-		RunOnMain(() => PieceAudio?.Invoke(false));
+		if (piece.Text.Length > 0)
+		{
+			RunOnMain(() => PieceAudio?.Invoke(false)); // Slice 814: a page with no words misses no sound
+		}
+
 		ClearPending();
 		if (timerRuns)
 		{
