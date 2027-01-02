@@ -368,7 +368,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 *Checked 2027-01-02, on commit 86a4aa5eb unless a line says otherwise:*
 - Android emulator: `lock-ways`, `lock-ways-fa` and `lock` passed.
 - Windows VM: `dino-lock-ways` in English and Persian and `dino-gate` passed. A probe of an instant match passed on commit 28dc7b9f2.
-- iPhone simulator: `lock-ways-fa` passed from start to end (run 53314864399). The English `lock-ways` in that run failed before reaching the lock (the shelf's books were still downloading after 5 minutes).
+- iPhone simulator, on the code of 86a4aa5eb: `lock-ways` (English) and `lock-ways-fa` passed (run 53324981322, Persian first). The English flow failed twice before that as the run's first flow (runs 53314864399 and 53318576668): the shelf was up, but in the second run Maestro's driver first read the app only after its 5-minute wait had ended; why it stalls is not known.
 - iPhone simulator, on commit 3de8178ec (before the #D8 fix): `passcode-make` passed with the passcode saved (run 53308790312).
 - iPhone simulator, earlier: the probe of the real phone box passed (run 53285469606).
 
@@ -388,7 +388,6 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:102` an ask that starts after the activity saved its state answers Error, which on the phone-code screen offers the sum (reviews/826d-medium.md #5)
 
 #### Not yet verified
-- [session] Part D: iPhone simulator `lock-ways` (English), rerun: result pending (run 53318576668).
 - [owner] Part D: the passcode's Keychain write on a real iPhone (the simulator uses a simulator-only entitlement).
 - [phone] Part D: no picture of the sum screen in Farsi or on Android was taken.
 - [phone] Part D: a real finger on the S21.
