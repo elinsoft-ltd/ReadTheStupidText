@@ -65,6 +65,8 @@ Not drawn (reuse today's page layouts and colours): tablet, foldable, Windows, b
 - [x] **4.** Its place in the unlock queue (after notifications, before the rating card).
 - [x] **5.** `changes_message` (the Worker's closed list gains it) with its tests, and a Debug hook that seeds each case (old install, kept free books, Plus, the list live or not, price known or not).
 
+Notes: the message also waits while a tour is saved part way; on the Windows VM the wrapped title drew its two lines over each other, fixed by mapping its line height again after its size is set.
+
 ## Verification
 
 - `node .github/scripts/test-map.mjs run`; the Worker's tests.

@@ -236,6 +236,13 @@ public class ChangesMessageTests
         Assert.Contains("ChangesMessageHost.WriteInstallMark(", App("App.xaml.cs"));
     }
 
+    [Fact]
+    public void The_titles_line_height_is_mapped_again_after_its_size_is_set()
+    {
+        // Windows keeps the line height worked out from the size the title had before, so a wrapped title draws over itself.
+        Assert.Matches(new Regex(@"_heading\.FontSize = [^;]+;\s+_heading\.Handler\?\.UpdateValue\(nameof\(Label\.LineHeight\)\);"), App("ChangesMessage/ChangesMessagePage.cs"));
+    }
+
     private static string App(string path) => SourceText.Read("src/Dino/DinoReader.App/" + path);
 
     private static IEnumerable<string> WordsOf(string source, string list)

@@ -143,6 +143,7 @@ internal sealed class ChangesMessagePage : ContentPage
 		OnboardingShape shape = OnboardingLayout.LanguagesShape(width, height, DesktopTips.IsWindows, FoldState.Screen, FoldState.Gutter);
 		_shape = shape;
 		_heading.FontSize = OnboardingLayout.LanguagesHeading(shape);
+		_heading.Handler?.UpdateValue(nameof(Label.LineHeight)); // Windows keeps the line height of the size before, so a wrapped title drew over itself
 		if (shape.Split || shape.Paired)
 		{
 			PlaceTwoPanes(shape);
