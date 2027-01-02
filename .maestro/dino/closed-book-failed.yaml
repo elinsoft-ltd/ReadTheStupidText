@@ -9,8 +9,7 @@
 # expect-log: HOOK shelf-audio started de
 # expect-log: pack repair bee62232085d4c1ab50cdf574530f473/de v1: Failed
 # expect-log: [ShelfArriving] id=bee62232085d4c1ab50cdf574530f473 state=Failed percent=0 reason=failed
-# Slice 832 item 1 (iOS simulator only; Android never writes it, a missing marker only warns): is the failed cover its own VoiceOver element, and is the badge inside it?
-# expect-log: [CoverA11y] id=bee62232085d4c1ab50cdf574530f473 failed=True
+# Slice 832 item 1 (iOS simulator only): the app log line "[CoverA11y] id=bee62232085d4c1ab50cdf574530f473 failed=True ..." says whether the failed cover is its own VoiceOver element and whether the badge is inside it. It is read by hand from the simulator log, not as an expect-log marker: the Android phone run fails on a missing marker and Android never writes it.
 # expect-log: HOOK open-book failed closed reason=failed
 # expect-log: HOOK force-pack-failure ok off
 # expect-log: [CoverRetry] tapped id=bee62232085d4c1ab50cdf574530f473
