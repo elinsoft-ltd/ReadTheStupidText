@@ -88,7 +88,7 @@ function Wait-TraceLine {
     } $Seconds "FAIL window-trace.log has no line like '$Pattern'"
 }
 
-function Get-TraceCount { return @((Get-TraceText) -split "`r?`n").Count }
+function Get-TraceCount { return @((Get-TraceText).TrimEnd() -split "`r?`n").Count }
 
 function Read-PasscodeState {
     $before = Get-TraceCount

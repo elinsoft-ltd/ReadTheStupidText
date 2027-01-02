@@ -44,6 +44,25 @@ public sealed class PasscodeRequestSourceTests
 		text[..index].Split('\n').Reverse().First(line => line.StartsWith("#if ", StringComparison.Ordinal)).Trim();
 
 	[Fact]
+	public void The_passcode_keys_are_real_buttons_that_count_no_tap()
+	{
+		string pad = File.ReadAllText(Path.Combine(App, "Lock", "PasscodePad.cs"));
+		Assert.Contains("new Button", pad); // UI Automation exposes a Button as a pressable control with its AutomationId
+		Assert.DoesNotContain("TapGestureRecognizer", pad);
+		Assert.Contains("AutomationId = $\"PasscodeKey{number}\"", pad);
+		Assert.Contains("AutomationId = \"PasscodeDelete\"", pad);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(pad, @"Clicked \+=.*// no-tap-count: \S").Count);
+		Assert.DoesNotContain("SemanticProperties", pad); // the typed digit is never announced
+	}
+
+	[Fact]
+	public void The_trace_line_count_ignores_the_trailing_empty_line()
+	{
+		string check = Read("tools", "desktop-vm", "checks", "dino-passcode.ps1");
+		Assert.Contains("(Get-TraceText).TrimEnd() -split", check);
+	}
+
+	[Fact]
 	public void The_Windows_check_and_the_iOS_flow_drive_the_page_in_English_and_Persian()
 	{
 		string check = Read("tools", "desktop-vm", "checks", "dino-passcode.ps1");

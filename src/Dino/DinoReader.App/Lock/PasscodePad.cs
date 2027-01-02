@@ -45,39 +45,38 @@ internal sealed class PasscodePad : Grid
 
 	public event Action? DeletePressed;
 
-	private Border DigitKey(int number)
+	// Each key is a real Button (every platform exposes it as a pressable button, named by its face), styled like the flat key of the design.
+	private Button DigitKey(int number)
 	{
-		Border key = Face(new Label { Text = AppResources.PasscodeDigit(number), FontSize = 24, FontAttributes = FontAttributes.Bold }, white: true);
+		Button key = Face(AppResources.PasscodeDigit(number), 24, white: true);
 		key.AutomationId = $"PasscodeKey{number}";
-		var tap = new TapGestureRecognizer(); // no-tap-count: a key press is a digit of the passcode and is never counted
-		tap.Tapped += (_, _) => DigitPressed?.Invoke((char)('0' + number));
-		key.GestureRecognizers.Add(tap);
+		key.Clicked += (_, _) => DigitPressed?.Invoke((char)('0' + number)); // no-tap-count: a key press is a digit of the passcode and is never counted
 		return key;
 	}
 
-	private Border DeleteKey()
+	private Button DeleteKey()
 	{
-		Border key = Face(new Label { Text = AppResources.Common_Delete, FontSize = 16, FontAttributes = FontAttributes.Bold }, white: false);
-		key.AutomationId = "PasscodeDelete"; // a key reads its own face (its label) when focused, as a key does; what is typed is never said
-		var tap = new TapGestureRecognizer(); // no-tap-count: Delete takes back a digit of the passcode and is never counted
-		tap.Tapped += (_, _) => DeletePressed?.Invoke();
-		key.GestureRecognizers.Add(tap);
+		Button key = Face(AppResources.Common_Delete, 16, white: false);
+		key.AutomationId = "PasscodeDelete"; // a key reads its own face (its text) when focused, as a key does; what is typed is never said
+		key.Clicked += (_, _) => DeletePressed?.Invoke(); // no-tap-count: Delete takes back a digit of the passcode and is never counted
 		return key;
 	}
 
-	private static Border Face(Label label, bool white)
+	private static Button Face(string text, double fontSize, bool white)
 	{
-		label.TextColor = DinoTokens.Get(DinoTokens.Ink);
-		label.HorizontalOptions = LayoutOptions.Center;
-		label.VerticalOptions = LayoutOptions.Center;
-		label.FlowDirection = UiFlow.ForText(label.Text);
-		var face = new Border
+		var face = new Button
 		{
+			Text = text,
+			FontSize = fontSize,
+			FontAttributes = FontAttributes.Bold,
+			TextColor = DinoTokens.Get(DinoTokens.Ink),
 			HeightRequest = KeyHeight,
-			StrokeThickness = 0,
+			MinimumHeightRequest = KeyHeight,
+			Padding = 0,
+			BorderWidth = 0,
+			CornerRadius = (int)KeyCorner,
 			BackgroundColor = white ? Colors.White : Colors.Transparent,
-			StrokeShape = new RoundRectangle { CornerRadius = KeyCorner },
-			Content = label,
+			FlowDirection = UiFlow.ForText(text),
 		};
 		if (white)
 		{
