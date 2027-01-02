@@ -3,7 +3,7 @@
 
 *Planned and built 2027-01-02: faults found earlier that stood in `plan.md`, Outstanding work, with no slice.*
 
-**Untried:** a D1 batch that fails on a missing table, on the real database (tests use a stand-in)
+**Untried:** none
 
 **Analytics:** none: no screen or choice changes; a second Sonos login counts through the existing `sonos_link` steps
 
