@@ -382,6 +382,18 @@ public sealed class BookListTests : IDisposable
     }
 
     [Fact]
+    public void The_live_flag_is_set_only_after_the_list_in_view_is_the_live_one()
+    {
+        string client = SourceText.Read("src/Dino/DinoReader.App/StoreClient.cs");
+        string ask = SourceText.BodyOf(client, "AskListAsync");
+
+        int replaced = ask.IndexOf("await _books.ReplaceAsync(readable", StringComparison.Ordinal);
+        int flagged = ask.IndexOf("_liveListingRead = true; // only after", StringComparison.Ordinal);
+
+        Assert.True(replaced > 0 && flagged > replaced, "a reader that sees LiveListingRead must find the live books in view (review s789c-high #1)");
+    }
+
+    [Fact]
     public async Task A_database_of_another_layout_is_made_again_and_read_empty()
     {
         await File.WriteAllBytesAsync(DbPath, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], TestContext.Current.CancellationToken);

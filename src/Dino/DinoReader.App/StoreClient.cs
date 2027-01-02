@@ -504,8 +504,8 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 			}
 
 			IReadOnlyList<StoreItem> readable = StoreCatalog.Readable(parsed);
-			_liveListingRead = true;
 			await _books.ReplaceAsync(readable, json.Length); // Slice 789 C3: one transaction; an empty or over-the-cap answer never replaces the last good list, a book the server no longer lists leaves the database
+			_liveListingRead = true; // only after the list in view is the live one: a reader that sees this flag must find the live books (review s789c-high #1)
 
 			await ReadPurchasesAsync(readable, cancel);
 			return new StoreListing(StoreLoadStatus.Ok, readable);
