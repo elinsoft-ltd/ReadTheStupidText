@@ -1,8 +1,10 @@
+# after: dino-launch
 # The Windows window's layout and mouse and keyboard polish (Slice 235 part C, mock Batch 46 frames 151-159): the shelf's columns follow the window width
 # (a phone-landscape window gets a grid, not the sideways row), a book is a Tab stop that Enter opens, a hovered book lifts, a right-click in the grown-ups' corner opens
 # the book's sheet and Esc closes it with the keyboard back on the book, and the arrow keys move through Settings. The Release VM build shows no Debug.WriteLine, so each step is
-# proved by a window-trace.log line (GalleryPage.xaml.cs ApplyShape, GalleryPage.Desktop.cs, DinoFocusRing.cs). Runs after dino-keyboard (which ends on the kids' shelf) and before
-# dino-window (which closes the app). The mouse wheel is native WinUI scrolling and is not scripted (no trace line to prove it).
+# proved by a window-trace.log line (GalleryPage.xaml.cs ApplyShape, GalleryPage.Desktop.cs, DinoFocusRing.cs). It needs only the shelf dino-launch leaves: it locks an
+# unlocked shelf (Enter-KidsShelf), sets the window's size and passes the gate itself, so dino-keyboard need not run first. It leaves the window resized, so it never runs before
+# dino-window in one session (that check first measures the size the app opened at). The mouse wheel is native WinUI scrolling and is not scripted (no trace line to prove it).
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 
@@ -230,16 +232,17 @@ function Left-Click {
 }
 
 function Get-ShelfStateAfterBack {
-    # Names which of the three states the app is in, so a failed Back says whether it never left the book, auto-locked (Slice 418 decisions 13-14: 30 s after the last grown-up tap, reading does not reset it) or is unlocked without the chip.
+    # Names the state the app is in, so a failed Back says whether it never left the book or came back to a shelf that is still unlocked (Slice 774: a story opened to read locks it).
     $win = Get-DinoWindow
     if (Find-UiaVisibleById $win 'ReadingTransport') { return 'the reading page is still open (Back was not taken)' }
-    if (Test-LockedShelfShown $win) { return 'the shelf is back but locked (the 30 s auto-lock ran out while reading)' }
-    return 'the shelf is showing without the lock chip and without the locked look'
+    if (Test-UnlockedCornerShown $win) { return 'the shelf is back but still unlocked (opening a story to read must lock it, Slice 774)' }
+    return 'neither the reading page nor a shelf lock is showing'
 }
 
 function Test-UnlockedCoverReads {
     # Slice 420 (regression for Slice 418 decision 6): on the UNLOCKED shelf a mouse click on a cover reads the book; the sheet opens only from the dots (TileMore) or the context key. 1.136.0 shipped with the
-    # click opening the sheet. A real click at the cover's left-middle, clear of the dots in its top right corner; then the reading page shows, no sheet does, and Back returns to the same unlocked shelf.
+    # click opening the sheet. A real click at the cover's left-middle, clear of the dots in its top right corner; then the reading page shows, no sheet does, and Back returns to the shelf,
+    # now locked: a story opened to read ends the grown-up's visit (Slice 774, GrownUpMode.Lock in StoryActions.cs). The caller passes the gate again for what it checks next.
     $tile = Find-FirstTile
     $r = $tile.Current.BoundingRectangle
     Left-Click ([int]($r.X + $r.Width / 3)) ([int]($r.Y + $r.Height / 2))
@@ -248,8 +251,8 @@ function Test-UnlockedCoverReads {
     $back = Wait-VisibleId 'ReadingBack' 5 'FAIL no Back button on the reading page'
     Start-Sleep -Milliseconds 1500   # fixed-wait: the page is still being pushed when its Back button first shows, and a Back pressed mid-push is dropped (the 2026-11-20 run: no shelf line in the trace after the reading page opened)
     Invoke-Uia $back
-    try { Wait-Until { Find-UiaVisibleById (Get-DinoWindow) 'LockChip' } 10 'back not on the unlocked shelf' | Out-Null } catch { throw "FAIL Back from the reading page did not return to the unlocked shelf (waited 10 s): $(Get-ShelfStateAfterBack)" }
-    return 'a click on an unlocked cover read the book (no sheet), Back returned to the unlocked shelf'
+    try { Wait-Until { $win = Get-DinoWindow; (Test-LockedShelfShown $win) -and -not (Find-UiaVisibleById $win 'ReadingTransport') } 10 'back not on the locked shelf' | Out-Null } catch { throw "FAIL Back from the reading page did not return to the locked shelf (waited 10 s): $(Get-ShelfStateAfterBack)" }
+    return 'a click on an unlocked cover read the book (no sheet), Back returned to the shelf, locked by the story'
 }
 
 function Test-RailWidth {
@@ -357,6 +360,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
         $script:StagesPassed += $rail
         $cover = Test-UnlockedCoverReads
         $script:StagesPassed += $cover
+        Pass-Gate   # the story locked the shelf (Slice 774); the right-click and Settings below need the grown-ups' corner
         Test-RightClickAndFocusBack $pkg
         $script:StagesPassed += 'right-click and Shift+F10 sheet, keyboard back on the book'
         $arrows = Test-SettingsArrows

@@ -9,6 +9,7 @@
   <data name="RateReminder_Rate" xml:space="preserve"><value>Beoordeel Dino</value></data>
   <data name="RateReminder_NotNow" xml:space="preserve"><value>Niet nu</value></data>
   <data name="RateReminder_Never" xml:space="preserve"><value>Niet meer vragen</value></data>
+  <data name="RateReminder_SettingsLine" xml:space="preserve"><value>Opent {0}</value></data>
   <data name="RateReminder_StoreGooglePlay" xml:space="preserve"><value>Google Play</value></data>
   <data name="RateReminder_StoreAppStore" xml:space="preserve"><value>de App Store</value></data>
   <data name="RateReminder_StoreMicrosoft" xml:space="preserve"><value>de Microsoft Store</value></data>

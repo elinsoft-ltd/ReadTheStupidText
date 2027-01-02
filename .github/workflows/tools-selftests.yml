@@ -667,6 +667,10 @@ jobs:
         if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
         run: ./tools/emulator/test-auto-apps.ps1
 
+      - name: Emulator saved-state health self-test (${{ matrix.shell }})
+        if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-emulator-rest ') }}
+        run: ./tools/emulator/test-snapshot-health.ps1
+
       - name: Desktop check dry-run self-test (${{ matrix.shell }})
         if: ${{ contains(needs.scope.outputs.selftestgroups, ' tools-selftests-desktop-vm ') }}
         run: ./tools/desktop-vm/test-check-dryrun.ps1

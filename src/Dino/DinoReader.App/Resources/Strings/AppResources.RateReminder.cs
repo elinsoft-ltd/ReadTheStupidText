@@ -15,4 +15,5 @@ public static partial class AppResources
 	public static string RateReminder_StoreGooglePlay => GetFrom(RateReminderSet);
 	public static string RateReminder_StoreAppStore => GetFrom(RateReminderSet);
 	public static string RateReminder_StoreMicrosoft => GetFrom(RateReminderSet);
+	public static string RateReminder_SettingsLine => GetFrom(RateReminderSet); // Slice 827: "Opens {0}" under the Settings row
 }

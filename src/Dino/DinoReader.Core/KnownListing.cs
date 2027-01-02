@@ -13,16 +13,10 @@ public static class KnownListing
     /// </summary>
     public const long MaxListBytes = 8L * 1024 * 1024;
 
-    /// <summary>
-    /// The book's entry in the known listing. When this launch read a live listing, only it counts (a book it leaves out is not in the store now, whatever the saved copy says); the saved copy
-    /// is used only when no live listing was read this launch.
-    /// </summary>
-    public static StoreItem? Pick(bool liveListingRead, StoreItem? live, StoreItem? saved) => liveListingRead ? live : live ?? saved;
-
     /// <summary>Whether a live listing's text may replace the saved one: it must read back with at least one book (an empty or invalid listing never overwrites the last good one).</summary>
     public static bool IsSavable(string json) => ParseSaved(json) is { Count: > 0 };
 
-    /// <summary>Slice 775 C1c: the same answer for a list already parsed once: at least one readable book and a text within <see cref="MaxListBytes"/>.</summary>
+    /// <summary>Slice 775 C1c, Slice 789 C3: the same answer for a list already parsed once: at least one readable book and a text within <see cref="MaxListBytes"/>. The database keeps its old list otherwise.</summary>
     public static bool IsSavable(int readableBooks, int textLength) => readableBooks > 0 && textLength <= MaxListBytes;
 
     /// <summary>

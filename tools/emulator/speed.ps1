@@ -7,7 +7,8 @@
 # cold boot with every dev package and the Maestro driver uninstalled, and is only ever loaded (-no-snapshot-save), never written back by an exit. So a resume is the same clean
 # machine every time. The installed apps are part of the disk state it restores, so after a snapshot boot the "installed" key files are dropped and the next install is a real one.
 $script:CleanSnapshotName = 'rtst-clean'
-$script:SnapshotBootSeconds = 90         # a snapshot resume that is not booted by then is killed and the boot falls back to a cold one
+$script:PackageServiceWaitSeconds = 20   # Slice 825 part D: after a resume says "booted", the package service may be a few seconds late; no answer in this time means the saved state is dead
+$script:SnapshotBootSeconds = 90        # a snapshot resume that is not booted by then is killed and the boot falls back to a cold one
 $script:ColdBootEnvVar = 'RTST_COLD_BOOT'
 
 function Get-AvdHome { if ($env:ANDROID_AVD_HOME) { return $env:ANDROID_AVD_HOME } return (Join-Path $env:USERPROFILE '.android\avd') }

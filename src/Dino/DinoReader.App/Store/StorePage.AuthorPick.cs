@@ -28,7 +28,7 @@ public partial class StorePage
 
 	/// <summary>The writer's name in the shop's story language (else the original), as every chip, line and list of the filters shows it.</summary>
 	private string ShownWriter(string writer) =>
-		StoreSearch.NameIn(_allRows.Select(row => row.Item).Where(item => StoreFilter.HasWriter(item, writer)), writer, StoryLanguages.ShopContentLanguage());
+		StoreSearch.NameIn(SearchItems().Where(item => StoreFilter.HasWriter(item, writer)), writer, StoryLanguages.ShopContentLanguage());
 
 	private string AuthorRowText() => _selection.Writer is { } writer ? ShownWriter(writer) : AppResources.StoreHome_AnyAuthor;
 

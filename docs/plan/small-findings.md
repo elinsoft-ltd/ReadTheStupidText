@@ -6,6 +6,82 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 773: Dino: people who already have the free books keep them (item A7)
+
+- .maestro/dino/high-res-choice-tablet.yaml:23 (and high-res-choice-phone.yaml:24) still wait only 60 s for `StoryTile` after `clearState`, so a slow first start can fail the flow with no app fault; older than A7 (reviews/s773a7-medium.md #1)
+
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
+
+- src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)
+- src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs:22 `TryTake(NotifyAsk)` takes the unlock's place before `RunUnlockStepsAsync` checks `_notifyAskOpen` or waits for a free shelf, so a rapid lock and unlock can show nothing until the next unlock (reviews/s826c-high.md #3)
+- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:12 item C3 is checked only by matching source text (reviews/s826c-high.md #4)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:154 `IsScheduleDue()` copies the `_forced` and `Schedule.ShouldShow` rule from `IsDue()` (reviews/s826c-high.md #5)
+- .maestro/dino/notify-ask-unlock.yaml:2 C4 is ticked but the four flows only got a comment line, no step changed (reviews/s826c-high.md #6)
+- src/Dino/DinoReader.App/UnlockQueueHost.cs:26 `GalleryShowing` reads the first window, not the window the gallery is in (reviews/s826c-medium.md #1)
+- tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:36 the new test only matches two source strings and runs no behaviour (reviews/s826c-medium.md #2)
+- src/Dino/DinoReader.App/UnlockQueueHost.cs:25 `GalleryShowing` is public with no caller outside `NotifyAskReady` (reviews/s826c-medium.md #3)
+
+### Slice 825: Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
+
+- `tools/emulator/start-warm.ps1:75` a healthy but slow resume loses the saved state after one 20 s wait; the comment on line 66 is stale (`reviews/s825-high.md` #3)
+- `.github/scripts/ios-sim-flows.mjs:15` an `# android-only:` marker with no reason takes the next line as its reason; `RUN_ALONE` has the same flaw (`reviews/s825-high.md` #4)
+- `.maestro/dino/helpers/hold-grown-up-gate.yaml:15` nothing waits for either ring id before the presses (`reviews/s825-high.md` #6)
+- `.github/workflows/tools-selftests.yml:760` `tools/desktop-vm/test-check-groups.ps1` has no workflow step (`reviews/s825-medium.md` #1)
+- `tools/desktop-vm/Invoke-DesktopTest.ps1:126` the group loop builds the package before the free-memory check (`reviews/s825-medium.md` #2)
+- `tools/desktop-vm/_groups.ps1:54` an empty or drive-root `-CopyOut` gives a root-relative sub-folder (`reviews/s825-medium.md` #3)
+- `tools/desktop-vm/checks/dino-record.ps1:200` `back-to-shelf` passes when the sheet reopens later than 5 s (`reviews/s825-medium2.md` #2)
+- `tools/desktop-vm/checks/dino-gate.ps1:7`, `dino-keyboard.ps1:9` header comments describe the old check order (`reviews/s825-medium2.md` #3)
+- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:134` focus lost in the 300 ms settle fails with no retry (`reviews/s825-medium3.md` #1)
+- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:132` a `SetFocus` that throws ends the wait with the raw .NET message (`reviews/s825-medium3.md` #2)
+- `tools/desktop-vm/checks/dino-onboarding-keys.ps1:162` and line 94 still set the focus without checking it (`reviews/s825-medium3.md` #3)
+- `tools/desktop-vm/checks/dino-desktop-polish.ps1:254` the wait after Back can pass before the pop settles, so the lock tap may be dropped (`reviews/s825-medium4.md` #1)
+- `tools/desktop-vm/checks/dino-desktop-polish.ps1:240` the failure message is untrue when the shelf locks just after the 10 s (`reviews/s825-medium4.md` #2)
+
+### Slice 823: Dino: Back on the Sonos link screen does not go back to the Sonos app
+
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:589 `SonosLinkPage.Load` never clears `_tripHost` when a later link finds no Plus trip; reaching it needs a second link while the page reopened after a Plus trip is still open, so Back could answer an old Sonos activity. Fix: clear `_tripHost` in `Load` when `SonosPlusTrip.Take` returns null. (reviews/s823-high.md #1)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:603 If `SetCancelled` or `Finish` throws, the catch only leaves the page and counts nothing, so Sonos keeps waiting. A live, not finishing activity does not normally throw. Option: retry `Finish` there or count `ResultFailed`. (reviews/s823-high.md #2)
+- tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs:360 The new tests read the source (order of calls), like the Slice 766 ones; the emulator run with `sonos-caller` is the real check and is done (see Verified in the slice file). (reviews/s823-high.md #3)
+- src/Dino/DinoReader.App/SonosLinkPage.xaml.cs:623 Back while a connect runs (`_connecting`) keeps today's behaviour on purpose. (reviews/s823-high.md #4)
+
+### Slice 818: Dino: on Windows the grown-up gate draws the Enter key empty in Persian
+
+- src/Dino/DinoReader.App/CaptionHint.cs:89 The screen-reader name is a `SemanticProperties.Description` on a plain `ContentView` with all children out of the tree; the VM's UIA lookup finds the sentence, Narrator is not checked (reviews/s818-high.md #4)
+- src/Dino/DinoReader.App/CaptionHint.cs:33 `FontSize` and `TextColor` have no change handler; XAML sets them before the first caption (reviews/s818-high.md #5)
+- src/Dino/DinoReader.App/CaptionHint.cs:129 The key cap's Label is rebuilt after `DinoFonts.ApplyBoldTree` ran once in the `GatePage` constructor, so it may miss the app's bold face (reviews/s818-high.md #6)
+- src/Dino/DinoReader.App/CaptionHint.cs:67 `Rebuild` rebuilds its children on each call, also from the `LineHeight` setter before any caption is set (reviews/s818-high.md #7)
+- src/Dino/DinoReader.App/CaptionHint.cs:95 A run with one touching piece loses its gap on both sides, so a real space before the key is halved; shows only in Korean (reviews/s818-medium.md #1)
+- src/Dino/DinoReader.Core/GateKeypad.cs:86 Hangul counts as unspaced though Korean uses spaces, so a particle can wrap alone after the key (reviews/s818-medium.md #2)
+- tests/Dino/DinoReader.Tests/GateKeypadTests.cs:106 No test for a space on one side of the key and a touching letter on the other, a Korean particle, or the right-to-left piece order inside a run (reviews/s818-medium.md #3)
+- src/Dino/DinoReader.Core/GateKeypad.cs:86 The Han/kana range misses halfwidth katakana and the supplementary planes; no shipped string reaches it (reviews/s818-medium.md #4)
+- tools/desktop-vm/checks/dino-gate-languages.ps1:274 A failing run leaves the app in Persian or Arabic (reviews/s818-vmcheck-high.md #1)
+
+### Slice 827: Dino: a "Rate Dino" row in Settings
+
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the card is stopped before the lock is checked, so a tap as the lock closes stops it without the store opening (reviews/s827-medium.md #3)
+- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:13 tests check source text order, not behaviour (reviews/s827-medium.md #4)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 `UiUsage.Tap`, `Schedule.OnRate()` and `GetService` run outside the try/catch (reviews/s827-medium-2.md #3)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the tap is counted and the card stopped before the grown-up mode is checked (reviews/s827-medium-2.md #4)
+- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:42 no test runs the Cancel or timeout path (reviews/s827-medium-2.md #5)
+- src/Dino/DinoReader.Core/UiUsage.cs:169 `RateDino` splits the three rate-popup constants, and the `All` list repeats the order (reviews/s827-medium-2.md #6)
+- src/Dino/DinoReader.App/Platforms/Android/StoreUpdater.android.cs:35 on the S21 the tap shows Android's "Open with" sheet (Galaxy Store or Google Play) although the row says "Opens Google Play"; `market://` is sent with no package, and the card's button does the same (S21 device check, no findings file)
+- .maestro/dino/ios-settings-rate-row-fa.yaml:7 with both rate-row flows in one batch, the English flow's log lines satisfy the Persian markers (reviews/s827-medium-3.md #1)
+- .maestro/dino/ios-settings-rate-row.yaml:2 the header still says "Built, not yet run." although both flows passed on the simulator; same in ios-settings-rate-row-fa.yaml (reviews/s827-medium-3.md #2)
+- tools/emulator/screenshot-frames.json:240 the array's closing `]` was moved onto the last `preview-chip-uk` row (reviews/s827-medium-3.md #3)
+
+### Slice 821: Dino: the side menu's words are cut
+
+- `src/Dino/DinoReader.Core/LabelFit.cs:50` Hiding the hint is counted as freeing the column gap too, so the first pass can size for a room one gap too wide (`reviews/s821-high-3.md` #3, `reviews/s821-high-2.md` #6, `reviews/s821-medium-3.md` #3)
+- `src/Dino/DinoReader.App/CornerTabs.cs:178` A shrunk name stays large after the system text size is lowered while the app is open, until the menu is rebuilt or its row changes (`reviews/s821-high-3.md` #4)
+- `src/Dino/DinoReader.App/CornerTabs.cs:230` The `IsCurrent(i, _roots[i])` guard is always true, so a replaced build's label or hint is not dropped (`reviews/s821-high-3.md` #5, `reviews/s821-medium-2.md` #2)
+- `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:13` The wiring tests only check that a string is in the source file (`reviews/s821-high.md` #6, `reviews/s821-medium-3.md` #4, `reviews/s821-high-2.md` #7)
+- `src/Dino/DinoReader.Core/LabelFit.cs:60` A name with no spaces (Japanese, Chinese) counts as one word, so it shrinks instead of wrapping (`reviews/s821-medium-2.md` #1, `reviews/s821-high-2.md` #3)
+- `src/Dino/DinoReader.Core/FoldLayout.cs:169` The summary says the tour takes the menu's width from this rule; the tour uses its own (`reviews/s821-medium.md` #4)
+- `src/Dino/DinoReader.App/CornerTabs.cs:206` A hidden hint keeps its remembered width until the menu is rebuilt (`reviews/s821-high-2.md` #5)
+- `src/Dino/DinoReader.App/CornerTabs.cs:178` A fit with a size not yet known puts a shrunk label back to full size (`reviews/s821-high-2.md` #2)
+- `src/Dino/DinoReader.App/CornerTabs.cs:147` The fit runs on every root size change, with a measure and two font writes per row (`reviews/s821-high-2.md` #8)
+- `src/Dino/DinoReader.App/CornerTabs.cs:220` With the hint drawn, the row's tooltip only repeats its visible word (`reviews/s821-medium-4.md` #2)
+
 ### Slice 824: Dino: on a two-screen phone the "prices did not load" message lies across the fold
 
 - `StorePaneRulesTests.cs:564`: the test matches source text and its `"} #endif"` assertion proves little; it is the repo's usual source-scan style, a test-quality nit only.
@@ -294,6 +370,23 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - site/dino/privacy.html:150 part C: "On Sonos (optional)" says the database keeps "only these things", but `worker/schema/sonos-homes.sql` also has `claim_hash`, `prev_token_hash`, `prev_token_at` and `prev_proof_hash`; older wording, any fix goes in both repos (not from a review file)
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:2172 part B: with two or more locked books that are all only in Dino Plus, the banner body still ends "Some books can also be bought to keep"; nothing shipped reaches it (reviews/s793b-high.md #1)
 - src/Dino/DinoReader.App/Purchases/OpenPurchases.cs:10 part B: the `OpenPurchase` doc comment still says `BookId` is null for a plan (reviews/s793b-high.md #3)
+
+### Slice 789: Dino: the book list lives in a database on the phone (part C)
+
+- `src/Dino/DinoReader.App/Books/BookList.cs:98` a failed shop query falls back to the small in-memory view, which lacks the shop's columns, and reports the fault on every ask (`reviews/s789c-high-2.md` #2)
+- `src/Dino/DinoReader.App/StoreClient.cs:113` a non-empty answer that `ReplaceAsync` refused is drawn from the old database list, not from the answer (`reviews/s789c-high-2.md` #3)
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:92` a row that is downloading keeps its old entry until a later list change (`reviews/s789c-high-2.md` #4)
+- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:45` the redraw lock is held while waiting for All books to close (`reviews/s789c-high-2.md` #5)
+- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:96` changed writers' names do not refresh the filter's author row (`reviews/s789c-high-2.md` #6)
+- `src/Dino/DinoReader.App/Store/StorePage.ListChange.cs:60` the search words are ordered with a later read of `SoldHere` than the rows (`reviews/s789c-medium-2.md` #1)
+- `tests/Dino/DinoReader.Tests/BookListTests.cs:593` the search order test checks source text only; no test runs the ordering (`reviews/s789c-medium-2.md` #2)
+- `src/Dino/DinoReader.App/StorePage.xaml.cs:1333` the ordering sits in the page's code-behind, out of the tests' reach (`reviews/s789c-medium-2.md` #3)
+- `tools/phone/checks/paid-shelf-kept-owned.ps1:75` the lookup hides why node failed (`reviews/s789c-medium-3.md` #1)
+- `tools/phone/checks/paid-shelf-kept-owned.ps1:75` no check of the Node version `node:sqlite` needs (`reviews/s789c-medium-3.md` #2)
+- `tools/phone/checks/paid-shelf-kept-owned.ps1:83` `books.db` and its `-wal` are copied by two separate reads while the app runs, so the copy can be stale (`reviews/s789c-medium-3.md` #3)
+- `tools/phone/checks/paid-shelf-kept-owned.ps1:74` `Get-ListedId` reads `$copyFolder` from the caller's scope, and the comment calls `book.title` the English title (`reviews/s789c-medium-3.md` #4)
+- `src/Dino/DinoReader.App/Testing/CLAUDE.md:17` and `Testing/TestStore.cs:402` still say "From the same author" where the app's heading is "More by" (`reviews/s789c-medium-3.md` #5)
+- `.maestro/dino/ios-store-story-language.yaml:82` the iOS flow still asserts "Just arrived" on the first screen, so it is likely to stop there (not run) (`reviews/s789c-medium-4.md` #1)
 
 ### Slice 789: Dino: the book list lives in a database on the phone (part E)
 

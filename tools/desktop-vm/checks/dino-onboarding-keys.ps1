@@ -128,8 +128,10 @@ function Test-ListenKeys {
     Start-Sleep -Seconds 1   # fixed-wait: the picture loads in after the page shows
     Save-Shot 'onboarding-wn3.png'
     Focus-DinoWindow
-    $flag.SetFocus()
-    Start-Sleep -Milliseconds 300
+    # Slice 825: SetFocus alone is sometimes lost, and Space then stops or starts the read instead of choosing the flag.
+    Wait-Until { if ($flag.Current.HasKeyboardFocus) { return $true }; $flag.SetFocus(); return $false } 10 'FAIL the Swedish flag never took the keyboard focus' | Out-Null
+    Start-Sleep -Milliseconds 300   # fixed-wait: the app's own focus state follows the system's
+    if (-not $flag.Current.HasKeyboardFocus) { throw 'FAIL the Swedish flag lost the keyboard focus again before Space' }
     Press-Key $VkSpace
     Wait-Until { (Find-UiaById (Get-DinoWindow) 'OnboardingLanguage-sv').Current.Name -match ', selected$' } 10 'FAIL Space on the focused Swedish flag did not switch the page to Swedish' | Out-Null
     Focus-DinoWindow

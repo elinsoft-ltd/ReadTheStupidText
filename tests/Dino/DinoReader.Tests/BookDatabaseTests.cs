@@ -72,7 +72,7 @@ public sealed class BookDatabaseTests : IDisposable
         var db = new BookDatabase(DbPath);
         db.Write(Whole(Book("old1", T0), Book("old2", T0.AddHours(1))));
 
-        Assert.ThrowsAny<Exception>(() => db.Write(Whole(Book("x", T0), Book("y", T0, title: null!)))); // the second has no title: the write stops half way
+        Assert.ThrowsAny<Exception>(() => db.Write(Whole(Book("x", T0), Book(null!, T0)))); // the second has no id: the write stops half way
         Assert.ThrowsAny<Exception>(() =>
         {
             db.InsideWrite = () => throw new InvalidOperationException("stop before the commit");
@@ -209,8 +209,9 @@ public sealed class BookDatabaseTests : IDisposable
     {
         var db = new BookDatabase(DbPath);
 
-        db.Write(new BookListWrite([Book("a", T0)], [], new BookListState(T0, ["en"]), ReplaceAll: false));
+        bool written = db.Write(new BookListWrite([Book("a", T0)], [], new BookListState(T0, ["en"]), ReplaceAll: false));
 
+        Assert.False(written); // Slice 789 C1: the drop is said, not silent
         Assert.Equal(0, db.Count());
         Assert.Null(db.ReadState());
     }

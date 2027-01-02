@@ -11,11 +11,21 @@ name: Pass the grown-up gate from the open sheet (helper)
     stopApp: false
     arguments:
       cmd: gate-solve
-# The ring is a GraphicsView with no text of its own: the app's hold is 1 s (HoldTracker.GateHold), and a swipe of equal start and end held 3600 ms presses the ring with a wide margin (centre of the sheet, about 74% down on the S21).
-- swipe:
-    start: 50%, 74%
-    end: 50%, 74%
-    duration: 3600
+# Slice 825 part A: the ring is pressed by its id, whichever is on screen: GateHoldRing (the sheet, phones) or GateCardHoldRing (the card beside the crease, tablets and folds). The app's hold is 1 s (HoldTracker.GateHold); longPressOn holds longer than that (see the slice file).
+- runFlow:
+    when:
+      visible:
+        id: GateCardHoldRing
+    commands:
+      - longPressOn:
+          id: GateCardHoldRing
+- runFlow:
+    when:
+      visible:
+        id: GateHoldRing
+    commands:
+      - longPressOn:
+          id: GateHoldRing
 # The hold took: its line is gone.
 - extendedWaitUntil:
     notVisible: "Press and hold for 1 second.*|1秒間長押ししてください.*"

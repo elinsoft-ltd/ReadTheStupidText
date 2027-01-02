@@ -216,13 +216,13 @@ onFlowComplete:
 - takeScreenshot: shot-book-top
 - scrollUntilVisible:
     element:
-      text: "From the same author"
+      text: "More by .*"
       childOf:
         id: StoreBookPage
     speed: 60
     timeout: 60000
 - assertVisible:
-    text: "From the same author"
+    text: "More by .*"
     childOf:
       id: StoreBookPage
 - scrollUntilVisible:

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { checkFlows, runAloneReason, splitFlows, MAX_FLOWS, STALL_FLOW } from './ios-sim-flows.mjs';
+import { checkFlows, androidOnlyReason, runAloneReason, splitFlows, MAX_FLOWS, STALL_FLOW } from './ios-sim-flows.mjs';
 
 const path = (name) => `.maestro/dino/${name}.yaml`;
 const files = (marked = []) => ({
@@ -59,6 +59,23 @@ test('the ten real flows that need a fresh install carry the marker and are refu
         assert.deepEqual(checkFlows(flow, real), { flows: [flow] }, name);
         assert.match(checkFlows(`${flow} ${path('ios-back-cover')}`, real).error ?? '', /needs its own run/, name);
     }
+});
+
+test('an android-only flow is refused alone and in a list, with its name and reason (Slice 825 part C)', () => {
+    const marked = path('record-save-fails');
+    const read = (flow) => (flow === marked ? '# Slice 1: title\n# android-only: no microphone on the simulator\nappId: x\n' : 'appId: x\n');
+    for (const input of [marked, `${path('a')} ${marked}`]) {
+        const result = checkFlows(input, { exists: () => true, read });
+        assert.match(result.error, /record-save-fails\.yaml runs on Android only/);
+        assert.match(result.error, /no microphone on the simulator/);
+    }
+    assert.equal(androidOnlyReason('# android-only:\n'), null);
+    assert.equal(androidOnlyReason('appId: x # android-only: no\n'), null);
+});
+
+test('the real record-save-fails flow carries the android-only marker and is refused', () => {
+    const real = { exists: existsSync, read: (flow) => readFileSync(flow, 'utf8') };
+    assert.match(checkFlows(path('record-save-fails'), real).error ?? '', /runs on Android only/);
 });
 
 test('a release_spans run is refused with the default flow, a list or any other flow', () => {

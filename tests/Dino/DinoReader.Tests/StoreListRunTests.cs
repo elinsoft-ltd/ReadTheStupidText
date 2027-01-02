@@ -424,7 +424,7 @@ public sealed class StoreFileProofTests
             {"stories":[{"id":"{{Book}}","title":"Pigs","language":"en","schemaVersion":1,"version":1,"downloadUrl":"https://x/pigs",
             "access":"{{access}}","productId":"{{OwnProduct}}","unlockedBy":["{{OwnProduct}}","{{SubscriptionProducts.Monthly}}"]}]}
             """;
-        return KnownListing.Pick(liveListingRead: false, live: null, KnownListing.ParseSaved(json)!.GetValueOrDefault(id));
+        return KnownListing.ParseSaved(json)!.GetValueOrDefault(id);
     }
 
     private static Uri File(string file, string book = Book) => new($"https://dinoreader.sirous.uk/api/stories/{book}/{file}?v=1");
