@@ -414,6 +414,13 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - Checks written, not run: `.maestro/dino/lock-settings.yaml`, `lock-settings-fa.yaml`, `tools/desktop-vm/checks/dino-lock-settings.ps1`, their shots in `tools/emulator/screenshot-frames.json`.
 - Not built here: the Android, iOS and Windows app heads (no MAUI workload in the cloud session); the Release Windows package.
 
+*Small review findings of part E (not fixed; reviews/s826e-1-high.md):*
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `LoadAsync`: an unreadable phone state or passcode store reads as "nothing", and a later save in Settings keeps only the reduced ways (#4).
+- `src/Dino/DinoReader.App/Lock/LockWaysSession.cs` `AskFaceAsync`: a failed or cancelled phone box gives no message and no count (#5).
+- `src/Dino/DinoReader.App/Lock/GrownUpLockPage.cs` `OnAppearing`/`OnDisappearing`: if the Make a passcode modal raises them on the Settings tab, one visit counts `lock_ways_page` `left` then `shown` again (#6).
+- `tests/Dino/DinoReader.Tests/LockWaysControlTests.cs`: the page, row and event wiring are tested by source text, not behaviour (#7).
+- Review #2 (Skip on "Change passcode" keeps the old code) is skipped on purpose: the batch brief says "Skip or Left there keeps the old code and the way on".
+
 *Not yet verified (part E):*
 - [phone] The Maestro flows `lock-settings` and `lock-settings-fa` on the S21 and the iPhone simulator, and the contact sheet against LockSettings, Settings and PassMake.
 - [session] `dino-lock-settings` on the Windows VM (the switch is clicked through UI Automation; a custom switch may need another press).

@@ -426,6 +426,8 @@ public sealed class LockWaysControlTests
         Assert.Equal(1, Regex.Matches(session, "LockWaysStore\\.Save\\(").Count);
         Assert.Equal(1, Regex.Matches(session, "AskBiometricAsync\\(").Count);
         Assert.Contains("_events.MethodSet(Ways, _where);", session);
+        int commit = session.IndexOf("private void Commit()", StringComparison.Ordinal);
+        Assert.True(commit > 0 && session.IndexOf("LockWaysRow.Remember(Phone, Ways.IsOn(LockWay.Passcode));", commit, StringComparison.Ordinal) > commit, "a passcode made or switched off reaches the Settings row's value");
         Assert.Contains("TrustCurrentAsync", session);
         Assert.Contains("page.DismissAsync", session);
         Assert.Contains("if (_saveAtOnce)", session);
@@ -447,7 +449,9 @@ public sealed class LockWaysControlTests
         Assert.DoesNotContain("new ", refresh.Replace("new TimeSpan", string.Empty)); // no view is made in a refresh
         Assert.Contains("_syncing", control);
         Assert.Contains("WorkingDelayMilliseconds = 500", control);
-        Assert.Contains("views.Switch.IsEnabled = card.SwitchEnabled && !working;", control);
+        Assert.Contains("bool enabled = card.SwitchEnabled && !working;", control);
+        Assert.Contains("if (toggle.AccessibleName != name)", control); // a name set again fires an accessibility event: only a changed one is set
+        Assert.Contains("if (toggle.IsEnabled != enabled)", control);
         Assert.Contains("SemanticProperties.SetDescription(views.Pill.Button,", control);
         Assert.Contains("AppResources.LockWays_Allow", control);
         Assert.Contains("UiUsage.Tap(UiControls.Toggle);", control);

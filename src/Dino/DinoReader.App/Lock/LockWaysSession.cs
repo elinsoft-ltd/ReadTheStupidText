@@ -279,6 +279,7 @@ internal sealed class LockWaysSession
 
 	private void Commit()
 	{
+		LockWaysRow.Remember(Phone, Ways.IsOn(LockWay.Passcode)); // the Settings row's value follows a passcode made or switched off (review s826e-1 #1)
 		if (_saveAtOnce)
 		{
 			Save();

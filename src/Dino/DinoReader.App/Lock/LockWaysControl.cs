@@ -117,11 +117,30 @@ internal sealed class LockWaysControl : VerticalStackLayout
 		views.Name.Text = title;
 		views.Name.FlowDirection = UiFlow.ForText(title);
 		views.Icon.Kind = LockWayViews.IconOf(DoorOf(card.Way), name);
-		views.Switch.AccessibleName = AppResources.Format(AppResources.LockWays_Allow, title);
-		views.Switch.IsOn = card.On;
-		views.Switch.IsEnabled = card.SwitchEnabled && !working;
+		ShowSwitch(views.Switch, card, title, working);
 		views.Switch.Opacity = card.On && !card.SwitchEnabled ? DisabledOpacity : 1; // the last way left on: dimmed, as on the board
 		ShowPill(views, card, title, working);
+	}
+
+	// A property is set only when it differs: the switch's name, and each set of its state, end in an accessibility event on Android and iOS, and a refresh runs on every press (review s826e-1 #3).
+	// The Windows switch exposes only its name, so there the name also says on or off.
+	private static void ShowSwitch(ToggleSwitch toggle, LockWayCard card, string title, bool working)
+	{
+		string name = AppResources.Format(AppResources.LockWays_Allow, title);
+#if WINDOWS
+		name = $"{name}, {SettingsRows.OnOff(card.On)}";
+#endif
+		if (toggle.AccessibleName != name)
+		{
+			toggle.AccessibleName = name;
+		}
+
+		toggle.IsOn = card.On; // the setter already ignores the same value
+		bool enabled = card.SwitchEnabled && !working;
+		if (toggle.IsEnabled != enabled)
+		{
+			toggle.IsEnabled = enabled;
+		}
 	}
 
 	private static void ShowPill(Card views, LockWayCard card, string title, bool working)
