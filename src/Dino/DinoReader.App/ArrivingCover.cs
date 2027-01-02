@@ -175,17 +175,17 @@ internal sealed class ArrivingCover : Grid
 
 		_face = new GraphicsView { Drawable = _clock, InputTransparent = true, BackgroundColor = Colors.Transparent };
 		_badge = RetryBadge();
-		_words = NewUpdateWords();
+		_words = NewUpdateWords(AppResources.Update_Title);
 		Children.Add(_face); // the words and the badge join only while they show (ShowOnly)
 	}
 
 	/// <summary>The dark layer's colour, which a store card's cover wears too (Slice 806 D3).</summary>
 	internal static Color DarkLayer { get; } = Color.FromArgb("#C1121212");
 
-	/// <summary>The update words over a dark cover: the shelf's (Slice 801) and a store card's (Slice 806 D3) are this one label.</summary>
-	internal static Label NewUpdateWords() => new()
+	/// <summary>The update words over a dark cover: the shelf's (Slice 801) and a store card's (Slice 806 D3) are this one label, each with its own <paramref name="words"/>.</summary>
+	internal static Label NewUpdateWords(string words) => new()
 	{
-		Text = AppResources.Update_Title,
+		Text = words,
 		TextColor = Colors.White,
 		FontSize = 13,
 		HorizontalTextAlignment = TextAlignment.Center,
@@ -193,7 +193,7 @@ internal sealed class ArrivingCover : Grid
 		VerticalOptions = LayoutOptions.Center,
 		Margin = new Thickness(10, 0),
 		InputTransparent = true,
-		FlowDirection = UiFlow.ForText(AppResources.Update_Title),
+		FlowDirection = UiFlow.ForText(words),
 	};
 
 	private Border RetryBadge()

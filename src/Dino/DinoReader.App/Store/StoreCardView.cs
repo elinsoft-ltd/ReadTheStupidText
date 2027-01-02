@@ -191,12 +191,12 @@ public sealed class StoreCardView : ContentView
 		TellUpdateWords(null);
 	}
 
-	// Slice 806 D3: the look Slice 801 gave the shelf's cover (ArrivingCover): the same dark layer, the same words. In the card only while it shows, as there.
+	// Slice 806 D3: the look Slice 801 gave the shelf's cover (ArrivingCover): the same dark layer and label, saying "Update the app". In the card only while it shows, as there.
 	private void DrawUpdateWords(StoreRow row)
 	{
 		if (row.NeedsNewerApp && _updateWords is null)
 		{
-			_updateWords = new Grid { AutomationId = "StoreCardNeedsUpdate", BackgroundColor = ArrivingCover.DarkLayer, InputTransparent = true, Children = { ArrivingCover.NewUpdateWords() } };
+			_updateWords = new Grid { AutomationId = "StoreCardNeedsUpdate", BackgroundColor = ArrivingCover.DarkLayer, InputTransparent = true, Children = { ArrivingCover.NewUpdateWords(AppResources.BookPage_UpdateApp) } };
 			_coverLayers.Children.Add(_updateWords);
 		}
 		else if (!row.NeedsNewerApp && _updateWords is { } words)

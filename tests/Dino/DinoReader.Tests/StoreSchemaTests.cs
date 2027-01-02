@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using DinoReader.Core;
 
 namespace DinoReader.Tests;
@@ -148,11 +149,20 @@ public class StoreSchemaTests
         string card = App("Store", "StoreCardView.cs");
 
         Assert.Contains("ArrivingCover.DarkLayer", card);
-        Assert.Contains("ArrivingCover.NewUpdateWords()", card);
-        Assert.Contains("_words = NewUpdateWords();", App("ArrivingCover.cs")); // the shelf draws the same label
+        Assert.Contains("ArrivingCover.NewUpdateWords(AppResources.BookPage_UpdateApp)", card);
+        Assert.Contains("_words = NewUpdateWords(AppResources.Update_Title);", App("ArrivingCover.cs")); // the shelf draws the same label with its own words (Slice 801)
         Assert.Contains("canvas.FillColor = DarkLayer;", App("ArrivingCover.cs"));
-        Assert.Contains("$\"{Title}. {AppResources.Update_Title}\"", App("Store", "StoreRow.Pill.cs")); // the same spoken text as on the shelf
+        Assert.Contains("$\"{Title}. {AppResources.BookPage_UpdateApp}\"", App("Store", "StoreRow.Pill.cs")); // spoken as the card shows it
         Assert.Contains("_needsNewerApp && !IsOnShelf && !IsDownloading", App("Store", "StoreRow.Pill.cs"));
+    }
+
+    [Fact]
+    public void TheStoreCoverSaysUpdateTheApp()
+    {
+        XElement words = XDocument.Load(Path.Combine(RepoRoot(), "src", "Dino", "DinoReader.App", "Resources", "Strings", "Features", "BookPage.resx")).Root!;
+
+        XElement cover = Assert.Single(words.Elements("data"), e => (string?)e.Attribute("name") == "BookPage_UpdateApp");
+        Assert.Equal("Update the app", cover.Element("value")!.Value); // the words D3 quotes; LocalizedUiTests holds every language to the same keys
     }
 
     // ---- D4: nothing is fetched ----
@@ -183,12 +193,33 @@ public class StoreSchemaTests
     }
 
     [Fact]
+    public void AKeptPreviewStillOpensWhenTheOlderListCannotBeReadAgain_AndFetchesNothing()
+    {
+        string open = Member(App("Store", "StorePage.Preview.cs"), "private async Task OpenPreviewAsync(");
+
+        AssertInOrder(open, "bool keptOnly = list == DownloadOutcome.Failed && _previewStore.Holds(row.Item);", "(list != DownloadOutcome.Done && !keptOnly) || KeptForNewerApp(row)",
+            "SetPreviewFailed(list == DownloadOutcome.Failed && !keptOnly);", "return;", "_previewStore.OpenAsync(row.Item, language, link.Token, keptOnly)");
+        Assert.Contains("PreviewCache.Plan(KeptFor(item, language), item, language, mayFetchSound: !keptOnly)", App("Store", "PreviewStore.cs"));
+        Assert.Contains("_previewStore.OpenAsync(item, language, cancel, keptOnly)", App("Store", "StorePage.Preview.cs")); // the preview's language switch fetches nothing either
+    }
+
+    [Fact]
     public void TheAutomaticDownloadsAndTheLastGuardFetchNothingEither()
     {
         AssertInOrder(Member(App("BackgroundBooks.Arrivals.cs"), "public async Task<DownloadOutcome> AddFromStoreAsync("), "store.NeedsNewerApp(item)", "return DownloadOutcome.Cancelled;", "new Ride(");
         AssertInOrder(Member(App("FirstBookPrefetch.cs"), "private async Task<BackgroundResult> RunJobAsync("), "store.NeedsNewerApp(item)", "BackgroundResult.Done", "RunPackageAsync(");
-        AssertInOrder(Member(App("StoreClient.cs"), "private async Task<DownloadOutcome> RunDownloadHeldAsync("), "KeepFromFetchingAsync(item, cancel)", "return ended;", "RunDownloadAsync(EntryToFetch(item)");
+        AssertInOrder(Member(App("StoreClient.cs"), "private async Task<DownloadOutcome> RunDownloadHeldAsync("), "KeepFromFetchingAsync(item, cancel)", "return ended;", "RunDownloadAsync(ItemToDownload(item)");
         AssertInOrder(Member(App("StoreClient.ReaderSchema.cs"), "private async Task<DownloadOutcome?> KeepFromFetchingAsync("), "ReadOwnListAsync(cancel, item.Id)", "NeedsNewerApp(item)", "DownloadOutcome.Cancelled");
+    }
+
+    [Fact]
+    public void ATestBuildsOwnPackageAddressIsNotReplacedByTheListsEntry()
+    {
+        string pick = Member(App("StoreClient.ReaderSchema.cs"), "private StoreItem ItemToDownload(StoreItem item)");
+
+        AssertInOrder(pick, "#if DINO_TEST_BOOKS", "Testing.TestStore.Serves(item.DownloadUrl)", "return item;", "#endif", "return EntryToFetch(item);");
+        Assert.Contains("DownloadUrl = TestStore.FileScheme + ", App("Testing", "DinoTestCommands.FullShelf.cs")); // the address the full-shelf hook gives a paid book
+        Assert.Contains("url.StartsWith(FileScheme, StringComparison.Ordinal)", App("Testing", "TestStore.cs"));
     }
 
     [Fact]
@@ -268,6 +299,17 @@ public class StoreSchemaTests
         Assert.Contains("_cardUpdates.End();", Member(App("Store", "StorePage.VisitCounts.cs"), "private void EndVisitCounts()"));
         Assert.Contains("RecordShelfBook(UsageEventName.NeedsAppUpdateShown, id, packs.OpeningLanguage(story), NeedsAppUpdateUsage.Shelf)", Member(shelf, "private void CountClosedLook("));
         Assert.Contains("RecordShelfBook(UsageEventName.NeedsAppUpdateTapped, id, packs.OpeningLanguage(story), NeedsAppUpdateUsage.Shelf)", Member(shelf, "private async Task UpdateFromClosedBookAsync("));
+    }
+
+    [Fact]
+    public void BothSavedQueriesLeaveOutTheTestVersions()
+    {
+        string doc = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "analytics", "ninjalog-queries.md")).ReplaceLineEndings("\n");
+        string section = doc[doc.IndexOf("## Sessions per reader schema", StringComparison.Ordinal)..doc.IndexOf("## App alarms", StringComparison.Ordinal)];
+        string[] queries = [.. section.Split('\n').Where(line => line.StartsWith("index=dino_usage", StringComparison.Ordinal))];
+
+        Assert.Equal(2, queries.Length);
+        Assert.All(queries, query => Assert.Contains("version!=99.0.0 version!=1.199.0 ", query));
     }
 
     private static StoreItem Book(params (string Language, BookSchema Schema)[] sounds) =>

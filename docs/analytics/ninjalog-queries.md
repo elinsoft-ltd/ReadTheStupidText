@@ -232,7 +232,7 @@ index=dino_usage version!=99.0.0 version!=1.199.0 platform!=sonos platform!=alex
 How many sessions met a book that needs a newer app, where (`detail`: `store_card`, `book_page`, `shelf`), and how many went on to update. No rows before the first app with part D:
 
 ```
-index=dino_usage version!=99.0.0 name IN (needs_app_update_shown, needs_app_update_tapped) | stats count, dc(session) as sessions by name, detail, platform
+index=dino_usage version!=99.0.0 version!=1.199.0 name IN (needs_app_update_shown, needs_app_update_tapped) | stats count, dc(session) as sessions by name, detail, platform
 ```
 
 ## App alarms (Slice 813)

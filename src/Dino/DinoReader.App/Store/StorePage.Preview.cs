@@ -43,9 +43,10 @@ public partial class StorePage
 		try
 		{
 			DownloadOutcome list = await ReadOwnListBehindWaitAsync(row, AppResources.Preview_Waiting); // Slice 806 D1
-			if (list != DownloadOutcome.Done || KeptForNewerApp(row))
+			bool keptOnly = list == DownloadOutcome.Failed && _previewStore.Holds(row.Item); // the server could not be asked: a kept copy still opens (offline too), and nothing is fetched from the older list
+			if ((list != DownloadOutcome.Done && !keptOnly) || KeptForNewerApp(row))
 			{
-				SetPreviewFailed(list == DownloadOutcome.Failed);
+				SetPreviewFailed(list == DownloadOutcome.Failed && !keptOnly);
 				return;
 			}
 
@@ -58,9 +59,9 @@ public partial class StorePage
 			PreviewOpened opened = await _wait.RunAsync(WaitStage.GettingFile, AppResources.Preview_Waiting, canCancel: true, async cancel =>
 			{
 				using CancellationTokenSource link = CancellationTokenSource.CreateLinkedTokenSource(cancel, _lifetime.Token); // Cancel on the wait, or leaving the page, stops the download
-				return await _previewStore.OpenAsync(row.Item, language, link.Token);
+				return await _previewStore.OpenAsync(row.Item, language, link.Token, keptOnly);
 			});
-			await ShowPreviewAsync(row, opened);
+			await ShowPreviewAsync(row, opened, keptOnly);
 		}
 		finally
 		{
@@ -68,7 +69,7 @@ public partial class StorePage
 		}
 	}
 
-	private async Task ShowPreviewAsync(StoreRow row, PreviewOpened opened)
+	private async Task ShowPreviewAsync(StoreRow row, PreviewOpened opened, bool keptOnly)
 	{
 		if (opened.Outcome == PreviewOutcome.Cancelled || !_bookOpen || !ReferenceEquals(_bookRow, row))
 		{
@@ -81,7 +82,7 @@ public partial class StorePage
 			return;
 		}
 
-		ReadingPage page = NewPreviewPage(row, opened);
+		ReadingPage page = NewPreviewPage(row, opened, keptOnly);
 		_previewPage = page; // set before the push: the gallery disappears during it and must find the store keeping its book page
 		page.PreviewLeft += OnPreviewPageLeft;
 		bool pushed = false;
@@ -133,7 +134,7 @@ public partial class StorePage
 	}
 
 	// The reading screen of a preview: the normal ReadingPage on the preview's own library and voices (never the shelf's), marked as a preview before it loads.
-	private ReadingPage NewPreviewPage(StoreRow row, PreviewOpened opened)
+	private ReadingPage NewPreviewPage(StoreRow row, PreviewOpened opened, bool keptOnly)
 	{
 		Story story = opened.Story!;
 		var session = new ReadingSession(_previewStore.Voicing, _services.GetRequiredService<IRecordingPlayer>(), _previewStore.Library);
@@ -141,14 +142,14 @@ public partial class StorePage
 		string? cover = story.CoverImageFile is { } file ? _previewStore.Library.TryResolveFile(story.Id, file) : null;
 		var end = new PreviewEndInfo(row.Title, cover); // Slice 775 C3: the end of a preview sells nothing, so it carries no price or plan
 		IReadOnlyList<string> languages = PreviewCache.SwitchableLanguages(row.Item, StoryLanguages.Current().All); // Slice 693 B3: the language button shows when two or more of the user's languages have preview sound
-		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, opened.HasSound, end, choice => PreviewChosenAsync(row, choice), UsageDetail.PreviewFromBookPage, PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item)));
+		page.MarkPreview(new PreviewReading(row.Item, opened.ReadingLanguage, opened.PageCount, opened.HasSound, end, choice => PreviewChosenAsync(row, choice), UsageDetail.PreviewFromBookPage, PreviewRailChosenAsync, languages, OpenPreviewInAsync(row.Item, keptOnly)));
 		page.Load(story);
 		return page;
 	}
 
 	// Slice 693 B3: the reading page's language switch asks the preview's own store for another language: the story is kept, so only that language's sound is fetched.
-	private Func<string, CancellationToken, Task<PreviewOpened>> OpenPreviewInAsync(StoreItem item) =>
-		(language, cancel) => _previewStore.OpenAsync(item, language, cancel);
+	private Func<string, CancellationToken, Task<PreviewOpened>> OpenPreviewInAsync(StoreItem item, bool keptOnly) =>
+		(language, cancel) => _previewStore.OpenAsync(item, language, cancel, keptOnly);
 
 	// Slice 648 F1 (W3): a tab or the lock pressed in the Windows preview's rail. The reading page has already closed the preview (voice stopped, the page left); the corner now does what the same press does from the store.
 	private async Task PreviewRailChosenAsync(CornerTab? tab)

@@ -110,7 +110,7 @@ onFlowComplete:
     waitToSettleTimeoutMs: 300
 - extendedWaitUntil:
     visible:
-      text: ".*Dino needs an update.*"
+      text: ".*Update the app.*"
       childOf:
         id: StoreAllBooksPage
     timeout: 30000

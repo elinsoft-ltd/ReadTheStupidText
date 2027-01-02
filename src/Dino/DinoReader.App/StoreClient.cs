@@ -694,7 +694,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 				return ended; // Slice 806 D4: only a newer app reads this book (or its list could not be read again after an update): nothing is asked for
 			}
 
-			return await RunDownloadAsync(EntryToFetch(item), progress, cancel, waitingForStore, packLanguages, first, userStarted);
+			return await RunDownloadAsync(ItemToDownload(item), progress, cancel, waitingForStore, packLanguages, first, userStarted);
 		}
 	}
 

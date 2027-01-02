@@ -31,7 +31,7 @@ public sealed partial class StoreRow
 	};
 
 	/// <summary>What a screen reader says for the card (Slice 648c review #6): the title, then the pill's words, or the download's percent while it runs (the old Get, Buy and Try again pills said these). It starts with the title, so a flow still taps the card by it.</summary>
-	public string CardDescription => IsDownloading ? ProgressHint : NeedsNewerApp ? $"{Title}. {AppResources.Update_Title}" : PillText.Length > 0 ? Title + ", " + PillText : Title; // Slice 806 D3: the update words as the shelf's cover says them (ArrivingCover)
+	public string CardDescription => IsDownloading ? ProgressHint : NeedsNewerApp ? $"{Title}. {AppResources.BookPage_UpdateApp}" : PillText.Length > 0 ? Title + ", " + PillText : Title; // Slice 806 D3: the words the card's cover shows (StoreCardView)
 
 	private bool _needsNewerApp;
 

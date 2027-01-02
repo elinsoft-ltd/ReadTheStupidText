@@ -116,6 +116,18 @@ public sealed partial class StoreClient
 		return DownloadOutcome.Cancelled;
 	}
 
+	// The list's entry stands in for the caller's item, which may have been planned from an older app's list. A test build's own address (full-shelf's package file for a paid book) is no list's, so that item stays as given.
+	private StoreItem ItemToDownload(StoreItem item)
+	{
+#if DINO_TEST_BOOKS
+		if (Testing.TestStore.Serves(item.DownloadUrl))
+		{
+			return item;
+		}
+#endif
+		return EntryToFetch(item);
+	}
+
 	private static void LogSchema(string what)
 	{
 #if DEBUG
