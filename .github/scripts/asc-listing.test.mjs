@@ -447,7 +447,7 @@ test('a dry run reads, prints the plan per locale and sends no write (the client
     assert.equal(result.code, 0, result.logs.join('\n'));
     assert.equal(fake.writes.length, 0);
     assert.ok(result.logs.includes('ready to apply'));
-    for (const locale of LOCALES) assert.ok(result.logs.some((l) => l.startsWith(`${locale}: app info create [name, subtitle], version texts create [`)), locale);
+    for (const locale of LOCALES) assert.ok(result.logs.some((l) => l.startsWith(`${locale}: app info create [name, subtitle, privacyPolicyUrl], version texts create [`)), locale);
     assert.equal(result.uploads.length, 0);
 });
 
@@ -611,7 +611,8 @@ test('a locale that has its description stays as it is without URLs; an empty on
     fake.versionLocOf('fr-FR').attributes.supportUrl = null;
     Object.assign(fake.versionLocOf('it').attributes, { description: '', supportUrl: 'https://own.test', marketingUrl: null });
     const result = await go(fake, { apply: true });
-    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.equal(result.code, 1, result.logs.join('\n'));
+    assert.ok(result.logs.includes('problem: fr-FR: version texts lack supportUrl, which Apple requires for review'), result.logs.join('\n'));
     assert.deepEqual(fake.writes.map((w) => Object.keys(w.body.data.attributes)), [['description', 'marketingUrl']]);
     assert.equal(fake.versionLocOf('it').attributes.supportUrl, 'https://own.test');
 });
@@ -713,4 +714,46 @@ test('a dry run on an app with no version at all is refused, not a TypeError', a
     const fake = new FakeApple({ versions: [] });
     const result = await go(fake);
     assert.ok(result.logs.some((l) => l.startsWith('refused:') && l.includes('no version at all')), result.logs.join('\n'));
+});
+
+// ---------------------------------------------------------------- the privacy policy link and the fields Apple requires
+
+const infoOf = (fake, locale) => fake.infoLocs.find((l) => l.attributes.locale === locale).attributes;
+
+test('every language, new or existing, ends with the privacy policy link of the list', async () => {
+    const fake = await filled();
+    assert.ok(LIST.privacyPolicyUrl, 'asc-listing.json has no privacyPolicyUrl');
+    for (const locale of LOCALES) assert.equal(infoOf(fake, locale).privacyPolicyUrl, LIST.privacyPolicyUrl, locale);
+});
+
+test('an existing language that lacks the link or holds another one is updated, and nothing else is written', async () => {
+    const fake = await filled();
+    infoOf(fake, 'hi').privacyPolicyUrl = null;
+    infoOf(fake, 'de-DE').privacyPolicyUrl = 'https://elsewhere.test/privacy';
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.deepEqual(fake.writes.map((w) => w.body.data.attributes), [{ privacyPolicyUrl: LIST.privacyPolicyUrl }, { privacyPolicyUrl: LIST.privacyPolicyUrl }]);
+});
+
+test('the read-back never says ok while a page lacks something Apple requires, listed locale or not', async () => {
+    const fake = await filled();
+    fake.infoLocs.push({ id: 'extra-info', parent: 'info-1', attributes: { locale: 'el', name: 'Dino', privacyPolicyUrl: null } });
+    fake.versionLocs.push({ id: 'extra-version', parent: EDITABLE.id, attributes: { locale: 'el', description: 'd', keywords: '', supportUrl: 'https://s.test', whatsNew: null } });
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 1);
+    assert.ok(result.logs.includes('problem: el: app info lacks privacyPolicyUrl, which Apple requires for review'), result.logs.join('\n'));
+    assert.ok(result.logs.includes('problem: el: version texts lack keywords, whatsNew, which Apple requires for review'), result.logs.join('\n'));
+    assert.ok(!result.logs.some((l) => l.includes('read back ok')));
+});
+
+test('the live app info is never read for its languages nor written', async () => {
+    const fake = new FakeApple({ infos: [{ id: 'info-live', state: 'READY_FOR_SALE' }, { id: 'info-1', state: 'PREPARE_FOR_SUBMISSION' }] });
+    fake.infoLocs.push({ id: 'live-en', parent: 'info-live', attributes: { locale: 'en-US', name: 'Old', privacyPolicyUrl: null } });
+    const reads = [];
+    const get = fake.get;
+    fake.get = (path) => (reads.push(path), get(path));
+    const result = await go(fake, { apply: true });
+    assert.equal(result.code, 0, result.logs.join('\n'));
+    assert.ok(!reads.some((path) => path.startsWith('/v1/appInfos/info-live/')));
+    assert.ok(!fake.writes.some((w) => w.path.endsWith('/live-en') || JSON.stringify(w.body ?? {}).includes('info-live')));
 });
