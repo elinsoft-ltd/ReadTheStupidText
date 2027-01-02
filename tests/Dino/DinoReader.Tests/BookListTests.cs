@@ -590,6 +590,18 @@ public sealed class BookListTests : IDisposable
     }
 
     [Fact]
+    public void The_search_words_are_kept_in_the_order_of_the_cards_wherever_the_shop_sets_them()
+    {
+        string page = SourceText.Read(App + "StorePage.xaml.cs");
+        string change = SourceText.Read(App + "Store/StorePage.ListChange.cs");
+
+        Assert.Contains("_searchTexts = TextsInShopOrder(shop);", page);
+        Assert.Contains("_searchTexts = newTexts;", change);
+        Assert.Contains("IReadOnlyList<StoreItem> newTexts = TextsInShopOrder(shop);", change);
+        Assert.DoesNotContain("_searchTexts = shop.Texts", page + change);
+    }
+
+    [Fact]
     public void The_shop_hears_of_a_changed_list_and_leaves_the_rows_of_unchanged_books_alone()
     {
         string page = SourceText.Read(App + "StorePage.xaml.cs");

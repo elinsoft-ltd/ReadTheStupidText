@@ -57,13 +57,14 @@ public partial class StorePage
 			HashSet<string> onShelf = await _client.InstalledIdsAsync();
 			StoreItem[] shown = [.. _allRows.Select(r => r.Listed)];
 			IReadOnlyList<StoreItem> texts = _searchTexts;
-			(ListChange rows, ListChange words) = await Task.Run(() => (BookItemMap.DiffItems(shown, ordered), BookItemMap.DiffItems(texts, shop.Texts)));
+			IReadOnlyList<StoreItem> newTexts = TextsInShopOrder(shop);
+			(ListChange rows, ListChange words) = await Task.Run(() => (BookItemMap.DiffItems(shown, ordered), BookItemMap.DiffItems(texts, newTexts)));
 			if (visit.IsCancellationRequested || !wanted())
 			{
 				return false;
 			}
 
-			_searchTexts = shop.Texts;
+			_searchTexts = newTexts;
 			DrawChangedRows(ordered, rows, onShelf, visit);
 			DrawChangedWords(rows, words);
 			drawn = true;

@@ -1315,8 +1315,20 @@ public partial class StorePage : ContentView, ICornerTabView
 	{
 		_listChangeOwed = false;
 		ShopList shop = await _client.ShopAsync(answered);
-		_searchTexts = shop.Texts;
+		_searchTexts = TextsInShopOrder(shop);
 		return shop.Items;
+	}
+
+	// The search, the author picker and the author pages list books in the cards' order (free books first), as they did when they read the rows.
+	private IReadOnlyList<StoreItem> TextsInShopOrder(ShopList shop)
+	{
+		Dictionary<string, int> place = [];
+		foreach (StoreItem item in InShopOrder(shop.Items))
+		{
+			place.TryAdd(item.Id, place.Count);
+		}
+
+		return [.. shop.Texts.OrderBy(text => place.GetValueOrDefault(text.Id, int.MaxValue))];
 	}
 
 	private void DrawRows(IReadOnlyList<StoreRow> rows)
