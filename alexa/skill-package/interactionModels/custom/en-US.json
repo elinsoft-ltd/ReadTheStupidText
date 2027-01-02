@@ -248,7 +248,6 @@
                   "forty thieves",
                   "the forty thieves",
                   "baba",
-                  "forty",
                   "thieves"
                 ]
               }
@@ -300,8 +299,6 @@
                 "value": "The Boy Who Cried Wolf",
                 "synonyms": [
                   "boy who cried wolf",
-                  "who",
-                  "cried",
                   "wolf"
                 ]
               }
@@ -359,7 +356,6 @@
                 "synonyms": [
                   "emperor s new clothes",
                   "emperor",
-                  "new",
                   "clothes"
                 ]
               }
@@ -371,7 +367,6 @@
                 "synonyms": [
                   "fisherman and his wife",
                   "his wife",
-                  "his",
                   "wife"
                 ]
               }
@@ -474,7 +469,6 @@
               "name": {
                 "value": "Happy Birthday Seagull",
                 "synonyms": [
-                  "happy",
                   "birthday"
                 ]
               }
@@ -527,7 +521,6 @@
                 "value": "The Magic Porridge Pot",
                 "synonyms": [
                   "magic porridge pot",
-                  "magic",
                   "porridge",
                   "pot"
                 ]
@@ -554,7 +547,6 @@
                   "north wind and the sun",
                   "north wind",
                   "the north wind",
-                  "north",
                   "wind",
                   "sun"
                 ]
