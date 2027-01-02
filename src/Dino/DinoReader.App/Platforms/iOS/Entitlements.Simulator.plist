@@ -5,7 +5,8 @@
 	<!-- Debug simulator builds only (DinoReader.App.csproj): lets SecureStorage write to the Keychain. Never in a device or store build. -->
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
+		<!-- The literal bundle id: $(AppIdentifierPrefix) needs a provisioning profile, which a simulator build has none of. -->
+		<string>uk.sirous.dinoreader</string>
 	</array>
 </dict>
 </plist>
