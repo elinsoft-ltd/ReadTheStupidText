@@ -499,6 +499,82 @@ public sealed class BookListSyncTests : IDisposable
     }
 
     [Fact]
+    public async Task ADatabaseThatFails_NeverFinishesTheOneTimeStep_AndAReadWithMarksIsNotHeldInMemory() // review s789d #1
+    {
+        _server.AddBooks(2, T0);
+        var database = new BookDatabase(DbPath) { InsideWrite = () => throw new IOException("the disk is full") }; // every write stops before its commit
+        var list = new BookList(database, Path.Combine(_folder, "a.json"), Path.Combine(_folder, "b.json"), new BookListHooks(_ => Interlocked.Increment(ref _failed), () => { }, _ => { }));
+        bool done = false;
+
+        // nothing held on the phone: the list may be held in memory, but the step is not done (the next read asks again)
+        var empty = new LegacyStep(() => done, () => Task.FromResult<IReadOnlyList<LegacyHeld>>([]), _ => Task.FromResult<IReadOnlyList<StoreItem>>([]), () => done = true);
+        await new BookListSync(database, list, _server.Fetch, () => ["en"], Schema, _ => { }, empty).ReadAsync(CancellationToken.None);
+        Assert.False(done);
+        Assert.Equal(2, list.Items.Count);
+        Assert.True(_failed > 0);
+
+        // books held: the marks could not be written, so the read fails and the list in view is not replaced by one with no marks
+        var held = new LegacyStep(() => done, () => Task.FromResult<IReadOnlyList<LegacyHeld>>([new LegacyHeld(IdOf(1), 7, new Dictionary<string, int>())]),
+            _ => Task.FromResult<IReadOnlyList<StoreItem>>([new StoreItem(IdOf(1), "B", "en", 1, 7, 1, 1, null, string.Empty)]), () => done = true);
+        IReadOnlyList<StoreItem> before = list.Items;
+        _server.Clock = T0.AddHours(1);
+        var family = new[] { "en", "fa" }; // a language added: a whole read, which would be held if it carried no marks
+        await Assert.ThrowsAnyAsync<Exception>(() => new BookListSync(database, list, _server.Fetch, () => family, Schema, _ => { }, held).ReadAsync(CancellationToken.None));
+        Assert.False(done);
+        Assert.Same(before, list.Items);
+    }
+
+    [Fact]
+    public async Task TheMarksGoInTheSameTransactionAsTheRows() // review s789d #1
+    {
+        BookRow Row(DateTimeOffset date) => new(IdOf(1), "en", T0, 0, null, null, null, null, null, 1, 1, [], [], [new BookFileRow(BookFileKind.Book, string.Empty, date, 10, 4, null, 99, "/x")], 0, Version: 99);
+        var database = new BookDatabase(DbPath);
+
+        bool written = database.Write(new BookListWrite([Row(T0)], [], new BookListState(T0, ["en"]), ReplaceAll: true, Marks: [new LegacyMark(IdOf(1), BookFileKind.Book, string.Empty, 7)]));
+
+        Assert.True(written);
+        BookRow row = database.ReadBook(IdOf(1))!;
+        Assert.Equal(7, row.Version);
+        Assert.False(row.Files.Single().NeedsDownload);
+        Assert.Contains("applied.Stored", File.ReadAllText(Locate("src/Dino/DinoReader.App/Books/BookListSync.cs")), StringComparison.Ordinal);
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void ADatabaseErrorOfARead_IsAListFailureTheListSurvives() // review s789d #2
+    {
+        string client = File.ReadAllText(Locate("src/Dino/DinoReader.App/StoreClient.cs"));
+        int at = client.IndexOf("private static bool IsNetworkFailure(", StringComparison.Ordinal);
+        Assert.Contains("SQLite.SQLiteException", client[at..(at + 700)], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ALanguageTheFamilyDroppedAndAddsBack_IsReadInFullAgain() // review s789d #3
+    {
+        _server.AddBooks(2, T0);
+        _server.AddSound(IdOf(1), "en", T0);
+        _server.AddSound(IdOf(1), "fa", T0);
+        string[] family = ["en", "fa"];
+        (BookDatabase database, BookList _, BookListSync sync) = Make(() => family);
+        _server.Clock = T0.AddHours(1);
+        await sync.ReadAsync(CancellationToken.None);
+
+        family = ["en"];
+        _server.Clock = T0.AddHours(2);
+        _server.Touch(IdOf(1), T0.AddHours(2), changeFiles: true);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.Equal(["en"], BookListPlan.LanguagesOf(database.ReadState()!));
+        Assert.DoesNotContain(database.ReadBook(IdOf(1))!.Files, f => f.Kind == BookFileKind.Sound && f.Language == "fa");
+
+        family = ["en", "fa"];
+        _server.Asked.Clear();
+        _server.Clock = T0.AddHours(3);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.DoesNotContain("modified-after", Assert.Single(_server.Asked), StringComparison.Ordinal);
+        Assert.Contains(database.ReadBook(IdOf(1))!.Files, f => f.Kind == BookFileKind.Sound && f.Language == "fa");
+    }
+
+    [Fact]
     public async Task APhoneWithNoBooks_NeverReadsTheOldList()
     {
         _server.AddBooks(1, T0);
@@ -639,6 +715,27 @@ public sealed class BookListSyncTests : IDisposable
             }
         }
 
+        // The server gives the sound of the asked languages only (decision 8).
+        private static JsonNode OnlyAsked(JsonObject book, string[] asked)
+        {
+            var copy = (JsonObject)book.DeepClone();
+            if (copy["files"] is JsonObject files)
+            {
+                foreach (string name in new[] { "sound", "previewSound" })
+                {
+                    if (files[name] is JsonObject sounds)
+                    {
+                        foreach (string language in sounds.Select(s => s.Key).Where(l => !asked.Contains(l)).ToList())
+                        {
+                            sounds.Remove(language);
+                        }
+                    }
+                }
+            }
+
+            return copy;
+        }
+
         private static JsonObject File(DateTimeOffset at) => new() { ["date"] = at.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), ["size"] = 100 };
 
         public void AddSound(string id, string language, DateTimeOffset at)
@@ -711,7 +808,7 @@ public sealed class BookListSyncTests : IDisposable
                 DateTimeOffset? after = !ForceFirst && query.TryGetValue("modified-after", out string? text) ? DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) : null;
                 if (ForceFirst)
                 {
-                    return Page([], 0, skip, limit);
+                    return Page([], 0, skip, limit, []);
                 }
 
                 List<string> live = [.. _books.Keys.Where(id => after is null || _changed[id] > after).OrderBy(id => _books[id]["addedAt"]!.GetValue<string>(), StringComparer.Ordinal).ThenBy(id => id, StringComparer.Ordinal)];
@@ -723,16 +820,16 @@ public sealed class BookListSyncTests : IDisposable
                     WrongTotalOnce = false;
                 }
 
-                return Page([.. live, .. gone.Select(g => "-" + g)], shown, skip, limit);
+                return Page([.. live, .. gone.Select(g => "-" + g)], shown, skip, limit, query["language"].Split(','));
             }
         }
 
-        private string Page(List<string> all, int total, int skip, int limit)
+        private string Page(List<string> all, int total, int skip, int limit, string[] asked)
         {
             JsonArray books = [];
             foreach (string item in all.Skip(skip).Take(limit))
             {
-                books.Add(item.StartsWith('-') ? new JsonObject { ["id"] = item[1..], ["removed"] = true } : _books[item].DeepClone());
+                books.Add(item.StartsWith('-') ? new JsonObject { ["id"] = item[1..], ["removed"] = true } : OnlyAsked(_books[item], asked));
             }
 
             return new JsonObject { ["asOf"] = Clock.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture), ["total"] = total, ["books"] = books }.ToJsonString();

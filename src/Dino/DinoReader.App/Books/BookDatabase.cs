@@ -155,17 +155,19 @@ public sealed class BookDatabase
     /// the version the phone holds (for the book file, the book's too), so nothing that is current is fetched again.
     /// </summary>
     public void MarkHeldAs(IReadOnlyList<LegacyMark> marks) =>
-        RunVoid(connection => connection.RunInTransaction(() =>
+        RunVoid(connection => connection.RunInTransaction(() => ApplyMarks(connection, marks)));
+
+    private static void ApplyMarks(SQLiteConnection connection, IReadOnlyList<LegacyMark> marks)
+    {
+        foreach (LegacyMark mark in marks)
         {
-            foreach (LegacyMark mark in marks)
+            connection.Execute("UPDATE book_file SET phone_modified = server_modified, version = ? WHERE book_id = ? AND kind = ? AND language = ?", mark.Version, mark.BookId, (int)mark.Kind, mark.Language);
+            if (mark.Kind == BookFileKind.Book)
             {
-                connection.Execute("UPDATE book_file SET phone_modified = server_modified, version = ? WHERE book_id = ? AND kind = ? AND language = ?", mark.Version, mark.BookId, (int)mark.Kind, mark.Language);
-                if (mark.Kind == BookFileKind.Book)
-                {
-                    connection.Execute("UPDATE book SET version = ? WHERE id = ?", mark.Version, mark.BookId);
-                }
+                connection.Execute("UPDATE book SET version = ? WHERE id = ?", mark.Version, mark.BookId);
             }
-        }));
+        }
+    }
 
     /// <summary>The query plan's text for <paramref name="sql"/>, one line per step (for the tests of the indexes).</summary>
     internal IReadOnlyList<string> Explain(string sql, params object[] args) =>
@@ -356,6 +358,8 @@ public sealed class BookDatabase
         {
             connection.Execute("UPDATE book SET position = ? WHERE id = ?", moved.Position, moved.Id);
         }
+
+        ApplyMarks(connection, write.Marks ?? []); // part D4: in the same transaction as the rows, so a book never has a date and no mark
 
         if (write.State is { } state)
         {

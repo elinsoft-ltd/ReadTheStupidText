@@ -1641,7 +1641,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 
 	private static bool IsNetworkFailure(Exception ex) =>
 		ex is HttpRequestException or IOException or OperationCanceledException or TimeoutException or JsonException or StoreListFormatException
-			or FormatException or InvalidDataException; // Slice 789 part D: a books answer that is no list, a half or empty one, a read that could not be written: the list the phone holds stays
+			or FormatException or InvalidDataException or SQLite.SQLiteException; // Slice 789 part D: also a full, locked or read-only book database (review s789d #2): the list the phone holds stays in view and the failure is the one store count of the load: a books answer that is no list, a half or empty one, a read that could not be written: the list the phone holds stays
 
 	// Slice 453: only the live listing's own parse failure is marked, so the page can tell it from a local read that threw JsonException.
 	private static IReadOnlyList<StoreItem> ParseListing(string json, out int skipped, out int languagesCut)

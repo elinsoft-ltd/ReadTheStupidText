@@ -92,9 +92,11 @@ public static class BookListPlan
     public static int SchemaOf(BookListState state) =>
         state.Languages.FirstOrDefault(l => l.StartsWith(SchemaMarker, StringComparison.Ordinal)) is { } marker && int.TryParse(marker[SchemaMarker.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int schema) ? schema : 0;
 
-    /// <summary>The languages a changes read keeps in the state: the ones read before and the ones asked for now.</summary>
-    public static IReadOnlyList<string> LanguagesAfter(BookListState? state, IReadOnlyList<string> asked, bool first) =>
-        first || state is null ? asked : [.. LanguagesOf(state).Concat(asked)];
+    /// <summary>
+    /// The languages a read keeps in the state: the ones asked for now, whole or changes. A changes read answers the sound of the asked languages only, so a changed book loses the sound rows of a language
+    /// not asked; the state must say so, or a language the family adds back would be taken for one already read and its rows never come back (review s789d #3).
+    /// </summary>
+    public static IReadOnlyList<string> LanguagesAfter(BookListState? state, IReadOnlyList<string> asked, bool first) => asked;
 
     // ---- composing the write ----
 

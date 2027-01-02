@@ -102,13 +102,14 @@ public sealed class BookListSync
         }
 
         IReadOnlyList<LegacyMark>? marks = await LegacyMarksAsync().ConfigureAwait(false); // before anything is written: when the old list cannot be read, the read fails and the old list stays
-        ListChange change = await _list.ApplyAsync(write!, marks is null ? null : () => _database.MarkHeldAs(marks)).ConfigureAwait(false);
-        if (marks is not null)
+        BookListWrite complete = marks is null ? write! : write! with { Marks = marks }; // the marks go in the same transaction as the rows
+        ApplyResult applied = await _list.ApplyAsync(complete).ConfigureAwait(false);
+        if (marks is not null && applied.Stored)
         {
-            _legacy!.Finish();
+            _legacy!.Finish(); // only when the rows and the marks are in the database: a list held in memory has neither, and the step is due again at the next read
         }
 
-        return (change, new ReadFacts(ask.First, received, differed));
+        return (applied.Change, new ReadFacts(ask.First, received, differed));
     }
 
     // Every page of one read. The count is of the entries (books and removed ones): the first page's total counts the same in a whole read and in a changes read.
