@@ -90,6 +90,17 @@ public sealed class DeviceUnlockRulesTests
     }
 
     [Theory]
+    [InlineData(true, null, "", true)]                       // nobody has the front
+    [InlineData(true, "CredentialUIBroker", "Credential Dialog Xaml Host", true)] // the box is still closing
+    [InlineData(true, "explorer", "Progman", true)]          // where the VM run saw it go: the desktop
+    [InlineData(true, "explorer", "WorkerW", true)]
+    [InlineData(true, "explorer", "CabinetWClass", false)]   // a folder window the parent opened
+    [InlineData(true, "msedge", "Chrome_WidgetWin_1", false)] // another app the parent went to
+    [InlineData(false, "explorer", "Progman", false)]        // the app was not in front before the box
+    public void The_front_is_taken_back_only_from_what_the_hello_box_left(bool hadFront, string? process, string windowClass, bool expected) =>
+        Assert.Equal(expected, DeviceUnlockRules.WindowsTakesFrontBack(hadFront, process, windowClass));
+
+    [Theory]
     [InlineData(null, "a", false)]   // nothing trusted yet: trusted, never a lock-out
     [InlineData("a", null, false)]   // the phone cannot tell (no key, weak face): trusted
     [InlineData("a", "a", false)]

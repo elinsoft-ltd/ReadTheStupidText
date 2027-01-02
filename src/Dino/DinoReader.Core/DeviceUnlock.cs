@@ -178,6 +178,25 @@ public static class DeviceUnlockRules
     public static DeviceUnlockState WindowsState(string availability) =>
         availability == "Available" ? new DeviceUnlockState(true, BiometricName.WindowsHello, true) : DeviceUnlockState.Nothing;
 
+    private const string WindowsBoxProcess = "CredentialUIBroker";
+    private const string WindowsShellProcess = "explorer";
+    private const string WindowsFolderWindowClass = "CabinetWClass";
+
+    /// <summary>
+    /// Windows: may the app take the front back after the Hello box? Only when it had the front before the box (so the box took it) and what holds it now is what the box left behind: nobody (<paramref name="frontProcess"/> null),
+    /// the box's own process, or the desktop and taskbar. A folder window or another app the parent went to meanwhile keeps it.
+    /// </summary>
+    public static bool WindowsTakesFrontBack(bool hadFront, string? frontProcess, string frontWindowClass)
+    {
+        if (!hadFront)
+        {
+            return false;
+        }
+
+        bool shell = string.Equals(frontProcess, WindowsShellProcess, StringComparison.OrdinalIgnoreCase) && frontWindowClass != WindowsFolderWindowClass;
+        return frontProcess is null || shell || string.Equals(frontProcess, WindowsBoxProcess, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// "A face or finger was added or changed since last trusted". <paramref name="trusted"/> is what was remembered, <paramref name="current"/> what the phone says now; a null on either side means the phone cannot tell
     /// (nothing trusted yet, no key possible, Windows, a weak face unlock) and is trusted: never a reason to lock anyone out. <paramref name="invalidated"/> is the Android key answering that it was invalidated.
