@@ -76,9 +76,8 @@
                     <!-- Slice 826 part D: face or fingerprint, the passcode or the phone's own code takes the place of the bars and the body (GatePage.Ways.cs fills both hosts); the other ways stand above "Back to my books". -->
                     <ContentView x:Name="CardWay" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" />
 
-                    <!-- Slice 830 part B batch 2: the foot (the other ways and Back) has its own scroll view. On the short card (a phone held sideways) GatePage.PlaceFoot moves it into CardBody's words column, beside the ring or the pad, with a height bound: only the foot scrolls there, never the ring or the pad. -->
-                    <ScrollView x:Name="CardFootScroll" Grid.Row="2" Orientation="Vertical" VerticalOptions="Start">
-                    <VerticalStackLayout x:Name="CardFoot" Spacing="14">
+                    <!-- Slice 830 part B batch 3: the card has one scroll view (CardScroll) and no other: the foot (the other ways and Back) is a plain stack in it. On the short card (a phone held sideways) GatePage.SettleFoot moves it into CardBody's words column, beside the ring or the pad. -->
+                    <VerticalStackLayout x:Name="CardFoot" Grid.Row="2" Spacing="14">
                     <ContentView x:Name="CardOthers" IsVisible="False" />
 
                     <Grid x:Name="CardBackHost" HorizontalOptions="Center">
@@ -88,7 +87,6 @@
                         <local:IconView Kind="TwoBooks" Color="{StaticResource Ink}" Size="18" StrokeWidth="2.4" Margin="20,0,0,0" HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" AutomationProperties.IsInAccessibleTree="False" />
                     </Grid>
                     </VerticalStackLayout>
-                    </ScrollView>
                 </Grid>
                 </ScrollView>
             </Border>
@@ -100,7 +98,7 @@
             </Border.StrokeShape>
             <!-- As the card: only the question step may scroll, on a small phone or with large text. VerticalOptions Start keeps the sheet as low as its content (Slice 648). -->
             <ScrollView x:Name="SheetScroll" Orientation="Neither" VerticalOptions="Start" SafeAreaEdges="None">
-                <VerticalStackLayout Spacing="14">
+                <VerticalStackLayout x:Name="SheetStack" Spacing="14">
                     <HorizontalStackLayout x:Name="StepBars" Spacing="6" HorizontalOptions="Center">
                         <BoxView x:Name="StepBarOne" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="{StaticResource Brand}" />
                         <BoxView x:Name="StepBarTwo" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="#e6e0d4" />

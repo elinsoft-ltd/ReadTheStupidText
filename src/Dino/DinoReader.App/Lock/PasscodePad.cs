@@ -60,6 +60,9 @@ internal sealed class PasscodePad : Grid
 	private const int DigitsBeforeZero = 9;
 	private const double KeyCorner = 16;
 	private const double KeyEdge = 2;
+	private const double DeleteSize = 16;
+	private const double DeleteSpare = 4;
+	private Button? _delete;
 	private const string EdgeColour = "#e6e0d4";
 
 	public PasscodePad()
@@ -112,10 +115,28 @@ internal sealed class PasscodePad : Grid
 
 	private Button DeleteKey()
 	{
-		Button key = Face(AppResources.Common_Delete, 16, white: false);
+		Button key = Face(AppResources.Common_Delete, DeleteSize, white: false);
+		_delete = key;
+		SizeChanged += (_, _) => FitDelete(); // Slice 830 part B batch 3 (H3): the word shrinks to its key, never loses letters
 		key.AutomationId = "PasscodeDelete"; // a key reads its own face (its text) when focused, as a key does; what is typed is never said
 		key.Clicked += (_, _) => DeletePressed?.Invoke(); // no-tap-count: Delete takes back a digit of the passcode and is never counted
 		return key;
+	}
+
+	private void FitDelete()
+	{
+		if (_delete is null || Width <= 0 || Children.Count == 0)
+		{
+			return;
+		}
+
+		int columns = Math.Max(1, ColumnDefinitions.Count);
+		double room = ((Width - ((columns - 1) * ColumnSpacing)) / columns) - DeleteSpare;
+		double size = GateLayout.LineSize(_delete.Text, DeleteSize, room, GatePage.TextScale());
+		if (Math.Abs(_delete.FontSize - size) > 0.05)
+		{
+			_delete.FontSize = size;
+		}
 	}
 
 	private static Button Face(string text, double fontSize, bool white)

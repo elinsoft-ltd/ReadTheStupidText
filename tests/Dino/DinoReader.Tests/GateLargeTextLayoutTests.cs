@@ -60,90 +60,13 @@ public sealed class GateLargeTextLayoutTests
     }
 
     [Theory]
-    [InlineData(393)]
-    [InlineData(360)]
-    [InlineData(300)]
-    [InlineData(200)]
-    public void Sideways_pad_and_way_back_fit_the_card_or_the_keys_sit_at_the_floor(double windowHeight)
-    {
-        double key = GateLayout.ShortKeyHeightFor(windowHeight);
-        Assert.InRange(key, GateLayout.ShortKeyHeightFloor, GateLayout.ShortKeyHeight);
-        double content = (GateLayout.PadRows * key) + ((GateLayout.PadRows - 1) * GateLayout.ShortKeyGap) + GateLayout.ShortCardChrome;
-        Assert.True(content <= GateLayout.CardMaxHeight(windowHeight) || key == GateLayout.ShortKeyHeightFloor);
-    }
-
-    [Fact]
-    public void Insets_and_large_text_make_the_keys_smaller()
-    {
-        double plain = GateLayout.ShortKeyHeightFor(400);
-        Assert.True(GateLayout.ShortKeyHeightFor(400, 24) <= plain);
-        Assert.True(GateLayout.ShortKeyHeightFor(400, 0, 2) <= plain);
-        Assert.Equal(GateLayout.ShortKeyHeightFloor, GateLayout.ShortKeyHeightFor(360, 24, 2));
-    }
-
-    [Fact]
-    public void Tall_sideways_window_keeps_full_keys() => Assert.Equal(GateLayout.ShortKeyHeight, GateLayout.ShortKeyHeightFor(540));
-
-    private const double BackHeight = 44;
-
-    [Theory]
-    [InlineData(320)]
-    [InlineData(360)]
-    [InlineData(384)]
-    public void Sideways_pad_column_fits_the_card_without_scrolling(double windowHeight)
-    {
-        double key = GateLayout.ShortKeyHeightFor(windowHeight);
-        double pad = (GateLayout.PadRows * key) + ((GateLayout.PadRows - 1) * GateLayout.ShortKeyGap) + GateLayout.ShortCardChrome;
-        Assert.True(pad <= GateLayout.CardMaxHeight(windowHeight));
-    }
-
-    [Theory]
-    [InlineData(320, true)]
-    [InlineData(360, true)]
-    [InlineData(384, true)]
-    [InlineData(320, false)]
-    [InlineData(360, false)]
-    [InlineData(384, false)]
-    public void Sideways_words_column_keeps_Back_whole_at_normal_text(double windowHeight, bool question)
-    {
-        double words = GateLayout.ShortFrame + GateLayout.ShortHeadHeight + (question ? GateLayout.ShortFieldBlock : 0) + GateLayout.ShortFootGap + BackHeight;
-        Assert.True(words <= GateLayout.CardMaxHeight(windowHeight));
-        Assert.True(GateLayout.ShortFootRoom(windowHeight, question) >= BackHeight || words > GateLayout.CardMaxHeight(windowHeight));
-    }
-
-    [Fact]
-    public void Foot_room_never_drops_below_the_floor_and_shrinks_with_text_and_insets()
-    {
-        Assert.Equal(GateLayout.ShortFootFloor, GateLayout.ShortFootRoom(200, true, 24, 2));
-        double plain = GateLayout.ShortFootRoom(400, false);
-        Assert.True(GateLayout.ShortFootRoom(400, false, 24) <= plain);
-        Assert.True(GateLayout.ShortFootRoom(400, false, 0, 2) <= plain);
-        Assert.True(GateLayout.ShortFootRoom(400, true) <= plain);
-    }
-
-    [Fact]
-    public void Foot_room_follows_the_measured_words_when_they_wrap_taller()
-    {
-        double estimated = GateLayout.ShortFootRoom(360, false);
-        double wrapped = GateLayout.ShortFootRoomFor(360, GateLayout.ShortWordsHeight(GateLayout.ShortHeadHeight + 30, -1));
-        Assert.True(wrapped < estimated);
-        Assert.Equal(estimated, GateLayout.ShortFootRoomFor(360, GateLayout.ShortWordsHeight(GateLayout.ShortHeadHeight, -1)));
-        Assert.Equal(GateLayout.ShortFootFloor, GateLayout.ShortFootRoomFor(320, 400));
-    }
-
-    [Fact]
-    public void Words_height_counts_the_field_and_its_gap_only_when_there_is_one()
-    {
-        Assert.Equal(80, GateLayout.ShortWordsHeight(80, -1));
-        Assert.Equal(80 + 62 + GateLayout.ShortFootGap, GateLayout.ShortWordsHeight(80, 62));
-        Assert.Equal(0, GateLayout.ShortWordsHeight(-5, -1));
-    }
-
-    [Fact]
-    public void Foot_room_shrinks_when_only_the_window_height_shrinks()
-    {
-        Assert.True(GateLayout.ShortFootRoom(330, false) < GateLayout.ShortFootRoom(400, false));
-    }
+    [InlineData(400, 300, true)]
+    [InlineData(300, 300, false)]
+    [InlineData(300.5, 300, false)]
+    [InlineData(301.5, 300, true)]
+    [InlineData(500, 0, false)]
+    public void The_one_scroll_view_scrolls_only_when_the_content_is_taller_than_its_room(double content, double room, bool expected) =>
+        Assert.Equal(expected, GateLayout.Overflows(content, room));
 
     [Theory]
     [InlineData(800, 360, true)]
@@ -158,17 +81,27 @@ public sealed class GateLargeTextLayoutTests
     }
 
     [Fact]
-    public void Sideways_passcode_pad_fits_a_short_window_with_the_dots()
-    {
-        double pad = (GateLayout.PadRows * GateLayout.PasscodeSidewaysKeyHeight) + ((GateLayout.PadRows - 1) * GateLayout.KeyGap);
-        Assert.True(pad + 20 + 22 + 48 <= 360);
-    }
-
-    [Fact]
     public void Farsi_words_get_smaller_not_cut_at_large_text()
     {
         double room = GateLayout.KeyRoom(OnboardingLayout.Gate(1100, 760, 2.25), 1100, GateLayout.PadColumns, GateLayout.KeyGap);
         double size = GateLayout.LineSize("\u062d\u0630\u0641 \u06a9\u0631\u062f\u0646", GateLayout.DeleteSize, room, 2.25);
         Assert.InRange(size, 1, GateLayout.DeleteSize);
+    }
+
+    [Fact]
+    public void Two_words_side_by_side_stack_when_the_longest_word_does_not_fit_half_the_width_at_large_text()
+    {
+        string[] words = ["Passcode", "Fingerprint"];
+        double room = 100; // half of a 360 dp phone less the button's padding and icon
+        Assert.False(GateLayout.WordBreaks(words, 16, room, 1));
+        Assert.True(GateLayout.WordBreaks(words, 16, room, 2));
+    }
+
+    [Fact]
+    public void A_word_that_fits_never_asks_to_stack_and_a_space_lets_a_long_name_wrap()
+    {
+        Assert.False(GateLayout.WordBreaks(["Face ID", "Passcode"], 16, 200, 2));
+        Assert.False(GateLayout.WordBreaks(["Phone passcode"], 16, 110, 1)); // two short words wrap between them, no word breaks
+        Assert.False(GateLayout.WordBreaks(["Passcode"], 16, 0, 2)); // nothing measured yet
     }
 }

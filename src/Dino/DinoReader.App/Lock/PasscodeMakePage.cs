@@ -47,9 +47,9 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
 	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 52, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
 	private const double KeyGap = 9;
-	private readonly ScrollView _centre = new();
-	private readonly ScrollView _leftScroll = new();
+	private readonly ScrollView _page = new(); // Slice 830 part B batch 3 (H1): the one scroll view of the page; nothing inside it scrolls by itself
 	private readonly VerticalStackLayout _leftStack = new();
+	private View? _centre;
 	private Grid? _root;
 	private View? _stepBar;
 	private View? _foot;
@@ -123,16 +123,25 @@ internal sealed class PasscodeMakePage : ContentPage
 
 		grid.Add(_title, 0, 1);
 		grid.Add(_sub, 0, 2);
-		grid.Add(_centre, 0, 3); // Slice 830 B: at a large text size the pad scrolls, the title and the foot stay
-		_centre.Content = Centre();
+		_centre = Centre();
+		grid.Add(_centre, 0, 3);
 		_foot = Foot();
 		grid.Add(_foot, 0, 4);
-		_leftScroll.Content = _leftStack;
-		_leftScroll.IsVisible = false;
-		grid.Add(_leftScroll, 0, 0); // only shown held sideways, when it holds the bar, title, subtitle and foot
-		Grid.SetRowSpan(_leftScroll, 5);
+		grid.Add(_leftStack, 0, 0); // only filled held sideways, when it holds the bar, title, subtitle and foot
+		Grid.SetRowSpan(_leftStack, 5);
 		_root = grid;
-		return grid;
+		_page.Content = grid;
+		_page.SizeChanged += (_, _) => FillRoom();
+		return _page;
+	}
+
+	// The grid is at least as tall as the scroll view, so the foot stays at the bottom when everything fits; when it does not fit, the one scroll view scrolls the whole page.
+	private void FillRoom()
+	{
+		if (_root is { } root && _page.Height > 0 && Math.Abs(root.MinimumHeightRequest - _page.Height) > 0.5)
+		{
+			root.MinimumHeightRequest = _page.Height;
+		}
 	}
 
 	protected override void OnSizeAllocated(double width, double height)
@@ -148,9 +157,9 @@ internal sealed class PasscodeMakePage : ContentPage
 
 	private void ArrangeForCurrent() => ArrangeFor(_sideways);
 
-	// Slice 830 part B batch 2: held sideways the words and the foot stand in the left column and the dots and the pad in the right one (the pad's own scroll), so the pad is never squeezed by the bars above and the foot below.
-	// Review #3: the left column has its own scroll (step bar, title, subtitle, Continue and Skip), so a large text size or a long translation never cuts Skip or Continue off.
-	// Review #4: the parts are moved between the grid and that scroll's stack only from a Dispatcher turn after the layout pass (see OnSizeAllocated).
+	// Slice 830 part B batch 2: held sideways the words and the foot stand in the left column and the dots and the pad in the right one, so the pad is never squeezed by the bars above and the foot below.
+	// Slice 830 part B batch 3: both columns are in the page's one scroll view (no scroll view inside it), so a large text size or a long translation is reached by one swipe anywhere.
+	// Review #4: the parts are moved between the grid and the left stack only from a Dispatcher turn after the layout pass (see OnSizeAllocated).
 	private void ArrangeFor(bool sideways)
 	{
 		if (_root is not { } root || _foot is null)
@@ -165,7 +174,7 @@ internal sealed class PasscodeMakePage : ContentPage
 		}
 
 		root.ColumnDefinitions = sideways ? [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] : [new ColumnDefinition(GridLength.Star)];
-		_leftScroll.IsVisible = sideways;
+		_leftStack.IsVisible = sideways;
 		foreach (View part in left)
 		{
 			if (sideways)
@@ -178,9 +187,13 @@ internal sealed class PasscodeMakePage : ContentPage
 			}
 		}
 
-		Grid.SetColumn(_centre, sideways ? 1 : 0);
-		Grid.SetRow(_centre, sideways ? 0 : 3);
-		Grid.SetRowSpan(_centre, sideways ? 5 : 1);
+		if (_centre is { } centre)
+		{
+			Grid.SetColumn(centre, sideways ? 1 : 0);
+			Grid.SetRow(centre, sideways ? 0 : 3);
+			Grid.SetRowSpan(centre, sideways ? 5 : 1);
+		}
+
 		_pad.Arrange(3, KeyGap, GateLayout.PasscodeKeyHeight(sideways));
 	}
 

@@ -14,24 +14,34 @@ public sealed class GateSidewaysSourceTests
     {
         string page = Read("GatePage.xaml.cs");
         Assert.Contains("Dispatcher.Dispatch(SettleFoot)", page);
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(page, @"\.Remove\(CardFootScroll\)").Count); // only SettleFoot moves it
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(page, @"\.Remove\(CardFoot\)").Count); // only SettleFoot moves it
     }
 
     [Fact]
-    public void The_gate_recomputes_the_foot_bound_on_every_size_and_from_the_measured_words()
+    public void The_gate_has_one_scroll_view_per_card_and_per_sheet_and_no_scroll_inside_them()
     {
+        string xaml = Read("GatePage.xaml");
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(xaml, @"<ScrollView ").Count); // CardScroll and SheetScroll
+        Assert.DoesNotContain("CardFootScroll", xaml);
         string page = Read("GatePage.xaml.cs");
-        Assert.Contains("RefreshFootBound(); // every size", page);
-        Assert.Contains("CardHead.SizeChanged += OnCreaseMeasureChanged", page);
-        Assert.Contains("GateLayout.ShortFootRoomFor(", page);
+        Assert.Contains("CardScroll.SizeChanged += OnScrollMeasureChanged", page);
+        Assert.Contains("GateLayout.Overflows(", page);
     }
 
     [Fact]
-    public void The_passcode_page_gives_the_sideways_left_column_its_own_scroll_and_moves_parts_after_the_pass()
+    public void The_passcode_page_has_one_scroll_view_and_moves_parts_after_the_pass()
     {
         string page = Read("Lock", "PasscodeMakePage.cs");
         Assert.Contains("Dispatcher.Dispatch(ArrangeForCurrent)", page);
-        Assert.Contains("_leftScroll.Content = _leftStack", page);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(page, @"ScrollView \w+ = new\(").Count);
+        Assert.DoesNotContain("_leftScroll", page);
+    }
+
+    [Fact]
+    public void The_ways_stack_when_a_word_would_break_and_the_delete_key_fits_its_word()
+    {
+        Assert.Contains("GateLayout.WordBreaks(", Read("Lock", "LockWayViews.cs"));
+        Assert.Contains("GateLayout.LineSize(", Read("Lock", "PasscodePad.cs"));
     }
 
     [Fact]

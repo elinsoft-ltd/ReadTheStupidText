@@ -51,55 +51,20 @@ public static class GateLayout
     public static double CardMaxHeight(double windowHeight) => Math.Max(0, windowHeight - (2 * OnboardingLayout.GateCardMargin));
 
     /// <summary>
-    /// What the short card keeps above and below the pad's rows: its padding (20 and 18) and the step bars with their gap. "Back to my books" is no longer in it: on the short card the words, the other ways and Back
-    /// stand in their own column beside the pad (Slice 830 part B batch 2), so the pad no longer decides whether Back is whole.
+    /// Slice 830 part B batch 3: whether content <paramref name="contentHeight"/> tall does not fit a scroll view <paramref name="roomHeight"/> tall (a dp of slack for rounding), so the one scroll view of the card or
+    /// the sheet must scroll. There is no other scroll view inside it, so every part is reached by one swipe anywhere.
     /// </summary>
-    public const double ShortCardChrome = 60;
+    public static bool Overflows(double contentHeight, double roomHeight) => roomHeight > 0 && contentHeight > roomHeight + 1;
 
-    /// <summary>The short card's padding and step bars (without the pad), and the block heights of the words column at normal text: the heading, the answer field with its gap, the gap above the foot.</summary>
-    public const double ShortFrame = 57;
-    public const double ShortHeadHeight = 80;
-    public const double ShortFieldBlock = 76;
-    public const double ShortFootGap = 14;
-
-    /// <summary>The least room the words column's foot (the other ways and "Back to my books") is given, so Back is always reachable inside it.</summary>
-    public const double ShortFootFloor = 48;
-    public const double ShortKeyHeightFloor = 40;
-    public const int PadRows = 4;
+    /// <summary>The share of <see cref="LetterWidth"/> a word really takes in the app's fonts on average: the estimate for where a word would break, not for a size that must surely fit.</summary>
+    private const double NaturalShare = 0.7;
 
     /// <summary>
-    /// Slice 836: on a phone held sideways the pad's four rows take the room the card has after its chrome, down to <see cref="ShortKeyHeightFloor"/> (still a touch target), never over <see cref="ShortKeyHeight"/>,
-    /// so "Back to my books" stays whole under the pad before any scrolling is needed.
+    /// Slice 830 part B batch 3 (H2): whether the longest word of any of <paramref name="texts"/> is wider than <paramref name="room"/> when drawn at <paramref name="size"/> with the system text <paramref name="scale"/> times
+    /// as large, so a button holding it would break inside the word. Two buttons side by side stand one above the other then.
     /// </summary>
-    public static double ShortKeyHeightFor(double windowHeight, double verticalInsets = 0, double textScale = 1)
-    {
-        // The bars and a notch take room CardRoot keeps clear of; the words in the chrome grow with the system text.
-        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - (ShortCardChrome * Math.Max(1, textScale)) - ((PadRows - 1) * ShortKeyGap);
-        return Math.Clamp(Math.Floor(room / PadRows), ShortKeyHeightFloor, ShortKeyHeight);
-    }
-
-    /// <summary>
-    /// Slice 830 part B batch 2: the tallest the short card's foot (the other ways and "Back to my books") may be, in the words column beside the ring or the pad. What is taller scrolls inside the foot, so the ring
-    /// and the pad never scroll and Back never depends on what the pad leaves over. <paramref name="question"/> is the sum step (with the answer field in the column). Never under <see cref="ShortFootFloor"/>.
-    /// </summary>
-    public static double ShortFootRoom(double windowHeight, bool question, double verticalInsets = 0, double textScale = 1)
-    {
-        double scale = Math.Max(1, textScale);
-        double words = (ShortHeadHeight + (question ? ShortFieldBlock : 0)) * scale;
-        return ShortFootRoomFor(windowHeight, words, verticalInsets);
-    }
-
-    /// <summary>
-    /// The same room from the real height of the words column above the foot (measured after layout: the heading and the field wrap taller in some languages than the estimate of <see cref="ShortFootRoom"/>).
-    /// </summary>
-    public static double ShortFootRoomFor(double windowHeight, double wordsHeight, double verticalInsets = 0)
-    {
-        double room = CardMaxHeight(windowHeight - Math.Max(0, verticalInsets)) - ShortFrame - Math.Max(0, wordsHeight) - ShortFootGap;
-        return Math.Max(ShortFootFloor, Math.Floor(room));
-    }
-
-    /// <summary>The height the words above the foot take: the heading, and with the answer field (<paramref name="fieldHeight"/> 0 or more) the field and the gap above it; a negative field height means there is no field.</summary>
-    public static double ShortWordsHeight(double headHeight, double fieldHeight) => Math.Max(0, headHeight) + (fieldHeight >= 0 ? fieldHeight + ShortFootGap : 0);
+    public static bool WordBreaks(IEnumerable<string> texts, double size, double room, double scale) =>
+        room > 0 && texts.Any(text => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(word => word.Sum(WidthOf) * NaturalShare * size * Math.Max(1, scale) > room));
 
     /// <summary>Slice 830 part B batch 2: the "Make a passcode" page is sideways (wider than tall and under this tall) when a phone is held on its side: the words and the foot then stand beside the pad.</summary>
     public const double PasscodeSidewaysHeight = 500;

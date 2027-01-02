@@ -76,8 +76,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		CardRingHost.SizeChanged += OnCreaseMeasureChanged;
 		CardBackHost.SizeChanged += OnCreaseMeasureChanged;
 		CardContinue.SizeChanged += OnCreaseMeasureChanged;
-		CardHead.SizeChanged += OnCreaseMeasureChanged; // the words above the foot set its bound (review #2)
-		CardField.SizeChanged += OnCreaseMeasureChanged;
+		CardScroll.SizeChanged += OnScrollMeasureChanged; // Slice 830 part B batch 3: one scroll view per card and per sheet, vertical only when the content does not fit
+		SheetScroll.SizeChanged += OnScrollMeasureChanged;
 		_screenReaderOn = screenReaderOn;
 		ShowHoldAlternative(screenReaderOn);
 		CardHoldHint.LineHeight = DesktopTips.LineHeight(CardHintLineHeight);
@@ -190,9 +190,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		bool onBook = plan.KeyColumns != GateLayout.PadColumns;
 		_cardColumns = onBook ? GateLayout.PadColumnsOnBook : GateLayout.PadColumns;
 		_cardGap = plan.KeyGap;
-		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeightFor(_windowSize.Height, WindowInsets.Of(this).VerticalThickness, TextScale()) : GateLayout.KeyHeight);
+		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeight : GateLayout.KeyHeight);
 		CardPad.TranslationX = plan.KeyShift;
-		RefreshFootBound(); // every size, fold and text size change (review #1)
 		PlaceWay(plan); // Slice 826: the other ways keep off the crease too
 		FitWords();
 #if DEBUG
@@ -356,7 +355,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// Review #4: the body is placed from OnSizeAllocated, a layout pass; a view is taken out of one parent and put in the other only after the pass (Dispatcher), never inside it. Grid placement and the bound are plain properties and apply at once.
 	private void RequestFoot()
 	{
-		if (CardFootScroll.Parent != (FootInBody ? CardBody : CardGrid))
+		if (CardFoot.Parent != (FootInBody ? CardBody : CardGrid))
 		{
 			Dispatcher.Dispatch(SettleFoot);
 			return;
@@ -370,39 +369,43 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		bool inBody = FootInBody;
 		Grid target = inBody ? CardBody : CardGrid;
-		if (CardFootScroll.Parent != target)
+		if (CardFoot.Parent != target)
 		{
-			(CardFootScroll.Parent as Grid)?.Remove(CardFootScroll);
-			target.Add(CardFootScroll);
+			(CardFoot.Parent as Grid)?.Remove(CardFoot);
+			target.Add(CardFoot);
 		}
 
 		if (inBody)
 		{
-			Place(CardFootScroll, _questionStep ? 2 : 1, _questionStep ? 0 : 1, 1, 1);
+			Place(CardFoot, _questionStep ? 2 : 1, _questionStep ? 0 : 1, 1, 1);
 		}
 		else
 		{
-			Place(CardFootScroll, 2, 0, 1, 1);
+			Place(CardFoot, 2, 0, 1, 1);
 		}
 
-		RefreshFootBound();
 		MeasureAgain();
 	}
 
-	// Review #1 and #2: the foot's height bound follows every size, text size and the real height of the words above it (the heading and the field wrap taller in some languages), not only a step change.
-	private void RefreshFootBound()
-	{
-		if (!FootInBody || CardFootScroll.Parent != CardBody)
-		{
-			CardFootScroll.MaximumHeightRequest = double.PositiveInfinity;
-			return;
-		}
+	private void OnScrollMeasureChanged(object? sender, EventArgs e) => Dispatcher.Dispatch(FitScrolls); // after the layout pass, never inside it
 
-		double insets = WindowInsets.Of(this).VerticalThickness;
-		double words = CardHead.Height > 0 ? GateLayout.ShortWordsHeight(CardHead.Height, _questionStep ? CardField.Height : -1) : -1;
-		CardFootScroll.MaximumHeightRequest = words > 0
-			? GateLayout.ShortFootRoomFor(_windowSize.Height, words, insets)
-			: GateLayout.ShortFootRoom(_windowSize.Height, _questionStep, insets, TextScale());
+	// Slice 830 part B batch 3 (H1): one scroll view holds the whole card and one the whole sheet. The sum and a way's screen always scroll; the hold step scrolls only when its content is taller than the room,
+	// so a press and hold never turns into a scroll where the step fits. Only the orientation changes here, no view is added or removed.
+	private void FitScrolls()
+	{
+		bool always = _questionStep || _wayScreen;
+		SetScroll(CardScroll, CardGrid, always);
+		SetScroll(SheetScroll, SheetStack, always);
+	}
+
+	private static void SetScroll(ScrollView scroll, View content, bool always)
+	{
+		bool needed = always || (scroll.IsVisible && scroll.Width > 0 && scroll.Height > 0 && GateLayout.Overflows(content.Measure(scroll.Width, double.PositiveInfinity).Height, scroll.Height));
+		ScrollOrientation want = needed ? ScrollOrientation.Vertical : ScrollOrientation.Neither;
+		if (scroll.Orientation != want)
+		{
+			scroll.Orientation = want;
+		}
 	}
 
 	private static void Place(View view, int row, int column, int rowSpan, int columnSpan)

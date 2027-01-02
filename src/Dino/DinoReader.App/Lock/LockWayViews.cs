@@ -114,8 +114,18 @@ internal static class LockWayViews
 		bool half = doors.Count > 1 || look.OnBook;
 		double gap = look.OnBook ? look.KeyGap : PairGap;
 		double width = half ? (look.Width - gap) / 2 : look.Width;
-		return Pair([.. doors.Select(door => Way(door, name, width, pressed))], look);
+		// Slice 830 part B batch 3 (H2): a word never breaks inside itself. When the longest word does not fit half the width, the buttons stand one above the other, each the full width (not on an open book: its crease keeps two pages).
+		bool stacked = half && !look.OnBook && GateLayout.WordBreaks(doors.Select(door => NameOf(door, name)), WayText, WordRoom(width), GatePage.TextScale());
+		if (stacked)
+		{
+			width = look.Width;
+		}
+
+		return Pair([.. doors.Select(door => Way(door, name, width, pressed))], look, stacked);
 	}
+
+	// The room a button's words have: its width less the side padding, the icon and the gap between them.
+	private static double WordRoom(double width) => width - (2 * WaySidePadding) - WayIcon - WayIconGap;
 
 	public static Button Forgot(Action pressed)
 	{
@@ -162,9 +172,21 @@ internal static class LockWayViews
 	}
 
 	// Two equal columns. On an open book the gap is the crease's, and a lone button keeps to the right page.
-	private static Grid Pair(IReadOnlyList<View> cells, LockLook look)
+	private static Grid Pair(IReadOnlyList<View> cells, LockLook look, bool stacked = false)
 	{
 		var grid = new Grid { FlowDirection = UiFlow.Screen, ColumnSpacing = look.OnBook ? look.KeyGap : PairGap, RowSpacing = PairGap, TranslationX = look.OnBook ? look.KeyShift : 0, ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star)] };
+		if (stacked)
+		{
+			grid.ColumnDefinitions = [new ColumnDefinition(GridLength.Star)];
+			for (int i = 0; i < cells.Count; i++)
+			{
+				grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+				grid.Add(cells[i], 0, i);
+			}
+
+			return grid;
+		}
+
 		for (int i = 0; i < cells.Count; i++)
 		{
 			bool alone = i == cells.Count - 1 && i % 2 == 0;
