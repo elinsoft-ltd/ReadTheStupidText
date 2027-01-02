@@ -458,8 +458,10 @@ jobs:
           r2-read-access-key-id: ${{ secrets.DINO_CONTENT_R2_READ_ACCESS_KEY_ID }}
           r2-read-secret-access-key: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
 
+      # Slice 840 C: --exact also fails a pack record that is not what build-audio would write (the publisher then holds the book back as <book>/record) or whose sound no longer matches it,
+      # so a record the publish run would refuse fails this pull request instead. It is the same run, not a second one (check-schema takes about 14 minutes).
       - name: Judge which older readers read each sound pack
-        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --verdict "$RUNNER_TEMP/reader-verdict.json"
+        run: dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema --exact --verdict "$RUNNER_TEMP/reader-verdict.json"
 
       - name: Check that no sound language is hidden from an allowed reader
         run: node .github/scripts/check-hidden-packs.mjs --reader-verdict "$RUNNER_TEMP/reader-verdict.json"

@@ -1,0 +1,30 @@
+name: store-crashes
+
+# Slice 840 part B: read-only look at the Microsoft Store's failure rows for Dino Reader (tools/crashes/pull-store.mjs, GET only).
+# The Azure AD secrets exist only as CI secrets, so it runs here, started by hand. It prints failure names and counts only, never a secret or a token.
+# The Store app id is written here on purpose: the repository variable DINOREADER_STORE_APP_ID was deleted, do not restore it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/crashes
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Read the Store's Dino failure rows (GET only)
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          DINOREADER_STORE_APP_ID: 9N9VHRLCZXN5
+        run: node tools/crashes/pull-store.mjs --app dino

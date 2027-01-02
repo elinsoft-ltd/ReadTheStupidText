@@ -61,6 +61,12 @@ public static class CrashReportBuilder
         return string.IsNullOrWhiteSpace(description) ? text : $"{text}, {AndroidDescriptionLabel}{description.Trim()}"; // an empty description is left out, never printed as a label with nothing after it
     }
 
+    /// <summary>
+    /// Slice 840 A: true when Android's exit record says a person or the system ended the app on purpose (PermissionChange 8, UserRequested 10, UserStopped 11, PackageStateChange 15,
+    /// PackageUpdated 16): such a death is no crash and makes no <c>unclean_exit</c> report. Every other reason (ExitSelf, Signaled, LowMemory, Other, ...) is still reported. Pure.
+    /// </summary>
+    public static bool AndroidEndedOnPurpose(int reason) => reason is 8 or 10 or 11 or 15 or 16;
+
     /// <summary>The name of an ApplicationExitInfo REASON_* code (the Android binding's ApplicationExitInfoReason names, values 0 to 16); an unknown code is its number. Pure.</summary>
     public static string AndroidExitReasonName(int reason) => reason switch
     {

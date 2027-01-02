@@ -373,9 +373,12 @@ public static partial class CrashReporter
         window.Activated += (_, _) => SetRunning(true);
         window.Resumed += (_, _) => SetRunning(true); // a return after Stopped may raise only Resumed (AppTrace takes it for the foreground too); counting is idempotent, so a return that raises both counts once (Slice 750 G)
         window.Stopped += (_, _) => SetRunning(false);
-#if WINDOWS
-        // Slice 720b: an ordinary close or a sign-out of a window that is still visible raises no Stopped. Windows only: on Android a replaced window's late Destroying would clear the new one's marker.
+#if WINDOWS || IOS
+        // Slice 720b: an ordinary close or a sign-out of a window that is still visible raises no Stopped. Slice 840 A, iOS too: an app swiped away in front gets applicationWillTerminate (MAUI's Window.Destroying) and no Stopped.
+        // Not Android: a replaced window's late Destroying would clear the new one's marker.
         window.Destroying += (_, _) => SetRunning(false);
+#endif
+#if WINDOWS
         CrashPlatform.HookSessionEnd(EndSession);
 #endif
         AppTrace.AttachTo(Microsoft.Maui.Controls.Application.Current); // Slice 243 item 5: page, lifecycle and Back lines for the rolling log
@@ -607,6 +610,12 @@ public static partial class CrashReporter
             return;
         }
 
+        if (EndedOnPurposeReason(deadLaunchStart) is { } purpose)
+        {
+            Note($"unclean exit not reported: the system says the app was ended on purpose ({purpose})"); // Slice 840 A: a force stop, a swipe in the list or an update is no crash
+            return;
+        }
+
         LaunchFacts? launch = LaunchFactsChoice.ForUncleanExit(previousLaunch, thisLaunch); // the previous launch's facts, never this launch's
         string? exit = LastExitDescription(deadLaunchStart);
         Note($"unclean exit: session {(launch?.Session is null ? "none" : "kept")}, last page {launch?.LastPage ?? "none"}, state {launch?.State ?? "none"}, in use {launch?.UseSeconds?.ToString() ?? "unknown"} s, memory warning {launch?.MemoryWarning?.ToString() ?? "unknown"}, system exit record {(exit is null ? "none" : "found")}");
@@ -662,6 +671,17 @@ public static partial class CrashReporter
     {
         Note("closing on purpose, run marker cleared");
         SetRunning(false); // last, directly before Quit: it flushes the log (so the Note above is written) and a marker cleared earlier would hide a crash in a Quit that did not end the process
+    }
+
+    // Slice 840 A: Android only (the system's own exit record); iOS and Windows have none, so nothing is dropped there.
+    private static string? EndedOnPurposeReason(DateTimeOffset? since)
+    {
+#if ANDROID
+        return AndroidCrashHooks.EndedOnPurposeReason(since);
+#else
+        _ = since;
+        return null;
+#endif
     }
 
     private static string? LastExitDescription(DateTimeOffset? since)
