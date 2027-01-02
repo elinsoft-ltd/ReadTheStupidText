@@ -134,6 +134,41 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [ ] **A4.** `NSFaceIDUsageDescription` in `Info.plist` and in every `InfoPlist.strings` (all 22 languages), worded from the boards ("Unlock Dino").
 - [ ] **A5.** A Debug hook that drives the service with a fake answer (matched, not matched, cancelled, none saved, changed, no phone code), for the scripted flows of the later parts. Nothing a user can reach changes in this part.
 
+#### A1 probe results (2027-01-02; throwaway apps, nothing of Dino)
+
+**Android** (API 28, 29 and 36 emulators; the S21 on API 35 with no screen code, read only; `androidx.biometric` 1.1.0.33):
+
+- `canAuthenticate(BIOMETRIC_WEAK)`: no code 12 (28), 11 (29, S21); code with no finger -1 (28), 11 (29); code and finger -1 (28), 0 (29). So on 28 it never says whether a finger is saved.
+- Prompt with `DEVICE_CREDENTIAL` alone throws on 28 and 29; on 36 it shows the PIN view and answers (success, Back = error 10).
+- `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` on 29: after "USE PIN", or 5 wrong fingers, the prompt sends error 5 and the right PIN then gives **no answer at all**. It cannot be used there.
+- `createConfirmDeviceCredentialIntent` on 28 and 29 answered in every case run (-1 right PIN or finger, 0 Back), and is null with no code. With a finger saved it shows a fingerprint box first, and accepts any saved finger.
+- Fingerprint-only prompt: Cancel 13, Back 10, wrong finger = failed (stays open), error 7 after 4-5; no `OnStop`.
+- The PIN screens on 28 and 29 fire `OnStop` (MAUI `Window.Stopped`, which locks the app): the visit guard is required. The prompt on 36 fires none.
+- A key with `setInvalidatedByBiometricEnrollment` was **not** invalidated by adding a second finger on the 28 and 29 emulators; it was by removing all fingers or the screen code. Creating it with no finger throws. Whether adding is detected needs a real phone.
+- Not observable: a face on 29; a phone with no fingerprint reader; permanent lockout.
+
+**iPhone** (iOS 27.2 simulator):
+
+- Nothing enrolled: -7, `biometryType` Face ID. Match passes. A non-match gives no answer: the box offers "Try Face ID Again" and Cancel (-2). `invalidate()` -9; a box left alone -1003 after about 5 minutes; -1000 was seen once right after enrolling.
+- The Face ID box raises `willResignActive` only, never `didEnterBackground`.
+- `evaluatedPolicyDomainState` and `domainState.biometry.stateHash` hold the same value, and do not change on re-enrolment in the simulator.
+- `notifyutil` enrols, matches and fails a face from a script.
+- Not observable there: lockout, the passcode sheet, "no passcode set" (-5), a changed face.
+
+**Windows** (test VM, plain desktop app, not the packaged one):
+
+- No Hello set up: `DeviceNotPresent`, and asking returns it at once with no box. With a PIN: `Available`; right PIN `Verified`, Esc `Canceled`, a wrong PIN stays in the box.
+- The box only deactivates the app window (never minimized or hidden). After it closed, the window did not get the focus back within 4 seconds.
+
+**Design from the probe (decided by this session, not the owner's words):**
+
+- Phone's own code on Android: API 28 and 29 the confirm-credential screen; API 30 and newer the prompt with `DEVICE_CREDENTIAL` alone. "No phone code" is `!KeyguardManager.IsDeviceSecure`.
+- Face or finger on Android: prompt with `BIOMETRIC_WEAK` and a Cancel button. Saved: `FingerprintManager.HasEnrolledFingerprints` on 28, `canAuthenticate(BIOMETRIC_WEAK) == 0` from 29. Changed: the keystore key above (no key possible = no check).
+- iPhone: face with `deviceOwnerAuthenticationWithBiometrics` and no fallback button. The phone's code with `EvaluateAccessControl` and a `DevicePasscode` access control, so a newly added face cannot stand in for the code. Changed: `domainState.biometry.stateHash` from iOS 18, else `evaluatedPolicyDomainState`.
+- Windows: Hello `Available` means saved and "has a code"; both asks are the same Hello box; bring the app window back to the front after it.
+- Every box runs in `ExternalActivityGuard.RunSheetAsync` (the visit guard).
+- **What cannot work on Android 9 and 10:** the phone's code screen also accepts a saved finger, so "ask for the code only" does not exist there: a finger added later can pass it.
+
 **B. The Dino passcode: stored safely, made and typed**
 **Touches, part B:** `src/Dino/DinoReader.Core/Passcode.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/PasscodeTries.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeStore.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Lock/PasscodePad.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/PasscodeTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeTriesTests.cs` (new), `tests/Dino/DinoReader.Tests/PasscodeNotLeakedTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** none
