@@ -436,6 +436,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [ ] **F4.** `lock_method_set` (`where` = setup) and `intro_step` `lock`, each with its test.
 
 **G. People who already have the app: the page after the first unlock**
+*In progress 2027-01-02: branch `feat/s826g`, stacked on `feat/s826e` (PR #3107); merges after parts D and E.*
 **Touches, part G:** `src/Dino/DinoReader.App/Lock/LockWaysUpdatePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/LockWays*.resx` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.SeedOldInstall.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/LockWaysUpdateTests.cs` (new), `.claude/test-map.json` (generated)
 **Waits for:** E (shows its control), C (takes the first place in its queue)
 
