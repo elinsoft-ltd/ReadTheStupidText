@@ -93,6 +93,9 @@
   // GitHub Releases. The bucket must exist before the deploy that
   // adds this binding: see docs/DEPLOYING.md.
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "readthestupidtext-downloads" }],
+  // Slice 839: the free Images transformations cut `cover?sq=1` square for Sonos (worker/sonos-art.ts). Over the free 5,000 a month
+  // it answers an error and the Worker serves the uncut cover; nothing is charged. Keep the same binding in wrangler.workers-dev.jsonc.
+  "images": { "binding": "IMAGES" },
   // Slice 287: the dashboard's daily rollup table (worker/schema/stats.sql), created 2026-11-08.
   "d1_databases": [{ "binding": "STATS", "database_name": "dino-stats", "database_id": "e7fe3a48-af07-4331-ab1c-15882b802599" }],
   // Slice 458: the 7-day notification-id dedup (worker/store-notifications/dedup.ts); keep the same id in wrangler.workers-dev.jsonc.
