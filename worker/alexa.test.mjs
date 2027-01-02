@@ -1703,12 +1703,13 @@ test("slice 415: the entitlement check asks Amazon's API with the request's toke
   const envelope = { context: { System: { apiEndpoint: "https://api.amazonalexa.com", apiAccessToken: "tok" } }, request: { locale: "en-GB" } };
   let seen;
   const answerWith = (body, ok = true) => async (url, init) => ((seen = { url, headers: init.headers }), { ok, json: async () => body });
-  const products = { inSkillProducts: [{ productId: "p0", referenceName: "other", entitled: "ENTITLED" }, { productId: "p-year", referenceName: "dino_subscription_yearly", entitled: "NOT_ENTITLED", purchasable: "PURCHASABLE" }, { productId: PRODUCT, referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED", purchasable: "PURCHASABLE" }] };
+  const products = { inSkillProducts: [{ productId: "p0", referenceName: "other", entitled: "ENTITLED" }, { productId: PRODUCT, referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED", purchasable: "PURCHASABLE" }] };
   assert.deepEqual(await fetchEntitlement(envelope, answerWith(products)), { entitled: false, offerProductId: PRODUCT });
   assert.equal(seen.url, "https://api.amazonalexa.com/v1/users/~current/skills/~current/inSkillProducts");
   assert.equal(seen.headers.Authorization, "bearer tok");
   assert.equal(seen.headers["Accept-Language"], "en-GB");
-  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED" }, { referenceName: "dino_subscription_yearly", entitled: "ENTITLED" }] }), { entitled: true, offerProductId: null }, "the yearly plan opens the books too");
+  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED" }, { referenceName: "dino_subscription_yearly", entitled: "ENTITLED" }] }), { entitled: false, offerProductId: null }, "Alexa sells no yearly plan (Slice 839 B): a product with that name opens nothing");
+  assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "ENTITLED" }] }), { entitled: true, offerProductId: null }, "the monthly plan opens the books");
   assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "dino_subscription_monthly", entitled: "NOT_ENTITLED", purchasable: "NOT_PURCHASABLE", productId: PRODUCT }] }), { entitled: false, offerProductId: null });
   assert.deepEqual(entitlementOf({ inSkillProducts: [{ referenceName: "other", entitled: "ENTITLED" }] }), { entitled: false, offerProductId: null }, "another product is not the subscription");
   assert.deepEqual(await fetchEntitlement(envelope, answerWith(products, false)), { entitled: false, offerProductId: null });
