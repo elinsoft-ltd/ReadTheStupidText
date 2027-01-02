@@ -135,6 +135,17 @@ internal static class DesktopTips
 		ToolTipProperties.SetText(element, key is { } shortcut ? string.Format(AppResources.Culture, WithKey, text, KeyName(shortcut)) : text);
 	}
 
+	/// <summary>Takes the tooltip of <paramref name="element"/> away (Slice 838 part D): a null text, which MAUI's Windows handler turns into no tooltip at all, never an empty box.</summary>
+	public static void Clear(BindableObject element)
+	{
+		if (!IsWindows)
+		{
+			return;
+		}
+
+		ToolTipProperties.SetText(element, null);
+	}
+
 	// Mock Batch 46 frame 159: an icon button darkens one step under the pointer (#ECE7FF to #DCD5FF; from no fill it takes the first step).
 	private static readonly Color HoverFromNothing = Color.FromArgb("#ECE7FF");
 	private const float LightFillLuminosity = 0.5f;

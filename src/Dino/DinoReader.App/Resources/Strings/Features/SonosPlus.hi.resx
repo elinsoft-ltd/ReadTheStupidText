@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>दोबारा जुड़ने का समय हो गया है। Sonos यह हर 3 महीने में कहता है।</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonos जोड़ने के लिए यह लिंक अपने फ़ोन पर खोलें। Windows पर Dino यह नहीं कर सकता।</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino Sonos ऐप नहीं खोल सका। Sonos खोलें और फिर कोशिश करें।</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>केवल तभी कनेक्ट करें जब आपने यह अभी खुद अपने Sonos ऐप में माँगा हो।</value></data>
 </root>

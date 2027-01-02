@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>On aika yhdistää uudelleen. Sonos pyytää tätä 3 kuukauden välein.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Yhdistä Sonos avaamalla tämä linkki puhelimessasi. Windowsin Dino ei voi tehdä sitä.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino ei voinut avata Sonos-sovellusta. Avaa Sonos ja yritä uudelleen.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Yhdistä vain, jos pyysit tätä itse juuri nyt omassa Sonos-sovelluksessasi.</value></data>
 </root>

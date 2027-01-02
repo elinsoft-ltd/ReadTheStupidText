@@ -18,4 +18,5 @@ public static partial class AppResources
 	public static string SonosPlus_ReconnectDue => GetFrom(SonosPlusSet);
 	public static string SonosPlus_PhoneOnly => GetFrom(SonosPlusSet);
 	public static string SonosPlus_NotOpened => GetFrom(SonosPlusSet);
+	public static string SonosPlus_OwnSonos => GetFrom(SonosPlusSet);
 }

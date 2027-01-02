@@ -546,7 +546,11 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 			// Slice 313: any other failure (storage, an unexpected fault) is retryable: the staged entry stays and the swap is tried again at the next apply; the old pack stays in use meanwhile.
 			// Never the stored book is touched, and nothing is counted toward a give-up.
 			Debug.WriteLine($"{LogTag} {entry.Id}: swap failed, entry kept for the next apply: {ex}");
-			ReportApply(entry, BookUpdateResult.Failed);
+			if (ReportedFailures.ClaimFirst(entry.Path)) // Slice 838 part E: counted once per staged book and version, across app starts
+			{
+				ReportApply(entry, BookUpdateResult.Failed);
+			}
+
 			DinoFallbacks.Report(FallbackArea.Store, FallbackReason.UpdateCheckFailed);
 		}
 	}
@@ -631,6 +635,7 @@ public sealed class StagedBookUpdates(IStoryLibrary library, StarterStories star
 
 			File.Delete(entry.Path);
 			StagedReaders.Delete(entry.Path);
+			ReportedFailures.Delete(entry.Path); // before the empty-folder check: a fresh download of this version counts a failure again
 			string folder = System.IO.Path.GetDirectoryName(entry.Path)!;
 			if (!Directory.EnumerateFileSystemEntries(folder).Any())
 			{

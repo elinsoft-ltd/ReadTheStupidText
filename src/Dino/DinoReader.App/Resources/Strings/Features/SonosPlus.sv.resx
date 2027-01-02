@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Det är dags att ansluta igen. Sonos ber om det var 3:e månad.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Öppna den här länken i din telefon för att ansluta Sonos. Dino för Windows kan inte göra det.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino kunde inte öppna Sonos-appen. Öppna Sonos och försök igen.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Anslut bara om du själv bad om detta alldeles nyss, i din egen Sonos-app.</value></data>
 </root>

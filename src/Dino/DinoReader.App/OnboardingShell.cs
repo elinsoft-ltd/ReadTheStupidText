@@ -40,6 +40,7 @@ internal sealed partial class OnboardingShell : Grid
 	private readonly Grid _footHost = new();
 	private readonly VerticalStackLayout? _headStack; // the step bar over the left view
 	private readonly bool _centred;
+	private bool _measureAsked; // a dispatched InvalidateMeasure is waiting (Slice 838 part C)
 
 	/// <summary>Height of a bar the page floats over the top of the right pane when split (the intro bar, frame OW6); added to the right pane's top padding.</summary>
 	public double RightTopInset { get; set; }
@@ -139,6 +140,29 @@ internal sealed partial class OnboardingShell : Grid
 	/// <paramref name="fits"/> stands the tablet's column in the middle; else it fills the height and the list scrolls.
 	/// </summary>
 	public void PlaceLanguages(OnboardingShape shape, bool fits)
+	{
+		PlaceLanguagesNow(shape, fits);
+		AskForMeasureAfterPass();
+	}
+
+	// Slice 838 part C: the columns and rows above are set while a layout pass may be running (OnSizeAllocated), and nothing else asks for a new measure: the old rows then show with the new cells for a moment. One dispatched request, never synchronous; a later pass that
+	// changes nothing places nothing, so it cannot ask again.
+	private void AskForMeasureAfterPass()
+	{
+		if (_measureAsked || Dispatcher is not { } dispatcher)
+		{
+			return;
+		}
+
+		_measureAsked = true;
+		dispatcher.Dispatch(() =>
+		{
+			_measureAsked = false;
+			InvalidateMeasure();
+		});
+	}
+
+	private void PlaceLanguagesNow(OnboardingShape shape, bool fits)
 	{
 		Place(shape);
 		if (shape.Split || shape.Paired)

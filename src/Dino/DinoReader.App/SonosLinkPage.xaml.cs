@@ -74,7 +74,7 @@ public partial class SonosLinkPage : ContentPage
 	private void DirectTexts()
 	{
 		FlowDirection direction = UiFlow.ForAppLanguage;
-		foreach (Label label in new[] { OpenedLabel, TitleLabel, BodyLabel, LanguageLabel, NoteLabel, PlanLabel, ReconnectLabel, OfferLabel, ErrorLabel })
+		foreach (Label label in new[] { OpenedLabel, TitleLabel, BodyLabel, LanguageLabel, NoteLabel, PlanLabel, ReconnectLabel, OfferLabel, OwnSonosLabel, ErrorLabel })
 		{
 			label.FlowDirection = direction;
 			if (label.Text is { } own)
@@ -96,6 +96,7 @@ public partial class SonosLinkPage : ContentPage
 	private void ShowPhoneOnly()
 	{
 		ConnectButton.IsVisible = false;
+		OwnSonosLabel.IsVisible = false; // Slice 838 part F: the sentence above Connect goes with it
 		ShowError(AppResources.SonosPlus_PhoneOnly, "windows: connect from the phone");
 	}
 #endif

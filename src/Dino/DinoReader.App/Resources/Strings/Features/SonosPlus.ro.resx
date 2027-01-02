@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Este timpul să te conectezi din nou. Sonos cere asta la fiecare 3 luni.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Ca să conectezi Sonos, deschide acest link pe telefon. Dino pentru Windows nu poate face asta.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino nu a putut deschide aplicația Sonos. Deschide Sonos și încearcă din nou.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Conectează doar dacă ai cerut tu asta, chiar acum, în propria ta aplicație Sonos.</value></data>
 </root>

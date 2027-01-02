@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>该重新连接了。Sonos 每 3 个月要求一次。</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>要连接 Sonos，请在手机上打开这个链接。Windows 版 Dino 无法连接。</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino 没能打开 Sonos 应用。请打开 Sonos 后再试一次。</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>只有在你刚刚自己在自己的 Sonos 应用中提出请求时，才进行连接。</value></data>
 </root>

@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Yeniden bağlanma zamanı geldi. Sonos bunu her 3 ayda bir ister.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonos'u bağlamak için bu bağlantıyı telefonunuzda açın. Windows'taki Dino bunu yapamaz.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino, Sonos uygulamasını açamadı. Sonos'u açıp yeniden deneyin.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Yalnızca bunu az önce kendi Sonos uygulamanda sen istediysen bağla.</value></data>
 </root>

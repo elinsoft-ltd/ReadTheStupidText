@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Час підключитися заново. Sonos просить про це кожні 3 місяці.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Щоб підключити Sonos, відкрий це посилання на телефоні. Dino для Windows цього не вміє.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino не зміг відкрити застосунок Sonos. Відкрий Sonos і спробуй ще раз.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Підключайте, лише якщо ви самі щойно запросили це у власному застосунку Sonos.</value></data>
 </root>

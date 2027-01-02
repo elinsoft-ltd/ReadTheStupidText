@@ -582,6 +582,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		_endChosen = false; // a new opening of the sheet takes one choice again
 		_previewSwitch.Interrupt(); // a language switch still fetching is dropped: the sheet wins
 		sheet.Open();
+		Transport.SetTipsHidden(true); // Slice 838 part D: no button tooltip over the pop-up (Windows)
 		_usage.RecordShelfBook(UsageEventName.PreviewFinished, preview.Item.Id, preview.Item.Language, string.Empty); // Slice 648 E5b: the end sheet opening is the preview's end
 		PreviewStore.Mark($"end sheet opened ({why})");
 	}
@@ -591,6 +592,7 @@ public partial class ReadingPage : IPictureUnderStatusBar
 		if (_endSheet is { IsOpen: true } sheet)
 		{
 			sheet.Close();
+			Transport.SetTipsHidden(false);
 			PreviewStore.Mark("end sheet closed, the preview stays on its last page");
 		}
 	}

@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>وقت آن است که دوباره وصل شوید. Sonos این را هر ۳ ماه می‌خواهد.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>برای وصل کردن Sonos این پیوند را روی گوشی‌تان باز کنید. داینو در ویندوز نمی‌تواند این کار را بکند.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>داینو نتوانست برنامه Sonos را باز کند. Sonos را باز کنید و دوباره تلاش کنید.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>فقط اگر خودتان همین الان در برنامه‌ی Sonos خودتان این را خواسته‌اید وصل کنید.</value></data>
 </root>

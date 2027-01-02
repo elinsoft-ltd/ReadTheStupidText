@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Czas połączyć się ponownie. Sonos prosi o to co 3 miesiące.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Aby połączyć Sonos, otwórz ten link na telefonie. Dino w Windows tego nie potrafi.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino nie mogło otworzyć aplikacji Sonos. Otwórz Sonos i spróbuj jeszcze raz.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Połącz tylko wtedy, gdy ta prośba pochodzi od Ciebie, sprzed chwili, z Twojej własnej aplikacji Sonos.</value></data>
 </root>

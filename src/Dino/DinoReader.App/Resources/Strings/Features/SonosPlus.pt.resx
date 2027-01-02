@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>É hora de ligar de novo. O Sonos pede isto a cada 3 meses.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Para ligar o Sonos, abra este link no seu telemóvel. O Dino no Windows não consegue fazê-lo.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>O Dino não conseguiu abrir a aplicação Sonos. Abra o Sonos e tente de novo.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Só conecte se você mesmo pediu isso agora, no seu próprio app da Sonos.</value></data>
 </root>
