@@ -628,6 +628,25 @@ public sealed class BookListTests : IDisposable
         Assert.Equal([IdOf(1)], (await NewList().GetAsync()).Select(i => i.Id));
     }
 
+    [Fact]
+    public async Task The_list_knows_which_languages_it_was_read_for_after_a_read_after_a_restart_and_for_a_fixture()
+    {
+        BookList list = NewList();
+        Assert.True(list.ReadFor("de")); // nothing known: counts as read, as before
+        BookListWrite write = new([BookItemMap.ToRow(Plain(1), 0)], [], new BookListState(T0, ["en", "fa"]), ReplaceAll: true);
+        await list.ApplyAsync(write);
+        Assert.True(list.ReadFor("en"));
+        Assert.False(list.ReadFor("de"));
+
+        BookList restarted = NewList();
+        await restarted.GetAsync();
+        Assert.True(restarted.ReadFor("fa"));
+        Assert.False(restarted.ReadFor("de"));
+
+        restarted.Hold([Plain(50)]);
+        Assert.True(restarted.ReadFor("de")); // the Debug test store's list counts as read for every language
+    }
+
     private const string OldFile = """
         {"stories":[
         {"id":"c0000000000000000000000000000003","title":"C","language":"en","schemaVersion":1,"version":1,"downloadUrl":"https://x/c","tags":["Popular"]},

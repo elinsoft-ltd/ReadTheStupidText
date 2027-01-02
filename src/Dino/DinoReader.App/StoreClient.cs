@@ -93,6 +93,9 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		return _books.Find(bookId);
 	}
 
+	/// <summary>Slice 832 B2: the list in memory was read for this language (it holds that language's sound when the store has any); false after a language change until the list is read again. Never waits.</summary>
+	public bool ListReadFor(string languageKey) => _books.ReadFor(languageKey);
+
 	/// <summary>Slice 801: asking for a book's entry does not wait for the list's load (it is in memory, or its load failed); the shelf draws closed covers only then (Slice 775 C1d keeps that load out of the first draw).</summary>
 	public bool ListReadyNow => _liveListingRead || _books.IsSettled;
 

@@ -755,7 +755,7 @@ jobs:
           fi
           touch "$RUNNER_TEMP/flow-start"
           # Maestro may also write takeScreenshot files into the working directory: drop stale copies once, before the first flow (never per flow: that would delete an earlier flow's shots); the keep step looks in both.
-          rm -f "$PWD"/ios-back-cover-en.png "$PWD"/ios-back-cover-fa.png "$PWD"/ios-back-cover-ja.png
+          rm -f "$PWD"/ios-back-cover-en.png "$PWD"/ios-back-cover-fa.png "$PWD"/ios-back-cover-ja.png "$PWD"/ios-back-cover-en-again.png
           # Slice 561 item 2: every flow of the list (flows.txt, checked above) runs on this one build and simulator; a failed flow does not stop the next one. Each flow ends with a FLOW PASS or FLOW FAIL line.
           rc=0
           FLOW_TIMEOUT_S=900
@@ -935,7 +935,7 @@ jobs:
             cp "$png" "$dest" && shots+=("$dest")
           done < <(find "$RUNNER_TEMP/flow-shots" -name '*.png' 2>/dev/null | sort)
           # Maestro may write takeScreenshot files into the working directory instead of --test-output-dir: look there for the named ones too, unless a flow folder already holds that name.
-          for name in ios-back-cover-en ios-back-cover-fa ios-back-cover-ja; do
+          for name in ios-back-cover-en ios-back-cover-fa ios-back-cover-ja ios-back-cover-en-again; do
             [ -f "$PWD/$name.png" ] || continue
             [ -n "$(find "$RUNNER_TEMP/flow-shots" -name "$name.png" 2>/dev/null | head -n 1)" ] && continue
             cp "$PWD/$name.png" "$stage/workdir--$name.png" && shots+=("$stage/workdir--$name.png")
@@ -1020,7 +1020,7 @@ jobs:
 
       # Slice 801: what the closed-book, reading-sound and silent-piece-beat flows did, in order. The unified log keeps only its last lines, so a flow early in the run is not in it. Job log only; runs after a failed flow too and never fails the run.
       - name: Closed book log lines
-        if: ${{ always() && steps.flow.outcome != 'skipped' && (contains(env.FLOW, 'closed-book') || contains(env.FLOW, 'reading-sound') || contains(env.FLOW, 'silent-piece-beat')) }}
+        if: ${{ always() && steps.flow.outcome != 'skipped' && (contains(env.FLOW, 'closed-book') || contains(env.FLOW, 'reading-sound') || contains(env.FLOW, 'silent-piece-beat') || contains(env.FLOW, 'back-cover')) }}
         timeout-minutes: 5
         run: |
           set -uo pipefail
@@ -1035,7 +1035,7 @@ jobs:
             exit 0
           fi
           echo "== closed-book and reading-sound lines of $HOOKS (last 600)"
-          grep -E 'HOOK|\[CoverRetry\]|\[ShelfArriving\]|\[BookSheet\]|\[Tap\]|pack repair|shelf audio|\[AudioPack\]|\[Usage\] fallback' "$HOOKS" | tail -n 600 || echo "(none)"
+          grep -E 'HOOK|BACKCOVER|\[CoverRetry\]|\[ShelfArriving\]|\[BookSheet\]|\[Tap\]|pack repair|shelf audio|\[AudioPack\]|\[Usage\] fallback' "$HOOKS" | tail -n 600 || echo "(none)"
 
       # Slice 756 part B: what ios-install-source.yaml showed, from the app's own Debug lines: the token (never its text), the read, install_source and the counts' installCampaign. Job log only; never fails the run.
       - name: Install source lines

@@ -36,6 +36,7 @@ public sealed class BookList
     private readonly object _gate = new();
     private readonly SemaphoreSlim _writes = new(1, 1);
     private volatile Snapshot? _current;
+    private volatile IReadOnlyList<string>? _readLanguages; // the languages the list in view was asked for; null when not known
     private Task<Snapshot>? _loading;
 
     /// <param name="database">The database; never opened on the caller's thread.</param>
@@ -73,6 +74,12 @@ public sealed class BookList
 
     /// <summary>The book's entry, or null.</summary>
     public StoreItem? Find(string id) => ById.GetValueOrDefault(id);
+
+    /// <summary>
+    /// Slice 832 B2: whether the list in view was read for this language (the server gives a book's sound only for the languages asked for). Unknown (an old file, a list of /api/stories, the Debug test store's fixture)
+    /// counts as read, as before. Never touches the database: the languages are kept in memory when the list loads and after each read.
+    /// </summary>
+    public bool ReadFor(string languageKey) => _readLanguages is not { } languages || languages.Contains(languageKey, StringComparer.Ordinal);
 
     /// <summary>Starts the load in the background when nothing is loaded or loading yet; never waits.</summary>
     public void Start() => _ = Begin();
@@ -122,7 +129,11 @@ public sealed class BookList
     }
 
     /// <summary>The Debug test store's fixture list: shown, never written to the database (the family's rows are never a fixture's).</summary>
-    public void Hold(IReadOnlyList<StoreItem> items) => _current = Of(items, SourceKind.Held);
+    public void Hold(IReadOnlyList<StoreItem> items)
+    {
+        _readLanguages = null; // a fixture counts as read for every language
+        _current = Of(items, SourceKind.Held);
+    }
 
     /// <summary>
     /// Puts what a list read from the server changes in the database in one transaction and replaces the view with what the database then holds. An empty list or one over the cap
@@ -138,6 +149,7 @@ public sealed class BookList
         }
 
         ListChange change = await InTurnAsync(Dedupe(items)).ConfigureAwait(false);
+        _readLanguages = null; // the list of /api/stories holds every language's sound
         if (!change.IsEmpty)
         {
             Changed?.Invoke(change);
@@ -176,7 +188,9 @@ public sealed class BookList
     {
         try
         {
-            return (WriteRead(write), true);
+            ListChange written = WriteRead(write);
+            _readLanguages = LanguagesOfWrite(write);
+            return (written, true);
         }
         catch (Exception ex) when (write.ReplaceAll)
         {
@@ -184,11 +198,16 @@ public sealed class BookList
             _hooks.DatabaseFailed(ex);
             IReadOnlyList<StoreItem> before = (_current ?? Empty).Items;
             IReadOnlyList<StoreItem> items = BookListPlan.WithMarks([.. write.Books.Select(BookItemMap.ToItem)], write.Marks ?? []);
+            _readLanguages = LanguagesOfWrite(write);
             _current = Of(items, SourceKind.Held);
             _hooks.Log($"[StoreList] source=live held books={items.Count}");
             return (BookItemMap.DiffItems(before, items), false);
         }
     }
+
+    // A read of the books API carries the languages it asked for; a write with no state (or the moved old file's) keeps what was known.
+    private IReadOnlyList<string>? LanguagesOfWrite(BookListWrite write) =>
+        write.State is { } state && state.AsOf != DateTimeOffset.UnixEpoch ? BookListPlan.LanguagesOf(state) : _readLanguages;
 
     // The marks of the copies the phone holds (part D4) are part of the write's one transaction, so no screen or updater ever sees a book with a date and no mark.
     private ListChange WriteRead(BookListWrite write)
@@ -245,7 +264,8 @@ public sealed class BookList
             long readMs = clock.ElapsedMilliseconds - openMs;
             _hooks.Log($"[BookDatabase] first open ms={openMs} first read ms={readMs} books={rows.Count}");
             _hooks.Log($"[StoreList] source={(moved ? "moved file" : "database")} books={rows.Count}");
-            return Keep(FromRows(rows));
+            BookListState? state = _database.ReadState();
+            return Keep(FromRows(rows), state is { } s && s.AsOf != DateTimeOffset.UnixEpoch ? BookListPlan.LanguagesOf(s) : null);
         }
         catch (Exception ex)
         {
@@ -271,12 +291,17 @@ public sealed class BookList
         }
     }
 
-    private Snapshot Keep(Snapshot read)
+    private Snapshot Keep(Snapshot read, IReadOnlyList<string>? readLanguages = null)
     {
         lock (_gate)
         {
-            _current ??= read; // a list the server gave (or a fixture) while this read ran is newer than what this read saw
-            return _current;
+            if (_current is null)
+            {
+                _readLanguages = readLanguages;
+                _current = read;
+            }
+
+            return _current; // a list the server gave (or a fixture) while this read ran is newer than what this read saw
         }
     }
 

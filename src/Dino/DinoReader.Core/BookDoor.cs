@@ -44,8 +44,9 @@ public readonly record struct BookDoorAnswer(BookDoorReason? Reason)
 /// <param name="PackRejected">The pack was fetched and did not fit the text on the phone.</param>
 /// <param name="PackFailed">The last try to fetch the pack failed.</param>
 /// <param name="Online">The phone has a network.</param>
+/// <param name="ListRead">The known list was read for <paramref name="Language"/> (it then holds that language's sound when the store has any); false right after a language change, until the list is read again (Slice 832 B2).</param>
 public readonly record struct BookDoorLook(
-    bool IsStoreBook, bool WhollyFamilyRecorded, bool SoundOnPhone, bool ListKnown, StoreItem? Listed, string Language, bool PackRejected, bool PackFailed, bool Online);
+    bool IsStoreBook, bool WhollyFamilyRecorded, bool SoundOnPhone, bool ListKnown, StoreItem? Listed, string Language, bool PackRejected, bool PackFailed, bool Online, bool ListRead = true);
 
 /// <summary>
 /// Slice 801: the one rule that says whether a book may be opened in a reading language (Slice 596: "a book is ready when its pictures and its main-language sound are in"). Every way into a read asks it, so no path
@@ -77,17 +78,18 @@ public static class BookDoor
     /// Whether a book reads in its own language as it always did, with no pack: a list is known and holds no sound in that language for it, so nothing can come (the own language is a pack too, Slice 720 D2).
     /// With no list known at all nobody can say so: the book stays closed as offline, its own language included.
     /// </summary>
-    public static bool OwnLanguageReads(string? bookLanguage, string language, StoreItem? listed, bool listKnown)
+    public static bool OwnLanguageReads(string? bookLanguage, string language, StoreItem? listed, bool listKnown, bool listRead = true)
     {
         string key = BundledTranslations.Key(language);
-        return listKnown && bookLanguage is not null && BundledTranslations.Key(bookLanguage) == key && listed?.ListedAudioIn(key) is null;
+        return listKnown && listRead && bookLanguage is not null && BundledTranslations.Key(bookLanguage) == key && listed?.ListedAudioIn(key) is null;
     }
 
     private static BookDoorAnswer ClosedFor(BookDoorLook look, StoreItem item)
     {
         if (item.ListedAudioIn(look.Language) is null)
         {
-            return BookDoorAnswer.Closed(BookDoorReason.NotListed);
+            // a list never read for this language says nothing about its sound: it is asked for again (online) or cannot be (offline)
+            return look.ListRead ? BookDoorAnswer.Closed(BookDoorReason.NotListed) : BookDoorAnswer.Closed(look.Online ? BookDoorReason.Coming : BookDoorReason.Offline);
         }
 
         if (item.AudioIn(look.Language) is null)
