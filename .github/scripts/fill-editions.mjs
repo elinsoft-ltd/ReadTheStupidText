@@ -61,12 +61,13 @@ function withOlder(base, story, allowed, older) {
     const id = String(story.id).toLowerCase();
     const held = older.held[id];
     const stem = older.stems[id];
+    const haveEditions = held !== undefined && held.editions.length > 0;
     const unreadable = unreadableCopies(story.id, base.edition, allowed);
-    if (unreadable.length === 0) return { ...base, older: [], unreadable };
+    if (unreadable.length === 0) return { ...base, haveEditions, older: [], unreadable };
     const why = held === undefined ? 'the bucket listing has no folder for this book' : stem === undefined ? 'the content repo has no book with this id' : null;
-    if (why !== null) return { ...base, older: [], unreadable: unreadable.map((gap) => ({ ...gap, why })) };
+    if (why !== null) return { ...base, haveEditions, older: [], unreadable: unreadable.map((gap) => ({ ...gap, why })) };
     const plan = planOlderEditions({ id: story.id, live: base.edition, liveId: editionStamp(older.now), paid: story.access === 'paid', states: older.states(stem), held, allowed, now: older.now });
-    return { ...base, haveEditions: held.editions.length > 0, older: plan.write, unreadable: plan.left };
+    return { ...base, haveEditions, older: plan.write, unreadable: plan.left };
 }
 
 /** Pure: the report lines. */
@@ -89,9 +90,9 @@ export function applyFill(plan, { apply, put, now = () => new Date().toISOString
         put(upload);
         return upload.key;
     };
-    // the older editions first, each named by its own (older) id; then today's, named by `now`
-    const olders = plan.flatMap(({ id, older }) => older.map((one) => send(id, one.edition, isoOfStamp(one.id))));
-    return [...olders, ...plan.filter(({ haveEditions }) => !haveEditions).map(({ id, edition }) => send(id, edition, now()))];
+    // today's edition first (a failure between the two never leaves a book with older editions and no live one, which a rerun would skip for good), then the older ones, each named by its own older id
+    const todays = plan.filter(({ haveEditions }) => !haveEditions).map(({ id, edition }) => send(id, edition, now()));
+    return [...todays, ...plan.flatMap(({ id, older }) => older.map((one) => send(id, one.edition, isoOfStamp(one.id))))];
 }
 
 function putToBucket(upload) {

@@ -197,6 +197,28 @@ test('review 1 #1: a rerun after the fill writes nothing, and --apply without a 
   assert.deepEqual(puts, []);
   const lines = reportLines(plan, false);
   assert.match(lines[0], /^skip a+: the folder already holds edition files/);
+  const readable = { ...LIVE_ITEM, audio: { en: newPack(3, 4, [1, 2, 3]) } };
+  const sources = (stems) => ({ now: NOW, held: { [ID]: held }, stems, states: () => states });
+  for (const stems of [{ [ID]: 'moon' }, {}]) {
+    const [book] = planFill({ stories: [readable] }, ALLOWED, null, sources(stems));
+    assert.equal(book.haveEditions, true, 'a fully readable book, or one with no stem, is skipped too');
+    const sent = [];
+    const out = mkdtempSync(join(tmpdir(), 'older-editions-early-'));
+    try {
+      assert.deepEqual(applyFill([book], { apply: true, put: (upload) => sent.push(upload), now: () => NOW, folder: out }), []);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }
+  const fresh = planFill({ stories: [LIVE_ITEM] }, ALLOWED, null, { now: NOW, held: { [ID]: HELD(ALL_FILES) }, stems: { [ID]: 'moon' }, states: () => states });
+  const order = [];
+  const tmp = mkdtempSync(join(tmpdir(), 'older-editions-order-'));
+  try {
+    applyFill(fresh, { apply: true, put: (upload) => order.push(upload.name), now: () => NOW, folder: tmp });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  assert.deepEqual(order, ['edition-20270101T120000Z.json', 'edition-20261101T100000Z.json'], 'today\'s edition goes first');
   const dir = mkdtempSync(join(tmpdir(), 'older-editions-apply-'));
   try {
     writeFileSync(join(dir, 'list.json'), JSON.stringify({ stories: [LIVE_ITEM] }));
