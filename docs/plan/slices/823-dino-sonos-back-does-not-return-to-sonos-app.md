@@ -1,7 +1,7 @@
 ### Slice 823 — Dino: Back on the Sonos link screen does not go back to the Sonos app
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
@@ -9,7 +9,7 @@
 
 **Analytics:** `screen` `sonos_link:result_cancelled` (new action beside `result_returned`): the person left the link screen and went back to the Sonos app without connecting. With a test that it fires, and its line in the event catalogue.
 
-**Touches:** `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/SonosResult.android.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines)
+**Touches:** `src/Dino/DinoReader.App/SonosLinkPage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Platforms/Android/SonosResult.android.cs` (under 20 lines), `src/Dino/DinoReader.Core/UiUsage.cs` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `tests/Dino/DinoReader.Tests/SonosLinkWiringTests.cs` (over 20 lines), `worker/events-ui.test.mjs` (under 20 lines), `docs/analytics/events.md` (under 20 lines)
 
 **Kind:** bug
 
