@@ -83,6 +83,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_packWaiter = new PackWaiter(LookForPack, stop => Task.Delay(PackLookEvery, stop), ShowPackWait, MayStartWaitingRead);
 		_playNotes = NewPlayNotes(usage);
 		WireCounts();
+		_coverCounts = WireCovers(); // Slice 814
 		WireMusic(); // Slice 484
 		_session.Failed += OnReadFailed;
 		_languageButton = new StoryLanguageButton(LanguageButtonHeight, OnLanguageTappedAsync) { IsVisible = false, AutomationId = "ReadingLanguage" };
@@ -186,11 +187,12 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		Modes.IsVisible = _storyHasPictures; // a book without pictures has only the text view
 		ApplyTheme();
 		ApplyPlaylistScreen(); // Slice 598 item 10: after the theme, which the lock row's colours read
-		_ = OpenWithLanguagesAsync();
 		if (_sentences.Count > 0)
 		{
-			_session.MoveTo(0);
+			_session.MoveTo(0); // before the story is shown: a move of the mark after it turns the front cover away (Slice 814)
 		}
+
+		_ = OpenWithLanguagesAsync();
 
 		_autoPlay = new AutoPlayRules(); // Slice 482: one auto-start per open, never per OnAppearing
 		StartPreviewWhenShown(); // Slice 648 E3: a free preview starts at page 1 by itself (nothing for a shelf book)
@@ -250,7 +252,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	// A read never starts before the book's reading language is settled: Play tapped at once would otherwise read in the app language while the button shows the pick.
 	private async Task StartReadAtAsync(int sentence)
 	{
-		_readRequests++; // Slice 780: the skip path (`_leftStepBack.Landed(..., _readRequests + 1)`) relies on this being the one and only increment before the first await; add none above this line
+		_readRequests++; // Slice 780: the jump path (`_leftStepBack.Landed(..., _readRequests + 1)`, Reading/ReadingPage.Covers.cs) relies on this being the one and only increment before the first await; add none above this line
 		_previewRestartsAtTop = false; // any start uses up the restart a free preview's "next" asked for
 		await _languageReady;
 		if (await WaitForPackAsync(sentence) is not { } start) // Slice 720 C1: a pack that is on its way is waited for, instead of a silent read
@@ -262,7 +264,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Reading] read starts story={DinoReader.Core.BookMatch.Slug(_story?.Title ?? string.Empty)}");
 #endif
-		await _session.StartAtAsync(start);
+		await _session.StartAtAsync(start, OpeningSaid);
 	}
 
 	// Slice 482: the auto-start waits for the language like a Play tap, then starts only if the page is still shown and nobody asked for a read meanwhile (a tap in that gap owns the start).
@@ -495,8 +497,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	/// <summary>The title on screen (the translated one when the book is shown translated); the Windows window title names the book with it.</summary>
 	internal string? BookTitle => TitleLabel.Text;
 
-	// Slice 235 part B (mock Batch 46 frame 160): the reading screen answers the Windows window's keyboard. The back cover is the silent last page, where Space reads the book again.
-	DinoScreen IDinoKeyTarget.Screen => DinoKeyMap.ReadingScreenOf(PreviewRailShown, OnBackCoverPage);
+	// Slice 235 part B (mock Batch 46 frame 160): the reading screen answers the Windows window's keyboard. On the back cover Space reads the book again, once its ending line is over (Slice 814).
+	DinoScreen IDinoKeyTarget.Screen => DinoKeyMap.ReadingScreenOf(PreviewRailShown, ReadAgainOffered);
 	bool IDinoKeyTarget.Handle(DinoKeyAction action, DinoKey key)
 	{
 		if (!_onStack || !_visible)
@@ -544,18 +546,18 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		}
 	}
 
-	// The back cover has no sentence, so Play would only start over by accident of the finished flag; the key says what it means: from the top, on the first page.
+	// The back cover has no sentence, so Play would only start over by accident of the finished flag; the key says what it means: from the top, on the front cover.
 	// Like the Play handler (async void, so an exception surfaces there too instead of dying in a dropped task); a read still running is stopped first, never run beside the new one.
 	private async void ReadAgainFromKey()
 	{
 		CancelIntroRead();
+		_coverCounts.ReadAgain(); // Slice 814
 		if (_session.State is SessionState.Loading or SessionState.Playing or SessionState.Paused)
 		{
 			_session.Stop(ReadStopReason.Restarted);
 		}
 
-		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(0)));
-		await StartReadAtAsync(0);
+		await StartFromTopAsync();
 	}
 
 	// Esc does what the Back button does, except that it first closes an open story-language list, as the phone's back button does.
@@ -596,7 +598,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		_hasBackCover = backCover is not null;
 		_content = content;
 		BookWords.SetContent(content, _theme);
-		Surface.Show(content with { Back = backCover }, SurfaceModeOf(_mode), _theme);
+		FrontCoverView? frontCover = FrontCoverOf(story);
+		Surface.Show(content with { Back = backCover, Front = frontCover }, SurfaceModeOf(_mode), _theme, TakeCovers(frontCover, backCover)); // Slice 814: a book opens on its front cover
 		_surfaceShown = true;
 		if (_session.CurrentSentence >= 0)
 		{
@@ -818,9 +821,19 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	private void OnSentenceChanged(object? sender, int sentence)
 	{
 		MarkSentence(sentence);
+		if (OpeningOverCover)
+		{
+			RenderChrome();
+			return; // Slice 814: the front cover stays until the story starts
+		}
+
 		FollowRecordedPages(sentence);
 		int page = Surface.PageOfSentence(sentence, DisplayedPosition);
-		if (page >= 0)
+		if (page < 0)
+		{
+			LeaveCoverBeforeLayout();
+		}
+		else
 		{
 			// While a layout is pending there is no page to follow; OnLaidOut catches up once it is adopted.
 			_follower.Read(page);
@@ -894,12 +907,14 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			FitOverlayTransport();
 		}
 
+		NotePlace(); // Slice 814
 		RenderPreviewChip(); // Slice 648 E3: the chip's page number follows the page shown
 	}
 
 	private void OnSessionStateChanged(object? sender, EventArgs e)
 	{
 		CountFinish();
+		TurnToBackCoverWhenFinished(); // Slice 814
 		LeaveWhenIntroReadEnds();
 		OpenPreviewEndWhenFinished(); // Slice 648 E4
 		RenderChrome();
@@ -930,8 +945,8 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	}
 
 #if DEBUG
-	/// <summary>Slice 433, the turn-page hook: turns one page the way a swipe does (the surface's own turn, so OnPageSwiped runs after it). Returns the 1-based page shown, or 0 at the first or last page.</summary>
-	internal int DebugTurnPage(bool next) => Surface.TurnPage(next) ? Surface.CurrentPage + 1 : 0;
+	/// <summary>Slice 433, the turn-page hook: turns one page the way a swipe does (the surface's own turn, so OnPageSwiped runs after it). Returns the 1-based page shown (0 is the front cover, Slice 814), or null when there is no page to turn to.</summary>
+	internal int? DebugTurnPage(bool next) => Surface.TurnPage(next) ? Surface.CurrentPage + 1 : null;
 #endif
 
 	// After a finished read a swipe also means "from here": Play then starts at the shown page.
@@ -942,6 +957,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 #endif
 		_session.ClearFinished();
 		_follower.Swiped(page);
+		NoteSwipe(); // Slice 814
 		FitOverlayTransport();
 		RenderChrome();
 	}
@@ -952,9 +968,9 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 	{
 		SessionState state = _session.State;
 		bool wandering = _follower.IsWandering && state != SessionState.Idle;
-		bool onBackCover = ((IDinoKeyTarget)this).Screen is DinoScreen.ReadingBackCover or DinoScreen.ReadingPreviewBackCover;
-		Transport.Apply(state, _theme, onBackCover);
-		Modes.IsVisible = _storyHasPictures && !onBackCover; // Slice 359 item 6: the back cover is one picture page in every view, so the view switch hides
+		bool onBackCover = OnBackCoverPage;
+		Transport.Apply(state, _theme, ReadAgainOffered);
+		Modes.IsVisible = _storyHasPictures && !onBackCover && !OnFrontCoverPage; // Slice 359 item 6, Slice 814: a cover is one picture page in every view, so the view switch hides
 #if DEBUG
 		if (onBackCover)
 		{
@@ -1032,6 +1048,11 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 				_session.Resume();
 				break;
 			default:
+				if (ReadAgainOffered || _session.Finished)
+				{
+					_coverCounts.ReadAgain(); // Slice 814
+				}
+
 				await StartFromPlayAsync();
 				break;
 		}
@@ -1044,30 +1065,41 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 		RenderChrome();
 	}
 
-	// Slice 237: a page with no sentence (the silent back cover, a text-in-picture page) starts the read at the next page that has one;
-	// with none ahead (the back cover) the book starts again from sentence 0, as a finished book does.
-	private int SentenceToPlayFromShownPage()
-	{
-		for (int page = _follower.ShownPage; page < Surface.PageCount; page++)
-		{
-			int first = Surface.FirstSentenceOnPage(page);
-			if (first >= 0)
-			{
-				return first;
-			}
-		}
-
-		return 0;
-	}
-
-	// Play from nothing reads from the top after a finished read, from the page the child swiped to,
+	// Play from nothing reads from the top after a finished read and on the back cover, from the page the child is on (Slice 237: a page with no sentence starts at the next page that has one),
 	// else from the sentence the highlight is on.
 	private async Task StartFromPlayAsync()
 	{
-		int sentence = _session.Finished | TakePreviewRestart() ? 0
-			: _follower.IsWandering ? SentenceToPlayFromShownPage()
-			: Math.Max(0, _session.CurrentSentence);
-		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(sentence)));
+		if (_endingDue)
+		{
+			StartEndingNow(UsageDetail.CoverItself); // Slice 814: Next went to the back cover while nothing played
+			return;
+		}
+
+		if (_session.Finished | TakePreviewRestart() | OnBackCoverPage)
+		{
+			await StartFromTopAsync();
+			return;
+		}
+
+		if (!_follower.IsWandering)
+		{
+			await StartReadAtAsync(Math.Max(0, _session.CurrentSentence)); // the page shown is the right one: the sentence's own, the front cover, or the one Next went ahead to
+			return;
+		}
+
+		int shown = _follower.ShownPage;
+		int sentence = FirstSentenceFrom(shown);
+		if (sentence < 0)
+		{
+			StartEndingNow(UsageDetail.CoverItself); // the last pages have no words: only the ending is left
+			return;
+		}
+
+		if (!OnFrontCoverPage)
+		{
+			_follower.JumpTo(Surface.FirstSentenceOnPage(shown) >= 0 ? shown : Math.Max(0, Surface.PageOfSentence(sentence))); // Slice 814: a sentence that began on the screen before plays from its start, and the screen stays
+		}
+
 		await StartReadAtAsync(sentence);
 	}
 
@@ -1080,7 +1112,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			return;
 		}
 
-		await SkipAsync(-1);
+		await JumpPageAsync(-1);
 	}
 
 	private async void OnNextTapped(object? sender, EventArgs e)
@@ -1092,67 +1124,7 @@ public partial class ReadingPage : ContentPage, IDinoKeyTarget
 			return;
 		}
 
-		await SkipAsync(1);
-	}
-
-	// Skip moves by one sentence, the highlight unit. While nothing plays (idle or paused) it only
-	// moves the mark and starts no audio; a paused read is dropped so Play starts at the mark.
-	private async Task SkipAsync(int delta)
-	{
-		CancelIntroRead();
-		if (PreviewNextOpensEnd(delta))
-		{
-			return; // Slice 648 E4: next on the last page of a free preview opens its end sheet
-		}
-
-		SessionState state = _session.State;
-		bool playing = state is SessionState.Playing or SessionState.Loading;
-		SkipPlan plan = SkipPlanner.Plan(SkipFrom(delta, playing), delta, _sentences.Count, playing);
-		if (plan.Target < 0)
-		{
-			return;
-		}
-
-		if (delta < 0 && plan.StartsAudio)
-		{
-			_leftStepBack.Landed(plan.Target, Environment.TickCount64, _readRequests + 1); // Slice 769 A7: the read StartReadAtAsync starts below carries that token
-		}
-
-		_follower.ResumeAt(Math.Max(0, Surface.PageOfSentence(plan.Target)));
-		if (plan.StartsAudio)
-		{
-			await StartReadAtAsync(plan.Target);
-			return;
-		}
-
-		if (state == SessionState.Paused)
-		{
-			_session.Stop(ReadStopReason.Skipped);
-		}
-
-		bool moved = _session.CurrentSentence != plan.Target;
-		_session.MoveTo(plan.Target);
-		bool joined = _packWaiter.TryJoin(plan.Target); // Slice 720 C1: a read waiting for its pack stays pending and starts at the new mark
-		if (!joined && moved)
-		{
-			_readRequests++; // Slice 593 (item 11): only a skip that moved the mark is a grown-up's touch: an auto-start waiting for the language does not read from the skipped-to sentence
-		}
-	}
-
-	// A recorded page is one unit: skipping forward leaves from its last sentence, skipping back from its first (Slice 111). A part take's sentences are one unit too (Slice 443 review): Next never replays the take.
-	private int SkipFrom(int delta, bool playing)
-	{
-		int current = _packWaiter.MarkFrom(_session.CurrentSentence);
-		if (delta < 0)
-		{
-			current = _leftStepBack.StartFrom(current, Environment.TickCount64, playing, _readRequests); // Slice 769 A7: repeated Lefts keep going back while the read creeps on
-		}
-		else
-		{
-			_leftStepBack.Clear();
-		}
-
-		return _session.SkipRangeOf(current) is { } range ? (delta > 0 ? range.Last : range.First) : current;
+		await JumpPageAsync(1); // Slice 814: Reading/ReadingPage.Covers.cs
 	}
 
 	private async void OnBackTapped(object? sender, TappedEventArgs e)

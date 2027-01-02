@@ -586,19 +586,13 @@ public class ReadingModesTests
     }
 
     [Fact]
-    public void Skip_while_paused_or_idle_only_moves_the_mark()
+    public void Skip_moves_by_the_surfaces_pages_so_a_text_screen_is_one_page()
     {
-        Assert.Equal(new SkipPlan(4, false), SkipPlanner.Plan(3, 1, 10, isPlayingOrLoading: false));
-        Assert.Equal(new SkipPlan(4, true), SkipPlanner.Plan(3, 1, 10, isPlayingOrLoading: true));
-    }
-
-    [Fact]
-    public void Skip_is_clamped_to_the_story_and_empty_stories_do_nothing()
-    {
-        Assert.Equal(new SkipPlan(0, false), SkipPlanner.Plan(0, -1, 10, false));
-        Assert.Equal(new SkipPlan(9, true), SkipPlanner.Plan(9, 1, 10, true));
-        Assert.Equal(new SkipPlan(0, false), SkipPlanner.Plan(-1, 0, 10, false));
-        Assert.Equal(new SkipPlan(-1, false), SkipPlanner.Plan(0, 1, 0, true));
+        const string text = "One two three. Four five six. Seven eight nine. Ten eleven twelve.";
+        IReadOnlyList<SentenceSpan> sentences = StorySentences.Build(text, Rules);
+        IReadOnlyList<FlowPage> pages = FlowPager.Paginate(text, sentences, 200, 1, new FixedMeasurer());
+        PageJump jump = SkipPlanner.Plan(0, 1, new PageJumpBook(pages.Count, false, false), page => pages[page].FirstSentence);
+        Assert.Equal(new PageJump(PageJumpKind.StoryPage, 1, pages[1].FirstSentence), jump); // the rest: PageSkipTests (Slice 814)
     }
 
     private static Story Make(IReadOnlyList<StoryPage> pages, ReadingMode? mode) =>

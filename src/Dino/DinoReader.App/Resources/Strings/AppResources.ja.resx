@@ -300,8 +300,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>選択中</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>再生</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>一時停止</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>前の文</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>次の文</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>前のページ</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>次のページ</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>読み込み中…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>テキストを読めませんでした</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>読み上げ中に問題が起きました。</value></data>

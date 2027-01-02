@@ -37,8 +37,8 @@ internal static partial class DinoTestCommands
 				return;
 			}
 
-			int page = await MainThread.InvokeOnMainThreadAsync(() => reading.DebugTurnPage(next.Value));
-			Log(page > 0 ? $"{TurnPageName} ok page={page}" : $"{TurnPageName} failed no page {(next.Value ? "after" : "before")} this one");
+			int? page = await MainThread.InvokeOnMainThreadAsync(() => reading.DebugTurnPage(next.Value)); // 0 is the front cover (Slice 814)
+			Log(page is not null ?$"{TurnPageName} ok page={page}" : $"{TurnPageName} failed no page {(next.Value ? "after" : "before")} this one");
 		}
 		catch (Exception ex)
 		{

@@ -1,1 +1,2 @@
+"NSFaceIDUsageDescription" = "Unlock Dino with Face ID. Dino never sees or stores your face: the phone only answers yes or no.";
 "NSMicrophoneUsageDescription" = "A parent can record their own voice reading a page of a story. The recording stays on this device and is never uploaded.";

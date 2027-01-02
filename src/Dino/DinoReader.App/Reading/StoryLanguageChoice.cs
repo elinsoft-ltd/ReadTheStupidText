@@ -313,7 +313,7 @@ public partial class ReadingPage
 		await ShowStoryAsync();
 		if (restart && (mayStart?.Invoke() ?? true))
 		{
-			await _session.StartAtAsync(sentence);
+			await _session.StartAtAsync(sentence, OpeningSaid); // Slice 814: on the front cover the title is said again, in the new language; on page 1 it is not
 		}
 	}
 }

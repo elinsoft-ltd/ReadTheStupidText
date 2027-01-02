@@ -224,7 +224,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*1 of 2"
 - takeScreenshot: shot-PadPreview
-# Paused first: the test book has no sound, so its pages read through in seconds and the pop-up opened by itself just before the "Next sentence" tap below, which then landed beside the pop-up and closed it (iPad simulator run 50596813179).
+# Paused first: the test book has no sound, so its pages read through in seconds and the pop-up opened by itself just before the "Next page" tap below, which then landed beside the pop-up and closed it (iPad simulator run 50596813179).
 - tapOn:
     text: "Pause"
     waitToSettleTimeoutMs: 300
@@ -233,7 +233,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*2 of 2"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
@@ -249,7 +249,7 @@ onFlowComplete:
 - assertVisible:
     text: "Free preview.*2 of 2"
 - tapOn:
-    text: "Next sentence"
+    text: "Next page"
     waitToSettleTimeoutMs: 500
 - assertVisible:
     id: PreviewEnd
