@@ -37,12 +37,12 @@ Evidence, read in the code on main, 2027-01-02: an Ended card with a trial-eligi
 - [x] **C1.** On Android the Settings row and the card's button open Google Play itself when it is installed; without it, today's choice stays.
 
 **D. The iPhone run of `dino-plus-page` shows a trial although the pretend store gives no answer**
-**Touches, part D:** `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: its test) (under 20 lines)
+**Touches, part D:** `.maestro/dino/dino-plus-page.yaml` (under 20 lines), `src/Dino/DinoReader.App/Purchases/BookPurchases.cs` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.Purchases.cs` (under 20 lines), `tests/Dino/DinoReader.Tests/` (whole folder: its test) (under 20 lines)
 **Waits for:** none
 
 Run 53314509400 (2027-01-02): the simulator's real store had already answered "a trial is open" at app start; a later read with no answer keeps the last one (on purpose), so `trial=unknown` could not be shown. Real users are not affected: the kept answer is the store's own yes from the same app run. This part changes the Debug test hook only.
 
-- [ ] **D1.** Switching the pretend store on or off forgets the trial answer the earlier store gave, so `trial=unknown` means unknown on iPhone too.
+- [x] **D1.** Switching the pretend store on or off forgets the trial answer the earlier store gave, so `trial=unknown` means unknown on iPhone too.
 
 **Verification:** unit tests for A1, A2, B4; the Dino Plus page in the Android emulator and the iOS simulator with a pretend Ended and a pretend cancelled plan; B1 to B3 on the emulator; C1 on the S21.
 
