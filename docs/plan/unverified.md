@@ -38,6 +38,15 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
+
+- [phone] The message waiting for a tour saved part way has not been seen on a device.
+- [session] The real grown-up gate before the message on iPhone: the simulator flow's unlock hook stands in for it.
+- [session] Persian on iPhone beyond the first version: only the first version was run.
+- [session] The row of 3 covers: the Debug hook seeds 2 old free books.
+- [session] Windows at 225% text size: scrolling to the last row (the rows run past the area above OK there; the page has a scroll view).
+- [session] Tablet and open foldable pictures are the phone emulator resized to those sizes, not real tablet or foldable profiles.
+
 ### Slice 814: Dino: a book opens on its cover, the buttons turn whole pages, and it ends on its back cover ([slice](slices/814-dino-cover-whole-pages-back-cover.md))
 - [session] iPhone simulator: `ios-page-buttons-and-front-cover.yaml` passed on 7a6a87336 (run 53244093056, silent cover in English only); Persian, the title and ending sound and "Read again" were not run on iPhone.
 - [phone] No device run on the code after the last merge of main (7a6a87336); its build and GitHub checks are green.
