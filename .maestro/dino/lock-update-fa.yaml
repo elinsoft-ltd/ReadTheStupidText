@@ -1,0 +1,80 @@
+# Slice 826 part G: the words and the look of the page after the update in Persian, on Android and the iPhone simulator (what each button does is lock-update.yaml, in English). The layout is the English one, never mirrored (Decision 100); only the text reads right to left.
+# Written in a cloud session that could not run it: the first run is the PC's. The picture is the look check against the board UpgradeLock. Ends in English with no ways saved, no passcode and the real phone back, in onFlowComplete.
+# expect-log: [LockUsage] lock_ways_page update:shown
+# expect-log: [LockUsage] lock_ways_page update:left
+appId: uk.sirous.dinoreader.dbg
+name: The page after the update, in Persian
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+  - runFlow:
+      file: helpers/seed-old-install.yaml
+      env:
+        MODE: skip
+  - runFlow:
+      when:
+        platform: Android
+      commands:
+        - launchApp:
+            stopApp: false
+            arguments:
+              cmd: set-language
+              lang: en
+              voice: "0"
+  - runFlow:
+      when:
+        platform: iOS
+      commands:
+        - runFlow:
+            file: helpers/ios-hook.yaml
+            env:
+              URL: "dino-test://set-language?lang=en&voice=0"
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only unlocks and meets the page.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: old
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: matched
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+- runFlow:
+    file: helpers/pass-gate-any.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+# LockWays_UpdateTitle and LockWays_UpdateIntro in LockWays.fa.resx, and the board's last sentence, LockWays_ChangeAnyTime.
+- assertVisible: "تازه: انتخاب کنید قفل Dino را چطور باز کنید"
+- assertVisible: "از چهره، انگشت یا رمز استفاده کنید.*"
+- assertVisible: ".*هر وقت خواستید می‌توانید این را در تنظیمات تغییر دهید."
+- takeScreenshot: 826g-update-fa
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/restart-locked.yaml

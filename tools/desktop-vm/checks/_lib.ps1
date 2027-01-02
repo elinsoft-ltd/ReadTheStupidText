@@ -279,6 +279,14 @@ function Set-TourMode {
     Wait-Until { -not (Test-Path $file) } 10 "FAIL the app did not take the tour request '$Mode'" | Out-Null
 }
 
+function Set-LockUpdateMode {
+    # Slice 826 part G: the test package's way to seed-old-install (passcode.request): 'skip' keeps the page after the update away (a check that walks the real first run and then unlocks calls it before setup ends), 'old' is an install that already had the app. Returns once the app took the file.
+    param([Parameter(Mandatory)] $Package, [Parameter(Mandatory)] [ValidateSet('skip', 'old')] [string] $Mode)
+    $file = Join-Path (Join-Path $env:LOCALAPPDATA "Packages\$($Package.PackageFamilyName)\LocalState") 'passcode.request'
+    Set-Content -Path $file -Value "seed-old-install mode=$Mode"
+    Wait-Until { -not (Test-Path $file) } 10 "FAIL the app did not take the seed-old-install request '$Mode'" | Out-Null
+}
+
 function Wait-TourTitle {
     # The pop-up of a step is up when its title is on screen with these words; returns the title element.
     param([Parameter(Mandatory)] [scriptblock] $Window, [Parameter(Mandatory)] [string] $Title, [int] $Seconds = 20)

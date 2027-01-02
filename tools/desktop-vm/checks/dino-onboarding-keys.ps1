@@ -244,6 +244,7 @@ Invoke-Check -ResultFile $ResultFile -Body {
     Wait-Until $window 90 'Dino Reader window did not open' | Out-Null   # the first start after a restored checkpoint took 21 s in one VM run and about 36 s in another (2026-12-25)
     $already = Find-UiaVisibleById (& $window) 'GalleryTitle'
     if ($already) { throw "FAIL first run already done, key walk not run (the shelf shows '$($already.Current.Name)'; the first-run keys need a fresh app)" }
+    Set-LockUpdateMode $pkg 'skip'   # Slice 826 part G: the page after the update would cover the shelf at the first unlock of every check after this one; dino-lock-update lifts it
     Wait-Until { Find-UiaById (& $window) 'FirstRunLanguage-en' } 30 'first-run language page did not show' | Out-Null
     Invoke-Uia (Find-UiaById (& $window) 'Maximize')   # the default window cuts off the first-run buttons
     Start-Sleep -Seconds 2   # fixed-wait: the window animates to its maximised size

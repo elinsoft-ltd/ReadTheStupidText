@@ -1,0 +1,23 @@
+# Slice 826 part G: the Debug hook seed-old-install (a helper, run only through `runFlow: file: helpers/seed-old-install.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# env: MODE = old (an install that already had the app: setup finished, no saved ways, no passcode, the page after the update due at the next unlock) or skip (the page stays away: what skip-first-run and tour-done already do).
+# Call it with the shelf on screen, never with the lock open: on iOS the "Open in Dino?" dialog would cover it. Android sends launch arguments with stopApp false, iOS the same hook as openLink.
+appId: uk.sirous.dinoreader.dbg
+name: Seed an install that already had the app, or keep the page after the update away (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: seed-old-install
+            mode: ${MODE}
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ios-hook.yaml
+          env:
+            URL: ${'dino-test://seed-old-install?mode=' + MODE}

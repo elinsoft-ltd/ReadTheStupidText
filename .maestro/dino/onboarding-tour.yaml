@@ -27,6 +27,11 @@ name: The two-stop tour after setup, killed at stop 2 and resumed, the tap on th
     visible:
       id: FirstRunLanguage
     timeout: 60000
+- runFlow:
+    # Slice 826 part G: this flow unlocks after the tour; the page after the update must not cover that unlock.
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: skip
 - tapOn:
     id: FirstRunLanguage-en
     waitToSettleTimeoutMs: 300

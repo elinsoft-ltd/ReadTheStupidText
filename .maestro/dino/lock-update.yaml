@@ -1,0 +1,262 @@
+# Slice 826 part G: the page after the update ("New: choose how you unlock Dino") for people who already have the app, in English, on Android and the iPhone simulator. Written in a cloud session that could not run it: the first run is the PC's.
+# The Debug hook seed-old-install leaves an install that already had the app (setup finished, no saved ways, no passcode): helpers/seed-old-install.yaml. skip-first-run keeps the page away, so the seed comes after it.
+# 1 The real hold and sum, then the page covers the shelf (picture against the board UpgradeLock); the notifications question does not show after the same unlock. 2 Leaving without Continue (Android Back; then a restart, which locks): the next unlock shows it again.
+# 3 Face or fingerprint cancelled at Continue: the page stays and the switch is off. 4 Face matched, a passcode made: Continue saves; the lock then opens by the default (face); the page never comes again.
+# 5 The notifications question comes at the next unlock, not the one that showed the page. 6 A second seed: Skip the passcode turns it off and goes on (only the sum is left on).
+# Ends with no ways saved, no passcode and the real phone back, in onFlowComplete (after pass or fail). The typed numbers never reach the log.
+# layout-check
+# expect-log: [LockUsage] lock_ways_page update:shown
+# expect-log: [LockUsage] lock_ways_page update:left
+# expect-log: [LockUsage] lock_ways_page update:continue
+# expect-log: [LockUsage] lock_method_set face-passcode-sum:face:update
+# expect-log: [LockUsage] lock_method_set sum:sum:update
+# expect-log: [Lock] opens on face
+# expect-log: [NotifyAsk] shown onboarding=False
+appId: uk.sirous.dinoreader.dbg
+name: The page after the update, in English
+onFlowComplete:
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+  - runFlow:
+      file: helpers/seed-old-install.yaml
+      env:
+        MODE: skip
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, packs, own books); fine here: skip-first-run puts the four test books back and the flow only unlocks and meets the page.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+# The push stand-in makes the notifications question possible and the tour reset makes this an old-app install that the question and the tour apply to (as notify-ask-unlock.yaml).
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: tour
+      mode: reset
+# An install that already had the app; a face is saved on the phone, and its box will be cancelled.
+- runFlow:
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: old
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: cancelled
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+# 1 The hold and the sum, then the page.
+- runFlow:
+    file: helpers/pass-gate-any.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+- assertVisible: "New: choose how you unlock Dino"
+- assertVisible: "Use your face, a finger or a passcode, or keep the sum you just did."
+- assertVisible:
+    id: LockWaysCard_face
+- assertVisible:
+    id: LockWaysCard_passcode
+- assertVisible:
+    id: LockWaysCard_sum
+- assertVisible: ".*You can change this any time in Settings."
+- takeScreenshot: 826g-update-en
+- assertNotVisible:
+    id: NotifyAskPage
+# 2 Leaving without Continue saves nothing: Android Back (iOS has no Back here, the restart below locks), then the next unlock shows the page again.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: GalleryLock
+          timeout: 15000
+- runFlow:
+    file: helpers/restart-locked.yaml
+# The phone's fake answers do not outlive a restart: set again (ON none saves nothing, so the install still has no saved ways).
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: cancelled
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+- runFlow:
+    file: helpers/pass-gate-any.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+# 3 Face or fingerprint is on, its box is cancelled at Continue: the page stays and the switch is off.
+- tapOn:
+    id: LockWaysUpdateContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+- takeScreenshot: 826g-update-face-cancelled-en
+- assertNotVisible:
+    id: NotifyAskPage
+# 4 The box matches now; face on again, then Continue: the box, then Make a passcode (1 2 3 4 twice), then it is saved.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: matched
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+- tapOn:
+    id: LockWaysSwitch_face
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    id: LockWaysUpdateContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible: Make a passcode
+    timeout: 30000
+- takeScreenshot: 826g-update-passcode-make-en
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: PasscodeKey1
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey2
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey3
+          waitToSettleTimeoutMs: 300
+      - tapOn:
+          id: PasscodeKey4
+          waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeContinue
+    timeout: 15000
+- tapOn:
+    id: PasscodeContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+# Saved: the page is gone and nothing else (the notifications question) came after the same unlock.
+- assertNotVisible:
+    id: LockWaysUpdateContinue
+- assertNotVisible:
+    id: NotifyAskPage
+# The ways outlive a restart; the lock now opens by the default, face or fingerprint (its fake box answers "waits").
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          stopApp: false
+          arguments:
+            cmd: device-unlock
+            mode: waits
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: helpers/ios-hook.yaml
+          env:
+            URL: "dino-test://device-unlock?mode=waits"
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- assertVisible: "Look at your phone|Unlock with your face or fingerprint"
+# 5 The page never comes again: the lock is unlocked by its other way (the sum button is on the face screen), and the notifications question comes at THIS later unlock.
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: cancelled
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+# The hook above cleared the ways on purpose, for the test's own unlock: the page after the update is due again for an install with no saved ways, so it is suppressed here by the hook the saved-ways install would not need.
+- runFlow:
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: skip
+- runFlow:
+    file: helpers/restart-locked.yaml
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: new-books
+      mode: push-allow
+- runFlow:
+    file: helpers/pass-gate-any.yaml
+- extendedWaitUntil:
+    visible:
+      id: NotifyAskPage
+    timeout: 30000
+- assertNotVisible:
+    id: LockWaysUpdateContinue
+# 6 A second old install: Skip the passcode turns it off and goes on; only the hold and the sum is left on.
+- runFlow:
+    file: helpers/seed-old-install.yaml
+    env:
+      MODE: old
+- runFlow:
+    file: helpers/restart-locked.yaml
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: cancelled
+      ON: none
+      DEFAULT: sum
+      CODE: clear
+- runFlow:
+    file: helpers/pass-gate-any.yaml
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+- tapOn:
+    id: LockWaysUpdateContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: LockWaysUpdateContinue
+    timeout: 30000
+- tapOn:
+    id: LockWaysUpdateContinue
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible: Make a passcode
+    timeout: 30000
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 800
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 30000
+- assertNotVisible:
+    id: LockWaysUpdateContinue

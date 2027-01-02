@@ -1,0 +1,17 @@
+# Slice 826 part G: passes the REAL grown-up gate on Android or iOS with one call (a helper, run only through `runFlow: file: helpers/pass-gate-any.yaml`; run-flows.ps1 runs the *.yaml files directly in .maestro/dino/, never this subfolder).
+# The caller has the locked shelf on screen and the lock's default way is the hold and the sum (nothing saved, or the sum the default). Android: helpers/pass-grown-up-gate.yaml; iOS: helpers/pass-grown-up-gate-ios.yaml.
+appId: uk.sirous.dinoreader.dbg
+name: Pass the grown-up gate on either platform (helper)
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: pass-grown-up-gate.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: pass-grown-up-gate-ios.yaml

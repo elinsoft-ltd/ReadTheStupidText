@@ -268,5 +268,9 @@
   { "shot": "826e-settings-row-fa", "flow": "lock-settings-fa", "label": "Settings with the Grown-up lock row first in This phone, Farsi (Slice 826 part E)", "mock": "2026-12-30-store-plus-lock Settings.dc.html", "frame": "Settings" },
   { "shot": "826e-lock-ways-fa", "flow": "lock-settings-fa", "label": "The Grown-up lock page with only the hold and the sum on, Farsi (Slice 826 part E)", "mock": "2026-12-30-store-plus-lock LockSettings.dc.html", "frame": "LockSettings" },
   { "shot": "826e-passcode-make-fa", "flow": "lock-settings-fa", "label": "Make a passcode opened from Settings, Farsi (Slice 826 part E)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
-  { "shot": "826e-lock-ways-all-on-fa", "flow": "lock-settings-fa", "label": "The Grown-up lock page with every way on and Change passcode, Farsi (Slice 826 part E)", "mock": "2026-12-30-store-plus-lock LockSettings.dc.html", "frame": "LockSettings" }
+  { "shot": "826e-lock-ways-all-on-fa", "flow": "lock-settings-fa", "label": "The Grown-up lock page with every way on and Change passcode, Farsi (Slice 826 part E)", "mock": "2026-12-30-store-plus-lock LockSettings.dc.html", "frame": "LockSettings" },
+  { "shot": "826g-update-en", "flow": "lock-update", "label": "The page after the update, every way on, English (Slice 826 part G)", "mock": "2026-12-30-store-plus-lock UpgradeLock.dc.html", "frame": "UpgradeLock" },
+  { "shot": "826g-update-face-cancelled-en", "flow": "lock-update", "label": "The page after the update after the face box was cancelled at Continue, English (Slice 826 part G)", "mock": "2026-12-30-store-plus-lock UpgradeLock.dc.html", "frame": "UpgradeLock" },
+  { "shot": "826g-update-passcode-make-en", "flow": "lock-update", "label": "Make a passcode opened from the page after the update, no step bar, English (Slice 826 part G)", "mock": "2026-12-30-store-plus-lock PassMake.dc.html", "frame": "PassMake" },
+  { "shot": "826g-update-fa", "flow": "lock-update-fa", "label": "The page after the update, Farsi (Slice 826 part G)", "mock": "2026-12-30-store-plus-lock UpgradeLock.dc.html", "frame": "UpgradeLock" }
 ]
