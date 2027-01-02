@@ -1,7 +1,7 @@
 ### Slice 822 — Dino: the page is empty for a moment when switching to picture only
 **Product:** Dino
 
-*Built 2027-01-02, PR #3033, not merged. Both switches checked on the S21; not looked at on Windows, not run on the iPhone.*
+*Built 2027-01-02, merged as PR #3033 (732c0af09), in dino-v1.152.11 (Play internal testing and TestFlight). Both switches checked on the S21; not looked at on Windows, not run on the iPhone.*
 
 **Type:** bug
 
@@ -60,12 +60,9 @@ On the S21 open a book with words and picture, switch to picture only, and recor
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.App/ReadingSurface.cs:426` The mode-change mark stays set when the new layout's compose fails, so the next rotation before any successful layout may hold its old page for at most 300 ms; the fix would be `_pageSwap.ModeChangeDrawn()` in the `else` branch of `LayoutOnceAsync` (`reviews/s822-high.md` #2, `reviews/s822-medium.md` #1)
-- `src/Dino/DinoReader.Core/PageSwap.cs:77` The `Begin` summary does not describe the new `oldOnScreen` parameter (default true) (`reviews/s822-medium.md` #2)
-- Seen on the S21: on 2 of 3 returns to Picture + text the text card first draws 10 to 18 px low and moves up after 25 to 34 ms. Not compared with the old build, so it is not known whether it was there before (device check, 2027-01-02)
-- Seen on the S21: on a quick double tap the first tap's view showed for about 42 ms with the other button already highlighted (device check, 2027-01-02)
+- 4 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`, *Screens, navigation, layout*:
 

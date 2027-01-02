@@ -27,7 +27,7 @@ test("every screen with every action is accepted, and the detail is kept", () =>
 });
 
 test("how a Sonos link ended is accepted on the Sonos link screen (Slice 766)", () => {
-  for (const detail of ["sonos_link:result_returned", "sonos_link:result_failed", "sonos_link:callback_opened", "sonos_link:callback_failed"]) {
+  for (const detail of ["sonos_link:result_returned", "sonos_link:result_failed", "sonos_link:result_cancelled", "sonos_link:callback_opened", "sonos_link:callback_failed"]) {
     assert.equal(parseEvent(ui("screen", detail))?.detail, detail, detail);
   }
 });

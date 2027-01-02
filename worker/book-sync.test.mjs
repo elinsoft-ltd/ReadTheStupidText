@@ -23,6 +23,7 @@ function fakeD1() {
   const statement = (sql, args = []) => ({
     bind: (...values) => statement(sql, values),
     all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    run: async () => (sqlite.prepare(sql).run(...args), {}),
   });
   return {
     sqlite, state,

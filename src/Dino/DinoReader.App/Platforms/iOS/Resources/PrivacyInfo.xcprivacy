@@ -14,6 +14,7 @@ Slice 346 Part D: books are bought through the App Store. To download a bought b
 and keeps neither the proof nor the answer (only a few minutes in memory), and it never sees a name, email or Apple account. Data that is sent only to serve the request and is not kept is not "collected" in Apple's sense, so no Purchases data type is declared; if the server ever stores a proof, declare NSPrivacyCollectedDataTypePurchaseHistory here first.
 Slice 470 review 1 #8: the weekly new-books alert (Firebase Cloud Messaging) gives this phone a push token held by Google, only after a grown-up said yes and until the alert is turned off; it is used only to deliver the alert
 (device ID, not linked, not tracking, purpose app functionality). The Firebase xcframeworks carry their own privacy manifests, which the build bundles with them; the App Store privacy answers must list Device ID the same way.
+Slice 756 part B: on iPhone the app gets Apple's one-day AdServices token and sends it only to its own server, which asks Apple whether the install came from an Apple ad; only "apple-ads" or "organic" is kept, the token and Apple's reply are not. Declared as Advertising Data (not linked, not used for tracking, purpose analytics); the App Store Connect App Privacy answers need the matching row (Usage Data > Advertising Data). No App Tracking Transparency question, no advertising identifier.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -80,6 +81,18 @@ Slice 470 review 1 #8: the weekly new-books alert (Firebase Cloud Messaging) giv
             <key>NSPrivacyCollectedDataTypePurposes</key>
             <array>
                 <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+            </array>
+        </dict>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataTypeAdvertisingData</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array>
+                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
             </array>
         </dict>
     </array>

@@ -68,8 +68,9 @@
 
                         <Grid x:Name="CardPad" IsVisible="False" FlowDirection="LeftToRight" />
 
-                        <Label x:Name="CardHoldHint" FontSize="15" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
-                        <Label x:Name="CardTypeHint" IsVisible="False" FontSize="15" TextColor="{StaticResource Body}" HorizontalTextAlignment="Center" />
+                        <!-- Slice 818: the key is its own bordered cap inside the wrapping, centred sentence (CaptionHint), not a filled text span. -->
+                        <local:CaptionHint x:Name="CardHoldHint" FontSize="15" TextColor="{StaticResource Body}" />
+                        <local:CaptionHint x:Name="CardTypeHint" IsVisible="False" FontSize="15" TextColor="{StaticResource Body}" />
                     </Grid>
 
                     <Grid x:Name="CardBackHost" Grid.Row="2" HorizontalOptions="Center">

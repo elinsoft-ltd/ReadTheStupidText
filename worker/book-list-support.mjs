@@ -22,7 +22,13 @@ export function sqliteD1() {
     first: async () => sqlite.prepare(sql).get(...args) ?? null,
     run: async () => (sqlite.prepare(sql).run(...args), {}),
   });
-  const batch = async (statements) => {
+  let running = Promise.resolve(); // one transaction at a time, as D1 does: node:sqlite has one connection and async statements would interleave their BEGINs
+  const batch = (statements) => {
+    const turn = running.then(() => runBatch(statements));
+    running = turn.catch(() => undefined);
+    return turn;
+  };
+  const runBatch = async (statements) => {
     if (state.failBatch) throw new Error("D1 down");
     const answers = [];
     sqlite.exec("BEGIN");
