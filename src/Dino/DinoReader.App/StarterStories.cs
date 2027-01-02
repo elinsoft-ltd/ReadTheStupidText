@@ -492,14 +492,15 @@ public sealed class StarterStories(IStoryLibrary library, PlaylistStore playlist
 	}
 
 	/// <summary>Records the content version of a starter installed from the store (its package manifest), so a store copy at or above the bundled version is never replaced by the older bundled one.</summary>
-	public static async Task RecordStoreInstallAsync(Stream package)
+	/// <param name="listedVersion">The number the list gave the book BEFORE its download began (Slice 789 part D3): recorded instead of the package's own, so a book that changes during its download is behind next time, and a list number is never compared with a package number.</param>
+	public static async Task RecordStoreInstallAsync(Stream package, int? listedVersion = null)
 	{
 		using var copy = new MemoryStream();
 		await package.CopyToAsync(copy);
 		StoryPackageManifest manifest = await ManifestAsync(copy);
 		MarkCatalogue(manifest.Id);
 		Preferences.Default.Set(StoreInstalledKeyPrefix + manifest.Id, true); // the copy on the shelf came from the Store, even when the bundled starter of that id was installed (and removed) earlier
-		if (manifest.Version is { } version)
+		if ((listedVersion ?? manifest.Version) is { } version)
 		{
 			RecordVersion(manifest.Id, version);
 		}

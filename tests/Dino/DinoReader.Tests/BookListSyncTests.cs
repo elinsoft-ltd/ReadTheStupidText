@@ -35,12 +35,15 @@ public sealed class BookListSyncTests : IDisposable
 
     private string DbPath => Path.Combine(_folder, "books.db");
 
-    private (BookDatabase Database, BookList List, BookListSync Sync) Make(Func<IReadOnlyList<string>>? languages = null, LegacyStep? legacy = null)
+    // What the phone recorded for the copies it holds (the version bridge's input): the test sets it the way a finished download does.
+    private readonly List<LegacyHeld> _copies = [];
+
+    private (BookDatabase Database, BookList List, BookListSync Sync) Make(Func<IReadOnlyList<string>>? languages = null, LegacyStep? legacy = null, string? databasePath = null)
     {
-        var database = new BookDatabase(DbPath);
+        var database = new BookDatabase(databasePath ?? DbPath);
         var list = new BookList(database, Path.Combine(_folder, "store-listing.json"), Path.Combine(_folder, "store-shelf.json"),
             new BookListHooks(_ => Interlocked.Increment(ref _failed), () => { }, _ => { }));
-        var sync = new BookListSync(database, list, _server.Fetch, languages ?? (() => ["en"]), Schema, r => { lock (_reports) { _reports.Add(r); } }, legacy);
+        var sync = new BookListSync(database, list, _server.Fetch, languages ?? (() => ["en"]), Schema, r => { lock (_reports) { _reports.Add(r); } }, legacy, () => Task.FromResult<IReadOnlyList<LegacyHeld>>([.. _copies]));
         return (database, list, sync);
     }
 
@@ -324,36 +327,159 @@ public sealed class BookListSyncTests : IDisposable
         _server.AddSound(IdOf(2), "en", T0);
         (BookDatabase database, BookList _, BookListSync sync) = Make(() => ["en", "fa"]);
         await sync.ReadAsync(CancellationToken.None);
-        IReadOnlyList<BookRow> rows = database.ReadAll();
-        HashSet<BookFileKind> sounds = [BookFileKind.Sound];
+        int one = database.ReadBook(IdOf(1))!.Files.First(f => f.Kind == BookFileKind.Sound && f.Language == "en").Version!.Value;
+        _copies.Add(new LegacyHeld(IdOf(1), null, new Dictionary<string, int> { ["en"] = one })); // only book 1 is on the phone, with its en sound
 
-        IReadOnlyList<FileToFetch> none = BookListPlan.FilesToFetch(rows, new HashSet<string>(), new HashSet<string> { "en" }, sounds, Schema);
-        IReadOnlyList<FileToFetch> one = BookListPlan.FilesToFetch(rows, new HashSet<string> { IdOf(1) }, new HashSet<string> { "en" }, sounds, Schema);
+        _server.Clock = T0.AddHours(1);
+        _server.AddSound(IdOf(1), "en", T0.AddHours(1));
+        _server.AddSound(IdOf(2), "en", T0.AddHours(1)); // a book that is not on the phone
+        _server.AddSound(IdOf(1), "fa", T0.AddHours(1)); // a language the phone holds no copy of
+        await sync.ReadAsync(CancellationToken.None);
 
-        Assert.Empty(none);
-        FileToFetch fetch = Assert.Single(one);
-        Assert.Equal((IdOf(1), "en"), (fetch.BookId, fetch.Language));
-        Assert.StartsWith($"/api/books/{IdOf(1)}/sound?language=en&schema=4", fetch.Url, StringComparison.Ordinal);
+        BookRow onPhone = database.ReadBook(IdOf(1))!;
+        Assert.True(Fetches(one, onPhone.Files.First(f => f.Kind == BookFileKind.Sound && f.Language == "en").Version!.Value));
+        Assert.Equal(BookListPlan.VersionOf(T0.AddHours(1)), database.ReadBook(IdOf(2))!.Files.First(f => f.Kind == BookFileKind.Sound).Version); // no copy: the number of its date, nothing is asked of the app
+        // the packs the app asks for are the family's languages only (the rule StoreClient.WantedPacks calls)
+        Assert.Equal(["en"], AudioPackDue.For(BookItemMap.ToItem(onPhone), ["en"]).Select(p => p.Language).ToList());
     }
 
     [Fact]
-    public async Task FileDatesAreComparedForDifferent_AndACopyMadeFromTheListedDateIsCurrent()
+    public async Task AnEarlierDateIsFetched_AnEqualDateIsNot_AndTheDateOfTheCopyComingBackIsNot()
     {
         _server.AddBooks(1, T0);
         (BookDatabase database, BookList _, BookListSync sync) = Make();
         await sync.ReadAsync(CancellationToken.None);
-        BookFileRow file = database.ReadBook(IdOf(1))!.Files.First(f => f.Kind == BookFileKind.Book);
-        HashSet<string> shelf = [IdOf(1)];
-        HashSet<BookFileKind> kinds = [BookFileKind.Book];
-        Assert.Single(BookListPlan.FilesToFetch(database.ReadAll(), shelf, new HashSet<string>(), kinds, Schema));
-
-        database.MarkFileHeld(IdOf(1), BookFileKind.Book, string.Empty, file.ServerModified); // the date the list gave before the download began
-        Assert.Empty(BookListPlan.FilesToFetch(database.ReadAll(), shelf, new HashSet<string>(), kinds, Schema));
+        int copy = database.ReadBook(IdOf(1))!.Version; // the phone downloaded the book with the number the list gave
+        _copies.Add(new LegacyHeld(IdOf(1), copy, new Dictionary<string, int>()));
+        Assert.False(Fetches(copy, copy));
 
         _server.Clock = T0.AddHours(1);
-        _server.Touch(IdOf(1), T0.AddHours(1), changeFiles: true, backwards: true); // an EARLIER date is also different
+        _server.Touch(IdOf(1), T0.AddHours(1), changeFiles: false); // the same file dates: equal dates fetch nothing
         await sync.ReadAsync(CancellationToken.None);
-        Assert.Single(BookListPlan.FilesToFetch(database.ReadAll(), shelf, new HashSet<string>(), kinds, Schema));
+        Assert.False(Fetches(copy, database.ReadBook(IdOf(1))!.Version));
+
+        _server.Clock = T0.AddHours(2);
+        _server.Touch(IdOf(1), T0.AddHours(2), changeFiles: true, backwards: true); // an EARLIER date is different
+        await sync.ReadAsync(CancellationToken.None);
+        int earlier = database.ReadBook(IdOf(1))!.Version;
+        Assert.True(Fetches(copy, earlier));
+
+        _server.Clock = T0.AddHours(3);
+        _server.SetFileDate(IdOf(1), "book", T0, T0.AddHours(3)); // the server goes back to the file the phone holds
+        await sync.ReadAsync(CancellationToken.None);
+        BookRow back = database.ReadBook(IdOf(1))!;
+        Assert.False(Fetches(copy, back.Version));
+        Assert.Equal(T0, back.Files.First(f => f.Kind == BookFileKind.Book).PhoneModified);
+
+        _copies[0] = new LegacyHeld(IdOf(1), back.Version, new Dictionary<string, int>()); // and a later, different file is fetched
+        _server.Clock = T0.AddHours(4);
+        _server.SetFileDate(IdOf(1), "book", T0.AddDays(-30), T0.AddHours(4));
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.True(Fetches(back.Version, database.ReadBook(IdOf(1))!.Version));
+    }
+
+    [Fact]
+    public async Task ABookThatChangesDuringItsDownload_IsFetchedAgainNextTime_AndOneThatDidNotIsNot()
+    {
+        _server.AddBooks(2, T0);
+        (BookDatabase database, BookList _, BookListSync sync) = Make();
+        await sync.ReadAsync(CancellationToken.None);
+        int[] began = [database.ReadBook(IdOf(1))!.Version, database.ReadBook(IdOf(2))!.Version]; // what the list gave before each download began: what is recorded
+        _copies.Add(new LegacyHeld(IdOf(1), began[0], new Dictionary<string, int>()));
+        _copies.Add(new LegacyHeld(IdOf(2), began[1], new Dictionary<string, int>()));
+
+        _server.Clock = T0.AddMinutes(10); // the list is read while the downloads run
+        _server.Touch(IdOf(1), T0.AddMinutes(10), changeFiles: true);
+        _server.Touch(IdOf(2), T0.AddMinutes(10), changeFiles: false);
+        await sync.ReadAsync(CancellationToken.None);
+
+        Assert.True(Fetches(began[0], database.ReadBook(IdOf(1))!.Version));
+        Assert.False(Fetches(began[1], database.ReadBook(IdOf(2))!.Version));
+        string source = File.ReadAllText(Locate("src/Dino/DinoReader.App/StoreClient.cs")) + File.ReadAllText(Locate("src/Dino/DinoReader.App/StarterStories.cs"));
+        Assert.Contains("ImportPackageAsync(part, item.Id, item.Version)", source, StringComparison.Ordinal); // the number recorded is the list's, not one read after the download
+        Assert.Contains("RecordStoreInstallAsync(package, listedVersion)", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheBridgeHoldsInTheSixCases_WholeReadBookListedAgainLostRowCoverAndPartFiles()
+    {
+        _server.AddBooks(2, T0);
+        (BookDatabase database, BookList _, BookListSync sync) = Make(() => _languages);
+        await sync.ReadAsync(CancellationToken.None);
+        int one = database.ReadBook(IdOf(1))!.Version;
+        _copies.Add(new LegacyHeld(IdOf(1), one, new Dictionary<string, int>()));
+
+        _languages = ["en", "fa"]; // an added language: a whole read over the rows the phone holds
+        _server.Clock = T0.AddHours(1);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.Equal(one, database.ReadBook(IdOf(1))!.Version);
+
+        _server.Remove(IdOf(1), T0.AddHours(2)); // removed, then listed again with the same file
+        _server.Clock = T0.AddHours(2);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.Null(database.ReadBook(IdOf(1)));
+        _server.Relist(IdOf(1), T0.AddHours(3));
+        _server.Clock = T0.AddHours(3);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.False(Fetches(one, database.ReadBook(IdOf(1))!.Version));
+
+        (BookDatabase lost, BookList _, BookListSync again) = Make(() => _languages, databasePath: Path.Combine(_folder, "lost.db")); // a list row lost, the copy stays
+        await again.ReadAsync(CancellationToken.None);
+        Assert.False(Fetches(one, lost.ReadBook(IdOf(1))!.Version));
+
+        int coverBefore = CoverDate(database.ReadBook(IdOf(1))!);
+        _server.SetFileDate(IdOf(1), "cover", T0.AddDays(-10), T0.AddHours(4)); // the cover address carries the cover's date, whatever the number
+        _server.Clock = T0.AddHours(4);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.NotEqual(coverBefore, CoverDate(database.ReadBook(IdOf(1))!));
+        Assert.Equal(BookListPlan.VersionOf(T0.AddDays(-10)), CoverDate(database.ReadBook(IdOf(1))!));
+
+        // part files carry the number: a number that differs is another file, so its part is deleted and the new one starts from byte 0 (and a pack part is kept only while it is newer than the installed pack)
+        Assert.Equal(PartVerdict.Delete, PartFiles.JudgeBookPart(PartFiles.BookPart(IdOf(1), one, PictureSize.Standard), IdOf(1), one + 1, TimeSpan.Zero));
+        Assert.Equal(PartVerdict.Keep, PartFiles.JudgeBookPart(PartFiles.BookPart(IdOf(1), one + 1, PictureSize.Standard), IdOf(1), one + 1, TimeSpan.Zero));
+        Assert.Equal(PartVerdict.Keep, PartFiles.JudgePackPart(PartFiles.PackPart(IdOf(1), "en", one + 1), TimeSpan.Zero, (_, _) => one));
+    }
+
+    [Fact]
+    public void TheBaselineIsAskedOnlyForACopyWithNoRecordedText_NeverForABookInstalledThroughTheBooksApi() // part D3, item 2
+    {
+        string hash = StarterUpdate.ContentHashPrefix + "abc";
+        var store = new List<StoreBookVersion> { new(IdOf(1), 999_000_000), new(IdOf(2), 999_000_000) };
+        var shelf = new List<ShelfBook> { new(IdOf(1), "t", hash), new(IdOf(2), "t", hash) };
+        // book 1: installed after the update (StarterStories.RecordStoreInstallAsync records the listed number and the text hash together); book 2: installed long ago, no hash recorded, a story-route number
+        var installed = new List<InstalledBookRecord> { new(IdOf(1), 900_000_000, hash), new(IdOf(2), 4, null) };
+
+        IReadOnlyList<BookUpdateDecision> decisions = BookUpdatePlan.Decide(store, installed, shelf);
+
+        Assert.Equal(BookUpdateAction.Update, decisions.Single(d => d.Id == IdOf(1)).Action); // no /api/stories/<id>/download?v=<number> is asked
+        Assert.Equal(BookUpdateAction.NeedsBaseline, decisions.Single(d => d.Id == IdOf(2)).Action); // its recorded number is the story route's own, so the baseline asks it with that number
+        string install = File.ReadAllText(Locate("src/Dino/DinoReader.App/StarterStories.cs"));
+        Assert.Contains("RecordVersion(manifest.Id, version);", install, StringComparison.Ordinal);
+        Assert.Contains("RecordTextHash(manifest.Id, await StoryPackageReader.ContentHashOfPackageAsync(copy));", install, StringComparison.Ordinal);
+    }
+
+    private IReadOnlyList<string> _languages = ["en"];
+
+    private static int CoverDate(BookRow row) => int.Parse(System.Text.RegularExpressions.Regex.Match(row.Files.First(f => f.Kind == BookFileKind.Cover).Url!, "&d=(\\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+
+    // The rest of the app fetches a copy whose recorded number is lower than the list's (BookUpdatePlan and BookTextCurrency through StarterUpdate.NeedsUpdate, the pack installer by a different number).
+    private static bool Fetches(int? recorded, int listed) => StarterUpdate.NeedsUpdate(recorded, listed);
+
+    [Fact]
+    public void TheVersionBridge_NumbersFollowTheRules()
+    {
+        DateTimeOffset a = T0, b = T0.AddDays(-5);
+        BookRow Row(DateTimeOffset date, int version, DateTimeOffset? copy = null) => new(IdOf(1), "en", T0, 0, null, null, null, null, null, 1, 1, [], [], [new BookFileRow(BookFileKind.Book, string.Empty, date, 10, 4, copy, null, "/x")], 0, Version: version);
+        BookListWrite Compose(BookRow incoming, BookRow? held, int? copy) => BookListPlan.Compose(
+            new ListAsk(false, T0), [new BooksPage(T0, 1, [new BookEntry(incoming, null)])], held is null ? [] : [held], BookListPlan.StateOf(T0, ["en"], Schema), ["en"], Schema,
+            copy is null ? [] : [new LegacyHeld(IdOf(1), copy, new Dictionary<string, int>())]);
+        int natural = BookListPlan.VersionOf(a);
+
+        Assert.Equal(natural, Compose(Row(a, natural), null, null).Books[0].Version); // no row, no copy
+        Assert.Equal(natural, Compose(Row(a, natural), null, natural).Books[0].Version); // the row is lost, the copy is of the same date
+        Assert.True(Compose(Row(b, BookListPlan.VersionOf(b)), Row(a, natural), natural).Books[0].Version > natural); // an earlier date is a higher number
+        Assert.True(Compose(Row(b, BookListPlan.VersionOf(b)), null, natural + 5).Books[0].Version > natural + 5); // a copy with a higher number than the date's
+        Assert.Equal(7, Compose(Row(a, natural), Row(a, 7), 7).Books[0].Version); // the same date keeps the row's number
     }
 
     [Fact]
@@ -364,14 +490,11 @@ public sealed class BookListSyncTests : IDisposable
         _server.SetFormat(IdOf(2), 9, Schema);
         (BookDatabase database, BookList _, BookListSync sync) = Make();
         await sync.ReadAsync(CancellationToken.None);
-        HashSet<string> shelf = [IdOf(1), IdOf(2)];
 
-        Assert.Empty(database.ReadBook(IdOf(1))!.Files);
-        Assert.Empty(BookListPlan.FilesToFetch(database.ReadAll(), shelf, new HashSet<string>(), new HashSet<BookFileKind> { BookFileKind.Book }, Schema).Where(f => f.BookId == IdOf(1)));
-        BookFileRow unreadable = new(BookFileKind.Book, string.Empty, T0, 1, 9, null, 1, "/api/books/x/file?schema=4");
-        Assert.False(BookListPlan.Readable(unreadable, Schema));
-        Assert.True(BookListPlan.Readable(unreadable with { ReaderFormat = Schema }, Schema));
-        Assert.True(BookListPlan.Readable(unreadable with { ReaderCompatible = [Schema] }, Schema));
+        Assert.Empty(database.ReadBook(IdOf(1))!.Files); // no files, so nothing to fetch
+        StoreItem item = BookItemMap.ToItem(database.ReadBook(IdOf(2))!);
+        Assert.Equal(9, item.SchemaVersion); // the app's own check (BookUpdater, AudioPackStore) reads this and refuses a format it cannot read
+        Assert.True(item.SchemaVersion > Schema);
     }
 
     [Fact]
@@ -769,10 +892,28 @@ public sealed class BookListSyncTests : IDisposable
             }
         }
 
+        private readonly Dictionary<string, JsonObject> _stash = new(StringComparer.Ordinal);
+
         public void Remove(string id, DateTimeOffset at)
         {
+            _stash[id] = _books[id];
             _books.Remove(id);
             _removed[id] = at;
+        }
+
+        /// <summary>The server lists a removed book again, with the files it had.</summary>
+        public void Relist(string id, DateTimeOffset at)
+        {
+            _books[id] = _stash[id];
+            _removed.Remove(id);
+            _changed[id] = at;
+        }
+
+        /// <summary>The server's file of a book (<c>book</c> or <c>cover</c>) now has this date; the book is changed at <paramref name="at"/>.</summary>
+        public void SetFileDate(string id, string file, DateTimeOffset date, DateTimeOffset at)
+        {
+            _books[id]["files"]![file] = File(date);
+            _changed[id] = at;
         }
 
         public void NeedsNewerApp(string id)

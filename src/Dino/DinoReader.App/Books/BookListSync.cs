@@ -29,14 +29,17 @@ public sealed class BookListSync
     private readonly int _schema;
     private readonly Action<BookListSyncReport> _report;
     private readonly LegacyStep? _legacy;
+    private readonly Func<Task<IReadOnlyList<LegacyHeld>>>? _copies;
     private readonly object _gate = new();
     private Task<ListChange>? _running;
 
     /// <param name="fetch">Gets the text of one address of the books API (<c>/api/books?...</c>) or throws; it carries the 45 second limit and the label.</param>
     /// <param name="languages">The family's languages now (the app language and the story languages), never empty.</param>
     /// <param name="schema">The reader schema of this app (<see cref="ReaderSchema.Version"/>), sent with every list address.</param>
-    public BookListSync(BookDatabase database, BookList list, Func<string, CancellationToken, Task<string>> fetch, Func<IReadOnlyList<string>> languages, int schema, Action<BookListSyncReport> report, LegacyStep? legacy = null)
+    /// <param name="copies">The numbers the phone recorded for the copies it holds (the version bridge, <see cref="BookListPlan.Compose"/>); none: no copy is known.</param>
+    public BookListSync(BookDatabase database, BookList list, Func<string, CancellationToken, Task<string>> fetch, Func<IReadOnlyList<string>> languages, int schema, Action<BookListSyncReport> report, LegacyStep? legacy = null, Func<Task<IReadOnlyList<LegacyHeld>>>? copies = null)
     {
+        _copies = copies;
         _database = database;
         _list = list;
         _fetch = fetch;
@@ -133,7 +136,8 @@ public sealed class BookListSync
             throw new InvalidDataException("The books read is empty; the list the phone holds stays.");
         }
 
-        return (matched ? BookListPlan.Compose(ask, pages, held, state, languages, _schema) : null, received, matched);
+        IReadOnlyList<LegacyHeld> copies = matched && _copies is not null ? await _copies().ConfigureAwait(false) : [];
+        return (matched ? BookListPlan.Compose(ask, pages, held, state, languages, _schema, copies) : null, received, matched);
     }
 
     private async Task<BooksPage> PageAsync(string address, CancellationToken cancel) =>

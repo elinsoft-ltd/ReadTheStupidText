@@ -107,7 +107,7 @@ public sealed partial class StoreClient
 
 	private BookListSync CreateListSync(BookDatabase database) => new(
 		database, _books, FetchBooksPageAsync, FamilyLanguages, ReaderSchema.Version, ReportListSync,
-		new LegacyStep(() => Preferences.Default.Get(LegacyDoneKey, false), HeldFromBeforeAsync, ReadOldListAsync, () => Preferences.Default.Set(LegacyDoneKey, true)));
+		new LegacyStep(() => Preferences.Default.Get(LegacyDoneKey, false), HeldFromBeforeAsync, ReadOldListAsync, () => Preferences.Default.Set(LegacyDoneKey, true)), HeldFromBeforeAsync);
 
 	private static IReadOnlyList<string> FamilyLanguages() => [.. StoryLanguages.Current().All.Select(BundledTranslations.Key).Distinct(StringComparer.Ordinal)];
 

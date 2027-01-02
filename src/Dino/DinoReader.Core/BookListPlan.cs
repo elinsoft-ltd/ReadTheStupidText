@@ -12,9 +12,6 @@ public sealed record BookEntry(BookRow? Book, string? RemovedId);
 /// <summary>One page of an answer: the server's time when the read began, the number the server counted for this read, and the entries.</summary>
 public sealed record BooksPage(DateTimeOffset AsOf, int Total, IReadOnlyList<BookEntry> Entries);
 
-/// <summary>A file of a book the phone must fetch because its date differs from the copy the phone holds.</summary>
-public sealed record FileToFetch(string BookId, BookFileKind Kind, string Language, DateTimeOffset ServerModified, string Url);
-
 /// <summary>What the phone holds of one book from before the books API (part D4): the recorded version of the book and the installed version of each sound language.</summary>
 public sealed record LegacyHeld(string BookId, int? BookVersion, IReadOnlyDictionary<string, int> SoundVersions);
 
@@ -102,13 +99,13 @@ public static class BookListPlan
 
     /// <summary>
     /// The write of a read: a first read replaces the whole list; a changes read puts the changed books in, drops the removed ones and gives every book its place by the list's own order
-    /// (date added, then id). A file whose date the phone already holds keeps the version it had, so only a file that differs gets a newer one.
+    /// (date added, then id). A file whose date the row already holds keeps the version it had; a file whose date differs gets a higher one (see <c>BridgeVersions</c>).
     /// </summary>
-    public static BookListWrite Compose(ListAsk ask, IReadOnlyList<BooksPage> pages, IReadOnlyList<BookRow> held, BookListState? state, IReadOnlyList<string> languages, int schema)
+    public static BookListWrite Compose(ListAsk ask, IReadOnlyList<BooksPage> pages, IReadOnlyList<BookRow> held, BookListState? state, IReadOnlyList<string> languages, int schema, IReadOnlyList<LegacyHeld>? copies = null)
     {
         DateTimeOffset asOf = pages[0].AsOf;
         IEnumerable<BookEntry> entries = pages.SelectMany(p => p.Entries);
-        List<BookRow> books = [.. entries.Where(e => e.Book is not null).Select(e => KeepVersions(e.Book!, held))];
+        List<BookRow> books = [.. entries.Where(e => e.Book is not null).Select(e => BridgeVersions(e.Book!, held, copies ?? []))];
         BookListState next = StateOf(asOf, LanguagesAfter(state, languages, ask.First), schema);
         if (ask.First)
         {
@@ -129,24 +126,60 @@ public static class BookListPlan
     public static List<BookRow> Placed(IEnumerable<BookRow> books) =>
         [.. books.OrderBy(b => b.AddedAt).ThenBy(b => b.Id, StringComparer.Ordinal).Select((b, place) => b with { Position = place })];
 
-    private static BookRow KeepVersions(BookRow incoming, IReadOnlyList<BookRow> held)
+    /// <summary>
+    /// The version bridge. The rest of the app decides "behind" with whole numbers (a copy is fetched when its recorded number is LOWER than the list's); the books API has dates, and a file is to be fetched when
+    /// its date DIFFERS from the one of the phone's copy, an earlier date too. So a file whose date is the one the phone's row holds keeps the row's number, and a file whose date differs gets a number higher than
+    /// both the row's number and the number the phone recorded for its copy (<paramref name="copies"/>): "behind" then always means "different". A copy is recorded with the number the list gave before its download
+    /// began, so a file that changes during a download has a higher number next time and is fetched again.
+    /// </summary>
+    private static BookRow BridgeVersions(BookRow incoming, IReadOnlyList<BookRow> held, IReadOnlyList<LegacyHeld> copies)
     {
         BookRow? old = held.FirstOrDefault(h => string.Equals(h.Id, incoming.Id, StringComparison.Ordinal));
-        if (old is null)
+        LegacyHeld? copy = copies.FirstOrDefault(c => string.Equals(c.BookId, incoming.Id, StringComparison.OrdinalIgnoreCase));
+        BookFileRow? oldBook = old?.Files.FirstOrDefault(f => f.Kind == BookFileKind.Book && f.Language.Length == 0);
+        BookFileRow? newBook = incoming.Files.FirstOrDefault(f => f.Kind == BookFileKind.Book && f.Language.Length == 0);
+        Bridge book = Bridged(incoming.Version, newBook?.ServerModified, oldBook, old?.Version, copy?.BookVersion);
+        return incoming with { Version = book.Version, Files = [.. incoming.Files.Select(f => FileBridged(f, old, copy, book))] };
+    }
+
+    private static BookFileRow FileBridged(BookFileRow incoming, BookRow? old, LegacyHeld? copy, Bridge book)
+    {
+        if (incoming.Kind == BookFileKind.Book && incoming.Language.Length == 0)
+        {
+            return incoming with { PhoneModified = book.Copy ?? incoming.PhoneModified };
+        }
+
+        if (incoming.Version is not { } natural)
         {
             return incoming;
         }
 
-        BookFileRow? oldBook = old.Files.FirstOrDefault(f => f.Kind == BookFileKind.Book && f.Language.Length == 0);
-        BookFileRow? newBook = incoming.Files.FirstOrDefault(f => f.Kind == BookFileKind.Book && f.Language.Length == 0);
-        int bookVersion = oldBook is not null && newBook is not null && oldBook.ServerModified == newBook.ServerModified ? old.Version : incoming.Version;
-        return incoming with { Version = bookVersion, Files = [.. incoming.Files.Select(f => f with { Version = SoundVersionKept(f, old) })] };
+        BookFileRow? same = old?.Files.FirstOrDefault(f => f.Kind == incoming.Kind && f.Language == incoming.Language);
+        int? installed = copy is not null && copy.SoundVersions.TryGetValue(incoming.Language, out int v) ? v : null;
+        Bridge sound = Bridged(natural, incoming.ServerModified, same, same?.Version, installed);
+        return incoming with { Version = sound.Version, PhoneModified = sound.Copy ?? incoming.PhoneModified };
     }
 
-    private static int? SoundVersionKept(BookFileRow incoming, BookRow old)
+    /// <summary>The number a file gets and the date of the phone's copy of it (null: none known).</summary>
+    private sealed record Bridge(int Version, DateTimeOffset? Copy);
+
+    // natural: the number of the incoming date. date: the incoming date. oldFile / oldNumber: the row the phone holds now. copyNumber: what the phone recorded for its copy.
+    // The copy's date is the row's date when the copy's number is the row's number (the copy was made from that row), else the date saved with the row the last time.
+    private static Bridge Bridged(int natural, DateTimeOffset? date, BookFileRow? oldFile, int? oldNumber, int? copyNumber)
     {
-        BookFileRow? same = old.Files.FirstOrDefault(f => f.Kind == incoming.Kind && f.Language == incoming.Language);
-        return same is not null && same.ServerModified == incoming.ServerModified && same.Version is not null ? same.Version : incoming.Version;
+        DateTimeOffset? copyDate = oldFile is null ? null : copyNumber is not null && copyNumber == oldNumber ? oldFile.ServerModified : oldFile.PhoneModified;
+        if (oldFile is not null && oldNumber is { } kept && oldFile.ServerModified == date)
+        {
+            return new Bridge(kept, copyDate); // the row holds this very date
+        }
+
+        if (copyNumber is { } made && date is not null && (copyDate == date || (oldFile is null && made == natural)))
+        {
+            return new Bridge(made, date); // the phone's copy is of this very date (an earlier one the server went back to, or a row that was lost): nothing to fetch
+        }
+
+        int highest = Math.Max(oldNumber ?? 0, copyNumber ?? 0);
+        return new Bridge(highest >= natural ? highest + 1 : natural, copyDate);
     }
 
     /// <summary>The version a file gets from its date: whole seconds since 2020, so a later date is a higher number and the number of a file with a date is never low enough to be taken for an old version.</summary>
@@ -192,20 +225,6 @@ public static class BookListPlan
     }
 
     private static IReadOnlyList<StoreTag>? Without(IReadOnlyList<StoreTag>? tags) => tags is null ? null : tags.Where(t => t != StoreTag.New).ToList() is { Count: > 0 } kept ? kept : null;
-
-    /// <summary>
-    /// The files to fetch: only books on the phone, only the languages the family uses, only where the server date differs from the date of the copy (or there is none), never for a book that needs
-    /// a newer app (it has no files), and never a sound or book whose reader format this app cannot read.
-    /// </summary>
-    public static IReadOnlyList<FileToFetch> FilesToFetch(IReadOnlyList<BookRow> rows, IReadOnlySet<string> onPhone, IReadOnlySet<string> familyLanguages, IReadOnlySet<BookFileKind> kinds, int readerSchema) =>
-    [
-        .. rows.Where(r => onPhone.Contains(r.Id)).SelectMany(r => r.Files.Where(f => kinds.Contains(f.Kind) && f.Url is not null && f.NeedsDownload
-            && (f.Language.Length == 0 || familyLanguages.Contains(f.Language)) && Readable(f, readerSchema)).Select(f => new FileToFetch(r.Id, f.Kind, f.Language, f.ServerModified, f.Url!))),
-    ];
-
-    /// <summary>Whether this app reads the file's format: no format known (a cover, a preview) reads, otherwise the format is the app's own or one the file lists.</summary>
-    public static bool Readable(BookFileRow file, int readerSchema) =>
-        file.ReaderFormat is not { } format || format == readerSchema || (file.ReaderCompatible?.Contains(readerSchema) ?? false);
 
     /// <summary>A resumed download never joins the halves of two files: it carries on only when the address it resolved to now is the one its first bytes came from.</summary>
     public static ResumeChoice ResumeOf(string? addressOfPart, string addressNow, bool partExists) =>

@@ -880,7 +880,7 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 		bool ok = false;
 		try
 		{
-			ok = await ImportPackageAsync(part, item.Id);
+			ok = await ImportPackageAsync(part, item.Id, item.Version);
 			return ok;
 		}
 		finally
@@ -1090,14 +1090,14 @@ public sealed partial class StoreClient(IStoryLibrary library, AudioPackStore pa
 	}
 
 	// A package whose own id is not the store item's would show Get again after a reload and pile up copies, so it is taken off the shelf.
-	private async Task<bool> ImportPackageAsync(string path, string itemId)
+	private async Task<bool> ImportPackageAsync(string path, string itemId, int listedVersion)
 	{
 		await using FileStream package = File.OpenRead(path);
 		Story story = await StoryPackageReader.ImportAsync(package, library);
 		if (string.Equals(story.SourceId, itemId, StringComparison.OrdinalIgnoreCase))
 		{
 			package.Position = 0;
-			await StarterStories.RecordStoreInstallAsync(package);
+			await StarterStories.RecordStoreInstallAsync(package, listedVersion);
 			return true;
 		}
 
