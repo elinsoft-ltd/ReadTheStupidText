@@ -202,6 +202,7 @@ public static class DeviceUnlockRunner
         }
         catch (OperationCanceledException)
         {
+            // no-fallback: a cancelled box is the person's own choice, returned as Cancelled
             return DeviceUnlockResult.Cancelled;
         }
         catch (Exception)

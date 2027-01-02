@@ -135,6 +135,7 @@ internal sealed partial class DeviceUnlockService
 		}
 		catch (KeyPermanentlyInvalidatedException)
 		{
+			// no-fallback: this is the expected answer "a face or finger was added", not a failure
 			return InvalidStamp;
 		}
 		catch (Java.Lang.Exception)
