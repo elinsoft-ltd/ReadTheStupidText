@@ -394,6 +394,7 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - site/dino/privacy.html:111 "but no caller sends those three" (reviews/s794-2-el-medium-3.md #1)
 - sirous.uk src/data/products.ts:372 "the card never says the other books need the subscription" (reviews/s794-2-uk-medium.md #1)
 - .claude/test-map.json has no line that picks its own test when only `tools/desktop-vm/checks/dino-force-end.ps1` changes (Slice 794, under *From review*)
+- Love from Seagull Island `files.json`: the three older Korean listening tracks left it; nothing reads them and nothing is deleted from a bucket (`reviews/s794-ko-content-high.md` #1)
 
 ### Slice 796: Dino: the free preview of The Ant and the Grasshopper is made
 

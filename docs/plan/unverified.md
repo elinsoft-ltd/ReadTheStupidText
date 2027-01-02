@@ -143,7 +143,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A `store:prices_missing:none` row from 1.152.5 or newer is counted: not seen live, since none has been sent. It follows from the version match in item 2.
 
 ### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers ([slice](slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md))
-- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`. (The Worker was deployed 2027-01-02 from 0cbde956a; the saved query is item 3, not done yet.) (live check 2027-01-02: unreachable: live rows carry `fault`, but the saved alert `api-server-5xx-24h` does not leave out `Client.*` yet, Slice 816 item 3)
+- [session] `test_alert` of the saved `api-server-5xx-24h` query over a window wholly after the Worker deploy counts no `Client.*` row. (Live rows carry `fault` and the query was saved and read back 2027-01-02 13:42 UTC; the 2-day `test_alert` then still reached rows from before the deploy.)
 
 ### Slice 813: Dino: an alarm when people get no sound, a fallback or a crash ([slice](slices/813-dino-alarms-on-app-failures.md))
 - [phone] Whether the test alert's notification made a sound or a pop-up on the phone was not checked.
@@ -250,6 +250,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [x] ~~[session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.~~ Done: read 2027-01-02, every book's `ru`, `uk`, `ro` and `fi` packs are live at reader 4.
 
 ### Slice 794: Dino: leftovers of night 2026-12-30-0443 ([slice](slices/794-dino-leftovers-of-night-1230.md))
+- [session] After the next `dino-store.yml` upload, the store serves Love from Seagull Island at book version 11 and Korean pack version 5 (PR #3102; not uploaded at the index pass of 2027-01-02).
 - [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
 - [phone] The Farsi cover title and the Persian cover.
 - [session] The start picture cursor on Windows.

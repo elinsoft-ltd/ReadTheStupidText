@@ -4,7 +4,7 @@
 
 *Plan-cleanup check 2027-01-02 (run 20270102-0920, origin/main f0cbb201c): keep open, one own-work box is left (the Korean spoken lines of Love from Seagull Island). Read: both parts are released (`git tag --contains`: 2d8d806f8 first in dino-v1.152.5, ceb50bd38 in dino-v1.152.6); no open PR holds this slice. The four iPhone Duo boxes are dropped (the owner accepted the pictures), the Portuguese and Polish listen is dropped, the push topic check moved to Not yet verified, the "!"/"?" title ending moved to Outstanding work. The status and `resume:` lines below were rewritten (before: "not released yet", 8 boxes open).*
 
-*Built 2027-01-02, no work item open: both parts merged 2026-12-31 (PR #2919, 2d8d806f8; PR #2931, ceb50bd38) and released (dino-v1.152.5 and dino-v1.152.6); the last box (the Korean spoken ending and "now, the story" lines of Love from Seagull Island) is in PR #3102, not merged yet.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
+*Built 2027-01-02, no work item open: both parts merged 2026-12-31 (PR #2919, 2d8d806f8; PR #2931, ceb50bd38) and released (dino-v1.152.5 and dino-v1.152.6); the last box (the Korean spoken ending and "now, the story" lines of Love from Seagull Island) merged as PR #3102 (04cb2036f, 2027-01-02; private content PR dino-content #98). The Korean change reaches the store through `dino-store.yml` (`content.lock` changed; merged with the CI skip marker during an open release batch, so the batch release or the daily 03:30 UTC run uploads it); not uploaded yet at the index pass of 2027-01-02.* Planned 2026-12-31. From the feedback loop (`docs/plan/notes/2026-12-30-0443-feedback-loop.md`).
 
 resume: nothing open (2027-01-02): the last Part B box is ticked. The small findings left under *Review* are in `docs/plan/small-findings.md`.
 
@@ -492,6 +492,7 @@ Second part, results on the PC, 2026-12-31:
 - [phone] A long translation in the end page's icon row: does it wrap (`PreviewEndSheet.cs:353`)?
 - [session] VM: revert the fix and run `dino-old-user-tour`; the hidden-Store step must be shown failing.
 - [phone] That the push topic subscriptions go with the deleted token is assumed, not proven (`NewBooksPush.cs`, `FinishCleanUp`): check with a test topic, never a `dino-new-books-*` topic real readers are on.
+- [session] After the next `dino-store.yml` upload, the store serves Love from Seagull Island at book version 11 and Korean pack version 5 (PR #3102; not uploaded at the index pass of 2027-01-02).
 
 ## Review
 
@@ -549,5 +550,4 @@ Small findings, not fixed (no open work here: they are listed in `docs/plan/smal
 
 #### Small review findings (not fixed)
 
-- 12 lines, moved to docs/plan/small-findings.md (the lines above stay as the record of each skip)
-- Content review of the Korean lines (`reviews/s794-ko-content-high.md` #1, 2027-01-02): the three older Korean listening tracks of Love from Seagull Island left its `files.json`; nothing reads them and nothing is deleted from a bucket. Not fixed.
+- 13 lines, moved to docs/plan/small-findings.md (the lines above stay as the record of each skip)
