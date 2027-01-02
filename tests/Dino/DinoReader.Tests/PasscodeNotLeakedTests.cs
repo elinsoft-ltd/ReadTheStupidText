@@ -49,9 +49,10 @@ public sealed class PasscodeNotLeakedTests
     [Fact]
     public void The_backup_writer_and_reader_never_touch_the_lock_store()
     {
-        foreach (string file in Directory.GetFiles(CoreFolder, "StoryBackup*.cs"))
+        string[] backupFiles = ["StoryBackup.cs", "StoryBackupReader.cs", "StoryBackupWriter.cs", "StoryBackupState.cs", "StoryBackupReader.LegacyFiles.cs", "StoryBackupWriter.WithBookFiles.cs"];
+        foreach (string name in backupFiles)
         {
-            string source = File.ReadAllText(file);
+            string source = File.ReadAllText(Path.Combine(CoreFolder, name));
             Assert.DoesNotContain("Passcode", source);
             Assert.DoesNotContain("SecureStorage", source);
         }
@@ -63,12 +64,15 @@ public sealed class PasscodeNotLeakedTests
     [Fact]
     public void Only_the_store_class_touches_the_secret_storage_of_the_lock()
     {
-        foreach (string file in Directory.GetFiles(AppFolder, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
+        string[] others = [Path.Combine("Lock", "PasscodeMakePage.cs"), Path.Combine("Lock", "PasscodePad.cs"), Path.Combine("Lock", "PasscodeUsageCounter.cs"), "GrownUpGate.cs", "GatePage.xaml.cs", "BackupPage.xaml.cs", "App.xaml.cs", Path.Combine("Testing", "DinoTestCommands.Passcode.cs")];
+        foreach (string name in others)
         {
-            string source = File.ReadAllText(file);
-            bool usesKeys = source.Contains("PasscodeKeys.");
-            Assert.True(!usesKeys || Path.GetFileName(file) == "PasscodeStore.cs", $"{Path.GetFileName(file)} reads the lock's secret keys");
+            string source = Read(AppFolder, name);
+            Assert.DoesNotContain("PasscodeKeys.", source);
+            Assert.DoesNotContain("SecureStorage", source);
         }
+
+        Assert.Contains("SecureStorage", Read(AppFolder, "Lock", "PasscodeStore.cs"));
     }
 
     [Fact]

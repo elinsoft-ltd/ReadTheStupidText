@@ -1,6 +1,8 @@
 #if DEBUG
 using DinoReader.Core;
+using Sirous.Reading.Application;
 using Sirous.Reading.Mobile.Shared.Testing;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 
 namespace DinoReader.Testing;
 
@@ -33,13 +35,13 @@ internal static partial class DinoTestCommands
 		switch (command.Name)
 		{
 			case PasscodeMakeName:
-				_ = OpenPasscodePageSafelyAsync(command);
+				BackgroundWork.Run(FallbackArea.Ui, () => OpenPasscodePageSafelyAsync(command));
 				return $"{TestHookDispatcher.Ok} opening";
 			case PasscodeStateName:
-				_ = LogPasscodeStateAsync();
+				BackgroundWork.Run(FallbackArea.Ui, LogPasscodeStateAsync);
 				return $"{TestHookDispatcher.Ok} asked";
 			case PasscodeClearName:
-				_ = PasscodeStore.ClearAsync();
+				BackgroundWork.Run(FallbackArea.Ui, PasscodeStore.ClearAsync);
 				return $"{TestHookDispatcher.Ok} cleared";
 			default:
 				return null;

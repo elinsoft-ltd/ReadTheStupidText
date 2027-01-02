@@ -1,6 +1,8 @@
 using DinoReader.Core;
 using DinoReader.Resources.Strings;
 using Microsoft.Maui.Controls.Shapes;
+using Sirous.Reading.Application;
+using FallbackArea = Sirous.Reading.Application.Usage.FallbackArea;
 
 namespace DinoReader;
 
@@ -64,9 +66,9 @@ internal sealed class PasscodeMakePage : ContentPage
 		var pad = _pad;
 		pad.DigitPressed += OnDigit;
 		pad.DeletePressed += OnDelete;
-		_continue.Clicked += (_, _) => _ = ContinueAsync(); // no-tap-count: counted as passcode_set (made, changed or reset)
+		_continue.Clicked += (_, _) => BackgroundWork.Run(FallbackArea.Ui, ContinueAsync); // no-tap-count: counted as passcode_set (made, changed or reset)
 		var skip = new TapGestureRecognizer(); // no-tap-count: counted as passcode_set (skipped)
-		skip.Tapped += (_, _) => _ = SkipAsync();
+		skip.Tapped += (_, _) => BackgroundWork.Run(FallbackArea.Ui, SkipAsync);
 		_skip.GestureRecognizers.Add(skip);
 		SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 		Refresh();
@@ -80,7 +82,7 @@ internal sealed class PasscodeMakePage : ContentPage
 	{
 		if (_steps == 0)
 		{
-			_ = CloseAsync(PasscodeMakeResult.Left);
+			BackgroundWork.Run(FallbackArea.Ui, () => CloseAsync(PasscodeMakeResult.Left));
 		}
 
 		return true; // setup has no way back
