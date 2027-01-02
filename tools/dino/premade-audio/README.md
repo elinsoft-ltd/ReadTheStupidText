@@ -80,7 +80,7 @@ The whole word matches, once or repeated (joined by a space, a half-space or not
 ### `sing`: a line a character sings (Slice 770)
 
 A line entry takes `"sing": {"style": "<song style and singer>", "seconds": 10}`, alone or beside `direction`, in every language (`seconds` is optional, a whole number from 3 to 30, default 10; `check` refuses any other shape):
-`{"speaker": "Ant", "source": "Heave-ho, off we go! One more grain before the snow!", "sing": {"style": "Jolly children's marching song, one warm bright solo female voice"}}`.
+`{"speaker": "Ant", "source": "Heave-ho, off we go, one more grain before the snow!", "sing": {"style": "Jolly children's marching song, one warm bright solo female voice"}}`.
 The line may then be an ElevenLabs Music song. The song's clip is `<text hash>-<voice>-elevenlabs-song-<tag>.m4a` (the tag is a hash of the model, the full prompt and the seconds) beside the other clips.
 **The fallback is the default:** while that file is not in the folder the line is an ordinary Gemini line, with the same clip name as without `sing`, so marking a line re-renders nothing and a missing song never blocks a book. Once the file is there, `generate.py` and `render_all.py` use it and send nothing for that line; delete it and the next run asks Gemini for the line again.
 A book where only a song was added or removed counts as changed in `render_all.py`, so the listening track, `check-audio`, stamp, version and build steps run for it.
@@ -92,6 +92,7 @@ python tools/dino/premade-audio/songs.py list --books ant-and-grasshopper --lang
 python tools/dino/premade-audio/songs.py add --book ant-and-grasshopper --lang fa --clip <clip from the list> --file song.mp3
 ```
 
+`list` writes the lyrics as `[Verse]` and one row per line of the verse, and ends the prompt with "Sings the lines once each ...": a verse sent as one row had its first line sung three times and the second left out (Slice 811). Neither changes a clip name, so finished songs stay.
 `songs.py` never calls ElevenLabs: the songs are made through the signed-in connection (`create-dino-story`, *Sung lines*). `add` trims the silence at both ends, matches the volume to that character's own speech clips in the folder (else the narrator's; with no speech clip yet, a fixed -18 LUFS),
 writes the format of the other clips (the listening track joins them without converting) and reads it back with ffprobe before it is kept. A name that is not a song of that book and language, or a file that is silent or not audio, is refused (exit 1) and nothing is written. Adding the same name again replaces the song.
 `add` needs `ffmpeg` and `ffprobe`; `--out <root>` works on a scratch folder, as in `generate.py`.

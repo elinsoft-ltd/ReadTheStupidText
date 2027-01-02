@@ -198,13 +198,13 @@ public sealed class StoreStoryTests : IDisposable
         AssertEachIsStoredWithItsGender(story, expected);
     }
 
-    // X Marks the Treasure! (Slice 121): Kathryn, Izzy and Pancake Polly are girls, the Seagull is a "she" with no animal word the guesser knows, Billy is a boy.
+    // X Marks the Treasure! (Slice 121): Kathryn and Pancake Polly are girls (Izzy speaks no line since Slice 811, so she is not in the cast), the Seagull is a "she" with no animal word the guesser knows, Billy is a boy.
     [Fact]
     public void XMarksTheTreasure_StoresEachCharacterWithItsGender()
     {
         var expected = new Dictionary<string, Gender>
         {
-            ["Kathryn"] = Gender.Female, ["Izzy"] = Gender.Female, ["Pancake Polly"] = Gender.Female, ["Seagull"] = Gender.Female, ["Billy"] = Gender.Male,
+            ["Kathryn"] = Gender.Female, ["Pancake Polly"] = Gender.Female, ["Seagull"] = Gender.Female, ["Billy"] = Gender.Male,
         };
 
         Story story = StoreBuilder.Build(Books.SpecOf("x-marks-the-treasure"));
