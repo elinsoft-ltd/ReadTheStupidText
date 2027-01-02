@@ -99,6 +99,32 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:41 the answer is held until the refocus loop ends, up to about 2 s with nothing shown (reviews/826a-check-front.md #3)
 - src/Dino/DinoReader.App/Platforms/Windows/DeviceUnlock.windows.cs:47 `BringBackToFrontAsync` is 33 lines, over the 30 limit (reviews/826a-check-front.md #4)
 
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part B)
+
+- `src/Dino/DinoReader.Core/Passcode.cs:188` `ClearAsync`, the try clear and `RecordRightAsync` drop the erase result; fix when part E builds reset (reviews/s826b-medium.md #2)
+- `src/Dino/DinoReader.Core/Passcode.cs:174` `ExistsAsync` is true for damaged text; part D decides (reviews/s826b-high.md #5)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:77` no lock on the try count; part D, before a caller exists (reviews/s826b-high.md #7)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:103` the boot clock can stretch a wait up to 30 s after a restart (reviews/s826b-high.md #6)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs:3` unused `using` (reviews/s826b-medium-3.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:271` the digit scan matches the 4 digits anywhere in the trace (reviews/s826b-medium-2.md #1)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:62` a repeated key in a `passcode.request` throws; only a hand-written file can (reviews/s826b-medium-2.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:146` the foot buttons may sit higher than on the PassMake board (reviews/s826b-high.md #8)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` a number key speaks its own digit to a screen reader when focused (reviews/s826b-high.md #9)
+- `src/Dino/DinoReader.Core/PasscodeTries.cs:97` a right try writes, removes and reads back even with no tries saved (reviews/s826b-medium.md #3)
+- `src/Dino/DinoReader.App/Lock/PasscodeMakePage.cs:100` Back counts `left` before the close is known to work (reviews/s826b-medium.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeUsageTests.cs:66` the page test reads source text, not behaviour (reviews/s826b-medium.md #5)
+- `tools/emulator/screenshot-frames.json:241` the `mock` text differs in form from neighbouring rows (reviews/s826b-high-2.md #2)
+- `tools/emulator/screenshot-frames.json:242` the Farsi shot points at the English PassMake frame with the setup step bar (reviews/s826b-high-2.md #3)
+- `tools/emulator/screenshot-frames.json:241` the shot names say `ios` though the flow also runs on Android (reviews/s826b-high-2.md #4)
+- `tools/desktop-vm/checks/dino-passcode.ps1:274` a failed step does not clear the passcode or restore English (reviews/s826b-medium-2.md #2)
+- `src/Dino/DinoReader.App/Testing/DinoTestCommands.Passcode.cs:51` `passcode-clear` and `passcode-state` return before they finish (reviews/s826b-medium-2.md #4)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs` the tests only search source text (reviews/s826b-medium-2.md #5, reviews/s826b-medium-3.md #4)
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs` the stock `Button` keys were not compared with the board at review time (reviews/s826b-medium-3.md #2)
+- `tools/desktop-vm/checks/dino-passcode.ps1:92` an empty trace file counts as 1 line (reviews/s826b-medium-3.md #3)
+- `tools/desktop-vm/checks/dino-passcode.ps1:157` `Unlock-Shelf` taps `ReadingBack` first (reviews/s826b-medium-4.md #1)
+- `tools/desktop-vm/checks/dino-passcode.ps1:161` no screenshot when the retry fails (reviews/s826b-medium-4.md #2)
+- `tests/Dino/DinoReader.Tests/PasscodeRequestSourceTests.cs:34` the subtitle check reads a fixed 200 characters (reviews/s826b-medium-4.md #3)
+
 ### Slice 826: Dino: the parent chooses how the grown-up lock opens (part C)
 
 - src/Dino/DinoReader.App/GrownUpMode.cs:31 `Enter()` begins a new unlock even when the visit was already open (reviews/s826c-high.md #2)
@@ -109,6 +135,18 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/UnlockQueueHost.cs:26 `GalleryShowing` reads the first window, not the window the gallery is in (reviews/s826c-medium.md #1)
 - tests/Dino/DinoReader.Tests/UnlockQueueWiringTests.cs:36 the new test only matches two source strings and runs no behaviour (reviews/s826c-medium.md #2)
 - src/Dino/DinoReader.App/UnlockQueueHost.cs:25 `GalleryShowing` is public with no caller outside `NotifyAskReady` (reviews/s826c-medium.md #3)
+
+### Slice 826: Dino: the parent chooses how the grown-up lock opens (part D)
+
+- `src/Dino/DinoReader.App/Lock/PasscodePad.cs:2` `using DinoReader.Core;` is there twice, a CS0105 warning on every build (reviews/826d-high.md #4)
+- `src/Dino/DinoReader.App/Lock/PasscodeEnterView.cs:11` D3 asks for the Enter key cap and the passcode pad has none; recorded under *Changed while building* (reviews/826d-high.md #5)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:294` a phone box that never answers keeps the visit guard, so leaving the app would not lock it; only the pretend "waits" box produces it (reviews/826d-medium.md #1)
+- `src/Dino/DinoReader.Core/LockFlow.cs:156` during a lockout on a phone with a code the lock gives no reason of its own (reviews/826d-medium.md #2)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:390` a locked-out or interrupted "Forgot the passcode?" box is counted `passcode_forgot` `cancelled`; the catalogue row now says so (reviews/826d-medium.md #3)
+- `src/Dino/DinoReader.Core/DeviceUnlock.cs:180` Windows `DeviceBusy` counts as a box that cannot be shown, so the sum is offered (reviews/826d-medium.md #4)
+- `src/Dino/DinoReader.App/Platforms/Android/DeviceUnlock.android.cs:102` an ask that starts after the activity saved its state answers Error, which on the phone-code screen offers the sum (reviews/826d-medium.md #5)
+- `src/Dino/DinoReader.App/GatePage.Ways.cs:174` a rebuild of the way buttons (a window resize mid-entry) keeps `_focusWalked`, so Enter may press a button on Windows (reviews/826d-device.md #1)
+- `src/Dino/DinoReader.App/App.xaml.cs:758` closing on leave waits for the lock's push before popping the grown-up pages; kids' mode is already left (reviews/826d-device.md #2)
 
 ### Slice 825: Dino: four test scripts that fail, or cannot run, with nothing wrong in the app
 

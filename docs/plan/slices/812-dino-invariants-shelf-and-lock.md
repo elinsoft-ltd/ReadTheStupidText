@@ -50,7 +50,8 @@ On how they are kept (one file per product, only the owner changes one, three ki
 - *Shelf B: Slice 805 merged as #2977, in `dino-v1.152.11`. The child's shelf is `ShelfBooks.Own`, the family's books only.*
 - *Shelf C: its two named gaps are gone with Slice 805 (no tap on the shelf previews or downloads; `ShelfTap` is removed; previews start from a Store book page). Whether the whole rule holds is item 1's read.*
 - *Lock B: Slices 803 and 807 are now in release tags (`dino-v1.152.11`); what each store serves in production was not checked.*
-- *Lock C: Slice 826 part A merged (#3058), so `src` has the phone's face, fingerprint or code box. Telling a child's device from a parent's is still not planned. Part D (PR #3080, open) changes how the lock opens, which the Lock A row describes.*
+- *Lock C: Slice 826 part A merged (#3058), so `src` has the phone's face, fingerprint or code box. Telling a child's device from a parent's is still not planned. Part D merged as #3080 (f5b644979, not released from that merge).*
+- *Lock A: the lock opens by the ways that are on (face or fingerprint, passcode, hold and a sum; Slice 826 part D). Nothing saved means the hold and the sum, and until part E a family cannot choose, so the row now describes that default only.*
 
 The same rules are spread today over `docs/plan/decisions.md` (182 the lock, 183 the shelf) and `src/Dino/DinoReader.App/CLAUDE.md:93`.
 
