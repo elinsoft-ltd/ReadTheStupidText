@@ -1,5 +1,5 @@
 // Slice 786 part C: one Ninjalog row per answered request to the Dino site's API (index `api_requests`), and one per book update (`book_sync`).
-// Closed lists only: no IP, user-agent text, book id or session. Sent after the answer through `postDocumentToIndex` (3 s limit, never throws);
+// Closed lists and shapes only: no IP, user-agent text or session; a book file's row also holds the book's code and, for some, the language. Sent after the answer through `postDocumentToIndex` (3 s limit, never throws);
 // a failure never changes an answer. Off unless `ninjalogToken` says so. `ms` runs from the request's start to the answer's headers, never the work after it.
 import { ninjalogToken, postDocumentToIndex } from "./ninjalog.ts";
 import type { NinjalogEnv, NinjalogFetch } from "./ninjalog.ts";
