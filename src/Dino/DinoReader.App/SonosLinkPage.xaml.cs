@@ -73,8 +73,8 @@ public partial class SonosLinkPage : ContentPage
 	// Slice 771c: every text of this page is in the app language and many begin with "Sonos" or "Dino Plus", so the direction comes from the language, never from the first letter. Only the texts take it; the layout never mirrors.
 	private void DirectTexts()
 	{
-		FlowDirection direction = UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-		foreach (Label label in new[] { OpenedLabel, TitleLabel, BodyLabel, LanguageLabel, NoteLabel, PlanLabel, ReconnectLabel, OfferLabel, ErrorLabel })
+		FlowDirection direction = UiFlow.ForAppLanguage;
+		foreach (Label label in new[] { OpenedLabel, TitleLabel, BodyLabel, LanguageLabel, NoteLabel, PlanLabel, ReconnectLabel, OfferLabel, OwnSonosLabel, ErrorLabel })
 		{
 			label.FlowDirection = direction;
 			if (label.Text is { } own)
@@ -87,8 +87,8 @@ public partial class SonosLinkPage : ContentPage
 		ConnectButton.Text = Directed(ConnectButton.Text);
 	}
 
-	// Android takes a paragraph's direction from its first strong letter even in a right-to-left label, so a Farsi or Arabic text is also isolated right to left (as the language card isolates a name).
-	private static string Directed(string text) => UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text;
+	// The isolate itself lives in UiFlow (Slice 838 part B), shared with the close question.
+	private static string Directed(string text) => UiFlow.Directed(text);
 
 	private static string ShownDay(DateTimeOffset date) => SonosPlus.ShownDate(date, AppResources.Culture, TimeZoneInfo.Local);
 
@@ -96,6 +96,7 @@ public partial class SonosLinkPage : ContentPage
 	private void ShowPhoneOnly()
 	{
 		ConnectButton.IsVisible = false;
+		OwnSonosLabel.IsVisible = false; // Slice 838 part F: the sentence above Connect goes with it
 		ShowError(AppResources.SonosPlus_PhoneOnly, "windows: connect from the phone");
 	}
 #endif

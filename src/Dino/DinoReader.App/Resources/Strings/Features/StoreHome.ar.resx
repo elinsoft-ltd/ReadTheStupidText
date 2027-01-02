@@ -26,9 +26,9 @@
   <data name="StoreHome_GroupThemes" xml:space="preserve"><value>المواضيع</value></data>
   <data name="StoreHome_GroupAge" xml:space="preserve"><value>العمر</value></data>
   <data name="StoreHome_GroupPrice" xml:space="preserve"><value>السعر</value></data>
-  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>عرض {0} كتب</value></data>
+  <data name="StoreHome_ShowBooks" xml:space="preserve"><value>عرض الكتب: {0}</value></data>
   <data name="StoreHome_ShowOne" xml:space="preserve"><value>عرض كتاب واحد</value></data>
-  <data name="StoreHome_CountBooks" xml:space="preserve"><value>{0} كتب</value></data>
+  <data name="StoreHome_CountBooks" xml:space="preserve"><value>الكتب: {0}</value></data>
   <data name="StoreHome_CountOne" xml:space="preserve"><value>كتاب واحد</value></data>
   <data name="StoreHome_NotOnShelf" xml:space="preserve"><value>ليس على رفّي</value></data>
   <data name="StoreHome_NoMatch" xml:space="preserve"><value>لا يوجد كتاب يطابق عوامل التصفية هذه. أزل أحدها لترى المزيد.</value></data>

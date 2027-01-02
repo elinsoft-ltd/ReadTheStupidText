@@ -91,7 +91,8 @@ public sealed class CloseQuestionPage : ContentPage, IDinoKeyTarget
 	{
 		var question = new Label
 		{
-			Text = AppResources.Close_Question,
+			Text = UiFlow.Directed(AppResources.Close_Question), // Slice 838 part B: "Dino: ..." starts with a Latin name in Farsi and Arabic
+			FlowDirection = UiFlow.ForAppLanguage,
 			FontSize = QuestionSize,
 			FontAttributes = FontAttributes.Bold,
 			HorizontalTextAlignment = TextAlignment.Center,

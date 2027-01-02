@@ -12,7 +12,7 @@
   <data name="Playlists_DefaultBadge" xml:space="preserve"><value>افتراضية</value></data>
   <data name="Playlists_AllBooksName" xml:space="preserve"><value>كل الكتب على الرف</value></data>
   <data name="Playlists_AllBooksSub" xml:space="preserve"><value>كل كتاب، بترتيب الرف</value></data>
-  <data name="Playlists_BookCount" xml:space="preserve"><value>{0} كتب</value></data>
+  <data name="Playlists_BookCount" xml:space="preserve"><value>الكتب: {0}</value></data>
   <data name="Playlists_OneBook" xml:space="preserve"><value>كتاب واحد</value></data>
   <data name="Playlists_SkippedCount" xml:space="preserve"><value>تم تخطي {0}</value></data>
   <data name="Playlists_MusicOn" xml:space="preserve"><value>الموسيقى تعمل</value></data>

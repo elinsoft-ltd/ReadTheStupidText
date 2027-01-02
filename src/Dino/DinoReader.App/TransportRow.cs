@@ -30,6 +30,8 @@ public sealed class TransportRow : StackLayout
 	private readonly IconView _glyph = new() { Size = PlayGlyphSize, Filled = true, InputTransparent = true };
 	private readonly IconView _previousIcon = SkipIcon(IconKind.SkipBack);
 	private readonly IconView _nextIcon = SkipIcon(IconKind.SkipForward);
+	private readonly Dictionary<Border, (string Text, DinoKey Key)> _tips = [];
+	private bool _tipsHidden;
 	private bool _compact;
 	private bool _rail;
 	private bool _wide;
@@ -50,9 +52,9 @@ public sealed class TransportRow : StackLayout
 		Wire(_previous, () => PreviousTapped?.Invoke(this, EventArgs.Empty), ReadingText.PreviousPage);
 		Wire(_next, () => NextTapped?.Invoke(this, EventArgs.Empty), ReadingText.NextPage);
 		Wire(_play, () => PlayTapped?.Invoke(this, EventArgs.Empty), ReadingText.Play);
-		DesktopTips.Set(_previous, ReadingText.PreviousPage, DinoKey.Left); // Slice 235 part B: Windows tooltips name the key
-		DesktopTips.Set(_next, ReadingText.NextPage, DinoKey.Right);
-		DesktopTips.Set(_play, ReadingText.Play, DinoKey.Space);
+		Tip(_previous, ReadingText.PreviousPage, DinoKey.Left); // Slice 235 part B: Windows tooltips name the key
+		Tip(_next, ReadingText.NextPage, DinoKey.Right);
+		Tip(_play, ReadingText.Play, DinoKey.Space);
 		DesktopTips.Hover(_previous); // Slice 235 part C: hand and one-step darker fill under the mouse (Windows only)
 		DesktopTips.Hover(_next);
 		DesktopTips.Hover(_play);
@@ -163,8 +165,45 @@ public sealed class TransportRow : StackLayout
 		string nextWords = next ?? ReadingText.NextPage;
 		SemanticProperties.SetDescription(_previous, previousWords);
 		SemanticProperties.SetDescription(_next, nextWords);
-		DesktopTips.Set(_previous, previousWords, DinoKey.Left);
-		DesktopTips.Set(_next, nextWords, DinoKey.Right);
+		Tip(_previous, previousWords, DinoKey.Left);
+		Tip(_next, nextWords, DinoKey.Right);
+	}
+
+	/// <summary>
+	/// Slice 838 part D: the three tooltips are taken away while the preview-end pop-up is open (a tooltip of a button under the pop-up's scrim drew over it) and put back, as they were last set, when it closes.
+	/// Windows only; elsewhere there are no tooltips and nothing changes.
+	/// </summary>
+	public void SetTipsHidden(bool hidden)
+	{
+		if (_tipsHidden == hidden)
+		{
+			return;
+		}
+
+		_tipsHidden = hidden;
+		foreach (Border button in _tips.Keys)
+		{
+			ShowTip(button);
+		}
+	}
+
+	// Every tooltip of this row goes through here, so the last words are kept for the time they come back.
+	private void Tip(Border button, string text, DinoKey key)
+	{
+		_tips[button] = (text, key);
+		ShowTip(button);
+	}
+
+	private void ShowTip(Border button)
+	{
+		if (_tipsHidden)
+		{
+			DesktopTips.Clear(button);
+			return;
+		}
+
+		(string text, DinoKey key) = _tips[button];
+		DesktopTips.Set(button, text, key);
 	}
 
 	public void Apply(SessionState state, ReadingTheme theme, bool readAgain = false)
@@ -178,7 +217,7 @@ public sealed class TransportRow : StackLayout
 		_glyph.Kind = state == SessionState.Playing ? IconKind.Pause : IconKind.Play;
 		_play.Opacity = state == SessionState.Loading ? 0.7 : 1;
 		SemanticProperties.SetDescription(_play, Describe(state));
-		DesktopTips.Set(_play, readAgain && state != SessionState.Loading ? ReadingText.ReadAgain : Describe(state), DinoKey.Space); // Space on the back cover reads the book again, once its ending line is over (Slice 814)
+		Tip(_play, readAgain && state != SessionState.Loading ? ReadingText.ReadAgain : Describe(state), DinoKey.Space); // Space on the back cover reads the book again, once its ending line is over (Slice 814)
 	}
 
 	private static string Describe(SessionState state) => state switch

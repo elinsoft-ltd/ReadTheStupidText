@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>Det er tid til at forbinde igen. Sonos beder om det hver 3. måned.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Åbn dette link på din telefon for at forbinde Sonos. Dino til Windows kan ikke gøre det.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino kunne ikke åbne Sonos-appen. Åbn Sonos, og prøv igen.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Tilslut kun, hvis du selv har bedt om det lige nu i din egen Sonos-app.</value></data>
 </root>

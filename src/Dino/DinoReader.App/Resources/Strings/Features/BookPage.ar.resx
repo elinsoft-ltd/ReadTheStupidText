@@ -19,7 +19,7 @@
   <data name="BookPage_SortAZ" xml:space="preserve"><value>أ–ي</value></data>
   <data name="BookPage_SortBy" xml:space="preserve"><value>ترتيب حسب {0}</value></data>
   <data name="BookPage_IfYouLike" xml:space="preserve"><value>إذا أعجبك هذا الكتاب</value></data>
-  <data name="BookPage_Pages" xml:space="preserve"><value>{0} صفحة</value></data>
+  <data name="BookPage_Pages" xml:space="preserve"><value>الصفحات: {0}</value></data>
   <data name="BookPage_OnYourShelf" xml:space="preserve"><value>على رفّك</value></data>
   <data name="BookPage_LoadingPicture" xml:space="preserve"><value>جارٍ تحميل الصورة</value></data>
   <data name="BookPage_About" xml:space="preserve"><value>عن هذا الكتاب</value></data>

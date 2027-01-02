@@ -7,7 +7,7 @@ using Xunit;
 namespace DinoReader.Tests;
 
 // Slice 766: the app files that use MAUI and Android types are not linked into this project, so their wiring is pinned by reading the source.
-public sealed class SonosLinkWiringTests
+public sealed partial class SonosLinkWiringTests
 {
     private static string App(params string[] path) =>
         File.ReadAllText(Path.Combine([StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", .. path])).ReplaceLineEndings("\n");
@@ -462,7 +462,8 @@ public sealed class SonosLinkWiringTests
             Assert.Matches($@"\b{name}\b", directed);
         }
 
-        Assert.Contains("UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight", directed);
+        Assert.Contains("FlowDirection direction = UiFlow.ForAppLanguage;", directed);
+        Assert.Contains("UiCulture.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight", App("UiCulture.cs")); // Slice 838 part B: the rule moved to UiFlow
         Assert.DoesNotContain("FlowDirection=", App("SonosLinkPage.xaml"));
     }
 
@@ -472,7 +473,8 @@ public sealed class SonosLinkWiringTests
     {
         string page = App("SonosLinkPage.xaml.cs");
 
-        Assert.Contains("UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text", page);
+        Assert.Contains("UiFlow.Directed(text)", page);
+        Assert.Contains("UiCulture.IsRightToLeft ? LanguageCard.RtlIsolate + text + LanguageCard.PopDirection : text", App("UiCulture.cs")); // Slice 838 part B: the rule moved to UiFlow
         Assert.DoesNotMatch(@"\.Text = (?!Directed\()", page);
     }
 

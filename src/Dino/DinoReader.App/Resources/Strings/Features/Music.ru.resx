@@ -24,7 +24,7 @@
   <data name="Music_RepeatTitle" xml:space="preserve"><value>Трек для повтора</value></data>
   <data name="Music_PlaylistTitle" xml:space="preserve"><value>Плейлист</value></data>
   <data name="Music_Reset" xml:space="preserve"><value>Вернуть список Дино</value></data>
-  <data name="Music_WholePlaylist" xml:space="preserve"><value>Весь плейлист · {0} треков</value></data>
+  <data name="Music_WholePlaylist" xml:space="preserve"><value>Весь плейлист · треков: {0}</value></data>
   <data name="Music_CreditsTitle" xml:space="preserve"><value>Авторы музыки</value></data>
   <data name="Music_MoveTrack" xml:space="preserve"><value>Переместить {0}</value></data>
   <data name="Music_TickTrack" xml:space="preserve"><value>Включить {0}</value></data>

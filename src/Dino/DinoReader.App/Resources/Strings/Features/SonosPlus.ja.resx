@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>再接続の時期です。Sonosでは3か月ごとに必要です。</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Sonosに接続するには、このリンクをスマートフォンで開いてください。WindowsのDinoでは接続できません。</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>DinoはSonosアプリを開けませんでした。Sonosを開いて、もう一度お試しください。</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>今、あなた自身がご自分のSonosアプリで求めた場合にだけ、接続してください。</value></data>
 </root>

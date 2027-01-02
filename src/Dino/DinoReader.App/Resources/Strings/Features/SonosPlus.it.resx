@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>È ora di collegarti di nuovo. Sonos lo chiede ogni 3 mesi.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>Per collegare Sonos, apri questo link sul telefono. Dino su Windows non può farlo.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino non è riuscito ad aprire l'app Sonos. Apri Sonos e riprova.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Collega solo se l’hai chiesto tu stesso, proprio ora, nella tua app Sonos.</value></data>
 </root>

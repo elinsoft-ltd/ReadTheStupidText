@@ -15,4 +15,5 @@
   <data name="SonosPlus_ReconnectDue" xml:space="preserve"><value>It is time to connect again. Sonos asks for this every 3 months.</value></data>
   <data name="SonosPlus_PhoneOnly" xml:space="preserve"><value>To connect Sonos, open this link on your phone. Dino on Windows can't connect it.</value></data>
   <data name="SonosPlus_NotOpened" xml:space="preserve"><value>Dino couldn't open the Sonos app. Open Sonos and try again.</value></data>
+  <data name="SonosPlus_OwnSonos" xml:space="preserve"><value>Only connect if you asked for this yourself, just now, in your own Sonos app.</value></data>
 </root>

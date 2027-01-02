@@ -32,6 +32,7 @@
                 <Label x:Name="ReconnectLabel" AutomationId="SonosLinkReconnect" Text="{x:Static res:AppResources.SonosPlus_Reconnect}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
                 <Label x:Name="OfferLabel" AutomationId="SonosLinkOffer" IsVisible="False" Text="{x:Static res:AppResources.SonosPlus_Offer}" FontSize="15" LineHeight="1.45" TextColor="{StaticResource Ink}" />
                 <Label x:Name="ErrorLabel" AutomationId="SonosLinkError" IsVisible="False" FontSize="14" LineHeight="1.4" TextColor="#B3261E" />
+                <Label x:Name="OwnSonosLabel" AutomationId="SonosLinkOwnSonos" Text="{x:Static res:AppResources.SonosPlus_OwnSonos}" FontSize="13" LineHeight="1.4" TextColor="{StaticResource Body}" />
                 <Button x:Name="ConnectButton" AutomationId="SonosLinkConnect" Text="{x:Static res:AppResources.SonosLink_Connect}" HeightRequest="52" CornerRadius="26"
                         FontSize="16" FontAttributes="Bold" BackgroundColor="{StaticResource Brand}" TextColor="White" Clicked="OnConnectClicked" />
             </VerticalStackLayout>
