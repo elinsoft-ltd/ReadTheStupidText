@@ -168,6 +168,11 @@ public static class BookListPlan
     private static Bridge Bridged(int natural, DateTimeOffset? date, BookFileRow? oldFile, int? oldNumber, int? copyNumber)
     {
         DateTimeOffset? copyDate = oldFile is null ? null : copyNumber is not null && copyNumber == oldNumber ? oldFile.ServerModified : oldFile.PhoneModified;
+        if (date is null)
+        {
+            return new Bridge(natural, copyDate); // a book with no file (it needs a newer app) has no date to compare: its number stays the one the list gave, so it is never behind
+        }
+
         if (oldFile is not null && oldNumber is { } kept && oldFile.ServerModified == date)
         {
             return new Bridge(kept, copyDate); // the row holds this very date

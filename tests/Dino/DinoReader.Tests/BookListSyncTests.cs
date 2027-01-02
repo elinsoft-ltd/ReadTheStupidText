@@ -492,6 +492,13 @@ public sealed class BookListSyncTests : IDisposable
         await sync.ReadAsync(CancellationToken.None);
 
         Assert.Empty(database.ReadBook(IdOf(1))!.Files); // no files, so nothing to fetch
+        int noFiles = database.ReadBook(IdOf(1))!.Version;
+        _copies.Add(new LegacyHeld(IdOf(1), BookListPlan.VersionOf(T0), new Dictionary<string, int>())); // the phone holds an older copy, and the book is listed again: its number must not rise (review s789d-d3 #1)
+        _server.Clock = T0.AddHours(1);
+        _server.Touch(IdOf(1), T0.AddHours(1), changeFiles: false);
+        await sync.ReadAsync(CancellationToken.None);
+        Assert.Equal(noFiles, database.ReadBook(IdOf(1))!.Version);
+        Assert.False(Fetches(noFiles, database.ReadBook(IdOf(1))!.Version));
         StoreItem item = BookItemMap.ToItem(database.ReadBook(IdOf(2))!);
         Assert.Equal(9, item.SchemaVersion); // the app's own check (BookUpdater, AudioPackStore) reads this and refuses a format it cannot read
         Assert.True(item.SchemaVersion > Schema);
