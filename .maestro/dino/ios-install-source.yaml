@@ -1,0 +1,66 @@
+# Slice 756 part B: on the iPhone simulator, one install_source for the install and installCampaign on the counts after it. Four launches, data kept:
+# a token Apple's server answers gives apple-ads or organic at launch 1; no answer is a failed read, tried at the next launch, and "unavailable" at the third.
+# The job's "Install source lines" step prints the app's own Debug lines (test-hook.log), where the values are read; the flow itself only proves the shelf
+# shows on every launch. The waits on a text that never shows give the background read its time (token, our server, its retries at Apple).
+# A Debug build never posts a count, so nothing here is counted as a user. iOS only; run it alone, on a fresh install (an earlier flow would use up the reads).
+# run-alone: needs a fresh install (an earlier flow would use up the three reads)
+# expect-log: [Usage] install campaign
+# expect-log: install_source session=
+# expect-log: installCampaign=
+appId: uk.sirous.dinoreader.dbg
+name: iOS install source is read once and stamped on later counts
+---
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 300000
+- extendedWaitUntil:
+    visible: "^waiting for the install source$"
+    timeout: 45000
+    optional: true
+# launchApp-restart: each launch is a new process, which is when a failed read is tried again
+- launchApp:
+    stopApp: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 120000
+- extendedWaitUntil:
+    visible: "^waiting for the install source$"
+    timeout: 45000
+    optional: true
+# launchApp-restart: each launch is a new process, which is when a failed read is tried again
+- launchApp:
+    stopApp: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 120000
+- extendedWaitUntil:
+    visible: "^waiting for the install source$"
+    timeout: 45000
+    optional: true
+# launchApp-restart: each launch is a new process, which is when a failed read is tried again
+- launchApp:
+    stopApp: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: GalleryTitle
+    timeout: 120000
+- extendedWaitUntil:
+    visible: "^waiting for the install source$"
+    timeout: 20000
+    optional: true
