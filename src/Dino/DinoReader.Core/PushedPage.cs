@@ -9,7 +9,7 @@ public sealed class PushedPage
     private readonly TaskCompletionSource _pushed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Runs the push. A push that fails has ended too, so a waiting pop never hangs.</summary>
-    public async Task PushAsync(Func<Task> push)
+    public async Task ShowAsync(Func<Task> push)
     {
         try
         {

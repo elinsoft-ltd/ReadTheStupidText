@@ -13,7 +13,7 @@ public sealed class PushedPageTests
         List<string> order = [];
         Task? pop = null;
 
-        Task push = page.PushAsync(async () =>
+        Task push = page.ShowAsync(async () =>
         {
             pop = page.PopAsync(() => Note(order, "popped"));
             await platform.Task;
@@ -32,7 +32,7 @@ public sealed class PushedPageTests
     {
         var page = new PushedPage();
         List<string> order = [];
-        await page.PushAsync(() => Note(order, "pushed"));
+        await page.ShowAsync(() => Note(order, "pushed"));
 
         Task pop = page.PopAsync(() => Note(order, "popped"));
 
@@ -44,7 +44,7 @@ public sealed class PushedPageTests
     public async Task A_push_that_fails_does_not_keep_a_pop_waiting()
     {
         var page = new PushedPage();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => page.PushAsync(() => throw new InvalidOperationException()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => page.ShowAsync(() => throw new InvalidOperationException()));
 
         Task pop = page.PopAsync(() => Task.CompletedTask);
 

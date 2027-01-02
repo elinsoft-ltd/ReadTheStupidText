@@ -130,7 +130,7 @@ public sealed class UiUsageGatePageTests
     {
         string request = SourceText.BodyOf(SourceText.Read(App + "GrownUpGate.cs"), "RequestAsync");
 
-        Assert.Contains("await page.Pushed.PushAsync(() => navigation.PushModalAsync(page, animated: false));", request);
+        Assert.Contains("await page.Pushed.ShowAsync(() => navigation.PushModalAsync(page, animated: false));", request);
         Assert.Contains("await Pushed.PopAsync(() => Navigation.PopModalAsync());", SourceText.BodyOf(Page, "CloseAsync"));
         Assert.Single(Regex.Matches(Page + Ways, @"Navigation\.PopModalAsync\("));
     }
