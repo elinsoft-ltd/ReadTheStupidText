@@ -23,7 +23,7 @@
                     <Shadow Brush="#140E28" Offset="0,24" Radius="30" Opacity="0.45" />
                 </Border.Shadow>
                 <!-- A long translation or a large font scale can make the card taller than the window: the question step then scrolls inside the card. The hold step never scrolls (Orientation Neither), because a hold is never inside a scrolling part. -->
-                <ScrollView x:Name="CardScroll" Orientation="Neither">
+                <ScrollView x:Name="CardScroll" Orientation="Neither" VerticalOptions="Start">
                 <Grid x:Name="CardGrid" RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
                     <HorizontalStackLayout x:Name="CardBars" Grid.Row="0" Spacing="6" HorizontalOptions="Center">
                         <BoxView x:Name="CardBarOne" WidthRequest="26" HeightRequest="5" CornerRadius="3" Color="{StaticResource Brand}" />

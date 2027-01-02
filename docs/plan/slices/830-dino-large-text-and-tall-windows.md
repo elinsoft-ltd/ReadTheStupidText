@@ -47,6 +47,7 @@ Built together with Slice 836 on top of Slice 826 part D's branch (2027-01-02), 
 
 - [ ] **B1.** At 225% text size on Windows the gate, with every way to unlock that Slice 826 part D shows, is whole: nothing clipped, what does not fit scrolls.
 - [ ] **B2.** On a tall window the gate card is only as tall as its content.
+- *Built in cloud batch s830b-batch1 (not run on a device, so B1 and B2 stay open):* the card grows with the system text size (`OnboardingLayout.GrowthFor`, up to 1.6 times, capped by the window); the card has a height bound (`GateLayout.CardMaxHeight`) and its scroll view `VerticalOptions="Start"`, so it is only as tall as its content and scrolls when taller; pad keys no longer have a fixed `HeightRequest` (`PasscodePad`), the passcode-make pad scrolls and its Skip wraps. Tests: `GateLargeTextLayoutTests`.
 - B3 moved to part A (item A3; it does not touch the gate files).
 
 **Verification:** Windows VM at 225% and 100% (shelf, gate); Android tablet emulator upright, and a phone at the largest text size.

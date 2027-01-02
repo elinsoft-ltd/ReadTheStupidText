@@ -239,7 +239,8 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	// Slice 363: only the mode (sheet, card, short card) and the card's width come from the size. The size comes through WindowShapeSeam.Effective first, which can shrink the height on Windows (900 wide gives 599), so the rule sees that height.
 	private void ApplyShape()
 	{
-		GateShape shape = OnboardingLayout.Gate(_windowSize.Width, _windowSize.Height);
+		GateShape shape = OnboardingLayout.Gate(_windowSize.Width, _windowSize.Height, TextScale());
+		Card.MaximumHeightRequest = GateLayout.CardMaxHeight(_windowSize.Height); // Slice 830 B, Slice 836: the card's scroll view always has a bound
 		// No fixed height cap: CardRoot (Container safe area + 24 dp padding) hands the card only the room left after the notch, the bars and its padding, so a tall card scrolls in that room.
 		if (shape != _shape)
 		{

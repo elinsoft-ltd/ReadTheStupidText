@@ -47,7 +47,6 @@ internal sealed class PasscodePad : Grid
 			GridCell cell = OnboardingLayout.CellOf(i < DigitsBeforeZero ? i : i + skipped, columns);
 			SetRow((BindableObject)key, cell.Row);
 			SetColumn((BindableObject)key, cell.Column);
-			key.HeightRequest = keyHeight;
 			key.MinimumHeightRequest = keyHeight;
 		}
 	}
@@ -82,7 +81,6 @@ internal sealed class PasscodePad : Grid
 			FontSize = fontSize,
 			FontAttributes = FontAttributes.Bold,
 			TextColor = DinoTokens.Get(DinoTokens.Ink),
-			HeightRequest = KeyHeight,
 			MinimumHeightRequest = KeyHeight,
 			Padding = 0,
 			BorderWidth = 0,

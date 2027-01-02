@@ -45,7 +45,7 @@ internal sealed class PasscodeMakePage : ContentPage
 	private readonly Label _message = new() { FontSize = 16, AutomationId = "PasscodeMessage", MinimumHeightRequest = 22, HorizontalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(MessageColour) };
 	private readonly HorizontalStackLayout _dots = new() { Spacing = DotGap, HorizontalOptions = LayoutOptions.Center, AutomationId = "PasscodeDots" };
 	private readonly CoralButton _continue = new() { AutomationId = "PasscodeContinue", Text = AppResources.Common_Continue };
-	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, HeightRequest = 52, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
+	private readonly Label _skip = new() { AutomationId = "PasscodeSkip", Text = AppResources.Passcode_Skip, FontSize = 17, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 52, LineBreakMode = LineBreakMode.WordWrap, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, TextColor = Color.FromArgb(SkipColour) };
 	private string _announced = string.Empty;
 	private int _claimed; // set before any await by the first of Continue, Skip or Back, so a second tap or a Back during the save does nothing
 	private bool _shown;
@@ -114,7 +114,7 @@ internal sealed class PasscodeMakePage : ContentPage
 
 		grid.Add(_title, 0, 1);
 		grid.Add(_sub, 0, 2);
-		grid.Add(Centre(), 0, 3);
+		grid.Add(new ScrollView { Content = Centre() }, 0, 3); // Slice 830 B: at a large text size or held sideways the pad scrolls, the title and the foot stay
 		grid.Add(Foot(), 0, 4);
 		return grid;
 	}

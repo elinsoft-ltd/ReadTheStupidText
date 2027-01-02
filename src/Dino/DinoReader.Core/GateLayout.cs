@@ -44,6 +44,15 @@ public static class GateLayout
 
     private const char FirstWide = '\u2E80'; // from here on Chinese, Japanese and Korean: a character is as wide as the font size
 
+    /// <summary>
+    /// Slice 830 part B and Slice 836: the tallest the card may be, so its scroll view always has a bound (a window, a phone held sideways, a tall tablet). The card is only as tall as its content up to this,
+    /// and what does not fit scrolls. Never negative.
+    /// </summary>
+    public static double CardMaxHeight(double windowHeight) => Math.Max(0, windowHeight - (2 * OnboardingLayout.GateCardMargin));
+
+    /// <summary>Whether the card's content (its height when laid out in full) is taller than the room, so it must scroll.</summary>
+    public static bool NeedsScroll(double contentHeight, double windowHeight) => contentHeight > CardMaxHeight(windowHeight);
+
     /// <summary>The width the question has in this arrangement.</summary>
     public static double QuestionRoom(GateShape shape, double windowWidth) => shape.Mode switch
     {
