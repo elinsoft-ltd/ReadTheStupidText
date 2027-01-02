@@ -34,6 +34,7 @@ internal sealed partial class CornerTabs : Grid
 	private const double RailLockHeight = 52;
 	private const double RailTipSize = 13;
 	private const double RailLockSize = 16;
+	private const int RailLabelLines = LabelFit.RailLines;
 
 	// Slice 648 F1: the Windows corner's lock glyph is 28 (the boards); every other rail keeps 26.
 	private double RailLockGlyphSize => _sizes.RailLockGlyph > 0 ? _sizes.RailLockGlyph : RailGlyph;
@@ -54,6 +55,7 @@ internal sealed partial class CornerTabs : Grid
 	private Label? _lockLabel;
 	private Label? _tip;
 	private Label? _lockHint;
+	private readonly double[] _hintWidths = new double[LockIndex + 1]; // the rail hints' drawn widths, kept for after a hint is hidden (0 = not known yet)
 	private Border? _lockBox;
 
 	public CornerTabs()
@@ -93,6 +95,7 @@ internal sealed partial class CornerTabs : Grid
 			if (IsCurrent(i, root))
 			{
 				FitBarLabel(i);
+				AskTipFit(); // Slice 821: a row that grew leaves the open lock's tip less height; the tip changes no row's height, so this cannot loop
 			}
 		};
 		return root;
@@ -139,8 +142,14 @@ internal sealed partial class CornerTabs : Grid
 			return;
 		}
 
+		if (_rail)
+		{
+			FitRailLabel(i);
+			return;
+		}
+
 		double room = _roots[i].Width;
-		if (_rail || room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
+		if (room <= 0 || _roots[i].Content is not Grid content || content.Children[0] is not VerticalStackLayout column)
 		{
 			return;
 		}
@@ -149,6 +158,95 @@ internal sealed partial class CornerTabs : Grid
 		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
 		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
 		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
+	}
+
+	// Slice 821 item 2: a side-menu name may take two lines; one with a word too wide even for that (text size 225%, a long Turkish or German word) is drawn at the largest size at which every word is whole (LabelFit.RailFit).
+	private void FitRailLabel(int i)
+	{
+		Label? label = i == LockIndex ? _lockLabel : _roots[i].Content is Grid row && row.Children.Count > 1 ? row.Children[1] as Label : null;
+		double room = label?.Width ?? 0;
+		if (label is null || room <= 0)
+		{
+			return;
+		}
+
+		double full = i == LockIndex ? RailLockSize : _sizes.TabLabelSize;
+		Label? hint = RailHintOf(i);
+		string name = label.Text ?? "";
+		RememberRailHint(i, hint);
+		var fit = LabelFit.RailFit(full, name, room, hint is not null, hint?.IsVisible ?? false, _hintWidths[i], _sizes.TabIconGap, (line, size, followSystem) => DrawnWidth(label, line, size, followSystem)); // from the full size each time, so a wider rail grows it back
+		(label.Text, label.FontSize, label.FontAutoScalingEnabled) = (name, fit.FontSize, fit.FollowSystem);
+		if (!fit.Known)
+		{
+			return; // not known yet (a size of 0): the label's or the hint's SizeChanged fits again
+		}
+
+#if DEBUG
+		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Rail] fit item={Ids[i]} size={fit.FontSize:0.#} system={fit.FollowSystem} hint={fit.ShowHint}"); // which branch ran: full size, or the whole-word size drawn without the system's scale
+#endif
+		ApplyRailHint(i, label, hint, fit.ShowHint);
+	}
+
+	// The width a line is really drawn with. Always the ATTACHED label (a view never attached measures 0 on a device); the caller puts its text and size back before any layout runs.
+	private static double DrawnWidth(Label label, string line, double size, bool followSystem)
+	{
+		label.Text = line;
+		label.FontSize = size;
+		label.FontAutoScalingEnabled = followSystem;
+		return label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+	}
+
+	private Label? RailHintOf(int i) => i == LockIndex ? _lockHint : _roots[i].Content is Grid row && row.Children.Count > 2 ? row.Children[2] as Label : null;
+
+	// The hint's width is taken while it is drawn (an attached, visible view) and kept for after it is hidden; 0 stays "not known".
+	private void RememberRailHint(int i, Label? hint)
+	{
+		if (hint is { IsVisible: true } && hint.Width > 0)
+		{
+			_hintWidths[i] = hint.Width;
+		}
+	}
+
+	private void ApplyRailHint(int i, Label label, Label? hint, bool show)
+	{
+		if (hint is null)
+		{
+			return;
+		}
+
+		hint.IsVisible = show;
+		if (DesktopTips.IsWindows)
+		{
+			DesktopTips.Set(_hits[i], show ? label.Text ?? "" : $"{label.Text} ({hint.Text})"); // the key stays findable when the hint is hidden, and the tooltip follows the label's text and the hint's return (review 2b #1)
+		}
+	}
+
+	// Review 1 #2: the label's own width is known only after its arrangement, so the fit also runs when the label's width changes (once per width, so the font change cannot loop).
+	private void WatchRailLabel(int i, Label label)
+	{
+		double fitted = -1;
+		label.SizeChanged += (_, _) =>
+		{
+			if (IsCurrent(i, _roots[i]) && label.Width > 0 && Math.Abs(label.Width - fitted) > 0.5)
+			{
+				fitted = label.Width;
+				FitRailLabel(i);
+			}
+		};
+	}
+
+	// The hint's width is known only once it is drawn: the fit runs again then (only when the width is new, so it cannot loop).
+	private Label WatchRailHint(int i, Label hint)
+	{
+		hint.SizeChanged += (_, _) =>
+		{
+			if (IsCurrent(i, _roots[i]) && hint.IsVisible && hint.Width > 0 && Math.Abs(hint.Width - _hintWidths[i]) > 0.5)
+			{
+				_hintWidths[i] = hint.Width;
+				FitRailLabel(i);
+			}
+		};
+		return hint;
 	}
 
 	private static Button NewHit(string automationId) =>
@@ -244,7 +342,8 @@ internal sealed partial class CornerTabs : Grid
 		tip.IsVisible = true;
 		double height = tip.Measure(Width, double.PositiveInfinity).Height;
 		tip.IsVisible = wasVisible;
-		return CornerLayout.RailTipFits(Height, _sizes, Math.Max(_sizes.TabHeight, RailLockHeight), height);
+		double lockRow = Math.Max(Math.Max(_sizes.TabHeight, RailLockHeight), _roots[LockIndex].Height);
+		return CornerLayout.RailTipFits(Height, _sizes, lockRow, height, _roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height); // Slice 821: the rows as tall as they are drawn
 	}
 
 	/// <summary>Asks for the tabs as the bottom bar (<paramref name="rail"/> false) or as the rail's rows, with <paramref name="sizes"/>. Only records the wish: the Grid is changed by <see cref="RebuildIfNeeded"/>.</summary>
@@ -338,6 +437,7 @@ internal sealed partial class CornerTabs : Grid
 
 		Children.Clear();
 		(_tip, _lockHint, _lockGlyph, _lockLabel, _lockBox) = (null, null, null, null, null); // Slice 746 line g: a build that throws part-way leaves no view of an older build behind
+		Array.Clear(_hintWidths);
 		NewItems();
 		bool railShape = _rail || _sizes.TabStacked;
 		RowDefinitions = [new RowDefinition(railShape ? GridLength.Star : GridLength.Auto)]; // the rail fills its column, the bar is as high as its items
@@ -462,7 +562,7 @@ internal sealed partial class CornerTabs : Grid
 		string name = NameOf(Tabs[i]);
 		_hits[i].Text = name;
 		root.Content = RailContent(i, name);
-		root.HeightRequest = _sizes.TabHeight;
+		root.MinimumHeightRequest = _sizes.TabHeight; // Slice 821 item 2: a two-line word grows the row
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)
@@ -484,13 +584,14 @@ internal sealed partial class CornerTabs : Grid
 	private View RailContent(int i, string name)
 	{
 		var icon = new IconView { Kind = Icons[i], Size = _sizes.TabIcon, StrokeWidth = 2.2, VerticalOptions = LayoutOptions.Center };
-		var label = new Label { Text = name, FontSize = _sizes.TabLabelSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
+		var label = new Label { Text = name, FontSize = _sizes.TabLabelSize, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines }; // Slice 821 item 2: two lines, then smaller (FitRailLabel), never cut with dots
+		WatchRailLabel(i, label);
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		row.Add(icon, 0);
 		row.Add(label, 1);
 		if (_sizes.TabHints)
 		{
-			row.Add(new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }, 2);
+			row.Add(WatchRailHint(i, new Label { Text = Hints[i], FontSize = 12, FontAttributes = FontAttributes.None, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }), 2);
 		}
 
 		row.Add(_hits[i], 0);
@@ -504,12 +605,13 @@ internal sealed partial class CornerTabs : Grid
 		Border root = _roots[LockIndex];
 		_hits[LockIndex].Text = AppResources.Lock_Locked;
 		_lockGlyph = new LockGlyph(open: false, DinoTokens.Get(DinoTokens.Ink), RailLockGlyphSize);
-		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
+		_lockLabel = new Label { FontSize = RailLockSize, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = RailLabelLines };
+		WatchRailLabel(LockIndex, _lockLabel);
 		var row = new Grid { ColumnSpacing = _sizes.TabIconGap, ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)] };
 		_lockBox = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = 15 }, VerticalOptions = LayoutOptions.Center, Content = GlyphWithRing(_lockGlyph) };
 		row.Add(_lockBox, 0);
 		row.Add(_lockLabel, 1);
-		_lockHint = _sizes.TabHints ? new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center } : null;
+		_lockHint = _sizes.TabHints ? WatchRailHint(LockIndex, new Label { Text = DinoKeyHint, FontSize = 12, TextColor = RailHint, VerticalOptions = LayoutOptions.Center }) : null;
 		if (_lockHint is not null)
 		{
 			row.Add(_lockHint, 2);
@@ -518,7 +620,8 @@ internal sealed partial class CornerTabs : Grid
 		row.Add(_hits[LockIndex], 0);
 		SetColumnSpan((BindableObject)_hits[LockIndex], 3);
 		root.Content = row;
-		root.HeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight);
+		root.MinimumHeightRequest = Math.Max(_sizes.TabHeight, RailLockHeight); // Slice 821 F2: the row grows with its words
+		root.HeightRequest = -1;
 		root.StrokeShape = new RoundRectangle { CornerRadius = _sizes.TabRadius };
 		root.Padding = new Thickness(_sizes.TabPadding, 0);
 		if (DesktopTips.IsWindows)
