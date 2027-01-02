@@ -261,6 +261,12 @@ One high review (`/root/reviews/s789b-high.md`, 8 findings): 1 important, fixed;
 - `worker/books-api.ts` `modified-after=2027-02-30T00:00:00Z` is accepted and moved to 2 March instead of a 400 (s789b-high.md #7)
 - `worker/books-api.ts` the order uses `localeCompare` and the magic string "New" (s789b-high.md #8)
 
+Second review (medium, the fix only, `/root/reviews/s789b-medium.md`): 0 important, 3 small, not fixed:
+
+- `worker/books-api.test.mjs` the "review finding 1" test proves only the size branch and the cover and inside keys; the etag branch, the preview key, a throwing `head` and the stripping are untested, because the fake `head` returns `{ size }` only (s789b-medium.md #1)
+- `worker/books-api.ts` `??` keeps an empty etag, so no marker is added (R2 never gives one) (s789b-medium.md #2)
+- `worker/books-api.ts` each cover, inside or preview redirect now costs one extra `head`, and a failed `head` is silent; the answer is never wrong (s789b-medium.md #3)
+
 #### Not yet verified (part B)
 
 - [session] The live server: `/api/books?schema=4&language=en` answers, under 30 KB for today's books before compression, and the date tables exist after the deploy (the deploy applies `worker/schema/books.sql` only when the build variable `D1_SCHEMA_GATE=1` is set, `docs/DEPLOYING.md`).
