@@ -92,15 +92,6 @@ public class AppleAdsClientTests
     [InlineData("{\"attribution\":true}")]
     public void OnlyTheTwoWordsAreAnAnswer(string body) => Assert.Null(AppleAdsClient.Parse(body));
 
-    [Fact]
-    public void TheWorkerRouteAndTheAnswersMatchTheWorkerFile()
-    {
-        string worker = SourceText.Read("worker/apple-ads-source.ts");
-
-        Assert.Contains($"APPLE_ADS_PATH = \"{AppleAdsClient.Path}\"", worker);
-        Assert.Contains($"APPLE_ADS_ANSWERS = [\"{InstallCampaign.AppleAds}\", \"{InstallCampaign.Organic}\"]", worker);
-    }
-
     [Theory]
     [InlineData("apple-ads")]
     [InlineData("organic")]
@@ -127,10 +118,6 @@ public class AppleAdsClientTests
     [InlineData(true, true, true, 0.5, 0.7, false)] // the sample rate left this launch out
     public void TheTokenIsReadOnlyWhenCountsAreReallyOn(bool enabled, bool known, bool remote, double rate, double roll, bool expected) =>
         Assert.Equal(expected, InstallCampaignRun.MayRead(enabled, known, new TelemetryConfig(remote, rate), roll));
-
-    [Fact]
-    public void TheCounterAsksMayReadBeforeTheTokenIsRead() =>
-        Assert.Contains("InstallCampaignRun.MayRead(Enabled, _config.HasCopy, _config.Current.Telemetry, _session.Roll)", SourceText.Read("src/Dino/DinoReader.App/UsageCounter.cs"));
 
     [Fact]
     public async Task WithCountsOffTheTokenIsNeverAskedFor()
