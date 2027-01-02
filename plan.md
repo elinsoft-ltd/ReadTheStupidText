@@ -24,6 +24,7 @@ Dropped 2026-12-18 (owner: "w the fuck the lines are parked?! the fucking projec
 | 732 | Dino: stores get 22 languages | parked: outside: owner's store-write asks (Play what's new; Microsoft seven names and listings, en and de still say 15) and the Microsoft read-back; Play listings live with 22; App Store 1.152.13 `WAITING_FOR_REVIEW` (Watch) (checked 2027-01-02, items 3-7) | #2727, #2890 | | [732](docs/plan/slices/732-dino-stores-22-languages.md) |
 | 830 | Dino: large system text and tall windows keep every word and button in view | in progress: part A (book titles and the side menu) merged 2027-01-02, not yet fully verified; part B not built, starts after Slice 826 part D. It sizes the card that part rebuilds. | #3087 | | [830](docs/plan/slices/830-dino-large-text-and-tall-windows.md) |
 | 836 | Dino: the grown-up lock cuts "Back to my books" on a phone held sideways | planned; built together with Slice 830 part B, after Slice 826 part D, because all three edit the same lock screen | | | [836](docs/plan/slices/836-dino-lock-landscape-back-button-cut.md) |
+| 841 | Dino: on a sideways phone at large text the side menu draws "Locked" over Store and Settings | planned (2027-01-02, found by the Slice 830 part B device run) | | | [841](docs/plan/slices/841-dino-side-menu-locked-over-store.md) |
 ### Notes
 
 - [Feedback loop, night 2026-12-30-0443](docs/plan/notes/2026-12-30-0443-feedback-loop.md): findings are Slice 794.
