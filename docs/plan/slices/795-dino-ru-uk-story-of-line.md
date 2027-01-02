@@ -2,7 +2,7 @@
 
 **Product:** Dino
 
-*In progress: built 2026-12-31; items 1-3 and 5 merged as PR #2922 (29e2c45), with `dino-content` pull request 78; item 4 (the books go up and are released) waits for the driver's batched release, not live yet.*
+*Built: items 1-3 and 5 merged as PR #2922 (29e2c45), with `dino-content` pull request 78; item 4 done (the books are live at reader 4, read 2027-01-02; the app change is in dino-v1.152.10 and later). No work item is open; the checks left are in `docs/plan/unverified.md`.*
 
 **Untried:** none
 
@@ -20,8 +20,8 @@ Found by the review of The Crow and the Pitcher, 2026-12-31 (`D:/ReadTheStupidTe
 - [x] **2.** (changed: `ro`, `fi` too; see the PR comment) Read the other languages' lines with three real titles each and fix any with the same fault the same way.
 - [x] **3.** Re-record only the ending and now-story clips of the changed languages for every book, by Google's batch route only, no listening check by any service; one book folder pulled at a time, never the whole library; rebuild their listening tracks; `check-audio` passes for each.
   Done on the PC 2026-12-31: 203 new clips, 7 per book (`ru`, `uk`, `ro` both lines; `fi` the now-story line only), by Google's batch route only; no service or person listened. 638 packs and 638 listening tracks (29 books, 22 languages) and the four starter test books were rebuilt for reader 4, one book at a time. `check-audio` and `check-schema` pass for the whole library (638 of 638). The `ru`, `uk`, `ro` and `fi` packs list no older reader, so an older app keeps the pack it has. Content: `dino-content` pull request 78, merged 2026-12-31 (274e6cd), new `content.lock`.
-- [ ] **4.** The books go up in this slice's own release run.
-  Not done: `dino-store.yml` publishes the books in the night's batched release after the merge, and `schema-packs-gate` must pass before the Dino release. The `dino-store.yml` run 53040206008 of 2026-12-31 (head 2b45a6e) was made before #2922 merged, so it did not publish these books.
+- [x] **4.** The books go up in this slice's own release run.
+  Done, read 2027-01-02 about 07:40 UTC: `/api/stories?schema=4` lists all 33 books with their `ru`, `uk`, `ro` and `fi` sound packs at `Schema-version` 4; the app change is in dino-v1.152.10 and later.
 - [x] **5.** So it does not happen again (owner, 2026-12-31: "is the slice 795 going to fix the skill as well so that it wont do the same mistake again?"): `create-dino-story` makes the text review of the translations read each language's spoken title, ending line and "Now, the story of" line with this book's title in it, as a listener, and fail a wrong word form; `dino-story-reviewer` has the same check in its list. `add-dino-language` says the two lines must take any title unchanged (a colon when the grammar would bend it), read aloud with three real titles before the language ships.
 
 **Verification:** `node .github/scripts/test-map.mjs run`; `check-audio` per book.
