@@ -63,7 +63,7 @@ public partial class StorePage
 		}
 
 		ScrollView scroll = _sizes.IsTwoPane && _sizes.Panes is not null ? BookRightScroll : BookScroll;
-		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(BookScrollRestoreDelayMs), () => _ = scroll.ScrollToAsync(0, y, false));
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(BookScrollRestoreDelayMs), () => BackgroundWork.Run(FallbackArea.Store, () => scroll.ScrollToAsync(0, y, false), FallbackReason.StoreFailed));
 	}
 
 	private const int BookScrollRestoreDelayMs = 150; // the book page fills its rows on the main thread first
