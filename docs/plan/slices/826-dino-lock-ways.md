@@ -224,6 +224,7 @@ Words are taken from the boards, never retyped from this file. Not drawn (reuse 
 - [phone] Part C: the `notify-ask-unlock` layout check failed. Likely not from this part, not compared with an old build: on the emulator without billing, the Store price notice's Try again button (`StorePricesTryAgain`, `src/Dino/DinoReader.App/StorePage.xaml:173`) covers the tour card's text "Start with a free book".
 - [phone] Part C: nothing was run on the S21.
 - [session] Part C: nothing was run on the Windows VM.
+- [session] Part A: the Android, iOS and Windows `DeviceUnlock` files and the Debug hook `device-unlock` were written in a Linux cloud session and never compiled or run (no context7 either). First: build all three heads. Then on the Windows VM run the Hello ask; if its hand-written interop fails, switch to the SDK's own `UserConsentVerifierInterop.RequestVerificationForWindowAsync(hwnd, message)` (review 2, small #1). On Android 28, 29 and an S21 and the iPhone simulator run the hook's flows.
 
 #### For CLAUDE.md
 - Every one of our pages or cards that shows after an unlock takes its place through `UnlockQueueHost.TryTake` (`src/Dino/DinoReader.App/UnlockQueueHost.cs`). (Slice 826: docs/plan/slices/826-dino-lock-ways.md)
