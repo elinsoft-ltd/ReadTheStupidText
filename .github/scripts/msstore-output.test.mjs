@@ -168,3 +168,37 @@ test('a secret in backslash-escaped JSON, a lone carriage return and a line endi
   assert.equal(cleanOutput('first\rsecond'), 'first\nsecond');
   assert.equal(cleanOutput('Failed over HTTP\nError! boom'), 'Failed over HTTP\nError! boom');
 });
+
+// ---- Slice 839 E: a failed read of the application keeps its HTTP status line ----
+
+const headers = (ms, status) => `Received HTTP response headers after ${ms}ms - ${status}`;
+
+test('publishReason keeps a 4xx/5xx "Received HTTP response headers" line and "Could not retrieve your application"', () => {
+  const raw = ['Starting', headers(1234, 504), 'Could not retrieve your application', 'done'].join('\n');
+  const { reason } = publishReason(raw);
+  assert.match(reason, /Received HTTP response headers after 1234ms - 504/);
+  assert.match(reason, /Could not retrieve your application/);
+});
+
+test('publishReason keeps a 404 line and leaves a 2xx line out', () => {
+  assert.match(publishReason(headers(80, 404)).reason, /- 404/);
+  for (const ok of [200, 201, 204, 302]) assert.equal(publishReason(headers(80, ok)).reason, 'no error line in the CLI output', String(ok));
+});
+
+test('publishReason: many 4xx lines never push out the API said or Ingestion API line; the key lines stay at six', () => {
+  const lines = Array.from({ length: 10 }, (_, i) => headers(100 + i, 503));
+  const raw = [...lines, 'Ingestion API said: Image is invalid', 'API said: conflict'].join('\n');
+  const { reason } = publishReason(raw);
+  assert.match(reason, /Ingestion API said: Image is invalid/);
+  assert.match(reason, /API said: conflict/);
+  assert.ok(reason.split(' | ').filter((part) => /HTTP response headers/.test(part)).length <= 2);
+  const fullKeys = Array.from({ length: 7 }, (_, i) => `API said: problem ${i}`);
+  assert.equal(publishReason([...lines, ...fullKeys].join('\n')).reason.split(' | ').length, 6);
+});
+
+test('publishReason keeps the HTTP status line cleaned of addresses', () => {
+  const raw = `${headers(5, 500)} from https://madeup.example/path?sig=${SIG}\nCould not retrieve your application at https://madeup.example/x`;
+  const { reason } = publishReason(raw);
+  assert.doesNotMatch(reason, /madeup|https?:|sig=/);
+  assert.match(reason, /- 500/);
+});

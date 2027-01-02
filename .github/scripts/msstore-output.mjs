@@ -33,7 +33,12 @@ const BEARER_RE = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*)?/g;
 // `API said`: an address ending on the line before takes the first word, `Ingestion`, with it.
 const KEY_LINE_RE = /Ingestion API|API said|can only update|in-progress submission|"?(?:message|details|code|target)"?\s*:/i;
-const GENERIC_LINE_RE = /exception|error|fail/i;
+// Slice 839 E: a failed read of the application. Only a 4xx or 5xx status counts (a 2xx line is every good call); these lines are kept
+// after the lines above and at most MAX_FAULT_LINES of them, so many of them never push out the `API said` or `Ingestion API` line.
+const FAULT_LINE_RE = /Received HTTP response headers after \d+ms - [45]\d\d\b|Could not retrieve your application/i;
+const MAX_KEY_LINES = 6;
+const MAX_FAULT_LINES = 2;
+const GENERIC_LINE_RE =/exception|error|fail/i;
 const SUBMISSION_ID_RE = /[0-9A-Z]{12}\/submissions\/\d+/g;
 
 /**
@@ -71,7 +76,9 @@ const unique = (xs) => [...new Set(xs)];
 /** { reason, links }: the lines that name the real reason (cleaned, at most 6) then a few generic error lines (at most 4); `links` are the submission ids the CLI printed. */
 export function publishReason(raw) {
   const lines = cleanOutput(raw).split('\n').map((l) => l.trim());
-  const key = unique(lines.filter((l) => KEY_LINE_RE.test(l))).slice(0, 6);
+  const primary = unique(lines.filter((l) => KEY_LINE_RE.test(l)));
+  const faults = unique(lines.filter((l) => FAULT_LINE_RE.test(l) && !primary.includes(l))).slice(0, MAX_FAULT_LINES);
+  const key = [...primary.slice(0, MAX_KEY_LINES - faults.length), ...faults];
   const generic = unique(lines.filter((l) => GENERIC_LINE_RE.test(l) && !key.includes(l))).slice(0, 4);
   const reason = [...key, ...generic].map(clip).join(' | ');
   const links = unique(raw.match(SUBMISSION_ID_RE) ?? []).join(', ');
