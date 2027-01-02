@@ -5,14 +5,15 @@
 # Audio packs (Slice 246 B2) are uploaded with the cover and the package, so meta.json (whose `audio` field lists them) is still last. -MetaOnly sends meta.json alone.
 # -MetaOnly re-uploads just meta.json (Slice 112: new age/author fields on a story whose package is unchanged; the folder must still hold the package).
 # wrangler must already be logged in; --remote writes to the real bucket, not the local simulator.
-# -CheckOnly is the dry run: it checks the audio (Slice 277), a paid book's preview files in the built folder or the private bucket (Slice 804 A3) and the hidden-language guard; it sends and deletes nothing.
+# -CheckOnly is the dry run: it checks the audio (Slice 277), a paid book's preview files in the built folder or the private bucket (Slice 804 A3) and the hidden-language guard; it sends nothing.
+# Nothing here deletes a store file (Slice 806): it only adds or replaces.
 param(
   [Parameter(Mandatory = $true)][string]$Id,
   [string]$Root = (Join-Path $PSScriptRoot '..' '..' 'artifacts' 'store'),
   [string]$Bucket = 'readthestupidtext-downloads',
   [string]$FreeBucket = 'dino-free-files',
   [switch]$MetaOnly,
-  # The dry run (see the header): nothing is uploaded or deleted.
+  # The dry run (see the header): nothing is uploaded.
   [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -29,7 +30,7 @@ if ($pointers) { throw "The audio manifests of $stem are pointers, not the files
 & dotnet run --project (Join-Path $PSScriptRoot 'DinoReader.BookBuilder') --configuration Release -- check-audio $stem
 if ($LASTEXITCODE -ne 0) { throw "The audio of $stem is incomplete (see the lines above); nothing was uploaded." }
 # Slice 801 C7: the same hidden-language guard as the CI publish. check-schema writes the reader verdict, then check-hidden-packs writes the verdict's older readers into the meta.json given
-# and judges that file (the one about to be sent) against the live list and app-config. A non-zero exit of either stops the script before anything is sent or deleted.
+# and judges that file (the one about to be sent) against the live list and app-config. A non-zero exit of either stops the script before anything is sent.
 function Invoke-HiddenPackGuard([string]$MetaPath) {
   $repoRoot = Join-Path $PSScriptRoot '..' '..'
   $MetaPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($MetaPath) # absolute before Push-Location: -Root may be relative to the caller's folder
@@ -65,7 +66,7 @@ function Find-Preview {
   foreach ($file in (Get-PreviewFiles)) {
     if (Test-Path (Join-Path $folder $file.Name)) { $inFolder += $file } elseif (Test-PreviewInBucket $file.Name) { $inBucket += $file } else { $missing += $file.Name }
   }
-  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket (or wrangler could not read the bucket: check its login); nothing was sent and no public file was deleted. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
+  if ($missing.Count -gt 0) { throw "$Id is a paid book and its free preview is not complete: $($missing -join ', ') is in neither $folder nor the bucket (or wrangler could not read the bucket: check its login); nothing was sent. Build it (BookBuilder preview-needs, then build-preview <stem> --version $version --package --packs <lang>:<pack version>,...)." }
   return [pscustomobject]@{ InFolder = $inFolder; InBucket = $inBucket }
 }
 function Show-PreviewCheck {
@@ -126,8 +127,8 @@ function Send-Object([string]$Name, [string]$ContentType) {
 
 # Slice 570: a FREE book's files (package, high-res and quick packages, audio packs, cover; never meta.json) are also copied to the public bucket $FreeBucket under the same key, right after the private put,
 # so before meta.json. The Worker reads free files through the CDN from there and falls back to the private bucket for a file the public one lacks, so a failed copy only warns.
-# A PAID book copies nothing: Remove-PublicBook (below, run before anything is sent, -MetaOnly included) lists the whole folder through the Cloudflare API, deletes every file (all old versions and audio packs too)
-# and purges the CDN copies, like CI (publish-store-books.mjs deletePublicBook); any failure stops the script before meta.json goes up. Free = access is not 'paid', as the Worker reads it.
+# A PAID book copies nothing. Public files left from when it was free stay where they are (Slice 806: nothing deletes store files); the public host answers 404 for them as soon as the paid meta.json is up
+# (worker/files-gate.ts). Free = access is not 'paid', as the Worker reads it.
 function Sync-PublicCopy([string]$Name, [string]$ContentType, [string]$File) {
   if ($Name -eq 'meta.json' -or $Name -like 'edition-*') { return } # an edition is private, like meta.json
   if ($meta.access -eq 'paid') { return }
@@ -136,49 +137,12 @@ function Sync-PublicCopy([string]$Name, [string]$ContentType, [string]$File) {
   if ($LASTEXITCODE -ne 0) { Write-Warning "Public copy of $Name failed; the Worker serves it from the private bucket until it is copied." }
 }
 
-# Slice 570 review #5: every public file of a paid book goes (and is purged from the CDN) BEFORE its paid meta.json is sent. Needs CLOUDFLARE_API_TOKEN (R2 edit + Cache Purge) and CLOUDFLARE_ACCOUNT_ID.
-# A list, delete or purge that fails throws (no 404 shortcut); the keys already deleted are purged before the delete error is raised.
-function Remove-PublicBook {
-  if (-not $env:CLOUDFLARE_API_TOKEN -or -not $env:CLOUDFLARE_ACCOUNT_ID) { throw 'A paid book needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to delete its public files; nothing was sent.' }
-  $headers = @{ Authorization = "Bearer $($env:CLOUDFLARE_API_TOKEN)" }
-  $api = 'https://api.cloudflare.com/client/v4'
-  $objects = "$api/accounts/$($env:CLOUDFLARE_ACCOUNT_ID)/r2/buckets/$FreeBucket/objects"
-  $prefix = "dinoreader/stories/$Id/"
-  $keys = @()
-  $cursor = $null
-  do {
-    $uri = "${objects}?prefix=$([uri]::EscapeDataString($prefix))&per_page=1000"
-    if ($cursor) { $uri += "&cursor=$([uri]::EscapeDataString($cursor))" }
-    $page = Invoke-RestMethod -Uri $uri -Headers $headers -Method Get
-    $keys += @($page.result | ForEach-Object { $_.key })
-    $cursor = $page.result_info.cursor
-  } while ($cursor)
-  $deleted = @()
-  $failure = $null
-  foreach ($key in $keys) {
-    try {
-      Invoke-RestMethod -Uri "$objects/$([uri]::EscapeDataString($key))" -Headers $headers -Method Delete | Out-Null
-      $deleted += $key
-    } catch { $failure = $_; break }
-  }
-  if ($deleted.Count -gt 0) {
-    $zone = (Invoke-RestMethod -Uri "$api/zones?name=elinsoft.co.uk" -Headers $headers -Method Get).result | Select-Object -First 1
-    if (-not $zone) { throw 'Zone elinsoft.co.uk not found, so the CDN copies were not purged.' }
-    for ($start = 0; $start -lt $deleted.Count; $start += 30) {
-      $files = @($deleted[$start..([Math]::Min($start + 29, $deleted.Count - 1))] | ForEach-Object { "https://files.elinsoft.co.uk/$_" })
-      Invoke-RestMethod -Uri "$api/zones/$($zone.id)/purge_cache" -Headers $headers -Method Post -ContentType 'application/json' -Body (@{ files = $files } | ConvertTo-Json) | Out-Null
-    }
-    Write-Host "Removed and purged $($deleted.Count) public file(s) of $Id."
-  }
-  if ($failure) { throw "Deleting a public file failed: $($failure.Exception.Message)" }
-}
 # Slice 804 A3: the upload path's preview step (see Find-Preview): the folder's preview files go first; a missing one throws before anything is sent.
 function Confirm-Preview {
   if ($meta.access -ne 'paid') { return }
   foreach ($file in (Find-Preview).InFolder) { Send-Object $file.Name $file.ContentType }
 }
 Confirm-Preview
-if ($meta.access -eq 'paid') { Remove-PublicBook }
 
 if (-not $MetaOnly) {
   if (Test-Path (Join-Path $folder 'cover.jpg')) { Send-Object 'cover.jpg' 'image/jpeg' }

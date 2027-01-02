@@ -11,6 +11,7 @@ public sealed partial class ReadingSession
 	// The read has played everything: it goes on where a recorded page begins, or the story is finished.
 	private void EndRead(int id)
 	{
+		SetLine(null, whole: true); // Slice 814: a title said on its own, or the ending, was said to its end
 		_activeReadId = 0;
 		_voiceCount.ClearIfRead(id);
 		if (_continueRead is { } cut && cut.ReadId == id)
@@ -57,6 +58,7 @@ public sealed partial class ReadingSession
 		ClearPendingIfCurrent(id);
 		if (wasCurrent)
 		{
+			SetLine(null);
 			RaiseStopped(ReadStopReason.Failed);
 			Failed?.Invoke(this, EventArgs.Empty);
 		}

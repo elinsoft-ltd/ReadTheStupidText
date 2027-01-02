@@ -1,4 +1,5 @@
-# On the reading page, "Next sentence" advances through the page and turns it: the story text beside the picture must change.
+# after: dino-open-book
+# On the reading page, one press of "Next page" turns the page (Slice 814): the story text beside the picture must change.
 param([string] $ResultFile, [Parameter(Position = 0)] [string] $PackageName)
 . "$PSScriptRoot\_lib.ps1"
 Invoke-Check -ResultFile $ResultFile -Body {
@@ -44,16 +45,16 @@ Invoke-Check -ResultFile $ResultFile -Body {
     $turnPage = {
         $before = & $pageText
         if (-not $before) { throw ('FAIL: the reading page shows no story text (no element with AutomationId StoryText has a name). ' + (& $dumpPage)) }
-        # The label's name is the page's text, so it changes only when the page turns, not on each highlighted sentence: allow a long page.
-        $maxTaps = 120
-        for ($i = 1; $i -le $maxTaps; $i++) {
-            Invoke-Uia (Find-UiaByName -Root (& $window) -Name 'Next sentence')
-            Start-Sleep -Milliseconds 1200
+        # The label's name is the page's text, so it changes only when the page turns, not on each highlighted sentence. One press must be enough; the wait only gives the page time to draw.
+        Invoke-Uia (Find-UiaByName -Root (& $window) -Name 'Next page')
+        $after = $null
+        for ($look = 1; $look -le 10; $look++) {
+            Start-Sleep -Milliseconds 300
             $after = & $pageText
-            if (-not $after) { throw "FAIL: after tap $i the StoryText label has no name (the page text is no longer exposed). $(& $dumpPage)" }
-            if ($after -ne $before) { return "page turned after $i taps: '$($before.Substring(0, [Math]::Min(30, $before.Length)))...' -> '$($after.Substring(0, [Math]::Min(30, $after.Length)))...'" }
+            if ($after -and $after -ne $before) { return "page turned after one press: '$($before.Substring(0, [Math]::Min(30, $before.Length)))...' -> '$($after.Substring(0, [Math]::Min(30, $after.Length)))...'" }
         }
-        throw "FAIL: the StoryText name still equals the first page's text after $maxTaps taps on Next sentence: the page never turned, or the label's name does not follow the page. $(& $dumpPage)"
+        if (-not $after) { throw "FAIL: after the press the StoryText label has no name (the page text is no longer exposed). $(& $dumpPage)" }
+        throw "FAIL: the StoryText name still equals the first page's text 3 s after one press of Next page: the page did not turn, or the label's name does not follow the page. $(& $dumpPage)"
     }
     try { return (& $turnPage) }
     finally { if ($originalMode) { try { & $setMode $originalMode } catch { } } }

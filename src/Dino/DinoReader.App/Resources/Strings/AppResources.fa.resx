@@ -300,8 +300,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>انتخاب‌شده</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>پخش</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>توقف</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>جملهٔ قبلی</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>جملهٔ بعدی</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>صفحهٔ قبلی</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>صفحهٔ بعدی</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>در حال بارگذاری…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>خواندن این متن ممکن نشد</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>هنگام خواندن مشکلی پیش آمد.</value></data>

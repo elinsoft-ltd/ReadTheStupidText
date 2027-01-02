@@ -311,11 +311,11 @@ test('meta mode: an id that is not a content book throws', async () => {
   });
 });
 
-test('upload-store-story.ps1 runs the guard before its first send or delete, -CheckOnly on a copy', () => {
+test('upload-store-story.ps1 runs the guard before its first send, -CheckOnly on a copy', () => {
   const script = readFileSync(new URL('../../tools/dino/upload-store-story.ps1', import.meta.url), 'utf8');
   const guardCall = script.indexOf('\nInvoke-HiddenPackGuard (Join-Path $folder');
   assert.ok(guardCall > 0);
-  for (const later of ["\nif ($meta.access -eq 'paid') { Remove-PublicBook }", '\nif (-not $MetaOnly) {', "\nSend-Object 'meta.json'"]) assert.ok(guardCall < script.indexOf(later), later);
+  for (const later of ['\nConfirm-Preview', '\nif (-not $MetaOnly) {', "\nSend-Object 'meta.json'"]) assert.ok(guardCall < script.indexOf(later), later);
   assert.ok(script.includes('Invoke-HiddenPackGuard $copy'), 'the dry run checks a temporary copy');
   assert.ok(script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') > 0 && script.indexOf('GetUnresolvedProviderPathFromPSPath($MetaPath') < script.indexOf('Push-Location $repoRoot'), 'the meta path is made absolute before the folder changes');
   assert.match(script, /check-schema \$stem --verdict \$verdict/);

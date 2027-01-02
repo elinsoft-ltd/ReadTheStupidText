@@ -137,6 +137,7 @@ public sealed partial class ReadingSession
 	private void StartStep(StepRead read)
 	{
 		read.Cancellation.ThrowIfCancellationRequested();
+		NoteLineOf(read); // Slice 814: the page turns to a cover before its line is heard
 		if (read.Takes.TryGetValue(read.Index, out PartTakeSpan take) && !TryPlayTake(read, take))
 		{
 			ContinueWithOwnAudio(read); // the take's file is gone or will not open: its words are read from the book's own audio
@@ -171,6 +172,7 @@ public sealed partial class ReadingSession
 			if (SpokenTitleAndEnding.IsSpokenLine(premade))
 			{
 				AudioPackLog.Write("spoken title or ending clip could not play, skipped"); // Slice 485: a line that will not play is left out, never shown for a beat
+				_lineBroke = true;
 				SkipClip(read, read.Index);
 				return;
 			}
