@@ -26,7 +26,7 @@ public class CornerTabsLabelFitTests
     {
         string source = Source().ReplaceLineEndings("\n");
 
-        Assert.Contains("FitBarLabel(i);\n\t\t\t\tAskTipFit();", source);
+        Assert.Contains("FitBarLabel(i);\n\t\t\t\tAskTipFitAfterArrange(rowHeightChanged: true);", source);
         Assert.Contains("_roots[0].Height, _roots[1].Height, _roots[2].Height, _roots[3].Height", source);
         Assert.Contains("_roots[LockIndex].Height", source);
     }

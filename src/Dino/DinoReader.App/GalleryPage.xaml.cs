@@ -1186,6 +1186,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 
 		if (key == _shapeKey)
 		{
+			if (ShelfTitleRules.TextScaleMoved(_titlesScale, _textScale))
+			{
+				ApplyTileSizes(chrome, columns, fold); // Slice 830 F2: a text size change inside one line band keeps the key but not the titles' line height and box
+			}
+
 			ApplyTabShape(); // the same chrome at another width: the Store tab's columns follow the content width
 			return;
 		}
@@ -2557,8 +2562,11 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 	}
 
 	// Slice 830 F1-F3: every tile title fits its words to its lines (FitTitleLabel) from these sizes.
+	private double _titlesScale = 1; // the text size the titles were last set up with (Slice 830 F2)
+
 	private void ConfigureTitles()
 	{
+		_titlesScale = _textScale;
 		// The word probe is declared in the XAML (a child before any layout pass); this only sets values, never the page's children, as ApplyTileSizes and OnTitleProbeSizeChanged can run inside an arrange pass.
 		FitTitleLabel.Configure(new FitTitleLabel.Setup(_tileSizes.TitleSize, _tileSizes.TitleLines, _textScale, (double)Resources[TileTitleHeightKey]));
 	}
@@ -3140,7 +3148,7 @@ internal sealed class FitTitleLabel : Label
 		_measuring = true;
 		try
 		{
-			string word = ShelfTitleRules.LongestWord(text);
+			string word = ShelfTitleRules.WordToKeepWhole(text); // Slice 830 F3: kana and Han wrap anywhere: only the line count limits them
 			ShelfTitleRules.TitleSize pick = ShelfTitleRules.TitleSizeFor(s.FullSize, s.TextScale, (size, follow) => Fits(size, follow, word, s));
 			Draw(pick.Size, pick.FollowSystem, s);
 			MaxLines = s.Lines;

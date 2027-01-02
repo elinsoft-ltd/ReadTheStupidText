@@ -136,6 +136,18 @@ public static class ShelfTitleRules
     public static string LongestWord(string? title) =>
         (title ?? "").Split([' ', '\n', '\u00A0'], StringSplitOptions.RemoveEmptyEntries).OrderByDescending(word => word.Length).FirstOrDefault() ?? "";
 
+    /// <summary>Slice 830 F3: the word a title must show whole, or empty when there is none to keep: Japanese and Chinese (kana, Han) have no spaces and wrap between any two characters, so the "word" is the whole title and only the line count limits it. Korean keeps its spaced words.</summary>
+    public static string WordToKeepWhole(string? title)
+    {
+        string word = LongestWord(title);
+        return word.Any(WrapsBetweenCharacters) ? "" : word;
+    }
+
+    private static bool WrapsBetweenCharacters(char c) => c is (>= '\u3040' and <= '\u30ff') or (>= '\u3400' and <= '\u4dbf') or (>= '\u4e00' and <= '\u9fff') or (>= '\uf900' and <= '\ufaff');
+
+    /// <summary>Slice 830 F2: whether the system's text size moved since the titles were last set up (a change inside one line band keeps the shelf's shape key, but the titles' line height and box follow the scale).</summary>
+    public static bool TextScaleMoved(double configured, double now) => Math.Abs(now - configured) > 0.01;
+
     /// <summary>The grid sizes of <paramref name="shape"/> on a foldable's screen: the closed Duo's are mock F's (Slice 714), every other screen's <see cref="SizesOf(ChromeShape)"/>. The header's sizes are <see cref="HeaderSizesOf"/>.</summary>
     public static ShelfSizes SizesOf(ChromeShape shape, FoldScreen screen, bool fillsDisplay) =>
         FoldLayout.ShelfIsFullWidth(screen, shape.IsRail, fillsDisplay) ? OuterDuoGrid(SizesOf(shape)) : SizesOf(shape);

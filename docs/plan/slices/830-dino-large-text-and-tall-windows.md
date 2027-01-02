@@ -23,8 +23,10 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 
 - [x] **A1.** Book titles under the covers are whole at 225% on Windows and at the largest phone text size.
 - [x] **A2.** A side-menu name that was made smaller returns to full size when the system text size is lowered while the app is open (`CornerTabs.cs:178`).
+- [ ] **A3.** (was B3) Android phone at font scale 2.0: the bottom bar's "Settings" and "Locked" do not touch (seen on the part A build, 2027-01-02). Every name keeps a gap of at least 6 to its neighbours; when one needs less than full size all names shrink by the same factor (`LabelFit.BarSize`, tested), never dots, never hidden. Built in batch 5; the phone check stays under *Not yet verified*.
 
 *Changed while building:*
+- Batch 5 (review fixes): the lock tip's cut check runs after the rail arranges its foot and a cut is forgotten on lock or row-height change (`CornerLayout.CutAfter`); a text size change inside one line band sets the titles up again (`ShelfTitleRules.TextScaleMoved`); kana and Han titles are not shrunk for a "whole word" (`ShelfTitleRules.WordToKeepWhole`).
 - A tile title gains lines at a large text size and is drawn smaller when a word would still not fit (`ShelfTitleRules.cs`, `FitTitleLabel` in `GalleryPage.xaml.cs`, which the part A Touches line does not list).
 - A device run on 2027-01-02 (1cfbf555b) found long titles still ending in dots at 225% on Windows, "Tap to lock." cut off at the window's foot, and side-menu shortcut hints staying hidden after 225% was lowered to 100%. All three were fixed in this part.
 - It also fixed an older Windows fault, on `origin/main` too (f3f15a3a6): at 100% long titles showed as one dotted line.
@@ -40,7 +42,7 @@ Evidence: Windows at 225% text size clips the grown-ups' gate on the right and c
 
 - [ ] **B1.** At 225% text size on Windows the gate, with every way to unlock that Slice 826 part D shows, is whole: nothing clipped, what does not fit scrolls.
 - [ ] **B2.** On a tall window the gate card is only as tall as its content.
-- [ ] **B3.** Android phone at font scale 2.0: the bottom bar's "Settings" and "Locked" do not touch (seen on the part A build, 2027-01-02); it does not hold part A's merge.
+- B3 moved to part A (item A3; it does not touch the gate files).
 
 **Verification:** Windows VM at 225% and 100% (shelf, gate); Android tablet emulator upright, and a phone at the largest text size.
 

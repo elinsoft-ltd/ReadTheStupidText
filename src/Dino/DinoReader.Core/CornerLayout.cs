@@ -222,6 +222,9 @@ public static class CornerLayout
     /// <summary>What the rail's tip was drawn with when it was found cut off: the rail's height, the tip's measured height (it follows the text size) and the lock state.</summary>
     public readonly record struct TipKey(double RailHeight, double TipHeight, bool Locked);
 
+    /// <summary>Slice 830 F1: a tip found cut off stays hidden only while nothing that changes the room has happened: the rail locking or a row changing its height forgets it (the tip is asked again once the foot is arranged).</summary>
+    public static TipKey? CutAfter(TipKey? cutAt, bool lockChanged, bool rowHeightChanged) => lockChanged || rowHeightChanged ? null : cutAt;
+
     /// <summary>Slice 830 D3: whether the tip, as drawn, ends below the rail's own height (a half dp of rounding is allowed).</summary>
     public static bool TipIsCut(double tipBottom, double railHeight) => railHeight > 0 && tipBottom > railHeight + 0.5;
 

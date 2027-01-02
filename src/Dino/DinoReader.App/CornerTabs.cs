@@ -62,7 +62,7 @@ internal sealed partial class CornerTabs : Grid
 	public CornerTabs()
 	{
 		_wantRail = _rail;
-		SizeChanged += (_, _) => AskTipFit(); // Slice 746 line e: the rail's size changed
+		SizeChanged += (_, _) => AskTipFitAfterArrange(rowHeightChanged: false); // Slice 746 line e: the rail's size changed
 #if DEBUG
 		SizeChanged += (_, _) => LogEdges();
 #endif
@@ -96,7 +96,7 @@ internal sealed partial class CornerTabs : Grid
 			if (IsCurrent(i, root))
 			{
 				FitBarLabel(i);
-				AskTipFit(); // Slice 821: a row that grew leaves the open lock's tip less height; the tip changes no row's height, so this cannot loop
+				AskTipFitAfterArrange(rowHeightChanged: true); // Slice 821: a row that grew leaves the open lock's tip less height; the tip changes no row's height, so this cannot loop
 			}
 		};
 		return root;
@@ -158,10 +158,28 @@ internal sealed partial class CornerTabs : Grid
 			return;
 		}
 
-		var label = (Label)column.Children[1];
-		label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
-		double natural = label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
-		label.FontSize = LabelFit.SizeFor(_sizes.TabLabel, natural, room); // Slice 750 T2: shrinks to the column, never below the floor (the tail truncation takes over there)
+		FitBarNames(); // Slice 830 F4: every name of the bar is fitted together
+	}
+
+	// Slice 830 F4: each name keeps a clear gap (LabelFit.BarGap) to its neighbours; when one needs less, all names take the same smaller size (never dots, never a hidden name).
+	private void FitBarNames()
+	{
+		var labels = new List<Label>();
+		var naturals = new List<double>();
+		var rooms = new List<double>();
+		for (int i = 0; i <= LockIndex; i++)
+		{
+			if (_roots[i].Width > 0 && _roots[i].Content is Grid content && content.Children[0] is VerticalStackLayout column && column.Children[1] is Label label)
+			{
+				label.FontSize = _sizes.TabLabel; // measured at full size each time, so a wider column or a shorter word grows it back
+				labels.Add(label);
+				naturals.Add(label.Measure(double.PositiveInfinity, double.PositiveInfinity).Width);
+				rooms.Add(_roots[i].Width);
+			}
+		}
+
+		double size = LabelFit.BarSize(_sizes.TabLabel, naturals, rooms); // Slice 750 T2 floor still applies per name
+		labels.ForEach(l => l.FontSize = size);
 	}
 
 	// Slice 821 item 2: a side-menu name may take two lines; one with a word too wide even for that (text size 225%, a long Turkish or German word) is drawn at the largest size at which every word is whole (LabelFit.RailFit).
@@ -290,6 +308,7 @@ internal sealed partial class CornerTabs : Grid
 			if (_locked != value)
 			{
 				_locked = value;
+				_tipCutAt = CornerLayout.CutAfter(_tipCutAt, lockChanged: true, rowHeightChanged: false);
 				Restyle();
 			}
 		}
@@ -312,6 +331,20 @@ internal sealed partial class CornerTabs : Grid
 	// Slice 746 line e: the open lock's tip shows only when the rail has the height for it (CornerLayout.RailTipFits); the tabs and the lock row never move.
 	// The tip is measured from its text at the rail's width, also while hidden (made visible only for the measure; no layout pass runs in between), and
 	// hiding it changes no height of the rail: the Star row takes what the foot leaves, so no size-changed loop.
+	// Slice 830 F1: a size change is raised before the rail arranges its foot, so the tip's drawn bottom would mix its old position with the new height: the cut check runs after the pass.
+	private void AskTipFitAfterArrange(bool rowHeightChanged)
+	{
+		_tipCutAt = CornerLayout.CutAfter(_tipCutAt, lockChanged: false, rowHeightChanged);
+		if (Dispatcher is { } dispatcher)
+		{
+			dispatcher.Dispatch(AskTipFit);
+		}
+		else
+		{
+			AskTipFit();
+		}
+	}
+
 	private void AskTipFit()
 	{
 		if (!_rail || _tip?.Handler is null)
