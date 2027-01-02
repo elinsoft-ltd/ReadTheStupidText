@@ -1902,10 +1902,17 @@ function runStep(step, errors) {
     }
 }
 
-/** Slice 570: a delisted book's public files go BEFORE its meta.json is removed, so a failure leaves the book live and the next run retries it. */
-async function delistGone(deletions, io) {
-    const { removable, errors } = await deleteBeforeDelisting(deletions, io.api);
-    const delisted = runStep(() => runDeletions(removable, { withdraw: io.withdraw }), errors);
+/**
+ * Slice 806 B2: a book with no content folder is withdrawn FIRST (its meta.json is marked), so it is closed at once; the public host is gated on that mark (worker/files-gate.ts), so a
+ * failed public cleanup (a purge token, a listing) can no longer keep a withdrawn book open. The old public cleanup that is still here runs afterwards, for the books just withdrawn, and
+ * only reports its errors (B3 removes it).
+ */
+export async function delistGone(deletions, io) {
+    const errors = [];
+    const delisted = runStep(() => runDeletions(deletions, { withdraw: io.withdraw }), errors);
+    const done = new Set(delisted);
+    const cleanup = await deleteBeforeDelisting(deletions.filter((story) => done.has(story.id)), io.api);
+    errors.push(...cleanup.errors);
     return { delisted, errors };
 }
 

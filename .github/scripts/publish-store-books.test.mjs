@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { publishedStateFrom } from './r2-wrangler.mjs';
-import { withdrawnMetaText } from './publish-store-books.mjs';
+import { delistGone, withdrawnMetaText } from './publish-store-books.mjs';
 import { md5FromEtag, audioBehindLines, listenLanguages, audioEntry, bucketAudioFromState, completeAudioIds, judgedAudioIds, mayChangeOnR2, refusalMessage, completeIdsOf, onlyCompleteBooks, refuseAudioGaps, audioPackIsLive, audioUploadExists, withBucketListen, pruneUnbuiltAudio, audioPacksBehind, validPackVersions, audioUploadsFor, bytesFromMeta, hdBytesFromMeta, MAX_DELETIONS, MAX_VERSION_BUMPS, Outcome, checkDeletionLimit, delistKey, hashFromMeta, highestPackage, liveFromApi, liveStateOf, metaDiffers, planDeletions, planStoreUploads, runDeletions, readBuilt, runMetaRefresh, runUploads, stillBehind, summaryText, uploadsFor, quickPackageName, INSIDE_FILES, insideFilesIn, insidePictureLive, liveInsideChecker } from './publish-store-books.mjs';
 
 import { addedEntry, applyAddedAtToBuiltMetas, normalisedTime, resolveAddedAt, withAddedAt } from './publish-store-books.mjs';
@@ -859,9 +859,28 @@ test('Slice 806 B2: the withdrawn meta.json is the live one with `withdrawn` and
     for (const bad of ['not json', '[]', 'null', '7']) assert.throws(() => withdrawnMetaText(bad));
 });
 
-test('Slice 806 B2: a withdrawn book comes back with an ordinary publish: a live meta without `withdrawn` is not in the withdrawn state', () => {
+test('Slice 806 B2: a book that is not live any more (withdrawn) is planned as an ordinary upload, so it is listed again by a normal publish', () => {
     const planned = planStoreUploads([{ id: B, version: 5 }], []);
     assert.equal(planned[0].outcome, 'upload');
+});
+
+test('Slice 806 B2 (review #1): the withdrawal comes first and a failing public cleanup cannot keep the book open', async () => {
+    const order = [];
+    const api = { list: async () => { order.push('list'); throw new Error('listing answered 403'); }, remove: async () => {}, purge: async () => { throw new Error('no purge token'); } };
+    const result = await delistGone([{ id: A }, { id: B }], { api, withdraw: (id) => order.push(`withdraw ${id}`) });
+    assert.deepEqual(result.delisted, [A, B]);
+    assert.deepEqual(order.slice(0, 2), [`withdraw ${A}`, `withdraw ${B}`], 'both books are withdrawn before any public cleanup is tried');
+    assert.equal(result.errors.length, 2, 'the cleanup errors are still reported');
+});
+
+test('Slice 806 B2 (review #1): a book whose withdrawal failed is not cleaned and the error is kept', async () => {
+    const listed = [];
+    const api = { list: async (prefix) => { listed.push(prefix); return []; }, remove: async () => {}, purge: async () => {} };
+    const result = await delistGone([{ id: A }, { id: B }], { api, withdraw: (id) => { if (id === A) throw new Error('boom'); } });
+    assert.deepEqual(result.delisted, [B]);
+    assert.ok(result.errors.some((error) => /boom/.test(error.message)));
+    assert.equal(listed.length, 1);
+    assert.ok(listed[0].includes(B));
 });
 
 test('Slice 239: too many delistings at once (a broken checkout) is refused', () => {
