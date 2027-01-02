@@ -472,9 +472,10 @@ jobs:
           DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.DINO_CONTENT_R2_READ_SECRET_ACCESS_KEY }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/dino/content
-          books=$(node .github/scripts/check-audio-record.mjs --books "$BASE" "$GITHUB_SHA")
-          if [ -n "$books" ]; then
-            dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema $books --exact
+          moved=$(node .github/scripts/check-audio-record.mjs --books "$BASE" "$GITHUB_SHA")
+          read -r -a books <<< "$moved"
+          if [ "${#books[@]}" -gt 0 ]; then
+            dotnet run --project tools/dino/DinoReader.BookBuilder --configuration Release -- check-schema "${books[@]}" --exact
           fi
 
       - name: Check that no sound language is hidden from an allowed reader
