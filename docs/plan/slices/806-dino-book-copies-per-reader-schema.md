@@ -106,6 +106,8 @@ resume: B3 needs the owner's go in their own words: on 2027-01-02 auto mode ([Un
 - [ ] **B4.** *(Script and tests built: `.github/scripts/check-no-store-deletes.mjs`, `.test.mjs`; not yet in `pr-gate.yml`, because it fails until B3 removes the deletes above.)* A check in the pull request gate fails when a script, tool or workflow deletes from either store bucket. Test: each way the repo has used, and a clean repo.
 
 **D. The app says which schema it has, and says so when a book needs a newer app**
+
+*In progress (2027-01-02), draft PR.*
 **Touches, part D:** `src/Dino/DinoReader.App/StoreClient.cs` (over 20 lines), `src/Dino/DinoReader.Core/StoreCatalog.cs` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml` (over 20 lines), `src/Dino/DinoReader.App/StorePage.xaml.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BookPage.cs` (over 20 lines), `src/Dino/DinoReader.App/Store/StorePage.BuyCheck.cs` (under 20 lines), `src/Dino/DinoReader.App/Store/StorePage.ThankYou.cs` (under 20 lines), `src/Dino/DinoReader.App/Tour/StorePage.Tour.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/*.resx` (over 20 lines), `src/Dino/DinoReader.App/UsageCounter.cs` (under 20 lines), `src/Dino/DinoReader.Core/UsageEvent.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `worker/events/lists.ts` (under 20 lines), `worker/events.test.mjs` (under 20 lines), `tests/Dino/DinoReader.Tests/StoreSchemaTests.cs` (new) (over 20 lines), `.maestro/dino/store-book-needs-newer-app.yaml` (new) (over 20 lines), `docs/analytics/ninjalog-queries.md` (under 20 lines), `.claude/test-map.json` (generated) (under 20 lines)
 **Waits for:** none
 
