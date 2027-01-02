@@ -55,8 +55,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 ### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover ([slice](slices/832-dino-covers-voiceover-and-cut-pictures.md))
 
 - [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
-- [session] The back cover in Farsi and Japanese on iOS: the ios-back-cover flow's Farsi step fails because the covers are closed with no sound in that language; whether main does the same is open (no main run since that door exists was found).
-- [phone] The back cover on Android: the emulator showed the live page, no drawn picture.
 
 ### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
 
@@ -694,7 +692,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part B: force-stop the app half-way through a download, then see it continue. (live check 2026-12-26: unreachable: no debug build was ready before the stop time) (live check 2026-12-29: release not live)
 - [session] Part B: Cancel during a network wait was not run, because no button showed it then. The owner answered 2026-12-25 that book downloads should have one (part D), which checks it. (live check 2026-12-29: release not live)
 - [session] Part B with a paid book: no debug hook gives a paid entitlement over real HTTP. (live check 2026-12-29: release not live)
-- [phone] Part B: the flow `high-res-limited-then-wifi` was not run. (live check 2026-12-26: unreachable: no debug build was ready before the stop time) (live check 2026-12-29: release not live)
 - [phone] Part B: `BackOnline` (`Connectivity.ConnectivityChanged` subscribed from a thread-pool thread) was not checked on its own, on Android, iOS or Windows. (live check 2026-12-29: release not live)
 - [cloud] Part B: the cut-and-resume was not run on the iPhone simulator (no hook cuts its network). The flows `ios-store-server-errors` (#11, run 51836916099, 321 s) and `ios-store-payment-required` (#12, run 51843587105, 646 s) on 584d1af7f both PASSED 2026-12-25 (read in `ios-queue.json`). (live check 2026-12-29: release not live)
 - [session] Part B was not run in the desktop VM. (live check 2026-12-29: release not live)

@@ -30,7 +30,6 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - src/Dino/DinoReader.App/GalleryPage.xaml.cs:1189 no test covers the same-key branch calling `ApplyTileSizes`, and the reorder titles on it were not checked (reviews/s830a-medium-7.md #5)
 
 ### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail
-- .maestro/dino/high-res-limited-then-wifi.yaml:36 still fetches the `fa` pack and likely fails the same way (read, not run) (reviews/s834-medium.md #1)
 - src/Dino/DinoReader.App/Testing/TestStore.Books.cs:76 a late live read could still replace the fixtures (reviews/s834-medium.md #2)
 - src/Dino/DinoReader.App/Testing/TestStore.Books.cs:73 the list call also runs in `offline` and `liststall` modes, once per book (reviews/s834-medium.md #3)
 - .claude/test-map.json:10 `dino-own` still runs `PremadeAudioTests` one case at a time (reviews/s834-medium.md #4)
@@ -52,6 +51,9 @@ The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of
 - `src/Dino/DinoReader.App/ArrivingCover.cs:218` the zero-size face applies on Android and Windows too, with no screenshot of a dark cover after batch 3 (reviews/s832-high.md #4)
 - `docs/plan/slices/832-dino-covers-voiceover-and-cut-pictures.md:14` the Evidence paragraph's "no cause visible in code" was stale; reworded in the docs pass (reviews/s832-high.md #5)
 - Not from a review: pink slivers at the back cover stage corners, seen on the iOS simulator and not compared with main.
+- Not from a review: in run 53317562797 the English back cover on the fresh simulator showed the plain credits page with no drawn picture, while Farsi and Japanese in the same run and English in run 53303825216 drew it; cause not known.
+- `src/Dino/DinoReader.Core/BookDoor.cs:88` by reading code (not run): a family that switches language while offline sees covers closed as `not_listed` (the update words) instead of offline, because the store list holds only the languages it was read for and `NotListed` is answered before the network is looked at (not from a review).
+- Not from a review: the back cover card covers part of the wolf's face and the pigs' heads, and the Farsi author name wraps over two lines.
 
 ### Slice 831: Dino: the Store price notice and the author and book pages behave
 - `src/Dino/DinoReader.App/Store/KeyboardTap.cs:26` `Make` can wire the same native element twice (reviews/s831-high.md #3)
