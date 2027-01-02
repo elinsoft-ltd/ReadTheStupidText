@@ -128,7 +128,7 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		StoreClient store = _services.GetRequiredService<StoreClient>();
 		OpenSavedListAtFirstLayout(navigation, store); // Slice 775 C1d: the saved store list is read after the first layout, not beside the start
 		_ = BackgroundWork.Run(FallbackArea.Store, store.StartPriceReadAsync, FallbackReason.StoreFailed); // Slice 647a: prices from the saved listing's ids, before any page or server list
-		window.Resumed += (_, _) => Spanned("App.RetryPrices", store.RetryPrices);
+		window.Resumed += (_, _) => ResumedWork(window, "App.RetryPrices", store.RetryPrices);
 		AttachLockHandler(); // Slice 774: a lock closes the grown-up pages over the shelf
 #if WINDOWS
 		StartPicture.Follow(window, navigation); // Slice 764 item 6: the start picture goes when the first page has its first layout
@@ -139,22 +139,22 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 		var external = _services.GetRequiredService<ExternalActivityGuard>();
 		CountRateOpenOnce(); // Slice 503: one open per app start
 		window.Stopped += (_, _) => RateReminderHost.WindowStopped();
-		window.Resumed += (_, _) => Spanned("RateReminderHost.WindowResumed", RateReminderHost.WindowResumed); // Slice 601: the foreground event's main-thread subscribers each get a Debug-only span
+		window.Resumed += (_, _) => ResumedWork(window, "RateReminderHost.WindowResumed", RateReminderHost.WindowResumed); // Slice 601: the foreground event's main-thread subscribers each get a Debug-only span
 		window.Stopped += (_, _) => OnStopped(NavigationOf(window), external, IsLive(window)); // Slice 766: its own pages; Android stops the old window only after the new one is in front
 		window.Stopped += (_, _) => { if (IsLive(window)) { CountBackgroundAndFlush(); } };
 		window.Destroying += (_, _) => FlushUsage("destroying"); // Slice 352: a Windows window close that raised no Stopped still sends what is queued (FlushAsync joins an overlapping call)
-		window.Resumed += (_, _) => Spanned("UiUsage.Resumed", UiUsage.Resumed); // Slice 352: counted only after a counted background, so the cold-start resume is not a return
+		window.Resumed += (_, _) => ResumedWork(window, "UiUsage.Resumed", UiUsage.Resumed); // Slice 352: counted only after a counted background, so the cold-start resume is not a return
 		window.ModalPopped += (_, e) => UiScreen.ModalClosed(e.Modal); // Slice 352: a closed modal gives the screen back to the page beneath
 		window.Stopped += (_, _) => { if (IsLive(window)) { _bookUpdateCancel.Cancel(); } };
 		window.Stopped += (_, _) => { if (IsLive(window)) { _services.GetRequiredService<ShelfAudioPacks>().Repair.StopTicking(); } }; // Slice 360: the tick is a foreground one; Slice 780: a late stop of an ending Sonos window leaves the live one's work running
 		CrashReporter.AttachTo(window); // Slice 227: the run marker for the unclean-exit report
-		window.Resumed += (_, _) => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } }; // Slice 774a: only the window's real Resumed, never the sheet's end below
-		window.Resumed += (_, _) => Spanned("App.OnResumed", () => OnResumed(NavigationOf(window), external));
-		window.Resumed += (_, _) => Spanned("App.ConfigRefresh", () => BackgroundWork.Run(FallbackArea.Config, () => _config.RefreshAsync(), FallbackReason.ConfigDefault));
-		window.Resumed += (_, _) => Spanned("App.ResumeShelfAudio", () => ResumeShelfAudio(force: false));
+		window.Resumed += (_, _) => ResumedWork(window, "App.OnWindowResumed", () => { if (IsLive(window)) { OnWindowResumed(NavigationOf(window)); } }); // Slice 774a: only the window's real Resumed, never the sheet's end below
+		window.Resumed += (_, _) => ResumedWork(window, "App.OnResumed", () => OnResumed(NavigationOf(window), external));
+		window.Resumed += (_, _) => ResumedWork(window, "App.ConfigRefresh", () => BackgroundWork.Run(FallbackArea.Config, () => _config.RefreshAsync(), FallbackReason.ConfigDefault));
+		window.Resumed += (_, _) => ResumedWork(window, "App.ResumeShelfAudio", () => ResumeShelfAudio(force: false));
 		var resume = _services.GetRequiredService<Sirous.Reading.Mobile.Shared.Network.PackResumeWatcher>(); // Slice 182: created and started with the window, not when a page first asks for it
 		resume.Start();
-		window.Resumed += (_, _) => Spanned("PackResumeWatcher.NotifyForeground", resume.NotifyForeground);
+		window.Resumed += (_, _) => ResumedWork(window, "PackResumeWatcher.NotifyForeground", resume.NotifyForeground);
 		Action ended = () => OnResumed(_navigation!, external);
 		external.Ended += ended;
 		window.Destroying += (_, _) => external.Ended -= ended;
@@ -698,6 +698,16 @@ public partial class DinoApp : Microsoft.Maui.Controls.Application
 
 		_away.Clear();
 		await MainThread.InvokeOnMainThreadAsync(() => CloseGrownUpPagesAsync(navigation));
+	}
+
+	// Slice 819: on Windows MAUI raises Resumed inside the window's activation, before IWindow.Activated(); a subscriber that lets Windows deliver a message there (a network check) can let a deactivation reach IWindow.Deactivated() first, which throws "Window was already deactivated". So the subscriber runs after the activation, in subscription order, and not for a window that closed meanwhile. Android and iOS run it at once, as before.
+	private static void ResumedWork(Window window, string name, Action action)
+	{
+#if WINDOWS
+		AfterActivation.Run(post => window.Dispatcher.Dispatch(post), () => window.Handler is not null, () => Spanned(name, action));
+#else
+		Spanned(name, action);
+#endif
 	}
 
 	// Slice 601: runs a main-thread subscriber of the foreground event inside a Debug-only span (the stall lines name it); Release compiles the measuring out and just calls the subscriber.
