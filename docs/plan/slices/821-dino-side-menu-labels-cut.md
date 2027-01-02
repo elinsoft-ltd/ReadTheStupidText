@@ -1,7 +1,7 @@
 ### Slice 821 — Dino: the side menu's words are cut ("Boo...", "Setti...")
 **Product:** Dino
 
-*Built 2027-01-02, not merged. Side menu words whole in the Windows VM (225% and 100%) and on the foldable emulator's inner screen; not run on a real fold-out phone, iPad or iPhone.*
+*Built 2027-01-02, merged as PR #3048 (59864d3aa). Side menu words whole in the Windows VM (225% and 100%) and on the foldable emulator's inner screen; not run on a real fold-out phone, iPad or iPhone.*
 
 **Type:** bug
 
@@ -47,6 +47,8 @@ third review: redesign of the side menu text fit, replaces s821-high-2.md
 - Windows at 225% text size: the grown-ups' gate dialog is clipped on the right (unlocking still worked).
 - Windows at 225% text size: the book titles under the covers are cut ("The Thre...", "Good...").
 
+Both are kept as open work in `plan.md`, *Outstanding work*; no slice yet.
+
 **Verification:** the unit test of item 1; the foldable emulator in both landscape turns (this also answers the two cutout lines of Slice 738 in `docs/plan/unverified.md`); the Windows VM at 225% text size: every side menu word is whole.
 
 *Changed while building:*
@@ -82,18 +84,9 @@ third review: redesign of the side menu text fit, replaces s821-high-2.md
 
 #### Small review findings (not fixed)
 
-- `src/Dino/DinoReader.Core/LabelFit.cs:50` Hiding the hint is counted as freeing the column gap too, so the first pass can size for a room one gap too wide (`reviews/s821-high-3.md` #3, `reviews/s821-high-2.md` #6, `reviews/s821-medium-3.md` #3)
-- `src/Dino/DinoReader.App/CornerTabs.cs:178` A shrunk name stays large after the system text size is lowered while the app is open, until the menu is rebuilt or its row changes (`reviews/s821-high-3.md` #4)
-- `src/Dino/DinoReader.App/CornerTabs.cs:230` The `IsCurrent(i, _roots[i])` guard is always true, so a replaced build's label or hint is not dropped (`reviews/s821-high-3.md` #5, `reviews/s821-medium-2.md` #2)
-- `tests/Dino/DinoReader.Tests/CornerTabsLabelFitTests.cs:13` The wiring tests only check that a string is in the source file (`reviews/s821-high.md` #6, `reviews/s821-medium-3.md` #4, `reviews/s821-high-2.md` #7)
-- `src/Dino/DinoReader.Core/LabelFit.cs:60` A name with no spaces (Japanese, Chinese) counts as one word, so it shrinks instead of wrapping (`reviews/s821-medium-2.md` #1, `reviews/s821-high-2.md` #3)
-- `src/Dino/DinoReader.Core/FoldLayout.cs:169` The summary says the tour takes the menu's width from this rule; the tour uses its own (`reviews/s821-medium.md` #4)
-- `src/Dino/DinoReader.App/CornerTabs.cs:206` A hidden hint keeps its remembered width until the menu is rebuilt (`reviews/s821-high-2.md` #5)
-- `src/Dino/DinoReader.App/CornerTabs.cs:178` A fit with a size not yet known puts a shrunk label back to full size (`reviews/s821-high-2.md` #2)
-- `src/Dino/DinoReader.App/CornerTabs.cs:147` The fit runs on every root size change, with a measure and two font writes per row (`reviews/s821-high-2.md` #8)
-- `src/Dino/DinoReader.App/CornerTabs.cs:220` With the hint drawn, the row's tooltip only repeats its visible word (`reviews/s821-medium-4.md` #2)
+- 10 lines, moved to docs/plan/small-findings.md
 
-#### For CLAUDE.md
+#### For CLAUDE.md (lifted 2027-01-02)
 
 For `src/Dino/DinoReader.App/CLAUDE.md`, *Screens, navigation, layout*:
 

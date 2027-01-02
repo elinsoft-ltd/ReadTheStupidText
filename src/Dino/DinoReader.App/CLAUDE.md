@@ -137,6 +137,8 @@ index is that folder's README): read visual values (colours, sizes, copy, layout
 - Hide a covered view from screen readers only through `CoveredView.SetHidden` (`CoveredView.cs`); MAUI on Android never undoes `ExcludedWithChildren` when it goes back to false. (Slice 769: docs/plan/slices/769-dino-feedback-loop-2026-12-28-leftovers.md)
 - Only the Android app bundle is resource-shrunk, never the APK (`Platforms/Android/R8/DinoR8Resources.targets`), so an APK run cannot show a missing resource. A resource found only by name goes in `Platforms/Android/Resources/raw/keep.xml` (`tests/Dino/DinoReader.Tests/AndroidResourceShrinkTests.cs`). (Slice 772: docs/plan/slices/772-dino-android-resource-shrinking.md)
 - A relayout that changes the picture card a lot and must keep the old page up marks it first (`PagePictureSwap.ModeChanged`, from `ReadingSurface.SetMode`) and spends the mark in `Adopt` (`ModeChangeDrawn`), never on a draw: the old renderer still draws while the new one composes. (Slice 822: docs/plan/slices/822-dino-empty-page-on-switch-to-picture-only.md)
+- Fit a label's text by measuring the attached label at the size it is drawn, never from a ratio of another size: Windows, Android and iOS enlarge small text more than large text. To shrink below what the system scale allows, turn `FontAutoScalingEnabled` off (`LabelFit.RailFit`, `CornerTabs.DrawnWidth`); a view never attached measures 0 on a device. (Slice 821: docs/plan/slices/821-dino-side-menu-labels-cut.md)
+- A turn from one landscape to the other keeps the window's size, so `OnSizeAllocated` does not run: anything that reads `SideInsets` needs its own trigger (`GalleryPage.ReapplyShapeIfLeftInsetMoved`). (Slice 821: docs/plan/slices/821-dino-side-menu-labels-cut.md)
 
 ## Usage counts
 
