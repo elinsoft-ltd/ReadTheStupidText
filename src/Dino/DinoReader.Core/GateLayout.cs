@@ -50,6 +50,21 @@ public static class GateLayout
     /// </summary>
     public static double CardMaxHeight(double windowHeight) => Math.Max(0, windowHeight - (2 * OnboardingLayout.GateCardMargin));
 
+    /// <summary>What the short card keeps besides the pad's rows: its padding, the bars, the way back and the gaps between them.</summary>
+    public const double ShortCardChrome = 130;
+    public const double ShortKeyHeightFloor = 36;
+    public const int PadRows = 4;
+
+    /// <summary>
+    /// Slice 836: on a phone held sideways the pad's four rows take the room the card has after its chrome, down to <see cref="ShortKeyHeightFloor"/> (still a touch target), never over <see cref="ShortKeyHeight"/>,
+    /// so "Back to my books" stays whole under the pad before any scrolling is needed.
+    /// </summary>
+    public static double ShortKeyHeightFor(double windowHeight)
+    {
+        double room = CardMaxHeight(windowHeight) - ShortCardChrome - ((PadRows - 1) * ShortKeyGap);
+        return Math.Clamp(Math.Floor(room / PadRows), ShortKeyHeightFloor, ShortKeyHeight);
+    }
+
     /// <summary>Whether the card's content (its height when laid out in full) is taller than the room, so it must scroll.</summary>
     public static bool NeedsScroll(double contentHeight, double windowHeight) => contentHeight > CardMaxHeight(windowHeight);
 

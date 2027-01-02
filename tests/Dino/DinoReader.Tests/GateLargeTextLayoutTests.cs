@@ -59,6 +59,22 @@ public sealed class GateLargeTextLayoutTests
         Assert.False(GateLayout.NeedsScroll(300, 393));
     }
 
+    [Theory]
+    [InlineData(393)]
+    [InlineData(360)]
+    [InlineData(300)]
+    [InlineData(200)]
+    public void Sideways_pad_and_way_back_fit_the_card_or_the_keys_sit_at_the_floor(double windowHeight)
+    {
+        double key = GateLayout.ShortKeyHeightFor(windowHeight);
+        Assert.InRange(key, GateLayout.ShortKeyHeightFloor, GateLayout.ShortKeyHeight);
+        double content = (GateLayout.PadRows * key) + ((GateLayout.PadRows - 1) * GateLayout.ShortKeyGap) + GateLayout.ShortCardChrome;
+        Assert.True(content <= GateLayout.CardMaxHeight(windowHeight) || key == GateLayout.ShortKeyHeightFloor);
+    }
+
+    [Fact]
+    public void Tall_sideways_window_keeps_full_keys() => Assert.Equal(GateLayout.ShortKeyHeight, GateLayout.ShortKeyHeightFor(540));
+
     [Fact]
     public void Farsi_words_get_smaller_not_cut_at_large_text()
     {

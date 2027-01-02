@@ -186,7 +186,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 		bool onBook = plan.KeyColumns != GateLayout.PadColumns;
 		_cardColumns = onBook ? GateLayout.PadColumnsOnBook : GateLayout.PadColumns;
 		_cardGap = plan.KeyGap;
-		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeight : GateLayout.KeyHeight);
+		PlacePad(CardPad, _cardColumns, _cardGap, shortCard ? GateLayout.ShortKeyHeightFor(_windowSize.Height) : GateLayout.KeyHeight);
 		CardPad.TranslationX = plan.KeyShift;
 		PlaceWay(plan); // Slice 826: the other ways keep off the crease too
 		FitWords();
@@ -241,7 +241,7 @@ public partial class GatePage : ContentPage, IDinoKeyTarget
 	{
 		GateShape shape = OnboardingLayout.Gate(_windowSize.Width, _windowSize.Height, TextScale());
 		Card.MaximumHeightRequest = GateLayout.CardMaxHeight(_windowSize.Height); // Slice 830 B, Slice 836: the card's scroll view always has a bound
-		// No fixed height cap: CardRoot (Container safe area + 24 dp padding) hands the card only the room left after the notch, the bars and its padding, so a tall card scrolls in that room.
+		// The card's height is bounded by the window (above) and by what CardRoot (Container safe area + 24 dp padding) hands it after the notch, so a tall card scrolls in that room.
 		if (shape != _shape)
 		{
 			_shape = shape;
