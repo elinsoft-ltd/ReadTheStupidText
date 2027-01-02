@@ -590,6 +590,7 @@ Rows moved out of `plan.md`'s status table once a slice is `built` or `verified`
 | 821 | Dino: the side menu's words are cut ("Boo...", "Setti...") | built, merged #3048 (59864d3aa, 2027-01-02); checks in unverified.md, small review findings in small-findings.md | #3048 | | [821](../slices/821-dino-side-menu-labels-cut.md) |
 | 822 | Dino: the page is empty for a moment when switching to picture only | built, merged #3033 (732c0af09, 2027-01-02), in dino-v1.152.11 (Play internal testing and TestFlight); checks in unverified.md, small review findings in small-findings.md | #3033 | | [822](../slices/822-dino-empty-page-on-switch-to-picture-only.md) |
 | 824 | Dino: on a two-screen phone the "prices did not load" message lies across the fold | built, merged #3047 (41024e4fc, 2027-01-02), not released yet; small review findings in small-findings.md | #3047 | | [824](../slices/824-dino-store-prices-message-across-the-fold.md) |
+| 827 | Dino: a "Rate Dino" row in Settings | built, merged #3046 (5ddbd6dfc, 2027-01-02, `[skip ci]`); checks in unverified.md (Windows VM and screenshots among them), small review findings in small-findings.md | #3046 | | [827](../slices/827-dino-rate-dino-row.md) |
 
 ## Shared
 

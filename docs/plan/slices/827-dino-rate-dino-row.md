@@ -1,7 +1,7 @@
 ### Slice 827 — Dino: a "Rate Dino" row at the end of Settings
 **Product:** Dino
 
-*In progress (2027-01-02), draft PR: built, reviewed twice, PC tests passed, checked on the S21 and the iPhone simulator in English and Persian. Left: the Windows VM run, the tablet and Windows screenshots, bedtime colours and the row below the new-books alerts card on a device (see Not yet verified).*
+*Built 2027-01-02, merged as PR #3046 (5ddbd6dfc, `[skip ci]`); checked on the S21 and the iPhone simulator in English and Persian. Open: the Windows VM run, the tablet and Windows screenshots, bedtime colours, the row below the new-books alerts card on a device and the Persian Play page (see Not yet verified).*
 
 split-ok: the owner listed three things on 2027-01-01 and asked to "split the work into slices"; this row is useful without the lock (Slice 826) and the message (Slice 828).
 
@@ -77,13 +77,7 @@ Canvas copy: `docs/design/dino-reader/2026-12-30-store-plus-lock/` (version `179
 
 #### Small review findings (not fixed)
 
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the card is stopped before the lock is checked, so a tap as the lock closes stops it without the store opening (reviews/s827-medium.md #3)
-- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:13 tests check source text order, not behaviour (reviews/s827-medium.md #4)
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 `UiUsage.Tap`, `Schedule.OnRate()` and `GetService` run outside the try/catch (reviews/s827-medium-2.md #3)
-- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the tap is counted and the card stopped before the grown-up mode is checked (reviews/s827-medium-2.md #4)
-- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:42 no test runs the Cancel or timeout path (reviews/s827-medium-2.md #5)
-- src/Dino/DinoReader.Core/UiUsage.cs:169 `RateDino` splits the three rate-popup constants, and the `All` list repeats the order (reviews/s827-medium-2.md #6)
-- src/Dino/DinoReader.App/Platforms/Android/StoreUpdater.android.cs:35 on the S21 the tap shows Android's "Open with" sheet (Galaxy Store or Google Play) although the row says "Opens Google Play"; `market://` is sent with no package, and the card's button does the same (S21 device check, no findings file)
+- 10 lines, moved to docs/plan/small-findings.md
 
 #### Verified
 

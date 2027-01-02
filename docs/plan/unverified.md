@@ -41,6 +41,14 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 827: Dino: a "Rate Dino" row in Settings ([slice](slices/827-dino-rate-dino-row.md))
+- [phone] The row below the new-books alerts card, on a device.
+- [session] Windows VM: the Store's review box is asked for, and the wait overlay's Cancel (the VM was held: under 8 GB of PC memory).
+- [phone] Persian: the Play page itself after the "Open with" sheet.
+- [phone] Screenshot of Settings with the row on a tablet.
+- [session] Screenshot of Settings with the row on Windows.
+- [phone] Bedtime colours: Settings has no dark handling and stayed in day colours with the phone in dark mode.
+
 ### Slice 821: Dino: the side menu's words are cut ([slice](slices/821-dino-side-menu-labels-cut.md))
 - [cloud] The side menu on an iPad, the iPhone Duo and iOS in general was not run (needs an iOS build and a simulator run, `dinoreader-ios-sim.yml`).
 - [phone] No language other than English was seen on screen in the side menu.

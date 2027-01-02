@@ -6,6 +6,19 @@ All 396 lines open on 2026-12-26 were triaged by Slice 750 (`docs/plan/slices/75
 
 The 359 lines open on 2026-12-31 are in [Slice 794](slices/794-dino-leftovers-of-night-1230.md), part B.
 
+### Slice 827: Dino: a "Rate Dino" row in Settings
+
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the card is stopped before the lock is checked, so a tap as the lock closes stops it without the store opening (reviews/s827-medium.md #3)
+- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:13 tests check source text order, not behaviour (reviews/s827-medium.md #4)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 `UiUsage.Tap`, `Schedule.OnRate()` and `GetService` run outside the try/catch (reviews/s827-medium-2.md #3)
+- src/Dino/DinoReader.App/RateReminder/RateReminderHost.cs:270 the tap is counted and the card stopped before the grown-up mode is checked (reviews/s827-medium-2.md #4)
+- tests/Dino/DinoReader.Tests/SettingsRateRowTests.cs:42 no test runs the Cancel or timeout path (reviews/s827-medium-2.md #5)
+- src/Dino/DinoReader.Core/UiUsage.cs:169 `RateDino` splits the three rate-popup constants, and the `All` list repeats the order (reviews/s827-medium-2.md #6)
+- src/Dino/DinoReader.App/Platforms/Android/StoreUpdater.android.cs:35 on the S21 the tap shows Android's "Open with" sheet (Galaxy Store or Google Play) although the row says "Opens Google Play"; `market://` is sent with no package, and the card's button does the same (S21 device check, no findings file)
+- .maestro/dino/ios-settings-rate-row-fa.yaml:7 with both rate-row flows in one batch, the English flow's log lines satisfy the Persian markers (reviews/s827-medium-3.md #1)
+- .maestro/dino/ios-settings-rate-row.yaml:2 the header still says "Built, not yet run." although both flows passed on the simulator; same in ios-settings-rate-row-fa.yaml (reviews/s827-medium-3.md #2)
+- tools/emulator/screenshot-frames.json:240 the array's closing `]` was moved onto the last `preview-chip-uk` row (reviews/s827-medium-3.md #3)
+
 ### Slice 821: Dino: the side menu's words are cut
 
 - `src/Dino/DinoReader.Core/LabelFit.cs:50` Hiding the hint is counted as freeing the column gap too, so the first pass can size for a room one gap too wide (`reviews/s821-high-3.md` #3, `reviews/s821-high-2.md` #6, `reviews/s821-medium-3.md` #3)
