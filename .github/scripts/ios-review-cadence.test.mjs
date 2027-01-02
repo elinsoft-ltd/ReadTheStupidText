@@ -195,9 +195,18 @@ test('runApp testflight: a 409 STATE_ERROR fails with Apple text, a missing grou
 });
 
 /** No in-app purchases and no subscriptions: the lists a plain app (RTST) answers with. */
+/** One editable app info with no languages, so nothing lacks the privacy policy link. */
+function appInfoRoutes(appId) {
+    return {
+        [`GET /v1/apps/${appId}/appInfos`]: { json: { data: [{ id: 'info', attributes: { appStoreState: 'PREPARE_FOR_SUBMISSION' } }] } },
+        'GET /v1/appInfos/info/appInfoLocalizations': { json: { data: [] } },
+    };
+}
+
 const noProducts = {
     [`GET /v1/apps/${APPS.rtst.id}/inAppPurchasesV2`]: { json: { data: [] } },
     [`GET /v1/apps/${APPS.rtst.id}/subscriptionGroups`]: { json: { data: [] } },
+    ...appInfoRoutes(APPS.rtst.id),
 };
 
 test('runApp appstore: renames the editable version, attaches the build, submits, never cancels', async () => {
@@ -865,6 +874,7 @@ test('syncReviewNotes: a version that is not editable is neither read nor writte
 
 test('runApp appstore (dino): the editable version gets the repo notes before it is submitted', async () => {
     const { asc, calls } = fakeAsc({
+        ...appInfoRoutes(APPS.dino.id),
         [`GET /v1/apps/${APPS.dino.id}/inAppPurchasesV2`]: { json: { data: [] } },
         [`GET /v1/apps/${APPS.dino.id}/subscriptionGroups`]: { json: { data: [] } },
         'GET /v1/builds': buildsReply,
@@ -885,4 +895,62 @@ test('runApp appstore (dino): the editable version gets the repo notes before it
     const post = calls.find(([method, path]) => method === 'POST' && path === '/v1/appStoreReviewDetails');
     assert.equal(post[2].data.attributes.notes, loadReviewNotes(APPS.dino));
     assert.ok(calls.indexOf(post) < calls.findIndex(([, path]) => path === '/v1/reviewSubmissions/rs1'));
+});
+
+// ---------------------------------------------------------------- the privacy policy link (Slice 732 item 4)
+
+const LINK = 'https://example.test/privacy';
+const infoRow = (id, state) => ({ id, attributes: { appStoreState: state } });
+const infoLoc = (locale, privacyPolicyUrl) => ({ id: `loc-${locale}`, attributes: { locale, privacyPolicyUrl } });
+const privacyRoutes = (localizations) => newDraftRoutes({
+    [`GET /v1/apps/${rtstId}/appInfos`]: { json: { data: [infoRow('live', 'READY_FOR_SALE'), infoRow('edit', 'PREPARE_FOR_SUBMISSION')] } },
+    'GET /v1/appInfos/edit/appInfoLocalizations': { json: { data: localizations } },
+    'PATCH /v1/appInfoLocalizations/': { json: {} },
+});
+const linkWrites = (calls) => calls.filter(([method, path]) => method === 'PATCH' && path.startsWith('/v1/appInfoLocalizations/'));
+const itemAdds = (calls) => calls.filter(([method, path]) => method === 'POST' && path === '/v1/reviewSubmissionItems');
+
+test('appstore: languages without a privacy policy link get the one the others hold, before the version joins the draft', async () => {
+    const { asc, calls } = fakeAsc(privacyRoutes([infoLoc('en-US', LINK), infoLoc('hi', null), infoLoc('tr', '')]));
+    const result = await runApp(asc, Mode.AppStore, 'rtst');
+    assert.equal(result.outcome, Outcome.Submitted);
+    assert.deepEqual(linkWrites(calls).map(([, path, body]) => [path, body.data.attributes]), [
+        ['/v1/appInfoLocalizations/loc-hi', { privacyPolicyUrl: LINK }],
+        ['/v1/appInfoLocalizations/loc-tr', { privacyPolicyUrl: LINK }],
+    ]);
+    assert.ok(calls.indexOf(linkWrites(calls).at(-1)) < calls.indexOf(itemAdds(calls)[0]));
+    assert.match(result.message, /privacy policy link filled in 2 languages \(hi, tr\)/);
+});
+
+test('appstore: no language lacks the link, so nothing is written for it', async () => {
+    const { asc, calls } = fakeAsc(privacyRoutes([infoLoc('en-US', LINK), infoLoc('de-DE', `${LINK}/de`)]));
+    const result = await runApp(asc, Mode.AppStore, 'rtst');
+    assert.equal(result.outcome, Outcome.Submitted);
+    assert.equal(linkWrites(calls).length, 0);
+    assert.doesNotMatch(result.message, /privacy/);
+});
+
+test('appstore: links that disagree stop the run before anything is submitted, naming the languages', async () => {
+    const { asc, calls } = fakeAsc(privacyRoutes([infoLoc('en-US', LINK), infoLoc('de-DE', `${LINK}/de`), infoLoc('hi', null)]));
+    const result = await runApp(asc, Mode.AppStore, 'rtst');
+    assert.equal(result.outcome, Outcome.Failed);
+    assert.match(result.message, /privacy policy link.*hi.*en-US.*de-DE/);
+    assert.equal(linkWrites(calls).length, 0);
+    assert.equal(itemAdds(calls).length, 0);
+    assert.ok(!calls.some(([, path]) => path.startsWith('/v1/reviewSubmissions/')));
+});
+
+test('appstore: no language holds a link, so the run stops and names them', async () => {
+    const { asc, calls } = fakeAsc(privacyRoutes([infoLoc('en-US', null), infoLoc('hi', null)]));
+    const result = await runApp(asc, Mode.AppStore, 'rtst');
+    assert.equal(result.outcome, Outcome.Failed);
+    assert.match(result.message, /privacy policy link.*en-US, hi/);
+    assert.equal(itemAdds(calls).length, 0);
+});
+
+test('appstore: the live app info is neither read for its languages nor written', async () => {
+    const { asc, calls } = fakeAsc(privacyRoutes([infoLoc('en-US', LINK), infoLoc('hi', null)]));
+    await runApp(asc, Mode.AppStore, 'rtst');
+    assert.ok(!calls.some(([, path]) => path.startsWith('/v1/appInfos/live/')));
+    assert.equal(linkWrites(calls).length, 1);
 });
