@@ -1,0 +1,106 @@
+# Slice 827: the iPhone "Rate Dino" row in Persian (right to left): same checks as ios-settings-rate-row.yaml. iOS only (openLink hooks).
+# LIMIT: the simulator has no App Store, so nothing proves the write-a-review page opened. The stop is read from the log markers, which the iOS job only warns about when missing (read "LOG MARKER FOUND: stopped=True" in the job log). A crash is caught by the job's crash-report check. No clearState on iOS: the schedule is reset by hook and English is restored in onFlowComplete. Built, not yet run.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK rate-reminder ok reset
+# expect-log: HOOK enter-grown-up ok
+# expect-log: settings row tapped
+# expect-log: corner_settings:rate_dino
+# expect-log: settings store wait ended:
+# expect-log: rate-reminder state
+# expect-log: stopped=True
+appId: uk.sirous.dinoreader.dbg
+name: iOS Settings, Rate Dino is the last row and a tap stops the card (Persian)
+# Runs after the flow pass or fail, so the next flow of a batch is never left in Persian.
+onFlowComplete:
+  - openLink: "dino-test://set-language?lang=en"
+  - extendedWaitUntil:
+      visible: ".*Open in.*"
+      timeout: 20000
+      optional: true
+  - runFlow:
+      when:
+        visible: ".*Open in.*"
+      commands:
+        - tapOn:
+            text: Open
+---
+- launchApp:
+    # No clearState: iOS has none; a single-flow run installs the app fresh.
+    arguments:
+      cmd: skip-first-run
+      lang: fa
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- openLink: "dino-test://rate-reminder?mode=reset"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- openLink: "dino-test://enter-grown-up?tab=settings"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+- extendedWaitUntil:
+    visible:
+      id: SettingsTitle
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: SettingsRateDinoRow
+    direction: DOWN
+    timeout: 60000
+# To the very end of the list.
+- swipe:
+    start: 50%, 80%
+    end: 50%, 30%
+- swipe:
+    start: 50%, 80%
+    end: 50%, 30%
+- assertVisible:
+    id: SettingsRateDinoRow
+    below:
+      id: SettingsReportProblemRow
+- assertNotVisible:
+    id: SettingsReportProblemRow
+    below:
+      id: SettingsRateDinoRow
+- assertVisible: "به داینو امتیاز بدهید.*باز کردن.*App Store.*"
+- takeScreenshot: ios827-settings-rate-row-fa
+- tapOn:
+    id: SettingsRateDinoRow
+    waitToSettleTimeoutMs: 500
+# The simulator may hand the https link to Safari or do nothing; either way give it time, then come back by hook.
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ios827-rate-row-after-tap-fa
+- openLink: "dino-test://rate-reminder?mode=state"
+- extendedWaitUntil:
+    visible: ".*Open in.*"
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: ".*Open in.*"
+    commands:
+      - tapOn:
+          text: Open
+# The app is on screen again: the shelf (locked) or the corner (still unlocked).
+- extendedWaitUntil:
+    visible:
+      id: "LockChip|StoryTile"
+    timeout: 30000
