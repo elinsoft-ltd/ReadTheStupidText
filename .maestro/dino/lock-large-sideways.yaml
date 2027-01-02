@@ -1,0 +1,490 @@
+# Slice 830 part B and 836, iPhone simulator only: pictures of every lock step and Make a passcode in English, upright and sideways, at the normal and the largest text size (the launch argument UIPreferredContentSizeCategoryName; the app reads it through UIKit).
+# The pictures are the check, a person looks at them: nothing clipped or cut with dots, what does not fit scrolls, every button whole or reachable, on the sum screen "Back to my books" whole (836), the sheet as tall as its screen's content, the short card in two columns sideways. A green run is NOT a pass.
+# Compare the normal and the largest pictures too: if the text is the same size, the argument did nothing and "largest" is not checked.
+# Two files (English, Persian) because one flow with all four passes would pass the workflow's 900 s cap for a flow.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK lock-ways saved
+appId: uk.sirous.dinoreader.dbg
+name: The lock upright and sideways at two text sizes, English
+onFlowComplete:
+  - setOrientation: PORTRAIT
+  - runFlow:
+      when:
+        visible:
+          id: GateBack|GateCardBack
+      commands:
+        - tapOn:
+            id: GateBack|GateCardBack
+            optional: true
+  - runFlow:
+      file: helpers/set-lock-ways.yaml
+      env:
+        UNLOCK: "off"
+        ON: none
+        DEFAULT: sum
+        CODE: clear
+---
+# ---- en, normal text ----
+# launchApp-restart: the text size is read from the launch arguments, so each size is a new process.
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+      UIPreferredContentSizeCategoryName: UICTContentSizeCategoryL
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-1-face-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-1-face-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: notmatched
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-2-face-failed-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-2-face-failed-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateWay_passcode
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GatePasscodeDots
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-3-passcode-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-3-passcode-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateWay_sum
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_sum
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateHoldRing|GateCardHoldRing
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-4-hold-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-4-hold-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- longPressOn:
+    id: GateHoldRing
+- extendedWaitUntil:
+    visible:
+      id: GateKeyOk
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-5-sum-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-5-sum-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- scrollUntilVisible:
+    element:
+      id: GateWay_passcode
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GatePasscodeDots
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: GateForgot
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateForgot
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-6-make-passcode-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-6-make-passcode-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: PasscodeSkip
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: PasscodeTitle
+    timeout: 15000
+# The skip opened the lock: a tap on the shelf's lock locks it again.
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: passcode
+      DEFAULT: passcode
+      CODE: clear
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-7-phone-code-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-normal-7-phone-code-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+# ---- en, largest text ----
+# launchApp-restart: the text size is read from the launch arguments, so each size is a new process.
+- launchApp:
+    arguments:
+      cmd: skip-first-run
+      lang: en
+      UIPreferredContentSizeCategoryName: UICTContentSizeCategoryAccessibilityXXXL
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 300000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-1-face-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-1-face-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: notmatched
+      ON: face,passcode,sum
+      DEFAULT: face
+      CODE: set
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-2-face-failed-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-2-face-failed-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateWay_passcode
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GatePasscodeDots
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-3-passcode-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-3-passcode-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateWay_sum
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_sum
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GateHoldRing|GateCardHoldRing
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-4-hold-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-4-hold-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- longPressOn:
+    id: GateHoldRing
+- extendedWaitUntil:
+    visible:
+      id: GateKeyOk
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-5-sum-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-5-sum-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateFaceAgain
+- scrollUntilVisible:
+    element:
+      id: GateWay_passcode
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateWay_passcode
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: GatePasscodeDots
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: GateForgot
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateForgot
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: PasscodeTitle
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-6-make-passcode-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-6-make-passcode-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: PasscodeSkip
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: PasscodeSkip
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: PasscodeTitle
+    timeout: 15000
+# The skip opened the lock: a tap on the shelf's lock locks it again.
+- extendedWaitUntil:
+    visible:
+      id: LockChip
+    timeout: 30000
+- tapOn:
+    id: GalleryLock
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: LockChip
+    timeout: 15000
+- runFlow:
+    file: helpers/set-lock-ways.yaml
+    env:
+      UNLOCK: waits
+      ON: passcode
+      DEFAULT: passcode
+      CODE: clear
+- runFlow:
+    file: helpers/open-lock.yaml
+    env:
+      ID: GateWayAsk
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-7-phone-code-upright
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: lk-en-largest-7-phone-code-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: GateBack|GateCardBack
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: GateBack|GateCardBack
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: GateBack|GateCardBack
+    timeout: 15000
