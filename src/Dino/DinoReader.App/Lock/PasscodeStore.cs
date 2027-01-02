@@ -25,6 +25,7 @@ internal static class PasscodeStore
 	{
 		await _fresh;
 		await Vault.SaveAsync(digits);
+		PasscodeFreshInstall.AfterSave(new PreferencesMark()); // this install wrote it: the next start never wipes it as a leftover
 	}
 
 	public static async Task ClearAsync()

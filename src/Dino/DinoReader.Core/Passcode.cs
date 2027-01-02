@@ -250,6 +250,9 @@ public static class PasscodeFreshInstall
 {
     public const string MarkKey = "dino.lock.install_seen";
 
+    /// <summary>A passcode this install wrote is never a leftover of an earlier install: the mark is set after a save, so a clean-up that could not finish earlier never wipes it at the next start.</summary>
+    public static void AfterSave(IInstallMark mark) => mark.Set();
+
     /// <summary>True when this was the first run of the install and both entries read back as cleared; the mark is set only then, so a removal that did not work is tried again at the next start.</summary>
     public static async Task<bool> ApplyAsync(IInstallMark mark, IPasscodeSecrets secrets)
     {

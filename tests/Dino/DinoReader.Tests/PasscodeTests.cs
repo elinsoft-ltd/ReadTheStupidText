@@ -244,6 +244,25 @@ public sealed class PasscodeTests
     }
 
     [Fact]
+    public void A_passcode_made_after_a_clean_up_that_failed_is_not_wiped_at_the_next_start()
+    {
+        var secrets = new MemorySecrets { IgnoreRemove = true, ThrowOnWrite = true };
+        secrets.Values[PasscodeKeys.Hash] = Passcode.Make("1357", FastIterations);
+        var mark = new MemoryMark();
+        Assert.False(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult()); // the first start could not clean up
+
+        secrets.ThrowOnWrite = false;
+        secrets.IgnoreRemove = false;
+        var vault = new PasscodeVault(secrets);
+        vault.SaveAsync("2468", FastIterations).GetAwaiter().GetResult(); // the grown-up makes a passcode
+        PasscodeFreshInstall.AfterSave(mark);
+
+        Assert.False(PasscodeFreshInstall.ApplyAsync(mark, secrets).GetAwaiter().GetResult());
+        Assert.True(vault.VerifyAsync("2468").GetAwaiter().GetResult());
+        Assert.Contains("AfterSave(new PreferencesMark())", File.ReadAllText(Path.Combine(DinoReader.BookBuilder.StarterBuilder.RepoRoot(), "src", "Dino", "DinoReader.App", "Lock", "PasscodeStore.cs")));
+    }
+
+    [Fact]
     public void A_failed_write_keeps_the_old_passcode_and_its_wait()
     {
         var secrets = new MemorySecrets();
