@@ -373,7 +373,14 @@ Read live or done by Claude on 2026-11-15; PR #1205 (merge 34ebc2ed) and PR #119
 ## New Dino trailer on YouTube 2026-12-26 (Slice 480)
 
 - New public, made-for-kids YouTube trailer `j7EsKF6VTSU` (https://www.youtube.com/watch?v=j7EsKF6VTSU), replacing `5-XsKgwvaA4`.
-- The Play preview video and the Microsoft Store trailer are NOT sent yet. They wait for the owner's own ask, so there is no Play edit or submission id. (Slice 480: docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md)
+- The Play preview video and the Microsoft Store trailer are NOT sent yet. They wait for the owner's own ask, so there is no Play edit or submission id. (Slice 480: docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md) *(Superseded by the next block.)*
+
+## New Dino trailers with sound on Play and the Microsoft Store 2027-01-02 (Slice 480 parts C and D)
+
+- YouTube, both uploaded 2026-12-30, public and made for kids: Windows trailer `A3PZj2y0-Do` (https://www.youtube.com/watch?v=A3PZj2y0-Do), Android trailer `vjUzdE9thoY` (https://www.youtube.com/watch?v=vjUzdE9thoY).
+- Google Play `uk.sirous.dinoreader`, en-GB: preview video set to `vjUzdE9thoY`, sent 2026-12-31 with Slice 732's commit and read back from an edit. The other 23 listings have no preview video.
+- Microsoft Store 9N9VHRLCZXN5: trailer sent 2027-01-02 in submission 1152921505702921346 (`partner-center-trailer.yml` run 53268753747) and read back from the public catalog.
+- The silent trailer `j7EsKF6VTSU` was set to private on 2027-01-02. (Slice 480: docs/plan/slices/480-dino-rerecord-landscape-trailer-alone.md)
 
 ## Dino iPhone Duo pictures on the App Store 2026-12-31 (Slice 444 B7c)
 

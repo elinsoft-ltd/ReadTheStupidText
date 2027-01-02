@@ -70,6 +70,12 @@ internal static class TestBooks
 		StoreItem item = name == TestStore.ThanksBookName
 			? await TestStore.ThanksBookAsync()
 			: await TestStore.FindAsync(name) ?? throw new InvalidOperationException($"No test book {name}");
+		if (TestStore.IsListing)
+		{
+			// Slice 834 A2: the test books carry the live store's ids, so a live list still held (iOS reads it before the launch arguments are applied) locks a book that is paid there. The fixture list replaces it first.
+			await store.ListAsync(CancellationToken.None);
+		}
+
 		DownloadOutcome outcome = await store.DownloadAsync(item, new Progress<double>(), CancellationToken.None);
 		if (outcome != DownloadOutcome.Done)
 		{

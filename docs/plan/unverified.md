@@ -38,6 +38,24 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 
 ## Dino Reader
 
+### Slice 830: Dino: large system text and tall windows keep every word and button in view ([slice](slices/830-dino-large-text-and-tall-windows.md))
+
+- [phone] Part A: Android tablet upright after the last changes (it passed before the last title change and was not rerun).
+- [phone] Part A: a Japanese or Chinese title long enough to wrap.
+- [phone] Part A: the S21.
+- [session] Part A: iOS.
+- [phone] Part A: the reorder view after the last change.
+- [phone] Part A: long titles at the largest text size on Android (that shelf had only 4 books).
+
+### Slice 834: Dino: flows, a Windows check and a test group that fail or may fail ([slice](slices/834-dino-flows-and-checks-that-fail.md))
+
+- [phone] Nothing here ran on a real phone.
+- [session] `high-res-limited-then-wifi.yaml` was not run.
+
+### Slice 832: Dino: covers, "Try again" reachable by VoiceOver, no shifted title, no cut back cover ([slice](slices/832-dino-covers-voiceover-and-cut-pictures.md))
+
+- [phone] Hearing TalkBack activate "Try again": the Android dump shows the badge focusable with its description but clickable=false.
+
 ### Slice 831: Dino: the Store price notice and the author and book pages behave ([slice](slices/831-dino-store-notice-author-page-keyboard.md))
 
 - [phone] Item 2: a long scrolling author list, and the list updating while the page is open (the tablet emulator run had 9 books).
@@ -51,7 +69,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The exact count of `dino_plus_opened` after one reminder tap.
 - [session] The Dino Plus page with an ended and a cancelled plan on the iOS simulator.
 - [session] B4 on iOS: only a source-level unit test covers it.
-- [session] The queued iOS run of the `dino-plus-page` flow on main (queue entry #174) has not run yet.
 
 ### Slice 828: Dino: a message for people who already have the app ([slice](slices/828-dino-changes-message.md))
 
@@ -143,7 +160,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] A `store:prices_missing:none` row from 1.152.5 or newer is counted: not seen live, since none has been sent. It follows from the version match in item 2.
 
 ### Slice 816: Dino: the server-error alarm ignores Sonos's expected answers ([slice](slices/816-dino-server-alarm-leaves-out-expected-sonos-faults.md))
-- [session] After the Worker deploy, a live `api_requests` row of a Sonos fault shows `fault`, and `test_alert` of the saved query counts no `Client.*` row and does count a row without `fault`. (The Worker was deployed 2027-01-02 from 0cbde956a; the saved query is item 3, not done yet.) (live check 2027-01-02: unreachable: live rows carry `fault`, but the saved alert `api-server-5xx-24h` does not leave out `Client.*` yet, Slice 816 item 3)
+- [session] `test_alert` of the saved `api-server-5xx-24h` query over a window wholly after the Worker deploy counts no `Client.*` row. (Live rows carry `fault` and the query was saved and read back 2027-01-02 13:42 UTC; the 2-day `test_alert` then still reached rows from before the deploy.)
 
 ### Slice 813: Dino: an alarm when people get no sound, a fallback or a crash ([slice](slices/813-dino-alarms-on-app-failures.md))
 - [phone] Whether the test alert's notification made a sound or a pop-up on the phone was not checked.
@@ -171,7 +188,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Windows VM and Android emulator: not run after the join with Slice 801 part B.
 
 ### Slice 801: Dino keeps a book closed until its sound in the reading language is on the phone ([slice](slices/801-dino-books-silent-wrong-audio-language.md))
-- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (it is in dino-v1.152.10): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
+- [owner] **You:** VoiceOver on a dark cover. On a [TestFlight](https://testflight.apple.com/v1/app/6825053435) build that holds Slice 801 (it is in dino-v1.152.10) and also Slice 832's fix for "Try again" (#3089, in no dino release tag on 2027-01-02): turn on airplane mode, change to a book language whose sound is not on the iPhone, wait for the retry badge on a dark cover, [turn VoiceOver on](https://support.apple.com/guide/iphone/iph3e2e415f/ios) and swipe to that cover. Say whether you can reach and press "Try again"; a cover that is only downloading must not offer it. An agent records the answer in the slice.
 - [phone] `read-long-lock` on Android was not run (it needs over 10 minutes).
 - [session] iOS simulator: `reading-sound-retry-on-open` failed twice the same way (runs 53188772636 and 53195577978; opening the test link timed out just after the first launch; probably the simulator, not proven). It passed on Android.
 - [session] iOS simulator: `reading-sound-getting` and `read-long-lock` failed in run 53143577285 for the script reason and were not rerun.
@@ -250,6 +267,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [x] ~~[session] The reader-4 sound packs are not published yet: after `dino-store.yml`, `schema-packs-gate` has to pass before the Dino release.~~ Done: read 2027-01-02, every book's `ru`, `uk`, `ro` and `fi` packs are live at reader 4.
 
 ### Slice 794: Dino: leftovers of night 2026-12-30-0443 ([slice](slices/794-dino-leftovers-of-night-1230.md))
+- [session] After the next `dino-store.yml` upload, the store serves Love from Seagull Island at book version 11 and Korean pack version 5 (PR #3102; not uploaded at the index pass of 2027-01-02).
 - [session] iOS simulator: the `ios-fold-onboarding-tour` flow, and the test store covers on iOS (A7).
 - [phone] The Farsi cover title and the Persian cover.
 - [session] The start picture cursor on Windows.
@@ -673,7 +691,6 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] Part B: force-stop the app half-way through a download, then see it continue. (live check 2026-12-26: unreachable: no debug build was ready before the stop time) (live check 2026-12-29: release not live)
 - [session] Part B: Cancel during a network wait was not run, because no button showed it then. The owner answered 2026-12-25 that book downloads should have one (part D), which checks it. (live check 2026-12-29: release not live)
 - [session] Part B with a paid book: no debug hook gives a paid entitlement over real HTTP. (live check 2026-12-29: release not live)
-- [phone] Part B: the flow `high-res-limited-then-wifi` was not run. (live check 2026-12-26: unreachable: no debug build was ready before the stop time) (live check 2026-12-29: release not live)
 - [phone] Part B: `BackOnline` (`Connectivity.ConnectivityChanged` subscribed from a thread-pool thread) was not checked on its own, on Android, iOS or Windows. (live check 2026-12-29: release not live)
 - [cloud] Part B: the cut-and-resume was not run on the iPhone simulator (no hook cuts its network). The flows `ios-store-server-errors` (#11, run 51836916099, 321 s) and `ios-store-payment-required` (#12, run 51843587105, 646 s) on 584d1af7f both PASSED 2026-12-25 (read in `ios-queue.json`). (live check 2026-12-29: release not live)
 - [session] Part B was not run in the desktop VM. (live check 2026-12-29: release not live)
