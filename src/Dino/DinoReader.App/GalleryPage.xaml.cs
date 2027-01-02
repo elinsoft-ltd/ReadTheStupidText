@@ -2561,6 +2561,7 @@ public partial class GalleryPage : ContentPage, IDinoKeyTarget, IInkUnderStatusB
 		{
 			FitTitleLabel.WordProbe = new Label { Opacity = 0, InputTransparent = true, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start, LineBreakMode = LineBreakMode.NoWrap };
 			AutomationProperties.SetIsInAccessibleTree(FitTitleLabel.WordProbe, false);
+			FitTitleLabel.WordProbe.HandlerChanged += (_, _) => FitTitleLabel.RefitAll();
 			GalleryRoot.Add(FitTitleLabel.WordProbe);
 			Grid.SetRow(FitTitleLabel.WordProbe, 1);
 			Grid.SetColumnSpan(FitTitleLabel.WordProbe, 2);
@@ -3098,6 +3099,9 @@ internal sealed class FitTitleLabel : Label
 		}
 	}
 
+	/// <summary>Every title fits again (the word probe got its native side).</summary>
+	public static void RefitAll() => SetupChanged?.Invoke();
+
 	protected override void OnHandlerChanged()
 	{
 		base.OnHandlerChanged();
@@ -3126,9 +3130,9 @@ internal sealed class FitTitleLabel : Label
 
 	private void Fit()
 	{
-		if (_measuring || Handler is null || Width <= 0 || string.IsNullOrWhiteSpace(Text))
+		if (_measuring || Handler is null || Width <= 0 || string.IsNullOrWhiteSpace(Text) || WordProbe?.Handler is null)
 		{
-			return;
+			return; // nothing is remembered: the probe's own HandlerChanged (RefitAll) fits every title once it can measure
 		}
 
 		Setup s = _setup;
