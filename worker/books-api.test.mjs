@@ -195,6 +195,25 @@ test("a book no edition of which the schema reads is listed with needsNewerApp a
   assert.equal(one.files.sound.en.size, 90);
 });
 
+test("Slice 806 D2: only the sound of a language made for a later reader carries needsNewerApp; every other field and answer is as it was", async () => {
+  const later = { version: 2, bytes: 100, "Schema-version": 5, "Compatibility-Schema-Versions": [] };
+  const both = { version: 2, bytes: 100, "Schema-version": 5, "Compatibility-Schema-Versions": [4] };
+  const audio = { en: later, fa: { version: 1, bytes: 90, "Schema-version": 4, "Compatibility-Schema-Versions": [] }, de: both, sv: { version: 1, bytes: 80 } };
+  const held = ["audio-en-v2.zip", "audio-fa-v1.zip", "audio-de-v2.zip", "audio-sv-v1.zip"];
+  const w = await filled(world({ [A]: metaOf("Moon Fox", "10", { audio }) }, () => [...held]));
+  const filesFor = async (schema) => (await get(w, `/api/books?schema=${schema}&language=en,fa,de,sv`).then(json)).body.books[0].files;
+  const four = await filesFor("4");
+  const five = await filesFor("5");
+  const newest = await filesFor("latest");
+  assert.equal(four.sound.en.needsNewerApp, true);
+  for (const language of ["fa", "de", "sv"]) assert.equal("needsNewerApp" in four.sound[language], false, language);
+  for (const files of [five, newest]) for (const sound of Object.values(files.sound)) assert.equal("needsNewerApp" in sound, false);
+  const { needsNewerApp, ...rest } = four.sound.en;
+  assert.equal(needsNewerApp, true);
+  assert.deepEqual(rest, newest.sound.en, "the mark is added; the date, the size and the format stay");
+  assert.deepEqual({ ...four, sound: null }, { ...newest, sound: null });
+});
+
 // ---- the files ----
 
 const target = async (w, path, options) => {

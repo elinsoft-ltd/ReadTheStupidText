@@ -384,11 +384,12 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] The same screens of an unshrunk build of the same commit beside `reviews/s772-s21/` (the 10 minutes ran out).
 
 ### Slice 771: Dino on Sonos: every book plays with Dino Plus, and each starts and ends with its name ([slice](slices/771-dino-sonos-needs-dino-plus.md))
-- [phone] D5: the Plus trip and Connect with a real plan against the real Sonos on the S21, and whether the waiting Sonos activity survives the trip (unproven). Needs the release that holds part C. Not an owner step.
+- [phone] D5: Connect without Plus offers Dino Plus and does not link, then the Plus trip against the real Sonos on the S21, and whether the waiting Sonos activity survives it (Connect with a running plan passed 2027-01-02). Not an owner step.
+- [phone] D5: with the rule on, a paid and a free book play from name to ending with Dino Plus, and without Plus nothing plays, on the real Sonos (when the speaker is free). Not an owner step.
+- [phone] D5: a home over the reconnect limit is asked to connect again and works after it. Not run on a device: the Sonos service points at the live Worker only and the live limit must not be shortened; `worker/sonos-link.test.mjs` covers it. Not an owner step.
 - [phone] D5: the rebuilt listening tracks (name at the start, ending at the end) are not yet heard on a real Sonos (part E). Not an owner step.
 - [phone] D5: part D's Sonos listing without the Free shelf and the access words, on a real Sonos. Seen right on 2026-12-30 16:52Z in the home rows and the visible Ages 1-5 rows; the other shelves were not opened. Not an owner step.
 - [phone] Part G, G3: after the Worker holding PR #3038 is live (it is: deployed 2027-01-02 from 0cbde956a; the speaker must be free), one free and one paid book played to the end on the real Sonos (read the speaker's state first and stop if it is playing; volume 8; never the EQ, never "Replace queue") give one `book_listened` row each, platform `sonos`. Gingerbread is a kept free book and may not count as the free one, so pick another free book. An agent can run it, no owner step.
-- [phone] Part G: "Reauthorize account" on Android with the store app, after the release that holds PR #2838 (the probe used the Debug build and a link without a proof). Not an owner step.
 - [phone] D5: the new spoken message playing on the real Sonos (its words are accepted by the owner), with the rule on. Not an owner step.
 - [owner] **You:** press "Reauthorize account" once on your iPhone | In the Sonos app on your iPhone, open Dino Reader's account and press "Reauthorize account" once. It can be done now with Dino 1.150.18 from TestFlight (https://testflight.apple.com/v1/app/6825053435); say whether Sonos ends on its account page or shows an error. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
 - [owner] **You:** Connect from your iPhone against your real Sonos | Install Dino 1.152.3 or newer from TestFlight (https://testflight.apple.com/v1/app/6825053435), open the Sonos app, add Dino Reader and press Connect on Dino's page, with Dino Plus running. After that an agent reads the link's record to confirm it holds the subscription proof. (no signed-in device: it needs your iPhone and your real Sonos, and nothing on this PC drives a real iPhone's screen)
@@ -762,9 +763,8 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [session] Part H: look at the new "For parents" row on elinsoft.co.uk/dino in a browser, with the live read after elinsoft-site PR 17 merges. (live check 2026-12-26: unreachable: elinsoft-site PR 17 is still open) (live check 2026-12-29: release not live)
 
 ### Slice 732: Dino: the stores get 22 languages ([slice](slices/732-dino-stores-22-languages.md))
-- [owner] **You:** ask for the App Store review submission | The listing is sent (23 languages, texts and pictures); version 1.152.13 (build 20270102.92248) is attached to the editable version and nothing is in review (2027-01-02). The texts are machine translations that no native speaker has read. Link: https://appstoreconnect.apple.com/apps/6825053435/distribution
+- [session] **Watch:** when 1.152.13 is public on the App Store (submitted 2027-01-02, `WAITING_FOR_REVIEW`, release after approval on), read the public page (22 languages, the age text, the pictures) and tick Slices 504 and 732.
 - [owner] **You:** reserve the seven titles as names in Partner Center | Open https://partner.microsoft.com/en-us/dashboard/products/9N9VHRLCZXN5/names (menu: Product management > Manage app names). For each title, paste it in "Name", press "Check availability", then "Reserve product name". Or say "reserve the seven names" and an agent does it in your Chrome. Read 2026-12-31 05:25Z: none of the seven is reserved for this app yet. A reserved name is lost if the app is not submitted with it within three months. Titles: `Dino: Libri e Storie Bambini`; `Dino: Bajki dla dzieci`; `Dino: казки та книги дітям`; `Dino: 읽어 주는 동화책`; `Dino: Çocuk Masalları`; `Dino: Povești pentru copii`; `Dino: बच्चों की कहानियाँ`.
-- [session] The privacy policy link fill of `ios-review-cadence.mjs` (PR #3081) against Apple: only unit tests so far; it runs inside the submission the owner asks for.
 
 ### Slice 706: Dino: the caption card on the upright reading page cuts the next line in half ([slice](slices/706-dino-reading-page-caption-card-cuts-next-line.md))
 - [cloud] iOS on a device or simulator (compiled only). (live check 2026-12-29: release not live)
@@ -1145,7 +1145,7 @@ Every slice's open Not yet verified checks, newest slice first. A line leaves wh
 - [phone] A device store download on the S21 (a first-book download and a paid-book download) after the read-loop move; not run in this session, a later device check run owns it. (live check 2026-12-12: unreachable: a free store download passed on the S21 with Play 1.139.1 (Goldilocks, about 25 s, on the shelf); the paid-book download needs a purchase proof the run does not hold) (live check 2026-12-29: release not live)
 
 ### Slice 573: Dino: privacy page Kids-category line and store-text name fix ([slice](slices/573-dino-privacy-kids-line-and-store-name-fix.md))
-- [owner] Store push of the new App Store text: not done; it happens only when the owner asks for it in their own message that turn (store-publishing rule).
+- [owner] ~~Store push of the new App Store text.~~ Sent with Slice 732 and submitted for review 2027-01-02.
 - [owner] The owner's Farsi and English native read of the store text.
 
 ### Slice 535: Dino pictures: draw with ChatGPT, then a high-res copy ([slice](slices/535-dino-chatgpt-draw-gemini-upscale.md))
