@@ -23,7 +23,7 @@ internal sealed partial class DeviceUnlockService
 		BiometricName apple = context.BiometryType switch
 		{
 			LABiometryType.TouchId => BiometricName.TouchId,
-			LABiometryType.OpticId => BiometricName.OpticId,
+			var type when OperatingSystem.IsIOSVersionAtLeast(17) && type == LABiometryType.OpticId => BiometricName.OpticId,
 			_ => BiometricName.FaceId,
 		};
 		return Task.FromResult(new DeviceUnlockState(saved, DeviceUnlockRules.NameFor(DeviceUnlockPlatform.Ios, saved, apple), hasCode));
@@ -50,8 +50,11 @@ internal sealed partial class DeviceUnlockService
 			return DeviceUnlockRules.FromAppleError((int)(error?.Code ?? (nint)(-5)));
 		}
 
-		(bool ok, NSError? failure) = await context.EvaluateAccessControlAsync(control, LAAccessControlOperation.UseItem, Reason);
-		return ok ? DeviceUnlockResult.Matched : DeviceUnlockRules.FromAppleError((int)(failure?.Code ?? (nint)(-1000)));
+		// the binding has no Async form of this call; the reply comes on a queue of the framework's own
+		var done = new TaskCompletionSource<DeviceUnlockResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+		context.EvaluateAccessControl(control, LAAccessControlOperation.UseItem, Reason, (ok, failure) =>
+			done.TrySetResult(ok ? DeviceUnlockResult.Matched : DeviceUnlockRules.FromAppleError((int)(failure?.Code ?? (nint)(-1000)))));
+		return await done.Task;
 	}
 
 	// "A face or finger was added or changed": the phone's opaque state of the saved faces and fingers (domainState.biometry.stateHash from iOS 18, else evaluatedPolicyDomainState). Dino keeps only its base64 text.

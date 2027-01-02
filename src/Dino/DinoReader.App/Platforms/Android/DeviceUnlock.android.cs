@@ -49,10 +49,10 @@ internal sealed partial class DeviceUnlockService
 
 	private static bool IsDeviceSecure(Context context) => (context.GetSystemService(Context.KeyguardService) as KeyguardManager)?.IsDeviceSecure ?? false;
 
-#pragma warning disable CA1416, CS0618 // FingerprintManager is the API 28 answer the probe chose; the build's minimum is 28
+#pragma warning disable CA1416, CA1422, CS0618 // FingerprintManager, obsoleted from API 28, is still the API 28 answer the probe chose; only called there
 	private static bool HasFingerprintsOnApi28(Context context) =>
 		(context.GetSystemService(Context.FingerprintService) as FingerprintManager)?.HasEnrolledFingerprints ?? false;
-#pragma warning restore CA1416, CS0618
+#pragma warning restore CA1416, CA1422, CS0618
 
 	private partial Task<DeviceUnlockResult> PlatformAskBiometricAsync()
 	{
@@ -97,13 +97,13 @@ internal sealed partial class DeviceUnlockService
 	{
 		try
 		{
-			if (activity.SupportFragmentManager.IsStateSaved)
+			if (activity.SupportFragmentManager is not { IsStateSaved: false } || ContextCompat.GetMainExecutor(activity) is not { } executor)
 			{
 				done.TrySetResult(DeviceUnlockResult.Error);
 				return;
 			}
 
-			new BiometricPrompt(activity, ContextCompat.GetMainExecutor(activity), callback).Authenticate(info);
+			new BiometricPrompt(activity, executor, callback).Authenticate(info);
 		}
 		catch (Java.Lang.Exception)
 		{
@@ -115,7 +115,9 @@ internal sealed partial class DeviceUnlockService
 	private static async Task<DeviceUnlockResult> ConfirmCredentialAsync()
 	{
 		Activity? activity = Platform.CurrentActivity;
+#pragma warning disable CA1422 // obsoleted from API 29, but the probe chose this screen for the phone's code on API 28 and 29; only reached there
 		Intent? intent = (activity?.GetSystemService(Context.KeyguardService) as KeyguardManager)?.CreateConfirmDeviceCredentialIntent("Unlock Dino", null);
+#pragma warning restore CA1422
 		if (activity is null || intent is null)
 		{
 			return DeviceUnlockResult.NotAvailable; // no phone code
@@ -175,7 +177,7 @@ internal sealed partial class DeviceUnlockService
 		try
 		{
 			KeyGenerator generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, "AndroidKeyStore")!;
-			generator.Init(new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurposes.Encrypt | KeyStorePurposes.Decrypt)
+			generator.Init(new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
 				.SetBlockModes(KeyProperties.BlockModeCbc)!
 				.SetEncryptionPaddings(KeyProperties.EncryptionPaddingPkcs7)!
 				.SetUserAuthenticationRequired(true)!
