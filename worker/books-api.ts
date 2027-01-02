@@ -6,7 +6,7 @@
 // a download and the CDN for free files (Slice 570) are the story routes' own, unchanged. Neither answer is ever kept by a cache (`no-store`): a file address must not give an earlier file or another
 // schema's file (B4). /api/stories is not touched by this file.
 
-import { schemaRequestOf } from "./book-editions.ts";
+import { canRead, schemaRequestOf } from "./book-editions.ts";
 import type { SchemaRequest } from "./book-editions.ts";
 import { FileKind, fileRowsOf } from "./book-dates.ts";
 import type { FileRow } from "./book-dates.ts";
@@ -191,22 +191,32 @@ function fileJson(row: FileRow, date: string): Json {
   return { date, ...(row.bytes === null ? {} : { size: row.bytes }), ...(row.format === null ? {} : { format: row.format }) };
 }
 
+/**
+ * Slice 806 D2: `needsNewerApp: true` on the sound of one language that was made for a later reader than the one asking and does not list it: the app then offers that book in its other languages and says "get the new
+ * version" in this one. Added only: every other field stays as it was, and an app that does not know the mark ignores it. An older or unmarked sound carries nothing, and `latest` reads everything.
+ */
+function soundJson(entry: StoryEntry, row: FileRow, date: string, reader: number | null): Json {
+  const pack = entry.audio?.[row.language];
+  const later = reader !== null && pack !== undefined && (pack["Schema-version"] ?? 1) > reader && !canRead(pack, reader);
+  return { ...fileJson(row, date), ...(later ? { needsNewerApp: true } : {}) };
+}
+
 /** The files of a book as the schema gets them: `cover`, `book`, `bookHd`, `bookQuick`, `preview`, `inside` (dates) and, for the asked languages only (decision 8), `sound` and `previewSound`. */
-function filesOf(entry: StoryEntry, languages: ReadonlySet<string>, dates: DateRows): Json {
+function filesOf(entry: StoryEntry, languages: ReadonlySet<string>, dates: DateRows, reader: number | null): Json {
   const files: Json = { sound: {}, previewSound: {}, inside: [] };
   const byKind: Record<string, string> = { [FileKind.Cover]: "cover", [FileKind.Book]: "book", [FileKind.BookHd]: "bookHd", [FileKind.BookQuick]: "bookQuick", [FileKind.Preview]: "preview" };
   for (const row of fileRowsOf(entry, "")) {
     const date = fileDate(dates, entry.id, row);
     if (byKind[row.kind] !== undefined) files[byKind[row.kind] as string] = fileJson(row, date);
-    else if (row.kind === FileKind.Sound && languages.has(row.language)) (files["sound"] as Json)[row.language] = fileJson(row, date);
-    else if (row.kind === FileKind.PreviewSound && languages.has(row.language)) (files["previewSound"] as Json)[row.language] = fileJson(row, date);
+    else if (row.kind === FileKind.Sound && languages.has(row.language)) (files["sound"] as Json)[row.language] = soundJson(entry, row, date, reader);
+    else if (row.kind === FileKind.PreviewSound && languages.has(row.language)) (files["previewSound"] as Json)[row.language] = soundJson(entry, row, date, reader);
     else if (row.kind.startsWith("inside_")) (files["inside"] as Json[]).push({ date });
   }
   return files;
 }
 
-/** One book of the answer, for the asked languages. A book that needs a newer app has its texts and facts and no files. */
-export function bookJson(entry: StoryEntry, asked: readonly string[], dates: DateRows): Json {
+/** One book of the answer, for the asked languages and the asking `reader` (null for `latest`). A book that needs a newer app has its texts and facts and no files. */
+export function bookJson(entry: StoryEntry, asked: readonly string[], dates: DateRows, reader: number | null): Json {
   const { meta } = entry;
   const keep = new Set([...asked, meta.language, ENGLISH]);
   const wantedSound = new Set(asked);
@@ -216,7 +226,7 @@ export function bookJson(entry: StoryEntry, asked: readonly string[], dates: Dat
     ageMin: meta.ageMin, ageMax: meta.ageMax, pages: meta.pageCount, minutes: meta.minutes, themes: meta.themes, tags,
     ...productsOf(entry), addedAt: meta.addedAt, addedOn: meta.added, format: meta.schemaVersion,
     ...(entry.paperbacks === undefined ? {} : { paperbacks: pick(entry.paperbacks, keep) ?? {} }),
-    soundLanguages: Object.keys(entry.audio ?? {}), ...(entry.needsNewerApp === true ? { needsNewerApp: true } : { files: filesOf(entry, wantedSound, dates) }),
+    soundLanguages: Object.keys(entry.audio ?? {}), ...(entry.needsNewerApp === true ? { needsNewerApp: true } : { files: filesOf(entry, wantedSound, dates, reader) }),
   };
 }
 
@@ -242,7 +252,8 @@ export function sequenceOf(shown: readonly StoryEntry[], dates: DateRows, after:
 export function pageOf(shown: readonly StoryEntry[], dates: DateRows, query: BooksQuery, asOf: string): Json {
   const { live, removed } = sequenceOf(shown, dates, query.modifiedAfter);
   const all: (StoryEntry | string)[] = [...live, ...removed];
-  const page = all.slice(query.skip, query.skip + query.limit).map((item) => (typeof item === "string" ? { id: item, removed: true } : bookJson(item, query.languages, dates)));
+  const reader = query.schema.kind === "schema" ? query.schema.schema : null;
+  const page = all.slice(query.skip, query.skip + query.limit).map((item) => (typeof item === "string" ? { id: item, removed: true } : bookJson(item, query.languages, dates, reader)));
   return { asOf, total: all.length, books: page };
 }
 
