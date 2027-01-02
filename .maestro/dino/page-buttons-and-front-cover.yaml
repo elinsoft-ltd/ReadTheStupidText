@@ -1,0 +1,134 @@
+# Slice 814: Next and Previous turn one whole page, and the front cover is the page before page 1. Nothing plays (no play=1), so every press only turns the page.
+# No audio pack is installed, so the book has no title sound: it opens on page 1 and its cover is silent. Three Little Pigs: page 1 "Once upon a time", page 2 "Pip was in a big hurry", page 3 "Pop wanted to play too"; each has several sentences.
+# It fails against the build before this slice: one press of the old button moved one sentence, so page 2 does not show after it, and there is no FrontCover.
+# The pictures page-buttons-front-cover-upright and -sideways are for the owner: there is no mock of the cover page.
+# expect-log: HOOK skip-first-run ok
+# expect-log: HOOK open-book opened page=1
+# expect-log: FRONTCOVER shown
+# expect-log: BACKCOVER shown
+# expect-log: [Usage] cover_shown silent
+# expect-log: [Usage] cover_left next
+# expect-log: [Usage] back_cover_shown next
+# expect-no-log: HOOK read start
+appId: uk.sirous.dinoreader.dbg
+name: Next and Previous turn whole pages, from the front cover to the back cover
+# Runs after the flow pass or fail, so a failure never leaves the phone sideways for the flows after it.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- launchApp:
+    # clearState: wipes the app's data (settings, downloaded packs, own books); fine here: the flow opens a test book, plays nothing and must have no audio pack.
+    clearState: true
+    arguments:
+      cmd: skip-first-run
+      lang: en
+- extendedWaitUntil:
+    visible:
+      id: StoryTile
+    timeout: 60000
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "1"
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 30000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Pip was in a big hurry.*"
+    timeout: 10000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Pop wanted to play too.*"
+    timeout: 10000
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Pip was in a big hurry.*"
+    timeout: 10000
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 10000
+# The front cover: no words, no view switch, still nothing playing. One more Previous does nothing.
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: FrontCover
+    timeout: 10000
+- assertNotVisible:
+    id: StoryText
+- assertNotVisible:
+    id: ReadingModes
+- assertVisible:
+    text: "Play"
+- takeScreenshot: page-buttons-front-cover-upright
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: FrontCover
+# Turning the phone stays on the cover.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: FrontCover
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: FrontCover
+- takeScreenshot: page-buttons-front-cover-sideways
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      id: FrontCover
+    timeout: 10000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible: ".*Once upon a time.*"
+    timeout: 10000
+# The other end: Next on the last story page is the back cover, and Previous there is the last story page.
+- launchApp:
+    stopApp: false
+    arguments:
+      cmd: open-book
+      id: three-little-pigs
+      page: "16"
+- extendedWaitUntil:
+    notVisible: ".*Once upon a time.*"
+    timeout: 20000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: BackCover
+    timeout: 10000
+- tapOn:
+    text: "Next page"
+    waitToSettleTimeoutMs: 500
+- assertVisible:
+    id: BackCover
+- tapOn:
+    text: "Previous page"
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: StoryText
+    timeout: 10000
+- assertNotVisible:
+    id: BackCover

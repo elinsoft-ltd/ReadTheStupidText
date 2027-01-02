@@ -203,7 +203,7 @@ public sealed partial class ReadingSession
 	// next one) plays; with no clip ahead, or while paused or playing a clip, nothing changes. It runs only when the flag really flips, so a screen refresh in the same language never restarts a read.
 	private void ReplanVoicedRead()
 	{
-		bool voiced = _recorded == RecordedPlay.None && _activeReadId != 0 && State is SessionState.Playing or SessionState.Loading;
+		bool voiced = LineNow != SpokenLine.Ending && _recorded == RecordedPlay.None && _activeReadId != 0 && State is SessionState.Playing or SessionState.Loading;
 		if (_story is not { } story || !voiced || CurrentSentence < 0 || CurrentSentence >= _sentences.Count)
 		{
 			return;
@@ -211,7 +211,7 @@ public sealed partial class ReadingSession
 
 		if (ClipAt(story, CurrentSentence) is not null || NextClipAfter(story, CurrentPosition) is not null || PartTakes.HasPlayableTakes(story, _reading) || HasFamilyLine(story))
 		{
-			_ = ContinueAtAsync(CurrentSentence);
+			_ = ContinueAtAsync(CurrentSentence, openingSaid: _openingOver); // Slice 814: a title already said is not said again
 		}
 	}
 
@@ -347,6 +347,7 @@ public sealed partial class ReadingSession
 			AppTrace.Reading(TraceLines.ReadingEvent.Stopped, ReadStopTrace.ReasonOf(reason));
 		}
 
+		SetLine(null);
 		RaiseStopped(reason); // first: the read_stopped row carries the seconds heard up to now and closes the tally; only then does audio stop being heard
 		CancelRead();
 		StopRecording();
@@ -359,21 +360,28 @@ public sealed partial class ReadingSession
 	public int StartRequests { get; private set; }
 
 	/// <summary>Reads from the start of <paramref name="sentence"/> on. A start asked for from outside counts as a started read (Slice 250); the read's own continuations do not.</summary>
-	public Task StartAtAsync(int sentence)
+	/// <param name="openingSaid">Slice 814: true when the title is not to be said, though the read starts at the first sentence (<see cref="OpeningTitle"/>).</param>
+	public Task StartAtAsync(int sentence, bool openingSaid = false)
 	{
 		StartRequests++;
 		if (_story is not null && sentence >= 0 && sentence < _sentences.Count)
 		{
-			RaiseStopped(ReadStopReason.Restarted); // a start that cuts a running read closes it first
-			_countedOpen = true;
-			_lockedPages.Reset(); // Slice 477: each counted read counts its own pages while locked
-#if DEBUG
-			_pagesReached.Clear(); // Slice 383: a read asked for from outside starts its own record, so "read all" never passes on an earlier read's pages
-#endif
-			Playback?.Invoke(ReadingEventKind.Started, null);
+			CountStart();
 		}
 
-		return ContinueAtAsync(sentence);
+		return ContinueAtAsync(sentence, openingSaid);
+	}
+
+	private void CountStart()
+	{
+		SetLine(null);
+		RaiseStopped(ReadStopReason.Restarted); // a start that cuts a running read closes it first
+		_countedOpen = true;
+		_lockedPages.Reset(); // Slice 477: each counted read counts its own pages while locked
+#if DEBUG
+		_pagesReached.Clear(); // Slice 383: a read asked for from outside starts its own record, so "read all" never passes on an earlier read's pages
+#endif
+		Playback?.Invoke(ReadingEventKind.Started, null);
 	}
 
 	// openingSaid (Slice 486): the title was already said on its own, so this read starts with the page.
@@ -389,6 +397,7 @@ public sealed partial class ReadingSession
 		AppTrace.Reading(TraceLines.ReadingEvent.Started);
 		CancellationToken cancellation = BeginReadCancellation();
 		Finished = false;
+		ExpectOpening(story, sentence, openingSaid); // before the move: the page then knows the title comes first
 		MoveTo(sentence);
 		int id = ++_readSequence;
 		_pendingReadId = id;

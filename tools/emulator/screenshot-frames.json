@@ -230,5 +230,8 @@
   { "shot": "store-search-results", "flow": "store-search", "label": "Store search with a story result (Slice 776 part A)", "mock": "Search.dc.html (2026-12-30 shop search authors)", "frame": "Search" },
   { "shot": "store-author-page", "flow": "store-search", "label": "Author page with the writer's books (Slice 776 part B)", "mock": "Author.dc.html (2026-12-30 shop search authors)", "frame": "Author" },
   { "shot": "shot-plus-reminder-en", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, English (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" },
+  { "shot": "page-buttons-front-cover-upright", "flow": "page-buttons-and-front-cover", "label": "Front cover page, phone upright (Slice 814, for the owner)", "mock": "none (no design frame for the front cover)", "frame": "none" },
+  { "shot": "page-buttons-front-cover-sideways", "flow": "page-buttons-and-front-cover", "label": "Front cover page, phone sideways (Slice 814, for the owner)", "mock": "none (no design frame for the front cover)", "frame": "none" },
+  { "shot": "ios-page-buttons-front-cover", "flow": "ios-page-buttons-and-front-cover", "label": "iOS front cover page (Slice 814, for the owner)", "mock": "none (no design frame for the front cover)", "frame": "none" },
   { "shot": "shot-plus-reminder-fa", "flow": "dino-plus-reminder", "label": "Dino Plus page, the In 5 days line, Farsi (Slice 777 part B)", "mock": "none (language evidence, no design frame)", "frame": "none" }
 ]

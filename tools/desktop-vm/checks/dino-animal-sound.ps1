@@ -1,7 +1,7 @@
 # after: dino-launch
 # Slice 760 item 14: an animal's recording inside a voiced read on the Windows package. Opt-in, not in the default list. Run it with:
 #   pwsh -NoProfile -File tools/desktop-vm/Invoke-DesktopTest.ps1 -App dino -Check dino-animal-sound
-# It opens The Three Little Pigs, starts the read two sentences before Pip's "Not by the hair of my chinny chin chin!" on page 5 (the pig's recording comes right after those words) and lets the book read on to page 6 with no key pressed.
+# It opens The Three Little Pigs, starts the read at the top of page 5, which ends with Pip's "Not by the hair of my chinny chin chin!" (the pig's recording comes right after those words), and lets the book read on to page 6 with no key pressed.
 # WHAT A PASS PROVES: the app copied the pig's recording from the package into its cache folder, the read went past the recording's place on its own, and the file was there the whole time and some seconds later. The app deletes the
 # file when the player cannot play it (ReadingSession.Premade.cs, ApplyClipEnded and PlayClip), so a file that stays means the player raised no failure.
 # WHAT IT DOES NOT PROVE: that a sound came out (nobody hears it), nor that the player reached the end of the recording: the Release package writes no line that names the clip, so a build that skips the pig's place without playing passes too.
@@ -17,8 +17,8 @@ $RequestFileName = 'open-book.request'
 $TraceFileName = 'window-trace.log'
 $ClipFolderPattern = 'animal-sounds-*'   # AnimalClipFiles.Folder: animal-sounds-<app version>
 $ClipFileName = 'pig.m4a'
-$StartSentence = 16     # from 0: "Knock, knock, knock!"; the pig's recording is inside sentence 18
-$LeftPresses = 12       # a paused book stops at its first sentence, so more presses than needed do no harm
+$StartPage = 5          # the pig's recording is at its end
+$LeftPresses = 6        # one page a press (Slice 814); a paused book stops at its front cover, so more presses than needed do no harm
 $ClipPageText = 'He grinned when he saw the straw house'   # only on page 5
 $NextPageText = 'the straw house blew away'                # only on page 6
 $ReadOnSeconds = 60
@@ -141,10 +141,10 @@ function Get-PageText {
 }
 
 function Set-MarkBeforeClip {
-    # A paused book only moves its mark, one sentence a press.
-    foreach ($key in (@($VkLeft) * $LeftPresses) + (@($VkRight) * $StartSentence)) { Send-Key $key }
+    # A paused book only turns its pages, one a press: back to the front cover, then page 1 is the first Right.
+    foreach ($key in (@($VkLeft) * $LeftPresses) + (@($VkRight) * $StartPage)) { Send-Key $key }
     try { Wait-Until { (Get-PageText) -like "*$ClipPageText*" } 10 'page 5 not shown' | Out-Null }
-    catch { throw "FAIL page 5 did not show after moving the mark to sentence $StartSentence; the page says: '$(Get-PageText)'" }
+    catch { throw "FAIL page 5 did not show after turning to page $StartPage; the page says: '$(Get-PageText)'" }
     if ((Get-PageText) -like "*$NextPageText*") { throw 'FAIL the words of page 6 are in the UI tree already on page 5, so this check cannot tell when the read goes on' }
 }
 

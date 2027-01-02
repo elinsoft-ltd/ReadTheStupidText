@@ -90,6 +90,11 @@ public partial class ReadingPage
 		}
 
 		OpenBookView view = FoldLayout.ViewOf(_mode);
+		if (OnFrontCoverPage && view == OpenBookView.PictureLeftWordsRight)
+		{
+			view = OpenBookView.PictureAcross; // Slice 814: one front cover in the middle of both pages
+		}
+
 		bool back = OnBackCoverPage;
 		if (_bookArranged == (view, back))
 		{
@@ -153,6 +158,7 @@ public partial class ReadingPage
 		BookEndLabel.Text = AppResources.Reading_TheEnd;
 		BookEndTitle.Text = TitleLabel.Text;
 		BookEndAgain.Text = ReadingText.ReadAgain;
+		BookEndAgain.IsVisible = ReadAgainOffered; // Slice 814: only after the ending line
 	}
 
 	private static void Place(View element, int column, int span)

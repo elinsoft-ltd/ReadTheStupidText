@@ -109,7 +109,7 @@ function Get-RtstLogText {
 
 function Find-UiaByName {
     # Finds a descendant by Name (case-insensitive): an exact match wins, else the first partial match; optional control type name such as 'Button'.
-    # ToolTip popups and everything inside one are skipped: a button's tooltip carries its name too ("Next sentence (Right arrow)", with a child Text of the same name) and comes first in the tree.
+    # ToolTip popups and everything inside one are skipped: a button's tooltip carries its name too ("Next page (Right arrow)", with a child Text of the same name) and comes first in the tree.
     param($Root = $script:AutomationElement::RootElement, [Parameter(Mandatory)] [string] $Name, [string] $ControlType)
     $partial = $null
     $all = Invoke-UiaSearch -What "'$Name'" { $Root.FindAll($script:TreeScope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) }

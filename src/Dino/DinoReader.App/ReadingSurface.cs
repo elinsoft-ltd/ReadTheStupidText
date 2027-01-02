@@ -19,7 +19,7 @@ public sealed record ScanSource(IReadOnlyList<StoryPage> Pages, Func<string?, st
 
 /// <summary>What the surface shows: the story text, its sentences and the font its language is set in.</summary>
 public sealed record ReadingContent(string Text, IReadOnlyList<SentenceSpan> Sentences, string Font, bool RightToLeft,
-	ScanSource? Scans = null, BackCoverView? Back = null);
+	ScanSource? Scans = null, BackCoverView? Back = null, FrontCoverView? Front = null);
 
 /// <summary>
 /// The page card of the reading screen: one page at a time in picture or text mode, the spoken
@@ -44,6 +44,7 @@ public sealed class ReadingSurface : Border
 	private IPageRenderer? _renderer;
 	private int _page;
 	private bool _onBackCover;
+	private bool _onFrontCover; // Slice 814: also before the first layout is adopted, so the book opens on its cover
 	private int _sentence = -1;
 	private int _lastSentence = -1; // the end of a soft-highlighted recorded page (Slice 111); -1 when one sentence is marked
 	private Size _laidOutFor;
@@ -90,7 +91,10 @@ public sealed class ReadingSurface : Border
 
 	public int PageCount => _renderer?.PageCount ?? 0;
 
+	/// <summary>The page shown: 0 for the story's first, <see cref="FrontCoverPages.FrontPage"/> for the front cover.</summary>
 	public int CurrentPage => _page;
+
+	private static int FirstPageOf(IPageRenderer? renderer) => renderer is FrontCoverPages ? FrontCoverPages.FrontPage : 0;
 
 	/// <summary>The child turned the page by hand (swipe); the argument is the page now shown.</summary>
 	public event EventHandler<int>? PageSwiped;
@@ -223,8 +227,10 @@ public sealed class ReadingSurface : Border
 		SetMode(mode);
 	}
 
-	public void Show(ReadingContent content, ReadingMode mode, ReadingTheme theme)
+	public void Show(ReadingContent content, ReadingMode mode, ReadingTheme theme, bool onFrontCover = false)
 	{
+		_onFrontCover = onFrontCover && content.Front is not null;
+		_page = _onFrontCover ? FrontCoverPages.FrontPage : Math.Max(0, _page);
 		_content = content;
 		_mode = mode;
 		_theme = theme;
@@ -309,12 +315,15 @@ public sealed class ReadingSurface : Border
 	{
 		if (_renderer is null || _renderer.PageCount == 0)
 		{
+			_onFrontCover = page < 0 && _content?.Front is not null; // the layout that is still coming opens there, or no longer does
+			_page = _onFrontCover ? FrontCoverPages.FrontPage : Math.Max(0, _page);
 			return;
 		}
 
-		_page = Math.Clamp(page, 0, _renderer.PageCount - 1);
+		_page = Math.Clamp(page, FirstPageOf(_renderer), _renderer.PageCount - 1);
+		_onFrontCover = _page < 0;
 		_onBackCover = _page == BackPageOf(_renderer);
-		if (_renderer is SpreadPages spread && !_onBackCover)
+		if (((_renderer as FrontCoverPages)?.Inner ?? _renderer) is SpreadPages spread && !_onBackCover && !_onFrontCover)
 		{
 			int shown = spread.ShownTextPageOf(_page, _sentence, _position); // Slice 542 item 5: a fold keeps the page being read, not always the spread's left page
 			_anchor = spread.FirstSentenceOfTextPage(shown);
@@ -412,6 +421,11 @@ public sealed class ReadingSurface : Border
 			renderer = new BackCoverPages(renderer, backCover, _content.Font, _content.RightToLeft); // Slice 237: one silent page after the last, in every mode
 		}
 
+		if (_content.Front is { } frontCover)
+		{
+			renderer = new FrontCoverPages(renderer, frontCover); // Slice 814: one page before the first, over a spread too (one cover in the middle)
+		}
+
 		bool composed = await TryComposeAsync(renderer, card);
 		if (_dirty)
 		{
@@ -462,13 +476,14 @@ public sealed class ReadingSurface : Border
 			held = backPage; // a child looking at the back cover stays on it through a rotation or a new mode
 		}
 
-		ShowPage(Math.Max(0, held));
+		ShowPage(_onFrontCover ? FrontCoverPages.FrontPage : Math.Max(0, held)); // Slice 814: a child looking at the front cover stays on it too
 		LaidOut?.Invoke(this, EventArgs.Empty);
 	}
 
 	// The index of the back cover page of a renderer that has one, else -1.
 	private static int BackPageOf(IPageRenderer? renderer) => renderer switch
 	{
+		FrontCoverPages front => BackPageOf(front.Inner),
 		BackCoverPages back => back.BackPage,
 		SpreadPages spread => spread.BackPage,
 		_ => -1,
@@ -566,8 +581,8 @@ public sealed class ReadingSurface : Border
 #if DEBUG
 		Sirous.Reading.Mobile.Shared.Testing.TestHookLog.Write($"[Fold] surface swipe next={toNext} page={_page + 1} of={PageCount} zoomed={_renderer?.IsZoomed == true} backCover={_onBackCover}");
 #endif
-		// The back cover is never zoomed: the inner renderer's zoom state must not turn a swipe off it into a pan.
-		if (_renderer?.IsZoomed == true && !_onBackCover)
+		// A cover is never zoomed: the inner renderer's zoom state must not turn a swipe off it into a pan.
+		if (_renderer?.IsZoomed == true && !_onBackCover && !_onFrontCover)
 		{
 			return;
 		}
@@ -603,7 +618,7 @@ public sealed class ReadingSurface : Border
 	/// <summary>The page turn a swipe makes (and the Debug turn-page hook, Slice 433): one page forward or back, then <see cref="PageSwiped"/>. False at the first or last page, or before a layout is adopted.</summary>
 	internal bool TurnPage(bool toNext)
 	{
-		int target = Math.Clamp(_page + (toNext ? 1 : -1), 0, Math.Max(0, PageCount - 1));
+		int target = Math.Clamp(_page + (toNext ? 1 : -1), FirstPageOf(_renderer), Math.Max(0, PageCount - 1));
 		if (_renderer is null || target == _page)
 		{
 			return false;

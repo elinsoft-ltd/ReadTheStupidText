@@ -85,6 +85,11 @@ export const RECORD_SAVE_WHERE = ["first", "next", "back_swipe", "leave"] as con
 export const RECORD_SAVE_OUTCOMES = ["shown", "retry_saved", "retry_failed", "left_unsaved"] as const;
 export const SPOKEN_LINES = ["title", "ending", "now_story"] as const;
 export const SPOKEN_LINE_VOICES = ["family", "narrator"] as const;
+// Slice 814: the covers of a book in the reader (the app's UsageDetail Cover* and Ending* constants; a test keeps the lists the same): `cover_shown`, `cover_left`, `back_cover_shown` and `ending_done`.
+export const COVER_SOUNDS = ["title", "silent"] as const;
+export const COVER_TURNS = ["itself", "next", "swipe"] as const;
+export const COVER_LEFT_HOW = ["itself", "next", "swipe", "closed"] as const;
+export const ENDING_ENDS = ["whole", "left"] as const;
 // Story languages (Slice 173): the set saved at "<count of story languages>:<where>", and a voice pack download's outcome.
 export const STORY_LANGUAGE_COUNTS = ["1", "2", "3"] as const;
 export const STORY_LANGUAGE_WHERE = ["intro", "settings"] as const;

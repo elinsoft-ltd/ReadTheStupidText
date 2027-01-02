@@ -48,11 +48,34 @@ public partial class ReadingPage
 	}
 
 	// Decision 15: the book's read reached its end (the ending line included): the next playable book opens by itself, no wait. After the last one the page stays on its back cover (decision 17).
+	// Slice 814: a book with no ending line has only just turned to its back cover, so that is shown for the silent beat first.
 	private void MoveOnWhenPlaylistBookEnds()
 	{
-		if (PlaylistMode is { } playlist && _session.Finished && _onStack && playlist.Queue.HasNext)
+		if (PlaylistMode is not { } playlist || !_session.Finished || !_onStack || !playlist.Queue.HasNext || _playlistHoldsCover)
 		{
-			PlaylistLog.Write($"book ended, queue has next={playlist.Queue.HasNext}");
+			return;
+		}
+
+		PlaylistLog.Write($"book ended, queue has next={playlist.Queue.HasNext} holds back cover={_backShownForEnd}");
+		if (_backShownForEnd)
+		{
+			_playlistHoldsCover = true;
+			BackgroundWork.Run(FallbackArea.Ui, () => HoldBackCoverThenMoveAsync(playlist), FallbackReason.TapFailed);
+			return;
+		}
+
+		MoveInPlaylist(playlist, forward: true);
+	}
+
+	private bool _playlistHoldsCover;
+
+	// Read again, a swipe or "Previous story" during the beat owns what happens next.
+	private async Task HoldBackCoverThenMoveAsync(PlaylistReading playlist)
+	{
+		await Task.Delay(PlaybackSteps.BeatMilliseconds);
+		_playlistHoldsCover = false;
+		if (_session.Finished && _onStack)
+		{
 			MoveInPlaylist(playlist, forward: true);
 		}
 	}

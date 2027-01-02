@@ -300,8 +300,8 @@
   <data name="Reading_Mode_Selected" xml:space="preserve"><value>محدد</value></data>
   <data name="Reading_Play" xml:space="preserve"><value>تشغيل</value></data>
   <data name="Reading_Pause" xml:space="preserve"><value>إيقاف مؤقت</value></data>
-  <data name="Reading_Previous" xml:space="preserve"><value>الجملة السابقة</value></data>
-  <data name="Reading_Next" xml:space="preserve"><value>الجملة التالية</value></data>
+  <data name="Reading_Previous" xml:space="preserve"><value>الصفحة السابقة</value></data>
+  <data name="Reading_Next" xml:space="preserve"><value>الصفحة التالية</value></data>
   <data name="Reading_Loading" xml:space="preserve"><value>جارٍ التحميل…</value></data>
   <data name="Reading_CouldntRead" xml:space="preserve"><value>تعذّرت قراءة النص</value></data>
   <data name="Reading_ReadFailed" xml:space="preserve"><value>حدث خطأ أثناء القراءة.</value></data>

@@ -21,6 +21,7 @@ import {
   MAX_HTTP_STATUS, MIN_HTTP_STATUS, PURCHASE_CODED_OUTCOMES, PURCHASE_EVENT, PURCHASE_FINISHING_KINDS, PURCHASE_FINISHING_STATES,
   STORE_CALL_NETWORKS, STORE_CALL_SITES, STORE_CALL_SOURCES, STORE_LIST_SOURCES, STORE_OFFER_STATES,
 } from "./lists.ts"; // Slice 754 part E
+import { COVER_LEFT_HOW, COVER_SOUNDS, COVER_TURNS, ENDING_ENDS } from "./lists.ts"; // Slice 814
 
 /** What an event name allows: the sources it may come from and the one extra value (`detail`) it carries. */
 interface EventRule {
@@ -270,6 +271,12 @@ const EVENT_RULES: Readonly<Record<string, EventRule>> = {
   // Slice 486: the book's name and its ending line: the two steps on the Record screen, and whose voice said each in a read.
   record_line: { sources: BOOK_SOURCES, detail: recordLineDetail },
   spoken_line: { sources: BOOK_SOURCES, detail: spokenLineDetail },
+  // Slice 814: the front cover shown (with the title said over it, or silent) and left, the back cover shown, the ending line over, and "Read again".
+  cover_shown: { sources: BOOK_SOURCES, detail: detailIn(COVER_SOUNDS) },
+  cover_left: { sources: BOOK_SOURCES, detail: detailIn(COVER_LEFT_HOW) },
+  back_cover_shown: { sources: BOOK_SOURCES, detail: detailIn(COVER_TURNS) },
+  ending_done: { sources: BOOK_SOURCES, detail: detailIn(ENDING_ENDS) },
+  read_again: { sources: BOOK_SOURCES, detail: emptyDetail },
   // Slice 735: a take of the Record screen did not save, and whether it was saved in the end.
   record_save_failed: { sources: BOOK_SOURCES, detail: recordSaveFailedDetail },
   // Slice 376 item 5: `count` is the pack version the download asked for (double3), so a `failed:missing` says which version the store did not have; no `deviceCount`.

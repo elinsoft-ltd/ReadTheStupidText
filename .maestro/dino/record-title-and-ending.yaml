@@ -12,6 +12,13 @@
 # expect-log: HOOK record-state ok clips=2 files=2
 # expect-log: [Reading] line=Title voice=family
 # expect-log: [Reading] line=Ending voice=family
+# Slice 814: the title is said over the front cover and the ending over the back cover, and each is counted. Fails against the build before it: no FRONTCOVER line and none of these counts exist.
+# expect-log: FRONTCOVER shown
+# expect-log: BACKCOVER shown
+# expect-log: [Usage] cover_shown title
+# expect-log: [Usage] cover_left itself
+# expect-log: [Usage] back_cover_shown itself
+# expect-log: [Usage] ending_done whole
 appId: uk.sirous.dinoreader.dbg
 name: Record the book's name and its ending line and hear both in a read
 ---
@@ -247,8 +254,15 @@ name: Record the book's name and its ending line and hear both in a read
     timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: RecordNeverShown
+      id: BackCover
     timeout: 40000
-    optional: true
 - assertVisible:
     id: ReadingSurface
+# Nothing with this id ever shows: the wait gives the ending time to be said to its end over the back cover.
+- extendedWaitUntil:
+    visible:
+      id: RecordNeverShown
+    timeout: 8000
+    optional: true
+- assertVisible:
+    id: BackCover
