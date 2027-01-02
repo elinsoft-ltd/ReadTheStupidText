@@ -1,7 +1,7 @@
 ### Slice 821 — Dino: the side menu's words are cut ("Boo...", "Setti...")
 **Product:** Dino
 
-*Planned 2027-01-01.*
+*In progress (claimed).*
 
 **Type:** bug
 
