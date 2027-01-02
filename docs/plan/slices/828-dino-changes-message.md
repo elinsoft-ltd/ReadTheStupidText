@@ -13,7 +13,7 @@ split-ok: the owner listed three things on 2027-01-01 and asked to "split the wo
 
 **Analytics:** `changes_message` when the message is on screen (`end` = shown; `version` = free_books, other_books or plus; `covers` 1 to 3; `price` shown or left out) and when it closes (`end` = ok, backup or left): how many people saw it, in which version, and how many went to make a backup.
 
-**Touches:** `src/Dino/DinoReader.Core/ChangesMessage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/ChangesMessage*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ChangesMessage.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ChangesMessageTests.cs` (new), `.claude/test-map.json` (generated), `src/Dino/DinoReader.App/UnlockQueueHost.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.ChangesMessage.cs` (new) (under 20 lines), `worker/events-828.test.mjs` (new) (over 20 lines), `.maestro/dino/changes-message*.yaml` (new) (over 20 lines), `.maestro/dino/ios-changes-message.yaml` (new) (over 20 lines), `tools/desktop-vm/checks/dino-changes-message.ps1` (new) (over 20 lines)
+**Touches:** `src/Dino/DinoReader.Core/ChangesMessage.cs` (new) (over 20 lines), `src/Dino/DinoReader.Core/UnlockQueue.cs` (under 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/ChangesMessage/ChangesMessageHost.cs` (new) (over 20 lines), `src/Dino/DinoReader.App/NewBooks/GalleryPage.NotifyAsk.cs` (under 20 lines), `src/Dino/DinoReader.App/SettingsPage.cs` (under 20 lines), `src/Dino/DinoReader.App/App.xaml.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/Features/ChangesMessage*.resx` (new) (over 20 lines), `src/Dino/DinoReader.App/UiUsage.cs` (under 20 lines), `worker/events/dino.ts` (under 20 lines), `src/Dino/DinoReader.App/Testing/DinoTestCommands.ChangesMessage.cs` (new) (over 20 lines), `tests/Dino/DinoReader.Tests/ChangesMessageTests.cs` (new), `.claude/test-map.json` (generated), `src/Dino/DinoReader.App/UnlockQueueHost.cs` (under 20 lines), `src/Dino/DinoReader.App/Resources/Strings/AppResources.ChangesMessage.cs` (new) (under 20 lines), `worker/events-828.test.mjs` (new) (over 20 lines), `.maestro/dino/changes-message*.yaml` (new) (over 20 lines), `.maestro/dino/ios-changes-message.yaml` (new) (over 20 lines), `tools/desktop-vm/checks/dino-changes-message.ps1` (new) (over 20 lines), `src/Dino/DinoReader.App/Tour/TourSession.cs` (under 20 lines)
 
 ## Decisions (the owner's order, 2027-01-01, word for word)
 
@@ -75,7 +75,7 @@ Notes: the message also waits while a tour is saved part way; on the Windows VM 
 - Device, scripted with the Debug hook, English and Persian: Android, the iPhone simulator and the Windows VM, each case of item 1; "Make a backup" lands on the Backup page.
 - Screenshots for the owner of both versions: phone, tablet, an open foldable, Windows, bedtime colours; English and Persian.
 
-*Device runs (2027-01-02):* Android emulator, flows `changes-message`, `changes-message-versions` and `changes-message-fa` passed (head 8359a6cf8); iPhone simulator, `ios-changes-message` passed (run 53266915879, head 8359a6cf8); Windows VM, `dino-changes-message` passed (head 8e89420de).
+*Device runs (2027-01-02):* Android emulator, flows `changes-message`, `changes-message-versions` and `changes-message-fa` passed (head 8359a6cf8); iPhone simulator, `ios-changes-message` passed (run 53266915879, head 8359a6cf8); Windows VM, `dino-changes-message` passed (head 8e89420de) and again with 100% and 225% text size (head a092f3ed2). Screenshots for the owner are in the reviews folder, names starting `828-`. Grown-up pages stay light at bedtime, as the other grown-up pages do.
 
 *Release:* the Worker must be live with or before the app, or `changes_message` counts are refused.
 
@@ -96,8 +96,8 @@ Notes: the message also waits while a tour is saved part way; on the Windows VM 
 - [session] The real grown-up gate before the message on iPhone: the simulator flow's unlock hook stands in for it.
 - [session] Persian on iPhone beyond the first version: only the first version was run.
 - [session] The row of 3 covers: the Debug hook seeds 2 old free books.
-- [session] Windows at 225% text size: the title, body and row lines (covered by a source test only).
-- [phone] Screenshots for the owner on a phone, a tablet and an open foldable (the Verification list): only the Windows ones are saved in the reviews folder.
+- [session] Windows at 225% text size: scrolling to the last row (the rows run past the area above OK there; the page has a scroll view).
+- [session] Tablet and open foldable pictures are the phone emulator resized to those sizes, not real tablet or foldable profiles.
 
 #### Small review findings (not fixed)
 
@@ -108,6 +108,8 @@ Notes: the message also waits while a tour is saved part way; on the Windows VM 
 - src/Dino/DinoReader.App/SettingsPage.cs:465 "Make a backup" does nothing, but counts `backup`, when a Settings sub-page is already open (reviews/828-high.md #6)
 - src/Dino/DinoReader.Core/ChangesMessage.cs:55 Missing space after a comma (`bool FreeListLive,bool IsPlus`) (reviews/828-medium.md #1)
 - src/Dino/DinoReader.App/OnboardingSteps.Languages.cs:142 The setup pages set the `Heading` size later without mapping the line height again (reviews/828-medium-2.md #2)
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:327 At 225% Windows text size the line spacing is much looser than at 100% (`DesktopTips.LineHeight` grows faster than Windows grows large letters); cosmetic, seen on the VM
+- src/Dino/DinoReader.App/ChangesMessage/ChangesMessagePage.cs:292 In Persian the price reads with the pound sign after the digits ("1.99£"), seen on the Android emulator; cause not checked
 
 #### From review
 
