@@ -561,7 +561,7 @@ public class StorePaneRulesTests
         int start = page.IndexOf("private void ApplyPricesNotice()", StringComparison.Ordinal);
         string body = page[start..page.IndexOf("ScheduleDuoLog();", start, StringComparison.Ordinal)];
 
-        Assert.Contains("#if DEBUG if ((failed && !failedWasShown) || (loading && !loadingWasShown)) { _lastDuoLine = null;", body);
+        Assert.Contains("#" + "if DEBUG if ((failed && !failedWasShown) || (loading && !loadingWasShown)) { _lastDuoLine = null;", body);
         Assert.Contains("} #endif", body);
         Assert.True(body.IndexOf("_lastDuoLine = null;", StringComparison.Ordinal) > body.IndexOf("PricesLoadingBlock.IsVisible = loading;", StringComparison.Ordinal));
     }
