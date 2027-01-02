@@ -83,6 +83,20 @@ test("a writer with names and no live book can be changed and is shown as such",
   assert.ok(showLines(stories, held).some((line) => /^Di Writer\t1 of 22 languages, missing ar .*\(no live book\)$/.test(line)));
 });
 
+// Slice 789 part B2: a writer's names date every book of the writer (every reader), in real SQLite; the stamp is the Worker's own statement.
+test("writing a writer's names dates the writer's books and nobody else's", async () => {
+  const { STAMP_WRITER_BOOKS_SQL } = await import("../../../worker/book-changes.ts");
+  const { stampSql } = await import("./author-names.mjs");
+  assert.equal(stampSql("Ann Writer"), STAMP_WRITER_BOOKS_SQL.replace("?", "'Ann Writer'"));
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../../../worker/schema/books.sql", import.meta.url), "utf8"));
+  for (const id of ["b1", "b2"]) db.exec(`INSERT INTO books (book_id, original_language, access, version, format_version, source_hash, updated_at) VALUES ('${id}', 'en', 'free', 1, 1, 'h', '2020-01-01T00:00:00.000Z')`);
+  db.exec("INSERT INTO authors (name) VALUES ('Ann Writer'), ('Bo Writer')");
+  db.exec("INSERT INTO book_authors (book_id, author_id, position) VALUES ('b1', 1, 0), ('b2', 2, 0)");
+  db.exec(upsertSql("ann writer", { en: "Ann" }));
+  assert.deepEqual(db.prepare("SELECT book_id AS b, reader_schema AS s FROM book_changes ORDER BY b").all().map((row) => ({ ...row })), [{ b: "b1", s: 0 }]);
+});
+
 test("a new writer is one row in real SQLite whatever the letter case", () => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../../../worker/schema/books.sql", import.meta.url), "utf8"));

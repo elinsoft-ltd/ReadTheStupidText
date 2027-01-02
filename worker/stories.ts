@@ -1219,7 +1219,26 @@ function entryFor806(entry: StoryEntry, pick: BookPick, marked: boolean): StoryE
   return marked ? [entryNeedingNewerApp(entry)] : []; // decision 11: an app that sends no schema cannot be told, so the book is left out of its list
 }
 
-async function readersPlanFor(entries: readonly StoryEntry[], bucket: R2Bucket): Promise<ReaderPlan> {
+/**
+ * Slice 789 B: the one book as the readers (a schema's `[n]`, or null for the newest) get it, by the same choice the list makes (Slice 806 decision 9): the entry itself, one made from an edition,
+ * or (`marked`) one with no files that says it needs a newer app; empty when the book is left out. The books API and the date derivation use this, never a second way.
+ */
+export function entryForReaders(entry: StoryEntry, readers: readonly number[] | null, marked: boolean): StoryEntry[] {
+  return readers === null ? [entry] : entryFor806(entry, pickFor(candidatesOf(entry), readers), marked);
+}
+
+/**
+ * Slice 789 B3: the book's own folder read fresh (with its editions) as the request's schema gets it: the entry (with `needsNewerApp` and no files when no edition is readable),
+ * or null when the book is not there. The folder is read on every call (a file just uploaded is answered at once, as the story routes do); a failed R2 read throws.
+ */
+export async function entryReadBy(bucket: R2Bucket, id: string, asked: ReturnType<typeof schemaRequestOf>, label: string | null): Promise<{ readonly newest: StoryEntry; readonly given: StoryEntry } | null> {
+  const newest = await freshEntry(bucket, id, true);
+  if (newest === null) return null;
+  const readers = readersOfRequest(asked, await readersPlanFor([newest], bucket), labelVersionOf(label));
+  return { newest, given: entryForReaders(newest, readers, true)[0] ?? newest };
+}
+
+export async function readersPlanFor(entries: readonly StoryEntry[], bucket: R2Bucket): Promise<ReaderPlan> {
   const seen = Math.max(1, ...entries.flatMap((entry) => (entry.editions === undefined ? [] : [newestSchemaIn(entry.editions)])));
   return readReaderPlan(bucket, Date.now(), seen);
 }
@@ -1228,7 +1247,7 @@ async function readersPlanFor(entries: readonly StoryEntry[], bucket: R2Bucket):
  * The list an app gets. With no edition anywhere (no table, no file, a broken file) this returns `entries` itself, so the list is today's list byte for byte. `latest` and a schema
  * newer than any known one get the newest books too. The answer is kept per (entries, request kind, readers).
  */
-async function listForReader(entries: readonly StoryEntry[], asked: ReturnType<typeof schemaRequestOf>, label: string | null, bucket: R2Bucket): Promise<readonly StoryEntry[]> {
+export async function listForReader(entries: readonly StoryEntry[], asked: ReturnType<typeof schemaRequestOf>, label: string | null, bucket: R2Bucket): Promise<readonly StoryEntry[]> {
   if (asked.kind === "latest" || !entries.some((entry) => choosable(entry) !== undefined)) return entries;
   try {
     const plan = await readersPlanFor(entries, bucket);

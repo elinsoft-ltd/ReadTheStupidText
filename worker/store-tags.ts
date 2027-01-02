@@ -3,6 +3,7 @@
 // serves the latest saved day. With no counts only New can be earned.
 
 import { PlayMetric, addDays, isoDay } from "./stats-rollup.ts";
+import { stampBooks } from "./book-changes.ts";
 
 /** Slice 643: the wire name of Kids' favourite; the app's StoreContractTests reads this line, so both sides use one spelling. */
 export const KIDS_FAVOURITE = "KidsFavourite";
@@ -105,8 +106,34 @@ export async function readPlayCounts(db: D1Database, today: string): Promise<Map
  * Replaces the day's saved tags in one transaction, so a second run of a day leaves no old row, and replaces `book_tags` in the same transaction
  * (a day on which no book earns a tag empties it: the old ones never come back).
  */
-export async function saveStoreTags(db: D1Database, tags: ReadonlyMap<string, StoreTag>, day: string): Promise<void> {
+export async function saveStoreTags(db: D1Database, tags: ReadonlyMap<string, StoreTag>, day: string, now: () => Date = () => new Date()): Promise<void> {
   const rows = JSON.stringify([...tags].map(([book, tag]) => ({ book, tag })));
+  const before = await savedBookTags(db);
+  await saveTagRows(db, rows, day);
+  await stampBooks(db, booksWithNewTags(before, tags), now().toISOString()); // Slice 789 B2: a book whose saved tag changed is dated, for every reader
+}
+
+/** The (book, tag) pairs `book_tags` holds now, or null when they cannot be read (a run that cannot tell dates every book that has a tag now). Never throws. */
+async function savedBookTags(db: D1Database): Promise<ReadonlySet<string> | null> {
+  try {
+    const { results } = await db.prepare("SELECT book_id, tag_code FROM book_tags").all<{ book_id: string; tag_code: string }>();
+    return new Set(results.map((row) => `${row.book_id}|${row.tag_code}`));
+  } catch {
+    return null; // no-fallback: unknown old tags only means every book with a tag is dated; never a failed save
+  }
+}
+
+/** The books whose saved tag differs from `before` (a tag gone, added or changed); all books of the new set when the old one is unknown. Only Kids' favourite and Popular are saved. */
+export function booksWithNewTags(before: ReadonlySet<string> | null, tags: ReadonlyMap<string, StoreTag>): string[] {
+  const saved = [...tags].filter(([, tag]) => tag !== "New");
+  const now = new Set(saved.map(([book, tag]) => `${book}|${tag}`));
+  if (before === null) return saved.map(([book]) => book);
+  const gone = [...before].filter((pair) => !now.has(pair)).map((pair) => pair.split("|")[0] as string);
+  const added = saved.filter(([book, tag]) => !before.has(`${book}|${tag}`)).map(([book]) => book);
+  return [...new Set([...gone, ...added])];
+}
+
+async function saveTagRows(db: D1Database, rows: string, day: string): Promise<void> {
   await db.batch([
     db.prepare(DELETE_DAY_SQL).bind(day),
     db.prepare(INSERT_TAGS_SQL).bind(rows, day),

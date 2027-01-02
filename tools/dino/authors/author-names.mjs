@@ -77,10 +77,15 @@ function quoted(value) {
     return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-/** The one statement that writes a writer's names (replacing the row of each language). The writer is found by name in `authors`; no row is made for an unknown one. */
+/** Slice 789 B2: dates every book of the writer (every reader), so the books API hands the new names out. Equal to `STAMP_WRITER_BOOKS_SQL` of worker/book-changes.ts with the writer in place of `?` (a test compares them). */
+export function stampSql(writer) {
+    return `INSERT INTO book_changes (book_id, reader_schema, changed_at) SELECT ba.book_id, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM book_authors ba JOIN authors a ON a.author_id = ba.author_id WHERE a.name = ${quoted(writer)} COLLATE NOCASE ON CONFLICT (book_id, reader_schema) DO UPDATE SET changed_at = excluded.changed_at WHERE excluded.changed_at > book_changes.changed_at`;
+}
+
+/** The statement that writes a writer's names (replacing the row of each language), then the one that dates the writer's books. The writer is found by name in `authors`; no row is made for an unknown one. */
 export function upsertSql(writer, names) {
     const values = Object.entries(names).map(([language, name]) => `(${quoted(language)}, ${quoted(name)})`).join(', ');
-    return `WITH v(l, n) AS (VALUES ${values}) INSERT INTO author_names (author_id, language_code, name) SELECT a.author_id, v.l, v.n FROM authors a, v WHERE a.name = ${quoted(writer)} COLLATE NOCASE ON CONFLICT (author_id, language_code) DO UPDATE SET name = excluded.name`;
+    return `WITH v(l, n) AS (VALUES ${values}) INSERT INTO author_names (author_id, language_code, name) SELECT a.author_id, v.l, v.n FROM authors a, v WHERE a.name = ${quoted(writer)} COLLATE NOCASE ON CONFLICT (author_id, language_code) DO UPDATE SET name = excluded.name; ${stampSql(writer)}`;
 }
 
 /** The names the live list holds for a writer (language to name), of a live book or in `writerNames`, or {}. */
