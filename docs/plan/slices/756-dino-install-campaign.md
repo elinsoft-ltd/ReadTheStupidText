@@ -1,6 +1,8 @@
 ### Slice 756 — Dino: usage counts say which campaign an install came from
 **Product:** Dino
 
+*Plan cleanup 2027-01-02: close. Parts A and B are built and merged (#2637, #3039) and every work item is ticked. The App Privacy row is no longer owed: the public [App Store page](https://apps.apple.com/gb/app/id6825053435), read 2027-01-02, lists "Data Not Linked to You", Analytics, Usage Data: Product Interaction and Advertising Data. Tags `dino-v1.152.12` and `dino-ios-v1.152.12` hold #3039; the public App Store version is 1.150.6. The two `install_source` / `installCampaign` rows of `docs/analytics/events.md` now cover iPhone (#3038 is merged). Only the after-release checks in `unverified.md` are left, and they do not hold the slice.*
+
 **Go to build part B:** owner, 2027-01-01: "756, build it".
 
 third review: part B's tests and privacy texts changed after its check pass (two tests removed, the website copy's review found gaps), so the changed lines get their own passes
@@ -11,7 +13,7 @@ third review: part B's tests and privacy texts changed after its check pass (two
 
 *Plan cleanup 2026-12-31: keep open for part B only. Part A is now public on Google Play: the production track reads 1.150.18, `completed` (tracks read in an uncommitted edit, then deleted), the public page shows 1.150.18, "Updated on 30 Dec 2026", and tag `dino-v1.150.18` holds 4743dc6a3. This replaces "Play production not submitted" and "cannot be run yet": the two after-release checks in `unverified.md` can be run now (not run here). The part B question has no answer in the decisions, ClaudeSkills, the ads slice in `D:\DinoMarketing` (which still records it as unanswered, with "Recommended: yes", skip) or the owner's messages; Apple's Guideline 1.3 sentence quoted under part B still reads the same.*
 
-*Built: part A merged as PR #2637 (4743dc6a3, 2026-12-27), released by the pipeline (release-dino run 52045640855, first in dino-v1.150.10) and public on Google Play in 1.150.18 (read 2026-12-31); part B (iOS) merged as PR #3039 (71bb46ced, 2027-01-02), no release yet and no token read on a real iPhone.*
+*Built: part A merged as PR #2637 (4743dc6a3, 2026-12-27), released by the pipeline (release-dino run 52045640855, first in dino-v1.150.10) and public on Google Play in 1.150.18 (read 2026-12-31); part B (iOS) merged as PR #3039 (71bb46ced, 2027-01-02), in tags `dino-v1.152.12` and `dino-ios-v1.152.12` (read 2027-01-02; this replaces "no release yet"), not yet public on the App Store, and no token read on a real iPhone.*
 
 **Untried:** the Play Install Referrer library in this app, and the exact text it returns for our own campaign link, a Google ad, a Facebook ad and an install with no campaign; for iOS, Apple's AdServices token in a children's app
 
@@ -66,7 +68,7 @@ Decided by this planning session, from the owner's request and standing rules:
 - Skipped #7 (`reviews/s756a-high.md`): "The `purchases` column leaves out trials that later become paid." - small, not fixed in this PR
 - Skipped #8 (`reviews/s756a-high.md`): "Existing installs count as" - small, not fixed in this PR
 
-These five are also in `docs/plan/small-findings.md`.
+These five were also in `docs/plan/small-findings.md`; Slice 760 item 16 sorted them and dropped all five with reasons (commit 890797985, read 2027-01-02).
 
 **B. iOS: installs from Apple Ads**
 
@@ -92,8 +94,8 @@ The owner answered on 2027-01-01: "756, build it". Apple's rules, read 2026-12-2
 - [x] **B2.** The app gets the token once and sends it to the Worker; the Worker asks Apple and answers only `apple-ads` or `organic`. The token and Apple's reply are never stored or logged. Tests: both answers, a slow answer, a refusal.
   Review 1 fixes: the token is read only when `InstallCampaignRun.MayRead` says a held remote config has counts on and this launch was sampled in; the route has its own rate limit `APPLE_ADS_LIMITER` (6 per connection and minute, 429, no binding also 429; `wrangler.jsonc` and `wrangler.workers-dev.jsonc`).
   Built: `Platforms/iOS/AppleAdsSource.cs` (token off the main thread, iOS 14.3 guard, label header), `DinoReader.Core/AppleAdsClient.cs` (request, answer parsing, 25-second limit; tested in `AppleAdsClientTests`), `worker/apple-ads-source.ts` (POST only, 4 KB body limit, 5-second retry on 404, three attempts at most, 4-second call limit, `200 {"source": ...}` or 502/400/405/413; no storage, no log; the route gets no counted-event tee and no body in the timing row; tests in `worker/apple-ads-source.test.mjs`), the route in both `wrangler` configs and `worker/index.ts`, `UsageCounter.PlatformInstallSource()` (iOS), the privacy texts (`site/dino/privacy.html`, `PRIVACY.md`), `PrivacyInfo.xcprivacy` (Advertising Data, not linked, no tracking, analytics) and a `STORE.md` line. Counts switched off send nothing, the token included (`InstallCampaignRun` returns first; tested).
-  **Not yet verified / owner:** the App Store Connect App Privacy answers need the row Usage Data > Advertising Data (not linked, not used for tracking, purpose Analytics); not saved there (no store write made). `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` needs the same iPhone paragraph (`privacy-in-step.yml`). (2027-01-02 index pass: done, elinsoft-site PR 35; the live page read "in step: 56 paragraphs" on 2027-01-02.)
-- [x] **B3.** `install_source` and `installCampaign` work on iOS as in A3. Tested in `AppleAdsClientTests` (sent once, stamped on a later count with platform `ios`, counts off, retry then `unavailable`). Events in `docs/analytics/events/slice-756b.md`; the two Android-only rows in `docs/analytics/events.md` are updated after PR #3038 (which holds that file) merges.
+  **Not yet verified / owner:** the App Store Connect App Privacy answers need the row Usage Data > Advertising Data (not linked, not used for tracking, purpose Analytics); not saved there (no store write made). `src/pages/dino/privacy.astro` in `elinsoft-ltd/elinsoft-site` needs the same iPhone paragraph (`privacy-in-step.yml`). (2027-01-02 index pass: done, elinsoft-site PR 35; the live page read "in step: 56 paragraphs" on 2027-01-02.) (Plan cleanup 2027-01-02: the App Privacy row is done too, read on the public App Store page: Data Not Linked to You, Usage Data includes Advertising Data.)
+- [x] **B3.** `install_source` and `installCampaign` work on iOS as in A3. Tested in `AppleAdsClientTests` (sent once, stamped on a later count with platform `ios`, counts off, retry then `unavailable`). Events in `docs/analytics/events/slice-756b.md`; the two Android-only rows in `docs/analytics/events.md` are updated after PR #3038 (which holds that file) merges. (2027-01-02: #3038 merged and both rows on `origin/main` now name iPhone.)
 
 ## Verification
 

@@ -1,6 +1,8 @@
 ### Slice 721 — Dino: purchases that never finish (every purchase says how it ended, and why)
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02, the Watch line: not due today. Read now: App Store (GB) 1.150.6, public since 2026-12-29 05:52Z (due from 2027-01-05); public Play page 1.152.4, and it served 1.150.18 "updated 2026-12-30" per the Slice 596 note of 2026-12-31 (due from 2027-01-06); Microsoft Store due from 2027-01-03 (served 1.150.11 on 2026-12-27). No purchase rows were read.*
+
 *Plan-cleanup check 2026-12-31, the Watch line: not due today. Read now: App Store (GB) 1.150.6, public since 2026-12-29 05:52Z (due from 2027-01-05); public Play page 1.150.18 (when it went public was not read); Microsoft Store published 1.152.3, and served 1.150.11 on 2026-12-27 (due from 2027-01-03 at the latest). No purchase rows were read.*
 
 *Plan cleanup 2026-12-27, the Watch line: not due. Microsoft Store serves 1.150.11, App Store 1.149.1 and the public Play page 1.148.0 (both below 1.149.13); tag `dino-v1.149.13` is dated 2026-12-24, so 7 days cannot have passed before 2026-12-31.*

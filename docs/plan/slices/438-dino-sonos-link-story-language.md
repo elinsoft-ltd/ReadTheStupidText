@@ -1,6 +1,8 @@
 # Slice 438 — Dino: every Sonos home links once through the Dino app and saves its story language
 **Product:** Dino
 
+*Plan-cleanup check 2027-01-02 (B9, Watch line, stays): the Sonos Self Test was not rerun and the case page not read (no Chrome tool in this run, no attempt made); `user-says` (`self test`, `09396143`, `sonos case`, `submit sonos`) finds no message; `https://dino.elinsoft.co.uk/dino/sonos-link.html` answers 200.*
+
 *Plan-cleanup check 2026-12-31 (B9, Watch line, stays): the Sonos Self Test and the case page were not read (this run had no Chrome tool); `user-says` (`self test`) finds no owner report.*
 
 *Plan-cleanup check 2026-12-25 (B9, Watch line): D1 `sonos_homes` holds 1 home (created 2026-12-22 01:17:53, last seen 2026-12-24 12:07:09, no proof). The `Server.ServiceUnknownError:unparsed` faults are no longer only a Watch: both last-seen updates read (12-23 08:29, 12-24 12:07) are within a second or so of one, and in `worker/sonos.ts` an unsupported SOAP action passes `requireHome` before it faults, so the linked home likely calls a method the service lacks (likely, the name is not recorded). Moved to Slice 749. Still on the Watch line: the Sonos Self Test and the case page (not read: no Chrome in this run). `user-says` (`sonos`, `self test`) shows no newer owner report.*

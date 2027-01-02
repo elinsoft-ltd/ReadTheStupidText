@@ -1,6 +1,10 @@
 # Slice 415 — Dino: paid books on Sonos and Alexa through the subscription, linked from the Dino app
 **Product:** Dino
 
+**Plan-cleanup check 2027-01-02 (the yearly leftover line only; other items not re-read):** still open. Read on `origin/main` (f3f15a3a6): the yearly ISP file, `worker/alexa-purchase.ts` lines 2 and 19, `worker/alexa.test.mjs` lines 1699 and 1704 and `skill.json` line 39 still name the yearly plan; the live ISP list shows only `dino_subscription_monthly` (PUBLISHED, PURCHASABLE).
+
+**Plan-cleanup check 2027-01-02 (the owner test-purchase line):** still open. `ask smapi` read today: certification `C3afC0qY` SUCCEEDED, `dino_subscription_monthly` PUBLISHED and PURCHASABLE; `user-says` ("test purchase", "alexa") shows no report of an Alexa Test-tab purchase.
+
 **Plan-cleanup check 2026-12-31 (the two *Outstanding work* lines):** both still open. Read: certification `C3afC0qY` SUCCEEDED; live ISP list holds only `dino_subscription_monthly` (PUBLISHED, PURCHASABLE, 1.99 USD); on `origin/main` (4c07268b8) the yearly file, the name in `worker/alexa-purchase.ts` line 19 (and its comment, line 2), its tests and `skill.json` line 39 are still there; `user-says` ("alexa", "test purchase") shows no report of the Test-tab purchase.
 
 **Plan-cleanup check 2026-12-27 (the two *Outstanding work* lines):** both still open. Read: certification `C3afC0qY` SUCCEEDED; the live ISP list shows `dino_subscription_monthly` (PUBLISHED, PURCHASABLE) and no yearly product; on `origin/main` (c7438ef5a) the yearly file, names and tests are still there; `user-says` shows no report of the Test-tab purchase.
