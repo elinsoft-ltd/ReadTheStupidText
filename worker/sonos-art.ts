@@ -56,6 +56,13 @@ function withoutOriginalHeaders(source: Headers): Headers {
   return headers;
 }
 
+/** The cover route's answers that mean "this book's cover may be served": a full 200, a 206 for a Range, a 304 for a held copy. Anything else (refused, delisted, missing) gets no square. */
+const COVER_OK_STATUSES = [200, 206, 304];
+
+function matchesEtag(header: string | null, etag: string): boolean {
+  return header !== null && header.split(",").some((part) => part.trim() === etag || part.trim() === `W/${etag}`);
+}
+
 function cacheRuleOf(response: Response): string {
   const rule = response.headers.get("Cache-Control");
   return rule === null || /immutable/i.test(rule) ? DEFAULT_CACHE_CONTROL : rule;
@@ -68,15 +75,17 @@ function cacheRuleOf(response: Response): string {
  */
 export async function squareCoverResponse(request: Request, env: { DOWNLOADS?: R2Bucket }, response: Response): Promise<Response> {
   const id = squareCoverId(request);
-  if (id === null || env.DOWNLOADS === undefined || response.status !== 200) return response;
+  if (id === null || env.DOWNLOADS === undefined || !COVER_OK_STATUSES.includes(response.status)) return response;
   try {
     const stored = await env.DOWNLOADS.get(storySquareCoverKey(id));
     if (stored === null) return response;
     const headers = withoutOriginalHeaders(response.headers);
     headers.set("Content-Type", JPEG_TYPE);
-    headers.set("Content-Length", String(stored.size));
     headers.set("ETag", stored.httpEtag);
     headers.set("Cache-Control", cacheRuleOf(response));
+    // The cover route judged the request against the uncut cover's ETag and range; the square has its own ETag, so it is judged again here.
+    if (matchesEtag(request.headers.get("If-None-Match"), stored.httpEtag)) return new Response(null, { status: 304, headers });
+    headers.set("Content-Length", String(stored.size));
     return new Response(stored.body, { status: 200, headers });
   } catch {
     // no-fallback: the uncut cover is a fine picture for Sonos; nothing is logged (worker/CLAUDE.md)

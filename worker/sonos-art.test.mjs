@@ -107,11 +107,27 @@ test("no stored square, no binding or a read error gives the uncut cover as it i
 test("a cover the route refused, delisted or answered in part never serves a square, and the bucket is not even read", async () => {
   const reads = [];
   const env = { DOWNLOADS: fakeBucket(held, reads) };
-  for (const status of [206, 304, 402, 403, 404, 503]) {
+  for (const status of [301, 402, 403, 404, 416, 503]) {
     const answer = new Response(null, { status });
     assert.equal(await squareCoverResponse(coverRequest(), env, answer), answer, String(status));
   }
   assert.equal(reads.length, 0);
+});
+
+test("a 304 or 206 of the cover route also gets the square (review 1 #1): a held uncut cover is replaced, the square's own ETag is honoured", async () => {
+  const env = { DOWNLOADS: fakeBucket(held) };
+  const stale = new Request(coverRequest().url, { headers: { "If-None-Match": '"e"' } });
+  const replaced = await squareCoverResponse(stale, env, new Response(null, { status: 304, headers: { ETag: '"e"' } }));
+  assert.equal(replaced.status, 200, "the cover's ETag is not the square's");
+  assert.deepEqual([...new Uint8Array(await replaced.arrayBuffer())], SQUARE);
+  const held304 = new Request(coverRequest().url, { headers: { "If-None-Match": '"sq"' } });
+  const same = await squareCoverResponse(held304, env, new Response(null, { status: 304 }));
+  assert.equal(same.status, 304);
+  assert.equal(same.headers.get("ETag"), '"sq"');
+  const ranged = await squareCoverResponse(new Request(coverRequest().url, { headers: { Range: "bytes=0-1" } }), env, new Response("xx", { status: 206, headers: { "Content-Range": "bytes 0-1/4" } }));
+  assert.equal(ranged.status, 200);
+  assert.equal(ranged.headers.get("Content-Range"), null);
+  assert.equal(ranged.headers.get("Content-Length"), "3");
 });
 
 test("without sq, on a HEAD, on another path or with an id of the wrong shape the answer is untouched", async () => {

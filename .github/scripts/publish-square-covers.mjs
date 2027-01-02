@@ -20,6 +20,8 @@ import { wranglerArgs, wranglerCommand } from './r2-wrangler.mjs';
 export const FETCH_TIMEOUT_MS = 30_000;
 export const MAX_COVER_BYTES = 8 * 1024 * 1024;
 export const UPLOAD_TRIES = 3;
+/** A tool (ImageMagick, wrangler) that runs longer than this is killed, so one hung call cannot hold the publish job (review 1 #2). */
+export const TOOL_TIMEOUT_MS = 90_000;
 export const SQUARE_CONTENT_TYPE = 'image/jpeg';
 const JPEG_MAGIC = [0xff, 0xd8, 0xff];
 const COVER_PATH = /^\/api\/stories\/([^/]+)\/cover$/;
@@ -58,7 +60,7 @@ export function sameBytes(left, right) {
 }
 
 async function fetchBytes(fetchImpl, url) {
-    const response = await fetchImpl(url.toString(), { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const response = await fetchImpl(url.toString(), { headers: { 'Cache-Control': 'no-cache' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (response.status !== 200) throw new Error(`${url.pathname} answered ${response.status}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length > MAX_COVER_BYTES) throw new Error(`${url.pathname} is over ${MAX_COVER_BYTES} bytes`);
@@ -105,7 +107,7 @@ export async function publishSquareCovers({ listUrl, fetchImpl, cut, upload, dry
 // ---- The real tools: ImageMagick for the cut, wrangler for the upload ----
 
 function run(command, args, options = {}) {
-    return spawnSync(command, args, { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, ...options });
+    return spawnSync(command, args, { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, timeout: TOOL_TIMEOUT_MS, killSignal: 'SIGKILL', ...options });
 }
 
 /** The ImageMagick commands present: `magick` (version 7) or `convert` and `identify` (version 6). */
@@ -153,7 +155,7 @@ export function wranglerUploader(folder, spawn = spawnSync) {
         const { command, args } = wranglerCommand(wranglerArgs({ key, path, contentType: SQUARE_CONTENT_TYPE }));
         let status = null;
         for (let attempt = 1; attempt <= UPLOAD_TRIES; attempt++) {
-            status = spawn(command, args, { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024 }).status;
+            status = spawn(command, args, { encoding: 'utf8', env: process.env, maxBuffer: 1024 * 1024, timeout: TOOL_TIMEOUT_MS, killSignal: 'SIGKILL' }).status;
             if (status === 0) return;
         }
         throw new Error(`the upload of ${key} failed after ${UPLOAD_TRIES} tries (wrangler exited ${status})`);

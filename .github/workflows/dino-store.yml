@@ -206,6 +206,7 @@ jobs:
         id: squarecovers
         if: always() && steps.publish.outputs.ran == 'true'
         continue-on-error: true
+        timeout-minutes: 20
         run: node .github/scripts/publish-square-covers.mjs
 
       - name: Check that no built book is still behind

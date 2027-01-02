@@ -157,6 +157,20 @@ test('the script itself removes nothing and writes only the one key it is given'
     assert.ok(!/\$\{\s*(?:story|cover)\.[a-z]+\s*\}.*(?:spawn|exec)/.test(text));
 });
 
+test('review 1 #2: the workflow step has a time limit, never blocks the others, and the tools are killed after a limit', () => {
+    const workflow = readFileSync(new URL('../workflows/dino-store.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+    const at = workflow.indexOf('id: squarecovers\n');
+    const step = workflow.slice(at, workflow.indexOf('- name:', at));
+    assert.match(step, /continue-on-error: true/);
+    assert.match(step, /timeout-minutes: \d+/);
+    assert.match(step, /steps\.publish\.outputs\.ran == 'true'/);
+    assert.match(workflow, /if: always\(\) && steps\.squarecovers\.outcome == 'failure'/);
+    assert.match(workflow, /- '\.github\/scripts\/publish-square-covers\.mjs'/);
+    const text = readFileSync(new URL('./publish-square-covers.mjs', import.meta.url), 'utf8');
+    assert.equal((text.match(/timeout: TOOL_TIMEOUT_MS/g) ?? []).length, 2, 'ImageMagick and wrangler');
+    assert.match(text, /redirect: 'error'/);
+});
+
 const haveMagick = spawnSync('convert', ['-version']).status === 0 && spawnSync('identify', ['-version']).status === 0;
 test('real ImageMagick: a 40x60 picture is cut to its centre 40x40 square, the same bytes twice', { skip: !haveMagick }, async () => {
     const made = spawnSync('convert', ['-size', '40x60', 'gradient:red-blue', 'jpeg:-'], { maxBuffer: 1 << 20 });

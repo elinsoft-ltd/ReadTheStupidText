@@ -21,6 +21,7 @@
 
 ## Small findings, not fixed (reviews of 2027-01-02)
 
+- Part C (review of 2027-01-02): `keptSquareCover` and the `IMAGES` type in `stories.ts` are dead code, removed when `worker/stories.ts` is free; the cut has no `-auto-orient` (covers are made upright); a listed book whose cover answers 404 or is not a JPEG turns the square step (not the publish) red on every run until fixed.
 - `msstore-output.mjs`: with six or more reason lines, two can give way to two failed-read lines (the cap is six).
 - `worker/alexa.ts`: the model's ordinary words ("new", "happy" ...) are not stop words of the Worker's matcher.
 - `msstore-output.test.mjs`: no test for a 2xx line whose first word the cleaner took.
